@@ -1,7 +1,7 @@
 <script lang="ts" generics="I">
-  // The overview per kind above a long list (E-325, B-199): how many of each, which part of
+  // The overview per kind above a long list (E11.8, B-199): how many of each, which part of
   // the whole as one thin bar, and how many are not available; a tap turns that filter on.
-  // Each kind is a small tile, side by side, so the list stays in sight (E-454).
+  // Each kind is a small tile, side by side, so the list stays in sight (E11.7).
   // Counted over the whole list, so it does not jump while choosing. Folded on a phone.
   import { toggle, type Chosen, type FilterDef } from "../lib/filters";
   import { overview } from "../lib/lists";
@@ -16,7 +16,7 @@
     problemKey?: string; // the filter that holds "not available", when the list has one
     lang: string;
     t: T;
-    iconOf?: (value: string) => string | null; // a kind's icon (E-510), where the list has one
+    iconOf?: (value: string) => string | null; // a kind's icon (E11.14), where the list has one
   }
   let { items, def, chosen = $bindable(), problem, problemKey, lang, t, iconOf }: Props = $props();
 
@@ -30,7 +30,7 @@
   const percent = $derived(new Intl.NumberFormat(lang, { style: "percent", maximumFractionDigits: 1 }));
   const wide = typeof matchMedia === "undefined" || matchMedia("(min-width: 640px)").matches;
   // The shades of the accent, darker to lighter: the order says which part is which, the
-  // label in the table says it in words (E-46).
+  // label in the table says it in words (E11.21).
   const shade = (i: number): string => `color-mix(in srgb, var(--accent) ${Math.max(25, 100 - i * 15)}%, var(--surface))`;
 </script>
 
@@ -41,14 +41,14 @@
     <div class="bar" aria-hidden="true">
       {#each kinds as k, i (k.value)}<span style:flex-grow={k.count} style:background={shade(i)}></span>{/each}
     </div>
-    <!-- Per kind a tile (E-454): how many and which part; a tap turns that filter on. -->
+    <!-- Per kind a tile (E11.7): how many and which part; a tap turns that filter on. -->
     <ul class="tiles" aria-label="{t('ui.list.overview')}: {def.title}">
       {#each listed as k, i (k.value)}
         {@const icon = iconOf?.(k.value) ?? null}
         <li class="tile" class:on={k.on}>
           <button aria-pressed={k.on} onclick={() => (chosen = toggle(chosen, def.key, k.value))}>
             <span class="label"><span class="swatch" style:background={shade(i)}></span>{k.label}</span>
-            <!-- The kind's icon on the second line (E-510): the name keeps the whole width. -->
+            <!-- The kind's icon on the second line (E11.14): the name keeps the whole width. -->
             <span class="num">{#if icon}<span class="kind-icon" aria-hidden="true"><DeviceIcon name={icon} size={16} /></span>{/if}<b>{number.format(k.count)}</b> · {percent.format(k.share)}</span>
           </button>
           {#if problem && k.problem}

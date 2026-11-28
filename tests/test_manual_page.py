@@ -1,4 +1,4 @@
-"""One manual, the formatted one, also in the app (E-324, B-192): the app shows the same page
+"""One manual, the formatted one, also in the app (E18.8, B-192): the app shows the same page
 as online, without internet, as its own page in Help. From the user's side: the page that
 comes back, what it may run, and what it says. Each test fails without it; what it checks is
 in its docstring."""
@@ -53,7 +53,7 @@ async def test_the_app_shows_the_formatted_manual_and_only_its_own_scripts_run(
 
 
 async def test_the_manual_needs_no_internet(tmp_path: Path) -> None:
-    """Without internet the manual must work (E-238, E-15): no address outside the house, no
+    """Without internet the manual must work (E15.4, E18.8): no address outside the house, no
     font from elsewhere. The app's own fonts come along, so it looks as online."""
     hm, _ha, _clock = await _house(tmp_path)
     assets = tmp_path / "assets"
@@ -70,8 +70,8 @@ async def test_the_manual_needs_no_internet(tmp_path: Path) -> None:
 
 
 async def test_the_manual_follows_the_app_her_name_theme_and_large_text(tmp_path: Path) -> None:
-    """The manual follows the app (E-324): the name the administrator gave Vesta (E-239) – in
-    the text and the labels, never in an id or a script –, the theme and large text (E-46)."""
+    """The manual follows the app (E18.8): the name the administrator gave Vesta (E10.1) – in
+    the text and the labels, never in an id or a script –, the theme and large text (E11.21)."""
     hm, _ha, _clock = await _house(tmp_path)
     hm._vesta_name = "Juno"
     source = (ROOT / "knowledge" / "manual" / "nl.html").read_text(encoding="utf-8")
@@ -95,7 +95,7 @@ async def test_a_language_without_the_formatted_manual_gets_the_plain_one_in_a_p
 ) -> None:
     """Dutch, English, German and French are the formatted page; a language that has only the
     plain manual (an <article> with a heading per part) gets it in the same window, as a page
-    with its contents on top (E-324). A language without any manual has none, and the manual is only
+    with its contents on top (E18.8). A language without any manual has none, and the manual is only
     reachable through Home Assistant like the rest."""
     hm, _ha, _clock = await _house(tmp_path)
     for lang in ("nl", "en", "de", "fr"):

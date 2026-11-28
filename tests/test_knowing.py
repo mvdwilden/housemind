@@ -1,4 +1,4 @@
-"""What Vesta knows herself (E-243 – E-245, B-90 – B-92), from the user's side: questions
+"""What Vesta knows herself (E10.24, E10.25, B-90 – B-92), from the user's side: questions
 about the house, the settings, what waits for you and the house rules, answered without an AI,
 in her own words and plain names. Each test fails without it; what it checks is its docstring."""
 

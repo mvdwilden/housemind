@@ -1,7 +1,7 @@
-"""Less motion follows only the device (E-319, wish from the real house, 21-10-2026): "Beweging"
+"""Less motion follows only the device (E11.22, wish from the real house, 21-10-2026): "Beweging"
 in Mijn voorkeuren › Dit apparaat was taken for how fast Vesta moves; it was the reduced-motion
 choice, and "Zelfde als mijn apparaat" already did what the device says. The choice is gone;
-HouseMind follows the device's own setting, everywhere (E-46). Each test fails without it;
+HouseMind follows the device's own setting, everywhere (E11.21). Each test fails without it;
 what it checks is its docstring."""
 
 from __future__ import annotations

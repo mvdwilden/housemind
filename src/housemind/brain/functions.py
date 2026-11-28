@@ -1,4 +1,4 @@
-"""Every entity's function (E-427, E-428, design 51): what it is, and what it is for.
+"""Every entity's function (E3.11, E3.12, design 51): what it is, and what it is for.
 
 One function per entity from a fixed list, the same in every language. Where it comes from, in
 order (51.3): what Home Assistant says itself (a setting or a diagnostic, its class and unit),
@@ -6,7 +6,7 @@ the catalogue and the words of the language files, behaviour, AI for what is lef
 a person, who always wins. This module is the rules' part: plain data in, a function or
 ``None`` (the rules cannot tell) out – fast, without AI, for the core.
 
-What HouseMind does with it (E-430, 51.5): a function that makes it do less – a setting, a
+What HouseMind does with it (E3.16, 51.5): a function that makes it do less – a setting, a
 status, the device itself, outside – counts at once, also from AI; one that makes it do more – a
 control, a measurement of the room – counts at once for watching and learning, and only after
 Klopt for proposing and acting.
@@ -63,7 +63,7 @@ SETTING = frozenset({"setting"})
 UNKNOWN = "unknown"
 FUNCTIONS = CONTROLS | ROOM | OUTSIDE | DEVICE | STATUS | SETTING | {UNKNOWN}
 # What makes HouseMind do less counts at once, also from AI; what makes it do more only after
-# Klopt for proposing and acting (E-430).
+# Klopt for proposing and acting (E3.16).
 LESS = OUTSIDE | DEVICE | STATUS | SETTING
 MORE = CONTROLS | ROOM
 
@@ -107,7 +107,7 @@ CONTROL_DOMAINS = {
 }
 # A switch's role (the catalogue's, a label's, behaviour's) as a function.
 SWITCH_ROLES = {"light": "lamp", "appliance_start": "appliance_start"}
-# What an administrator can say a switch drives in Wat ik weet (E-580): the catalogue's roles,
+# What an administrator can say a switch drives in Wat ik weet (E3.19): the catalogue's roles,
 # or another device – then it is no lamp and no other role, an ordinary switch.
 OTHER_DEVICE = "other"
 SWITCH_CHOICES = ("light", "appliance_start", "cooking_off", OTHER_DEVICE)
@@ -140,7 +140,7 @@ OPENINGS = frozenset({"door", "window", "opening", "garage_door"})
 class Context:
     """What the rules know of the house besides the entity itself, read in memory."""
 
-    status_leds: set[str] = field(default_factory=set)  # E-426
+    status_leds: set[str] = field(default_factory=set)  # E3.18
     roles: Mapping[str, str] = field(default_factory=dict)  # a switch's role (gate)
     room_temperatures: set[str] = field(default_factory=set)  # sensors that measure a room
     device_temperatures: set[str] = field(default_factory=set)  # a socket's own warmth
@@ -149,7 +149,7 @@ class Context:
     outside_areas: set[str] = field(default_factory=set)
     camera_devices: set[str] = field(default_factory=set)
     # Devices with a switch or light that is the device itself – HA gives that one no name of
-    # its own; a second switch there with a name ("Charging protection") is a setting (E-458).
+    # its own; a second switch there with a name ("Charging protection") is a setting (E3.29).
     main_devices: set[str] = field(default_factory=set)
     water_words: tuple[str, ...] = ()  # daily_words.water_temperature
     outside_words: tuple[str, ...] = ()  # daily_words.outside
@@ -157,7 +157,7 @@ class Context:
 
 
 def main_devices(model: HouseModel) -> set[str]:
-    """Devices whose own switch or lamp HA shows without a name of its own (E-458)."""
+    """Devices whose own switch or lamp HA shows without a name of its own (E3.29)."""
     return {
         entity.device_id
         for entity in model.entities.values()
@@ -196,7 +196,7 @@ def by_rules(entity: Entity, model: HouseModel, ctx: Context) -> str | None:
     if domain == "switch":
         role = ctx.roles.get(entity.entity_id)
         if role is None and entity.original_name and entity.device_id in ctx.main_devices:
-            return "setting"  # next to the device's own switch or lamp (E-458)
+            return "setting"  # next to the device's own switch or lamp (E3.29)
         return None if role is None else SWITCH_ROLES.get(role, "appliance_power")
     if domain == "climate":
         return "room_climate" if entity.entity_id in ctx.room_climates else "device_control"
@@ -269,6 +269,6 @@ def has_word(text: str, words: Iterable[str]) -> bool:
 
 
 def counts_for_acting(function: str, source: str) -> bool:
-    """Whether a function may make HouseMind propose or act (E-430): what makes it do less
+    """Whether a function may make HouseMind propose or act (E3.16): what makes it do less
     always; what makes it do more only from the rules, behaviour after Klopt, or a person."""
     return function in LESS or source in ("rules", "person")

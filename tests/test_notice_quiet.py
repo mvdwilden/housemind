@@ -1,8 +1,8 @@
-"""Fewer messages, by the person's own choice (E-372, E-373) – the administrator's wish from
+"""Fewer messages, by the person's own choice (E9.21, E10.40) – the administrator's wish from
 the real house: 29 camera messages in three hours while nobody was home, a "Later" that only
 hid one card for an hour, and no way to say "not this any more". Now the cameras are one
 message while nobody is home, "Later" asks how long, and "Niet meer tonen" switches a kind of
-message off – for the whole house since E-412 – to switch on again in Logboek. Each test fails
+message off – for the whole house since E10.42 – to switch on again in Logboek. Each test fails
 without it; what it checks is its docstring."""
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ async def _phone(ha: Any, phone: str) -> list[Any]:
 
 
 async def test_all_cameras_are_one_message_while_nobody_is_home(tmp_path: Path) -> None:
-    """E-373: someone on the driveway, a vehicle there and someone in the garden while nobody
+    """E9.21: someone on the driveway, a vehicle there and someone in the garden while nobody
     is home – one message with a line for each; another detection updates it quietly (no new
     sound or buzz); after half an hour without one, a new message."""
     hm, clock, ha = await start(tmp_path, {1: 2})
@@ -63,7 +63,7 @@ async def test_all_cameras_are_one_message_while_nobody_is_home(tmp_path: Path) 
 
 
 async def test_later_asks_how_long_and_holds_that_kind_for_that_person(tmp_path: Path) -> None:
-    """E-372: Later with a choice – here 4 hours. Until then this person gets no new camera
+    """E10.40: Later with a choice – here 4 hours. Until then this person gets no new camera
     message, not on the phone and not in the app, while another resident still does; after
     the 4 hours it comes again."""
     hm, clock, ha = await start(tmp_path, {1: 2, 2: 2})
@@ -97,7 +97,7 @@ async def test_later_asks_how_long_and_holds_that_kind_for_that_person(tmp_path:
 
 
 async def test_not_shown_any_more_per_line_and_back_from_the_logbook(tmp_path: Path) -> None:
-    """E-372: Niet meer tonen on the camera message offers each line – "een voertuig bij
+    """E10.40: Niet meer tonen on the camera message offers each line – "een voertuig bij
     Oprit" – and all cameras. After switching the vehicle off, its line is gone from this
     person's message and phone, and a message with only vehicles is not shown to them at all;
     Logboek still has it, as not shown, with Weer tonen – which brings it back. Only what the
@@ -107,7 +107,7 @@ async def test_not_shown_any_more_per_line_and_back_from_the_logbook(tmp_path: P
     await everyone_away(hm, clock, ha)
     await blink(ha, "binary_sensor.driveway_vehicle")
     card = await _bundle(hm)
-    item = views.notice_item(hm, "nl", card, True, "demo-user-1")  # an administrator (E-412)
+    item = views.notice_item(hm, "nl", card, True, "demo-user-1")  # an administrator (E10.42)
     assert item is not None
     assert [c["key"] for c in item["mute"]] == [DRIVEWAY_VEHICLE, ALL_CAMERAS]
     assert item["mute"][0]["text"] == "een voertuig bij Oprit"
@@ -148,7 +148,7 @@ async def test_not_shown_any_more_per_line_and_back_from_the_logbook(tmp_path: P
 
 
 async def test_the_choices_are_kept_over_a_restart(tmp_path: Path) -> None:
-    """E-372, E-412: what was switched off is kept over a restart and shows in
+    """E10.40, E10.42: what was switched off is kept over a restart and shows in
     Huisinstellingen in words; 'Vergeet mij' takes what a person put off with Later."""
     hm, clock, _ha = await start(tmp_path, {1: 2})
     assert hm.router is not None

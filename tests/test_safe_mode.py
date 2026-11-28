@@ -1,4 +1,4 @@
-"""When an update fails (E-301, 20.22): the old data is back and stays untouched, HouseMind
+"""When an update fails (E13.13, 20.22): the old data is back and stays untouched, HouseMind
 starts in the safe mode where only the emergency reactions work, the app says so, and the
 administrators hear it in Home Assistant. Each test fails without the build."""
 

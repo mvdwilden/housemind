@@ -1,4 +1,4 @@
-"""What each screen shows, per person and per level (H9.2, E-17, E-35).
+"""What each screen shows, per person and per level (H9.2, E10.34, E11.9).
 
 The server decides what a person gets to see: level 1 gets the Orb and one calm line, level 2
 adds the day and the rooms, level 3 proposals, the floor plan and steps, level 4 everything the
@@ -11,6 +11,7 @@ import json
 import math
 import re
 import statistics
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -71,10 +72,10 @@ PREF_CHOICES: dict[str, tuple[str, ...]] = {
     "amount": ("less", "normal", "more"),
     "text_size": ("normal", "large"),
     "theme": ("auto", "dark", "light"),
-    "address": ("je", "u"),  # how Vesta speaks to this person (E-228)
-    "timing": ("normal", "longer", "long"),  # time to talk and to read (E-299)
-    # The tab open in Brein last, per person and on every device (E-398, B-316).
-    # Wat ik weet (E-524) for administrators on Betrokken and Expert.
+    "address": ("je", "u"),  # how Vesta speaks to this person (E10.6)
+    "timing": ("normal", "longer", "long"),  # time to talk and to read (E11.26)
+    # The tab open in Brein last, per person and on every device (E11.42, B-316).
+    # Wat ik weet (E11.48) for administrators on Betrokken and Expert.
     "brain_tab": (
         "readiness",
         "rules",
@@ -88,7 +89,7 @@ ROOM_DOMAINS = ("light", "cover", "climate", "fan", "switch", "media_player")
 
 
 def device_icon(hm: HouseMind, entity: Any, state: Any = None) -> dict[str, Any]:
-    """An entity's icon (E-509, B-435) and what it shows of the state now (a lamp's
+    """An entity's icon (E11.15, B-435) and what it shows of the state now (a lamp's
     brightness, a closed curtain …). Where it came from is not sent: no screen shows it."""
     function = hm.world.functions.get(entity.entity_id) if hm.world is not None else None
     device = hm.model.devices.get(entity.device_id) if entity.device_id else None
@@ -96,7 +97,7 @@ def device_icon(hm: HouseMind, entity: Any, state: Any = None) -> dict[str, Any]
     return icons.with_state(choice.icon, entity, state)
 
 
-# The parts of the energy plan as icons (E-512).
+# The parts of the energy plan as icons (E11.14).
 ENERGY_PART_ICONS = {
     "boiler": "boiler",
     "heat_pump": "heat_pump",
@@ -106,7 +107,7 @@ ENERGY_PART_ICONS = {
 
 
 def icon_look(hm: HouseMind, entity_id: str | None) -> dict[str, Any]:
-    """The icon of what a decision, a question or a notice is about (E-511), as it is now;
+    """The icon of what a decision, a question or a notice is about (E11.14), as it is now;
     nothing for what is no entity (the house, a person's own words)."""
     entity = hm.model.entities.get(entity_id or "")
     if entity is None:
@@ -119,7 +120,7 @@ ENTITY_IN = re.compile(r"\b([a-z_]+\.[a-z0-9_]+)\b")
 
 
 def _notice_icon(hm: HouseMind, topic: str, params: dict[str, Any]) -> dict[str, Any]:
-    """The device a notice is about, from its subject or its words' values (E-511)."""
+    """The device a notice is about, from its subject or its words' values (E11.14)."""
     for text in (topic, *(str(v) for v in params.values() if isinstance(v, str))):
         for found in ENTITY_IN.findall(text):
             if found in hm.model.entities:
@@ -137,10 +138,10 @@ class Viewer:
     consents: dict[str, Any] = field(default_factory=dict)
     ha_language: str | None = None
     browser_language: str | None = None
-    tablet: str | None = None  # a wall tablet in this area (E-134)
+    tablet: str | None = None  # a wall tablet in this area (E11.6)
 
     def language(self, hm: HouseMind) -> str:
-        """Own choice → language of the HA profile (E-25) → HA's system language → browser →
+        """Own choice → language of the HA profile (E11.18) → HA's system language → browser →
         English. A browser in another language never wins over Home Assistant."""
         chosen = self.preferences.get("language")
         for candidate in (
@@ -157,7 +158,7 @@ class Viewer:
 async def load_viewer(hm: HouseMind, user_id: str, name: str | None, trusted_local: bool) -> Viewer:
     row = await hm.db.fetchone("SELECT * FROM people WHERE user_id = ?", (user_id,))
     if row is None:
-        # A new resident begins where the administrator chose, Carefree unless set (E-287).
+        # A new resident begins where the administrator chose, Carefree unless set (E2.6).
         level = await hm.setting("new_person_level")
         await hm.db.execute(
             # OR IGNORE: two screens of a new person can arrive at once.
@@ -208,7 +209,7 @@ async def snapshot(hm: HouseMind, viewer: Viewer) -> dict[str, Any]:
     top = 4 if viewer.is_admin else await resident_top_level(hm)  # QA 3, gat 3
     again = bool(await hm.db.get_setting("intro_again"))
     data: dict[str, Any] = {
-        # Vesta for this viewer (E-284): what concerns them, for administrators also what is
+        # Vesta for this viewer (E10.2): what concerns them, for administrators also what is
         # for administrators; "let op" without HA only from level 2 (H7.4).
         # A shared screen shows nothing that is for one person only.
         "orb": hm.orb_state(
@@ -216,14 +217,14 @@ async def snapshot(hm: HouseMind, viewer: Viewer) -> dict[str, Any]:
             level=level,
             user_id=None if viewer.tablet else viewer.user_id,
         ),
-        # The alarm is on (E-539): asleep, her word says "secured" too.
+        # The alarm is on (E10.3): asleep, her word says "secured" too.
         "secured": hm.alarm_armed(),
         "line": await status_line(hm, lang, level),
-        # Why she has her colour, in that line instead (E-389): the same viewer as her colour.
+        # Why she has her colour, in that line instead (E10.4): the same viewer as her colour.
         "why": await hm.vesta_why(
             lang, level, viewer.is_admin, None if viewer.tablet else viewer.user_id
         ),
-        "mind": mind(hm, lang, level),  # what the brain thought, per level (E-218)
+        "mind": mind(hm, lang, level),  # what the brain thought, per level (E11.30)
         "level": level,
         "language": lang,
         # One list, its gaps already filled; no English beside it (code QA 3, punt 12).
@@ -232,7 +233,7 @@ async def snapshot(hm: HouseMind, viewer: Viewer) -> dict[str, Any]:
         "levels": [{"level": n, "key": key} for n, key in LEVELS if n <= top],
         "user": {"name": viewer.name, "isAdmin": viewer.is_admin},
         "paused": pause_info(hm),
-        # A testkwartier that runs (E-477): the bar at the top, for an administrator on Expert.
+        # A testkwartier that runs (E17.8): the bar at the top, for an administrator on Expert.
         "tests": hm.test_running(lang) if viewer.is_admin and level >= 4 else [],
         # Where Vesta's voice goes now, for the privacy statement (20.19).
         "speech": (
@@ -240,24 +241,24 @@ async def snapshot(hm: HouseMind, viewer: Viewer) -> dict[str, Any]:
             if hm.speech_out
             else None
         ),
-        # After a failed update (E-301): what is wrong, and only that screen.
+        # After a failed update (E13.13): what is wrong, and only that screen.
         "safeMode": hm.safe_mode,
-        # The house mode, for the one-tap buttons in Vesta's window (E-286).
+        # The house mode, for the one-tap buttons in Vesta's window (E3.40).
         "houseMode": hm.world.modes.mode.value if hm.world is not None else "home",
-        # Reading the history (E-257), and whether it stands still (E-396).
+        # Reading the history (E4.14), and whether it stands still (E13.7).
         "history": {**hm.history_status.view(), "stalled": setting_up.stalled(hm)},
         "features": {
             "energy": bool(hm.energy and hm.energy.setup.has_any),
             "ai": hm.ai.status(),
         },
         "version": __version__,
-        "haOldest": hm.compatibility.oldest_text(),  # Over HouseMind (E-413)
+        "haOldest": hm.compatibility.oldest_text(),  # Over HouseMind (E11.51)
         "news": whats_new(hm, viewer, lang),
         "languageNames": language_names(hm, lang),
         "prefs": preferences(viewer),
-        "youGet": you_get(hm, viewer, lang),  # what this person gets (E-407)
-        "keepTerms": keep_terms(lang, hm),  # how long HouseMind keeps what (E-409)
-        # The manual in the app (E-238): whether there is one in this language, and which part
+        "youGet": you_get(hm, viewer, lang),  # what this person gets (E10.35)
+        "keepTerms": keep_terms(lang, hm),  # how long HouseMind keeps what (E15.6)
+        # The manual in the app (E18.8): whether there is one in this language, and which part
         # tells more about each Help question (Lees meer).
         "manual": {
             "available": lang in hm.library.manuals,
@@ -272,7 +273,7 @@ async def snapshot(hm: HouseMind, viewer: Viewer) -> dict[str, Any]:
             # Only where the language has a polite form (je/u, du/Sie, tu/vous).
             "formal": hm.vesta_phrases.has_formal(lang),
         },
-        # The colour schemes that passed the check (E-266, E-267); each device chooses one.
+        # The colour schemes that passed the check (E11.23, E11.24); each device chooses one.
         "themes": [s.view(lang) for s in hm.schemes.ordered()],
         "areas": [
             {"id": a.id, "name": a.name}
@@ -283,26 +284,26 @@ async def snapshot(hm: HouseMind, viewer: Viewer) -> dict[str, Any]:
             "person": not viewer.preferences.get("onboarded"),
             "house": viewer.is_admin
             and (await hm.db.get_setting("consent_learning") is None or again),
-            "again": viewer.is_admin and again,  # with the answers of now (E-272)
+            "again": viewer.is_admin and again,  # with the answers of now (E13.17)
         },
-        # Not set up yet: only the start screen and the steps (E-277).
+        # Not set up yet: only the start screen and the steps (E13.4).
         "setup": {
             "state": await setting_up.state(hm),
             "language": hm._language(),
-            "readWait": await setting_up.read_wait(hm),  # seconds Klaar still waits (E-396)
-            "labels": hm.labels_used(),  # labels used as a hint, one line (E-345)
+            "readWait": await setting_up.read_wait(hm),  # seconds Klaar still waits (E13.7)
+            "labels": hm.labels_used(),  # labels used as a hint, one line (E3.14)
         },
     }
     active, total = await hm.active_areas()
     data["activeAreas"], data["totalAreas"] = active, total
     if level == 1:
-        # Carefree: one calm screen; only an emergency card can come with it (E-283).
+        # Carefree: one calm screen; only an emergency card can come with it (E11.27).
         data["notifications"] = [
             n
             for n in await notifications(hm, lang, viewer.is_admin, viewer.user_id)
             if n["kind"] == "emergency"
         ]
-        # The day ring around Vesta (E-435): a dot for each time it did something today.
+        # The day ring around Vesta (E11.27): a dot for each time it did something today.
         day = await day_flow(hm, lang)
         data["dayRing"] = [dot["at"] for dot in day["core"] if dot["outcome"] == "executed"]
     if level >= 2:
@@ -313,32 +314,32 @@ async def snapshot(hm: HouseMind, viewer: Viewer) -> dict[str, Any]:
         data["notifications"] = await notifications(
             hm, lang, viewer.is_admin, None if viewer.tablet else viewer.user_id
         )
-        # "Klaar voor autonomie?" (E-256): one sentence per part on Huis, all of it in Brein.
+        # "Klaar voor autonomie?" (E4.27): one sentence per part on Huis, all of it in Brein.
         data["readiness"] = await readiness(hm, lang, level, viewer.is_admin)
         if level >= 3:
-            # The automations no part lists, so Brein has the one list (E-523).
+            # The automations no part lists, so Brein has the one list (E11.45).
             data["readinessOther"] = await readiness_others(
                 hm, lang, level, viewer.is_admin, data["readiness"]
             )
             if viewer.is_admin:
-                data["knowledgeWaiting"] = knowledge_waiting(hm)  # on its tab (E-524)
+                data["knowledgeWaiting"] = knowledge_waiting(hm)  # on its tab (E11.48)
         if level <= 3:
             data["dayRooms"] = day_rooms(await day_flow(hm, lang))
-        # The rhythm of the house in one sentence on Huis, under "Wat ik bedacht" (E-368, K1).
+        # The rhythm of the house in one sentence on Huis, under "Wat ik bedacht" (E3.42, K1).
         if level == 2 and (line := rhythm_line(hm, lang)):
             data["rhythmLine"] = line
     if level >= 3:
         asked = await hm.open_proposals()
-        # The house in motion (E-439): what it did last; the newest open question has its own
+        # The house in motion (E11.31): what it did last; the newest open question has its own
         # dotted path in the network, from its room and device in ``proposals``.
         data["livePath"] = live_path(hm, lang, {p.entity_id for p in asked})
         data["proposals"] = await proposals(hm, lang, level, asked)
         data["floors"] = floors(hm)
         data["rules"] = rules(hm, lang)
         data["rhythm"] = rhythm(hm, lang, level)
-        # What HouseMind learned per room, in its sentences or the AI's story (E-415).
+        # What HouseMind learned per room, in its sentences or the AI's story (E12.14).
         data["rhythm"]["habits"] = hm.habits_view(data.get("readiness") or [], lang)
-        for habit in data["rhythm"]["habits"]:  # the room's icon (E-511)
+        for habit in data["rhythm"]["habits"]:  # the room's icon (E11.14)
             area = hm.model.areas.get(habit.get("area") or "")
             if area is not None:
                 habit["icon"] = icons.area_icon(area, hm.area_roles.get(area.id))
@@ -354,13 +355,13 @@ async def status_line(hm: HouseMind, lang: str, level: int = 2) -> str:
     if hm.status.ha_lost is not None and level >= 2:
         parts.append(t(lang, "status.ha_lost"))
     if not hm.activated:
-        parts.append(t(lang, "status.inactive"))  # until the introduction is done (E-275)
+        parts.append(t(lang, "status.inactive"))  # until the introduction is done (E13.4)
     paused = hm.paused_until()
     if paused is not None:
         if paused.year >= 9999:
             parts.append(t(lang, "pause.paused_open"))
         else:
-            # "tot morgen 06:00" when it is not today: "tot 06:00" read as this morning (E-83).
+            # "tot morgen 06:00" when it is not today: "tot 06:00" read as this morning (E4.33).
             end = _local(hm, paused)
             key = (
                 "pause.paused_line"
@@ -386,7 +387,7 @@ async def status_line(hm: HouseMind, lang: str, level: int = 2) -> str:
 
 
 def you_get(hm: HouseMind, viewer: Viewer, lang: str) -> list[str]:
-    """What this person gets, from their own level and choices (E-407, B-333): emergencies,
+    """What this person gets, from their own level and choices (E10.35, B-333): emergencies,
     notifications and questions a day, the day's overview and their quiet hours."""
     t = hm.languages.text
     person = next((p for p in hm._people if p.user_id == viewer.user_id), None)
@@ -415,8 +416,8 @@ def you_get(hm: HouseMind, viewer: Viewer, lang: str) -> list[str]:
 
 
 def keep_terms(lang: str, hm: HouseMind) -> list[str]:
-    """How long HouseMind keeps what, short to long (E-409, B-335): the terms it cleans up
-    by itself (E-18)."""
+    """How long HouseMind keeps what, short to long (E15.6, B-335): the terms it cleans up
+    by itself (E15.7)."""
     t = hm.languages.text
     longer = {table: days for table, _, days in KEEP_LONGER}
     return [
@@ -431,7 +432,7 @@ def keep_terms(lang: str, hm: HouseMind) -> list[str]:
 
 def pause_info(hm: HouseMind) -> dict[str, Any]:
     paused = hm.paused_until()
-    hour, morning = hm._pause_until(60), hm._pause_until(-1)  # when they end (E-405)
+    hour, morning = hm._pause_until(60), hm._pause_until(-1)  # when they end (E4.33)
     return {
         "hour": _local(hm, hour).strftime("%H:%M") if hour is not None else None,
         "morning": _local(hm, morning).strftime("%H:%M") if morning is not None else None,
@@ -455,23 +456,23 @@ def preferences(viewer: Viewer) -> dict[str, Any]:
         "amount": p.get("amount", "normal"),
         "kinds": {k: kinds.get(k, True) for k in ("important", "info", "learning")},
         "maxPerDay": p.get("max_per_day", 20),
-        "questionsPerDay": int(p.get("questions_per_day", 5)),  # E-294, level 4
+        "questionsPerDay": int(p.get("questions_per_day", 5)),  # E10.31, level 4
         "language": p.get("language", "auto"),
         "textSize": p.get("text_size", "normal"),
-        "timing": p.get("timing", "normal"),  # time to talk and to read (E-299)
+        "timing": p.get("timing", "normal"),  # time to talk and to read (E11.26)
         "theme": p.get("theme", "auto"),
         "brainTab": p.get("brain_tab", "readiness"),
-        # Messages in danger (E-20): yes, no, or not chosen yet (None: only emergencies).
+        # Messages in danger (E10.38): yes, no, or not chosen yet (None: only emergencies).
         "emergencyPush": _yes_no(viewer.consents.get("emergency_push")),
-        "bundleAt": str(p.get("bundle_at") or "19:00"),  # the day's bundle (B-30, E-126)
-        "quietFrom": str(p.get("quiet_from") or ""),  # own quiet hours, level 4 (E-290)
+        "bundleAt": str(p.get("bundle_at") or "19:00"),  # the day's bundle (B-30, E10.36)
+        "quietFrom": str(p.get("quiet_from") or ""),  # own quiet hours, level 4 (E10.39)
         "quietUntil": str(p.get("quiet_until") or ""),
         "briefing": {k: bool(briefing.get(k, True)) for k in PARTS},
         "bedtimeCheck": bool(p.get("bedtime_check", True)),
         "reportDay": int(p.get("report_day", 6)),
         "spokenPerDay": int(p.get("spoken_per_day", 6)),
         "address": p.get("address", "je"),
-        "tour": [int(x) for x in p.get("tour", []) if isinstance(x, int)],  # levels toured (E-249)
+        "tour": [int(x) for x in p.get("tour", []) if isinstance(x, int)],  # levels toured (E11.5)
     }
 
 
@@ -497,7 +498,7 @@ async def day_summary(hm: HouseMind, lang: str) -> str:
             counts[domain] += 1
     t = hm.languages.text
     parts = [t(lang, f"ui.day.{d}", count=n) for d, n in counts.items() if n]
-    # What the cameras saw (E-190): "Pakket bezorgd om 14:02."
+    # What the cameras saw (E9.25): "Pakket bezorgd om 14:02."
     seen = " ".join(await security.day_lines(hm, lang, start, local.tzinfo))
     if not parts:
         return f"{t(lang, 'ui.day.quiet')} {seen}".strip()
@@ -506,13 +507,13 @@ async def day_summary(hm: HouseMind, lang: str) -> str:
 
 def house_part(hm: HouseMind, now: datetime) -> str | None:
     """The part of the day as the house lives it – it woke, it sleeps, its learned rhythm
-    (E-455) – or None when only the clock could say it."""
+    (E3.44) – or None when only the clock could say it."""
     part = hm.world.part_now(now) if hm.world is not None else None
     return part.kind if part is not None and part.how != "clock" else None
 
 
 async def morning_card(hm: HouseMind, viewer: Viewer, lang: str) -> str | None:
-    """The morning briefing on the home screen, in the house's morning (E-107): from waking
+    """The morning briefing on the home screen, in the house's morning (E10.11): from waking
     up until its day begins, as the house lives it (code QA 3, punt 6); 5:00 – 11:00 only
     when it has no rhythm yet."""
     if hm.world is None:
@@ -533,7 +534,7 @@ async def morning_card(hm: HouseMind, viewer: Viewer, lang: str) -> str | None:
 
 
 def tablet_view(hm: HouseMind, area_id: str, lang: str) -> dict[str, Any] | None:
-    """A wall tablet (E-134): its room first, awake when someone is there, dark at night."""
+    """A wall tablet (E11.6): its room first, awake when someone is there, dark at night."""
     if hm.world is None or area_id not in hm.model.areas:
         return None
     t = hm.languages.text
@@ -563,13 +564,13 @@ def tablet_view(hm: HouseMind, area_id: str, lang: str) -> dict[str, Any] | None
         "weather": weather,
         "summary": room["summary"] if room else "",
         "scenes": room["scenes"] if room else [],
-        "doorbell": security.doorbell_view(hm),  # 30 seconds, kiosk mode only (E-187)
-        "alarm": alarm_reaction.screen(hm, lang),  # red while it goes on (E-544)
+        "doorbell": security.doorbell_view(hm),  # 30 seconds, kiosk mode only (E9.24)
+        "alarm": alarm_reaction.screen(hm, lang),  # red while it goes on (E9.17)
     }
 
 
 def day_note(hm: HouseMind, lang: str) -> dict[str, Any] | None:
-    """Today is a day that differs (E-89): which kind, and how HouseMind knows."""
+    """Today is a day that differs (E3.43): which kind, and how HouseMind knows."""
     note = hm.days.get(_local(hm, hm.clock.now()).date())
     if note is None:
         return None
@@ -589,8 +590,8 @@ def _join(parts: list[str], and_word: str) -> str:
 
 
 def _members(hm: HouseMind, entity_id: str) -> dict[str, Any]:
-    """A group as Apparaten en entiteiten knows it (E-312): its members, and whether it lives in
-    the radio network. The network shows it as one dot for them (E-515)."""
+    """A group as Apparaten en entiteiten knows it (E3.28): its members, and whether it lives in
+    the radio network. The network shows it as one dot for them (E11.32)."""
     members = hm.model.groups.get(entity_id)
     if not members:
         return {}
@@ -612,7 +613,7 @@ def rooms(hm: HouseMind, lang: str, level: int) -> list[dict[str, Any]]:
         occupied = bool(occupancy and occupancy.occupied)
         devices = []
         lights_on: list[float] = []
-        # Only what measures the room (E-209): not a socket's or a chip's own warmth.
+        # Only what measures the room (E7.4): not a socket's or a chip's own warmth.
         temperature = hm.temperatures.of_room(area.id, hm.world.states)
         covers_closed = covers_total = 0
         leds = hm.world.status_led_ids
@@ -639,23 +640,23 @@ def rooms(hm: HouseMind, lang: str, level: int) -> list[dict[str, Any]]:
                         "domain": entity.domain,
                         "state": state.state if state_text.startswith("ui.state.") else state_text,
                         "on": state.state in ("on", "open", "heat", "playing"),
-                        # A device's own light or one of its settings (E-426): no lamp, and
+                        # A device's own light or one of its settings (E3.18): no lamp, and
                         # nothing HouseMind switches.
                         "kind": "status_led"
                         if entity.entity_id in leds or function == "status_light"
                         else "setting"
                         if entity_role(entity) is EntityRole.SETTING or function == "setting"
                         else "",
-                        # What it is, in a word (E-427, E-432), and whether only AI said so.
+                        # What it is, in a word (E3.11, E3.21), and whether only AI said so.
                         "function": t(lang, f"ui.function.{function}"),
                         "fromAi": hm.world.function_sources.get(entity.entity_id) == "ai",
                         "device": entity.device_id or "",
-                        **device_icon(hm, entity, state),  # E-510
-                        **_members(hm, entity.entity_id),  # E-515
+                        **device_icon(hm, entity, state),  # E11.14
+                        **_members(hm, entity.entity_id),  # E11.32
                     }
                 )
         zones = list(occupancy.zones) if occupancy else []
-        # Someone in a part of the room says where (E-215): "Someone there (Bed)".
+        # Someone in a part of the room says where (E3.24): "Someone there (Bed)".
         seen = [z.name for z in zones if z.on and z.part]
         if occupied and seen:
             parts = [t(lang, "ui.room.occupied_in", zones=", ".join(seen))]
@@ -673,7 +674,7 @@ def rooms(hm: HouseMind, lang: str, level: int) -> list[dict[str, Any]]:
                 "name": area.name,
                 "floor": area.floor_id,
                 "role": hm.area_roles.get(area.id, "other"),
-                "icon": icons.area_icon(area, hm.area_roles.get(area.id)),  # E-510
+                "icon": icons.area_icon(area, hm.area_roles.get(area.id)),  # E11.14
                 "active": _active(devices),
                 "occupied": occupied,
                 "dark": bool(snap.dark.get(area.id)),
@@ -693,7 +694,7 @@ def rooms(hm: HouseMind, lang: str, level: int) -> list[dict[str, Any]]:
 
 
 def _active(devices: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """What is on in a room, for its card (E-510): the lamps first, the brightest first, then
+    """What is on in a room, for its card (E11.14): the lamps first, the brightest first, then
     what plays or runs – each as its icon and what that shows."""
     on = [d for d in devices if d["on"] and not d["kind"] and d["domain"] != "cover"]
     on.sort(key=lambda d: (d["icon"] != "lamp", -(d.get("pct") or 0), d["name"]))
@@ -702,7 +703,7 @@ def _active(devices: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _by_device(hm: HouseMind, devices: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """A room's entities per device (E-426): the device's name and type, its entities, its
+    """A room's entities per device (E3.18): the device's name and type, its entities, its
     settings last. What has no device comes last, without a name."""
     groups: dict[str, list[dict[str, Any]]] = {}
     for item in devices:
@@ -770,13 +771,13 @@ async def notifications(
     items = []
     for row in await hm.notifications():
         item = notice_item(hm, lang, dict(row), admin, user_id)
-        if item is not None and not item.get("hidden"):  # put off or switched off (E-372)
+        if item is not None and not item.get("hidden"):  # put off or switched off (E10.40)
             items.append(item)
     return items
 
 
 def muted_list(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
-    """What an administrator switched off for the house with "Niet meer tonen" (E-412)."""
+    """What an administrator switched off for the house with "Niet meer tonen" (E10.42)."""
     if hm.router is None:
         return []
     out = []
@@ -786,12 +787,12 @@ def muted_list(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
     return sorted(out, key=lambda m: m["text"].casefold())
 
 
-# Where a finding stands, in the words of the page (E-524): Te bevestigen, Bevestigd, Klopt niet.
+# Where a finding stands, in the words of the page (E11.48): Te bevestigen, Bevestigd, Klopt niet.
 KNOWLEDGE_STATE = {SUGGESTED: "open", CONFIRMED: "yes", REJECTED: "no"}
 
 
 def knowledge_waiting(hm: HouseMind) -> int:
-    """How many lines wait in Wat ik weet (E-524): the number on its tab in Brein, the same
+    """How many lines wait in Wat ik weet (E11.48): the number on its tab in Brein, the same
     lines as Te bevestigen there."""
     return sum(
         1
@@ -804,12 +805,12 @@ def knowledge_waiting(hm: HouseMind) -> int:
 
 
 def house_knowledge(hm: HouseMind, lang: str) -> dict[str, Any]:
-    """Wat ik weet in Brein (E-524, B-448), for administrators on Betrokken and Expert: every
-    finding with where it stands – Te bevestigen (also what was derived from behaviour, E-203),
+    """Wat ik weet in Brein (E11.48, B-448), for administrators on Betrokken and Expert: every
+    finding with where it stands – Te bevestigen (also what was derived from behaviour, E3.13),
     Bevestigd and Klopt niet –, its room and its device, so that the page can group per room
     and fold per device; and the scenes and scripts, only to read. A suggestion the house
     outgrew waits silently (``still_open``); an answer always shows, so it can be taken back
-    (E-525)."""
+    (E3.22)."""
     rows = [
         r
         for (_, _, field), f in sorted(hm.knowledge.findings.items())
@@ -854,7 +855,7 @@ def _knowledge_row(hm: HouseMind, lang: str, finding: Finding) -> dict[str, Any]
     role = str(value.get("role") or "")
     options: list[dict[str, str]] = []
     unknown = field == "role" and area is not None and role == "other"
-    if unknown:  # a room HouseMind does not know (E-486): choose, or Geen van deze
+    if unknown:  # a room HouseMind does not know (E3.23): choose, or Geen van deze
         open_ = finding.status == SUGGESTED
         what = t(lang, "ui.knowledge.room_unknown" if open_ else "ui.knowledge.none_of_these")
         note = t(lang, "ui.knowledge.room_unknown_note") if open_ else ""
@@ -881,10 +882,10 @@ def _knowledge_row(hm: HouseMind, lang: str, finding: Finding) -> dict[str, Any]
         ]
     elif field == "measures":
         what, note = t(lang, "ui.knowledge.what.measures"), t(lang, "ui.knowledge.measures_note")
-    elif field == "function":  # what it is (E-427, design 51)
+    elif field == "function":  # what it is (E3.11, design 51)
         what = t(lang, f"ui.function.{value.get('function')}")
         note = t(lang, "ui.knowledge.function_note")
-    else:  # opening, status_led, one_door (E-504): yes or no
+    else:  # opening, status_led, one_door (E3.26): yes or no
         yes = "yes" if value.get("yes") else "no"
         what, note = t(lang, f"ui.knowledge.what.{field}_{yes}"), ""
     if field in ("temperature", "opening", "status_led", "one_door"):
@@ -909,7 +910,7 @@ def _knowledge_row(hm: HouseMind, lang: str, finding: Finding) -> dict[str, Any]
         out["device"], out["deviceId"] = device.name, device.id
         if device.model:
             out["deviceModel"] = device.model
-    # What HouseMind thought itself, under a person's own answer (E-525).
+    # What HouseMind thought itself, under a person's own answer (E3.22).
     was = finding.value.get("was") if finding.source == "person" else None
     if isinstance(was, dict) and isinstance(was.get("value"), dict):
         source = str(was.get("source") or "rules")
@@ -975,9 +976,9 @@ def notice_item(
     full: bool = False,
 ) -> dict[str, Any] | None:
     """One notification as the app shows it, with its answers while it is open (also in the
-    logbook, E-263); None when it is not for this person: a message for administrators only
+    logbook, E11.34); None when it is not for this person: a message for administrators only
     for them, a message for one person only for that person (20.5). An emergency is for all.
-    Whether this person put it off or the house switched it off ("hidden", E-372, E-412); for
+    Whether this person put it off or the house switched it off ("hidden", E10.40, E10.42); for
     an administrator also what "Niet meer tonen" offers ("mute") and what can be shown again
     ("unmute"). ``full``: every line of the camera message, also the ones not wanted
     (Logboek)."""
@@ -990,20 +991,20 @@ def notice_item(
             return None
     params = json.loads(row["params"] or "{}")
     actions: list[str] = []
-    labels: dict[str, str] = {}  # a button's own words: an alarm's name (E-311)
+    labels: dict[str, str] = {}  # a button's own words: an alarm's name (E9.10)
     proposal = None
     if topic.startswith("proposal:"):
         proposal = int(topic.split(":", 1)[1])
         actions = ["do", "not_now", "from_now", "never"]
     elif topic.startswith(READY):
-        # One yes (E-460): whoever it concerns, but it says for good, so not on a wall tablet.
+        # One yes (E4.9): whoever it concerns, but it says for good, so not on a wall tablet.
         actions = ["yes", "later", "no"] if user_id is not None else []
         labels = _proof_labels(hm, lang)
     elif topic.startswith(("automation:", "restore:")):
         if not admin:
-            return None  # only an administrator decides about automations (E-42, E-255)
+            return None  # only an administrator decides about automations (E3.50, E4.25)
         actions = ["yes", "no"]
-        if str(row["text_key"]) in PROOF_KEYS:  # from proof (E-460): with "Not yet"
+        if str(row["text_key"]) in PROOF_KEYS:  # from proof (E4.9): with "Not yet"
             actions = ["yes", "later", "no"]
             labels = _proof_labels(hm, lang)
         elif topic.startswith("automation:"):  # 'Ja, zet uit' – the others a plain ja or nee
@@ -1013,22 +1014,22 @@ def notice_item(
                 "no": t(lang, "notify.answer.keep_on"),
             }
     elif topic.startswith("house:cooking:") and str(row["text_key"]).endswith("_off"):
-        # "Zal ik hem uitzetten?" (E-61, B-327): Uitzetten or Laat aan, for anyone at home.
+        # "Zal ik hem uitzetten?" (E9.5, B-327): Uitzetten or Laat aan, for anyone at home.
         t = hm.languages.text
         actions = ["yes", "no"]
         labels = {"yes": t(lang, "notify.answer.turn_off"), "no": t(lang, "notify.answer.keep_on")}
     elif topic.startswith("rule_suggest:"):
         if not admin:
-            return None  # a house rule is an administrator's (E-417)
+            return None  # a house rule is an administrator's (E12.16)
         actions = ["yes", "no"]
     elif topic.startswith("unusual:"):
-        # Something unusual (E-416): 'Zal ik hem uitzetten?', for anyone at home.
+        # Something unusual (E12.15): 'Zal ik hem uitzetten?', for anyone at home.
         t = hm.languages.text
         actions = ["yes", "no"]
         labels = {"yes": t(lang, "notify.answer.turn_off"), "no": t(lang, "notify.answer.keep_on")}
     elif topic.startswith(("label_lamp:", "label_system:")):
         if not admin:
-            return None  # a lamp or 'met rust laten' is for an administrator (E-345)
+            return None  # a lamp or 'met rust laten' is for an administrator (E3.14)
         actions = ["yes", "no"]
     elif topic.startswith("knowledge:"):
         if not admin:
@@ -1037,13 +1038,13 @@ def notice_item(
         actions = ["yes", "no"]
         labels = {"yes": t(lang, "ui.knowledge.yes"), "no": t(lang, "ui.knowledge.no")}
     elif topic == "vacation_suggestion":
-        actions = ["yes", "no"]  # "Zijn jullie op vakantie?" (E-286)
+        actions = ["yes", "no"]  # "Zijn jullie op vakantie?" (E3.40)
     elif topic.startswith("alarm_arm:"):
-        # "Alarm op afwezig zetten?" (E-188); with a code it opens in HA, so no yes here.
+        # "Alarm op afwezig zetten?" (E9.10); with a code it opens in HA, so no yes here.
         actions = [] if str(row["text_key"]).endswith("_code") else ["plan_yes", "plan_no"]
     elif topic.startswith("alarm_self_offer:"):
         if not admin:
-            return None  # the standing yes to switch the alarm on: an administrator's (E-540)
+            return None  # the standing yes to switch the alarm on: an administrator's (E9.11)
         t = hm.languages.text
         actions = ["yes", "no"]
         labels = {
@@ -1052,7 +1053,7 @@ def notice_item(
         }
     elif topic == "alarm_choice":
         if not admin:
-            return None  # only an administrator chooses which alarm it is (B-67, E-311)
+            return None  # only an administrator chooses which alarm it is (B-67, E9.10)
         actions, labels = security.choice_buttons(hm)
     elif topic in ("calendar_consent", "battery_remote", "battery_calibrate"):
         if not admin:
@@ -1064,13 +1065,13 @@ def notice_item(
         actions = ["yes", "no"]  # the person care is about says it themselves (QA 2, M-8)
     elif topic.startswith("room_kind:"):
         if not admin:
-            return None  # what kind of room it is: an administrator's (E-486)
+            return None  # what kind of room it is: an administrator's (E3.23)
         t = hm.languages.text
         actions = ["choose", "no"]  # Kiezen opens the list, Nu niet closes it
         labels = {"choose": t(lang, "notify.answer.choose"), "no": t(lang, "notify.answer.not_now")}
     elif topic.startswith("tidy:"):
         if not admin:
-            return None  # Home Assistant netjes is for an administrator (E-361)
+            return None  # Home Assistant netjes is for an administrator (E14.2)
         # 'Bekijken' opens the page (B-245); no Later for information, as elsewhere (QA 3).
         later = [] if row["kind"] == "info" else ["snooze"]
         actions = ["view", *later, "dismiss"]
@@ -1091,7 +1092,7 @@ def notice_item(
             until = hm.router.later_of(user_id, kind_key(topic), now)
             if hidden == "later" and until is not None:
                 extra["laterUntil"] = _local(hm, until).strftime("%H:%M")
-        if admin and user_id:  # the house's choice, made by an administrator (E-412)
+        if admin and user_id:  # the house's choice, made by an administrator (E10.42)
             extra.update(_mute_choices(hm, lang, topic, text_key, params, open_, actions))
     return {
         "id": int(row["id"]),
@@ -1115,7 +1116,7 @@ def _mute_choices(
     open_: bool,
     actions: list[str],
 ) -> dict[str, Any]:
-    """ "Niet meer tonen" (E-372, E-412): for a plain message its own subject; for the cameras
+    """ "Niet meer tonen" (E10.40, E10.42): for a plain message its own subject; for the cameras
     each line – "een voertuig bij Tuin" – or all of them. And what of it can be shown again."""
     assert hm.router is not None
     t = hm.languages.text
@@ -1156,7 +1157,7 @@ async def proposals(
 ) -> list[dict[str, Any]]:
     assert hm.explainer is not None
     out = []
-    # One card per skill and room (E-499): the other lamps of the question go with its answer
+    # One card per skill and room (E5.16): the other lamps of the question go with its answer
     # (runtime.answer, same_question), so they are no cards of their own.
     together: dict[tuple[str, str], list[Any]] = {}
     shown: list[Any] = []
@@ -1188,11 +1189,11 @@ async def proposals(
                 "domain": hm.languages.text(lang, f"ui.domain.{domain}"),
                 "area": area.name if area else "",
                 "canRule": bool(proposal.skill and proposal.area_id),
-                # Its path in the network while it waits (E-439): room, device and time.
+                # Its path in the network while it waits (E11.31): room, device and time.
                 "areaId": area.id if area else None,
                 "entity": proposal.entity_id,
                 "at": _local(hm, proposal.at).strftime("%H:%M"),
-                **icon_look(hm, proposal.entity_id),  # E-511
+                **icon_look(hm, proposal.entity_id),  # E11.14
             }
         )
     return out
@@ -1201,7 +1202,7 @@ async def proposals(
 def _proposal_lamps(
     hm: HouseMind, lang: str, group: list[Any], area_id: str
 ) -> list[dict[str, Any]]:
-    """What a stand does to each lamp of the room (E-499): its own percentage and colour, off,
+    """What a stand does to each lamp of the room (E5.16): its own percentage and colour, off,
     or as it is – also the lamps that are on and that the question leaves alone."""
     t = hm.languages.text
     levels = hm.light_levels
@@ -1248,11 +1249,11 @@ def _proposal_decision(hm: HouseMind, proposal: Any) -> Decision:
 
 
 RHYTHM_DAYS = (DayType.WORKDAY, DayType.FREE, DayType.HOLIDAY)
-OTHER_DAYS = 28  # working from home: the last four weeks (E-367)
+OTHER_DAYS = 28  # working from home: the last four weeks (E3.41)
 
 
 def rhythm(hm: HouseMind, lang: str, level: int = 3) -> dict[str, Any]:
-    """The rhythm of the house (E-366 – E-368): per type of day a bar of the day and the moments
+    """The rhythm of the house (E3.41, E3.42): per type of day a bar of the day and the moments
     in words, out of the ordinary, and – when the house never slept – why not. Expert also sees
     how many days each time held."""
     t = hm.languages.text
@@ -1261,7 +1262,7 @@ def rhythm(hm: HouseMind, lang: str, level: int = 3) -> dict[str, Any]:
         moments = _rhythm_moments(hm, lang, level, day)
         if moments:
             # The bar also while getting up and going to bed are still being learned, with the
-            # unsure stretches striped over it (E-507, B-433).
+            # unsure stretches striped over it (E3.42, B-433).
             stretches = hm.rhythm.day(day, learning=True)
             bar = [{"kind": k, "from": a, "to": b} for k, a, b in stretches]
             unsure = [{"from": a, "to": b} for a, b in hm.rhythm.unsure(day)] if bar else []
@@ -1288,8 +1289,8 @@ def rhythm(hm: HouseMind, lang: str, level: int = 3) -> dict[str, Any]:
 
 
 def _rhythm_today(hm: HouseMind) -> dict[str, Any]:
-    """Where today is on the bar (E-507): its type of day and the minute now, in the house's
-    own time (so also in the time machine) – nothing on a day that is different (E-89)."""
+    """Where today is on the bar (E3.42): its type of day and the minute now, in the house's
+    own time (so also in the time machine) – nothing on a day that is different (E3.43)."""
     local = _local(hm, hm.clock.now())
     if local.date().isoformat() in hm.days.notes:
         return {}
@@ -1300,7 +1301,7 @@ def _rhythm_today(hm: HouseMind) -> dict[str, Any]:
 
 def _rhythm_now(hm: HouseMind, lang: str) -> str | None:
     """The part of the day now, from the house's rhythm, since when and how HouseMind knows it
-    (E-455): "Nu: ochtend, sinds 06:42. Toen werd het huis wakker." """
+    (E3.44): "Nu: ochtend, sinds 06:42. Toen werd het huis wakker." """
     found = hm.world.part_now(hm.clock.now()) if hm.world is not None else None
     if found is None:
         return None
@@ -1357,7 +1358,7 @@ def _rhythm_moments(hm: HouseMind, lang: str, level: int, day: DayType) -> list[
 
 
 def _rhythm_other(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
-    """Out of the ordinary (E-367): only what there is."""
+    """Out of the ordinary (E3.41): only what there is."""
     t = hm.languages.text
     out: list[dict[str, Any]] = []
     today = _local(hm, hm.clock.now()).date()
@@ -1388,7 +1389,7 @@ def _rhythm_other(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
 
 
 def rhythm_line(hm: HouseMind, lang: str) -> str | None:
-    """Informed: one sentence about the rhythm (E-368)."""
+    """Informed: one sentence about the rhythm (E3.42)."""
     for day in (DayType.WORKDAY, DayType.FREE):
         wake, bed = hm.rhythm.usual("wake", day), hm.rhythm.usual("bed", day)
         if wake is not None and bed is not None:
@@ -1409,7 +1410,7 @@ def rules(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
 
 
 def _rule_icon(hm: HouseMind, rule: Any) -> dict[str, Any]:
-    """What a house rule is about (E-511): a device, a room, a kind of device or the house."""
+    """What a house rule is about (E11.14): a device, a room, a kind of device or the house."""
     if rule.scope_type == "entity":
         return icon_look(hm, rule.scope_id) or {"icon": "device"}
     if rule.scope_type == "area" and rule.scope_id in hm.model.areas:
@@ -1446,7 +1447,7 @@ FLOWS_FOR = timedelta(seconds=20)  # how long the line flows after HouseMind did
 def live_path(
     hm: HouseMind, lang: str, open_entities: set[str] | None = None
 ) -> dict[str, Any] | None:
-    """The house in motion from Betrokken (E-439): the newest thing HouseMind did or asked
+    """The house in motion from Betrokken (E11.31): the newest thing HouseMind did or asked
     today, as a path from its room through the brain to the device, with one line. The line
     flows in the first twenty seconds after it did something – ``flowFor``, the milliseconds
     still to go – long enough to see it when you look a moment later; the line under the network
@@ -1482,7 +1483,7 @@ def live_path(
 
 
 def day_rooms(day: dict[str, Any], most: int = 4) -> list[dict[str, Any]]:
-    """Today per room for Geïnformeerd and Betrokken (E-436): the rooms where HouseMind did,
+    """Today per room for Geïnformeerd and Betrokken (E11.30): the rooms where HouseMind did,
     asked or left the most, each with a mark per decision at its time of day."""
     by_room: dict[str, list[dict[str, Any]]] = {}
     for dot in day["core"]:
@@ -1494,7 +1495,7 @@ def day_rooms(day: dict[str, Any], most: int = 4) -> list[dict[str, Any]]:
 
 async def day_flow(hm: HouseMind, lang: str) -> dict[str, Any]:
     """Today, each decision as a dot at its time of day with its room – for the day ring on
-    Ontzorgd and Vandaag per room (E-435, E-436). Times are parts of the local day (0 =
+    Ontzorgd and Vandaag per room (E11.27, E11.30). Times are parts of the local day (0 =
     midnight). Worked out at most once a minute."""
     now = hm.clock.now()
     key = f"{id(hm)}|{lang}"
@@ -1532,7 +1533,7 @@ async def day_flow(hm: HouseMind, lang: str) -> dict[str, Any]:
     return dict(data)
 
 
-# What the brain thought (E-218), per level: how many, from how long ago, and which kinds.
+# What the brain thought (E11.30), per level: how many, from how long ago, and which kinds.
 MIND = {1: (1, 1), 2: (3, 3), 3: (6, 3), 4: (12, 3)}  # level → (items, hours)
 # Gate reasons that are no news: the same device changed a moment ago, the situation changed,
 # an unknown device. Only level 4 sees them.
@@ -1540,7 +1541,7 @@ MIND_NOISE = frozenset({"rate_limit", "stale_context", "unknown_entity", "unknow
 
 
 def mind(hm: HouseMind, lang: str, level: int) -> list[dict[str, Any]]:
-    """What the brain thought, as a train of thought – saw → thought → did (E-218).
+    """What the brain thought, as a train of thought – saw → thought → did (E11.30).
     Level 1: the last thing it did, one sentence. Level 2: the last few things it
     did or asked. Level 3: also what it considered but left, and why, with what it saw.
     Level 4: more, with the details. Only what matters: the same thought again is no news,
@@ -1613,7 +1614,7 @@ def _thought(
         "outcome": outcome.value,
         "outcomeName": hm.languages.text(lang, f"ui.outcome.{outcome.value}"),
         "text": named(hm.explainer.thought(lang, decision, now)),
-        **icon_look(hm, devices[0] if devices else r.entity_id),  # E-511
+        **icon_look(hm, devices[0] if devices else r.entity_id),  # E11.14
     }
     if level >= 2:
         seen = hm.explainer.observations(lang, decision)
@@ -1627,7 +1628,7 @@ def _thought(
                 action=hm.explainer.wanted(lang, decision),
             )
         )
-        # Cause and effect, for the flow on Huis (E-436): the first thing it saw, or else why;
+        # Cause and effect, for the flow on Huis (E11.30): the first thing it saw, or else why;
         # what it asked or left without "gevraagd:" – the flow's own word says that.
         item["cause"] = seen[0] if seen else reason
         item["effect"] = (
@@ -1670,7 +1671,7 @@ def devices(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
         if entity.hidden or entity.disabled or entity.entity_category:
             continue
         if entity.domain == "automation":
-            continue  # not a device: existing automations have their own place (E-42)
+            continue  # not a device: existing automations have their own place (E3.50)
         match = recognise(hm.catalog, entity, hm.gate.state.roles.get(entity.entity_id))
         kind = match.kind
         area = hm.model.area_of(entity.entity_id)
@@ -1678,17 +1679,17 @@ def devices(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
         device = hm.model.devices.get(entity.device_id) if entity.device_id else None
         controls = bool(kind and kind.actions)
         part = part_of(entity.entity_id, hm.gate.state.roles)
-        # Where HouseMind itself says "other", a label from Home Assistant may say it (E-345).
+        # Where HouseMind itself says "other", a label from Home Assistant may say it (E3.14).
         hint = entity_hint(hm.model, hm.label_hints, entity) if part == "other" else None
         if hint is not None and hint[0] in HOUSE_PARTS:
             part = hint[0]
         else:
             hint = None
         if entity.entity_id in hm.gate.state.excluded or entity.entity_id in hm.model.held:
-            step = "left_alone"  # also what is in a group left alone (E-458)
+            step = "left_alone"  # also what is in a group left alone (E3.29)
         elif not controls or kind is None:
             step = "measure"
-        else:  # how far HouseMind goes with its part, as on the card (E-256)
+        else:  # how far HouseMind goes with its part, as on the card (E4.27)
             step = STEP_KEYS[min(kind.max_step, hm.domain_step(part))]
         domain = t(lang, f"ui.domain.{entity.domain}")
         group = _group_view(hm, lang, entity.entity_id)
@@ -1703,9 +1704,10 @@ def devices(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
             steering = hm.model.entities.get(steered)
             row["partOf"] = {"id": steered, "name": steering.name if steering else steered}
         if entity.domain == "light" and controls:
-            row["levels"] = _levels_view(hm, lang, entity.entity_id)  # E-490 – E-496
+            # E5.8, E5.11, E5.12, E5.13, E5.14, E5.17, E5.25
+            row["levels"] = _levels_view(hm, lang, entity.entity_id)
         if entity.domain == "climate" and controls and area is not None:
-            temps = _temps_view(hm, lang, area.id, entity.entity_id)  # E-583
+            temps = _temps_view(hm, lang, area.id, entity.entity_id)  # E7.2
             if temps is not None:
                 row["temps"] = temps
         out.append(
@@ -1727,18 +1729,18 @@ def devices(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
                 "controls": controls,
                 "excluded": entity.entity_id in hm.gate.state.excluded,
                 "state": state.state if state else "",
-                "detects": security.followed(hm, entity.entity_id, lang),  # level 4 (E-190)
+                "detects": security.followed(hm, entity.entity_id, lang),  # level 4 (E9.25)
                 "labels": label_names(hm.model, entity),
                 "labelHint": hint[1] if hint else None,
-                "vesta": hm.names.device(entity.entity_id, lang),  # how she says it (E-411)
-                **device_icon(hm, entity, state),  # E-510
+                "vesta": hm.names.device(entity.entity_id, lang),  # how she says it (E10.7)
+                **device_icon(hm, entity, state),  # E11.14
             }
         )
     return out
 
 
 def _temps_view(hm: HouseMind, lang: str, area_id: str, entity_id: str) -> dict[str, Any] | None:
-    """Temperaturen of a room for Brein › Apparaten (E-583): what its thermostats can, how far
+    """Temperaturen of a room for Brein › Apparaten (E7.2): what its thermostats can, how far
     each slider goes, and per way of working Thuis, Slapen and Weg with where each comes from
     – the room's own, learned, or a start value – and "Pas na". None for a thermostat that heats
     or cools no room."""
@@ -1752,7 +1754,7 @@ def _temps_view(hm: HouseMind, lang: str, area_id: str, entity_id: str) -> dict[
     area = hm.model.areas[area_id]
     now = hm.world.snapshot(hm.clock.now())
     basis = hm.skills.climate_basis(area_id, hm.area_roles.get(area_id, "other"), now.context_key())
-    if can["one"]:  # one setpoint: what a person set on it is its Thuis (E-318)
+    if can["one"]:  # one setpoint: what a person set on it is its Thuis (E7.3)
         wish = hm._heat_cool["wish"].get(entity_id)
         if wish is not None:
             basis["heat"]["home"] = (round(float(wish) * 2) / 2, "learned")
@@ -1784,7 +1786,7 @@ def _temps_view(hm: HouseMind, lang: str, area_id: str, entity_id: str) -> dict[
 
 
 def _cooling_now(hm: HouseMind, area_id: str) -> bool:
-    """A thermostat of the room cools now: the Temperaturen window opens on Koelen (E-583)."""
+    """A thermostat of the room cools now: the Temperaturen window opens on Koelen (E7.2)."""
     states = hm.world.states if hm.world is not None else {}
     return any(
         (state := states.get(e.entity_id)) is not None and state.state == "cool"
@@ -1810,13 +1812,13 @@ def _levels_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any]:
     rhythm: dict[str, Any] | None = None
     if can != "onoff":
         group = book.group_of(entity_id) if book.rhythms else None
-        if book.rhythms:  # the integration in Home Assistant decides (E-465, E-496)
+        if book.rhythms:  # the integration in Home Assistant decides (E5.20, E5.25)
             rhythm = {
                 "by": "ha",
                 "name": group.title if group is not None else None,
-                "ours": group is not None and book.ours(group),  # HouseMind does it (E-579)
+                "ours": group is not None and book.ours(group),  # HouseMind does it (E5.22)
             }
-        elif book.known:  # HouseMind's own rhythm (E-471): its own tick box
+        elif book.known:  # HouseMind's own rhythm (E5.24): its own tick box
             rhythm = {"by": "own", "on": standen.rhythm}
     return {
         "can": can,
@@ -1837,7 +1839,7 @@ def _levels_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any]:
 
 
 def _off_wait_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any] | None:
-    """Uit na … zonder beweging (E-575): this lamp's own wait, or the one its room learned or
+    """Uit na … zonder beweging (E5.4): this lamp's own wait, or the one its room learned or
     starts with; None where lamps never go off by themselves after people left (outside)."""
     skills = hm.skills
     area = hm.model.area_of(entity_id)
@@ -1883,7 +1885,7 @@ def _off_wait_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any] |
 
 
 def _lamp_today(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any]:
-    """Vandaag met deze lamp (E-500): per change the time, what it did and who went first,
+    """Vandaag met deze lamp (E5.19): per change the time, what it did and who went first,
     and since when HouseMind saw it (its last start, when that was today)."""
     t = hm.languages.text
     now = hm.clock.now()
@@ -1917,7 +1919,7 @@ def _lamp_today(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any]:
 
 
 def _group_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any] | None:
-    """A group in Apparaten en entiteiten (E-312): what kind, its members, and whether it
+    """A group in Apparaten en entiteiten (E3.28): what kind, its members, and whether it
     switches them in one go (it steers) or only gathers."""
     source = hm.model.group_source.get(entity_id)
     if source is None:
@@ -1932,7 +1934,7 @@ def _group_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any] | No
         "members": members,
         "steers": steers,
     }
-    # Why it only gathers (E-458): left alone, over several rooms, or another group has them.
+    # Why it only gathers (E3.29): left alone, over several rooms, or another group has them.
     other = sorted({m.steered_by[e] for e in members if e in m.steered_by} - {entity_id})
     if steers or not members:
         pass
@@ -1948,7 +1950,7 @@ def _group_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any] | No
 
 
 def whats_new(hm: HouseMind, viewer: Viewer, lang: str) -> dict[str, Any] | None:
-    """What is new in this version for this person, once, until read (E-150). Someone who
+    """What is new in this version for this person, once, until read (E18.6). Someone who
     starts with this version gets none: their introduction counts as having read it."""
     prefs = viewer.preferences
     if viewer.tablet or not prefs.get("onboarded") or prefs.get("seen_version") == __version__:
@@ -1969,7 +1971,7 @@ def language_names(hm: HouseMind, lang: str) -> dict[str, str]:
 
 
 async def vesta_settings(hm: HouseMind, lang: str) -> dict[str, Any]:
-    """Her name and voice (E-220, E-230): the voices HA has, the recommended one first –
+    """Her name and voice (E10.1, E10.12): the voices HA has, the recommended one first –
     the voice of HouseMind's own Assist pipeline."""
     recommended = await hm.ha.assist_voice()
     chosen = await hm.setting("vesta_voice")
@@ -1990,7 +1992,7 @@ async def vesta_settings(hm: HouseMind, lang: str) -> dict[str, Any]:
         "name": hm.vesta_name(lang),
         "defaultName": hm.vesta_phrases.name(lang),
         "language": language,
-        # The language of the house, to change later (E-320): each in its own words.
+        # The language of the house, to change later (E10.13): each in its own words.
         "houseLanguage": hm._language(),
         "languages": language_names(hm, lang),
         "chosen": chosen if isinstance(chosen, dict) else None,
@@ -2038,13 +2040,13 @@ async def departed(hm: HouseMind) -> list[dict[str, str]]:
 
 
 def off_since(hm: HouseMind, part: str) -> str | None:
-    """Since when a part is off – not for one nobody ever turned on (E-400)."""
+    """Since when a part is off – not for one nobody ever turned on (E4.3)."""
     off = hm.parts_off.get(part) or {}
     return None if off.get("by") == "default" else off.get("since")
 
 
 def parts_view(hm: HouseMind) -> list[dict[str, Any]]:
-    """The list of parts (E-399): the parts this house has, in the order of Brein, each with
+    """The list of parts (E4.3): the parts this house has, in the order of Brein, each with
     Uit, Observeren, Voorstellen or Autonoom."""
     have = {str(p.get("domain")) for p in hm.skill_params.values() if p.get("domain")}
     order = [*READY_ORDER, *(p for p in part_list.ALL if p not in READY_ORDER)]
@@ -2083,7 +2085,7 @@ async def house_settings(hm: HouseMind, lang: str) -> dict[str, Any]:
             for d, ha in DOMAINS.items()
         },
         "petAreas": sorted(hm.pet_areas),
-        "newPersonLevel": int(await hm.setting("new_person_level") or 1),  # E-287
+        "newPersonLevel": int(await hm.setting("new_person_level") or 1),  # E2.6
         "residentTopLevel": await resident_top_level(hm),  # QA 3, gat 3
         "phonelessResidents": bool(await hm.setting("phoneless_residents")),
         "departed": await departed(hm),  # people no longer in HA: to forget (QA 2, M-9)
@@ -2091,8 +2093,8 @@ async def house_settings(hm: HouseMind, lang: str) -> dict[str, Any]:
         # (QA 2, B-174).
         "privateNames": [str(n) for n in await hm.setting("private_names") or []],
         "namesInRooms": names_in_rooms(hm.model, hm.languages),
-        "livedIn": await hm.setting("lived_in") is not False,  # E-285
-        "vestaWindow": await hm.setting("vesta_window") is not False,  # E-450
+        "livedIn": await hm.setting("lived_in") is not False,  # E9.13
+        "vestaWindow": await hm.setting("vesta_window") is not False,  # E10.29
         "security": security.settings_view(hm, lang),  # which alarm, sounds (16.6, 16.2)
         "calendar": await hm.setting("calendar") is True,  # 20.19
         "calendarAsked": await hm.setting("calendar") is not None,  # setting up asks it
@@ -2100,7 +2102,7 @@ async def house_settings(hm: HouseMind, lang: str) -> dict[str, Any]:
             e.startswith("calendar.") for e in (hm.world.states if hm.world else {})
         ),
         "experimental": sorted(hm.experimental),
-        "parts": parts_view(hm),  # one list, Uit to Autonoom (E-399)
+        "parts": parts_view(hm),  # one list, Uit to Autonoom (E4.3)
         "knowledgeUpdates": bool(await hm.setting("knowledge_updates")),
         "knowledgeVersion": updates.installed_version(hm.knowledge_target),
         "updatesPublished": updates.INDEX_URL is not None,
@@ -2122,7 +2124,7 @@ async def house_settings(hm: HouseMind, lang: str) -> dict[str, Any]:
         "scenesScripts": scenes_scripts(hm, lang),
         "snapshots": hm.snapshot_days(),  # 20.13, on Expert
         "vesta": await vesta_settings(hm, lang),
-        # Every scheme, also the ones that did not pass, with the reason (E-267).
+        # Every scheme, also the ones that did not pass, with the reason (E11.24).
         "themes": {
             "ok": [
                 {"id": s.id, "name": s.name(lang), "own": s.own, "file": s.file, "level": s.level}
@@ -2149,11 +2151,11 @@ async def house_settings(hm: HouseMind, lang: str) -> dict[str, Any]:
             "spent": round(spent, 2),
             "budgetState": state,
             "budget": budget,
-            "taskModels": dict(config.task_models),  # Expert: a model per task (E-49)
-            # The AI tasks of Home Assistant, and where each works (E-422).
+            "taskModels": dict(config.task_models),  # Expert: a model per task (E12.5)
+            # The AI tasks of Home Assistant, and where each works (E12.4).
             "aiTasks": hm.ai_tasks(),
             "aiTaskLimit": AI_TASK_PER_DAY,
-            # Camera images described by the AI in the house (E-424): only when it can be.
+            # Camera images described by the AI in the house (E12.11): only when it can be.
             "images": config.images and hm.ai.images_possible(),
             "spentByTask": {k: round(v, 2) for k, v in (await hm.ai.spent_by_task()).items()},
         },
@@ -2161,7 +2163,7 @@ async def house_settings(hm: HouseMind, lang: str) -> dict[str, Any]:
 
 
 def _scheme_example(hm: HouseMind) -> str:
-    """The shipped Diep file, with its explanation, to copy for an own scheme (E-267)."""
+    """The shipped Diep file, with its explanation, to copy for an own scheme (E11.24)."""
     for folder in hm.paths.knowledge:
         path = folder / "themes" / "diep.yaml"
         if path.is_file():
@@ -2170,7 +2172,7 @@ def _scheme_example(hm: HouseMind) -> str:
 
 
 def automations(hm: HouseMind, lang: str, given_back: bool = False) -> list[dict[str, Any]]:
-    """The existing automations for administrators (E-41, E-42): what HouseMind learns from
+    """The existing automations for administrators (E3.49, E3.50): what HouseMind learns from
     each, whether it could do it itself, and what it switched off – to switch back on."""
     t = hm.languages.text
     out = []
@@ -2196,8 +2198,8 @@ def automations(hm: HouseMind, lang: str, given_back: bool = False) -> list[dict
                 "teaches": teaches,
                 "canTurnOff": ready and status is not AutomationStatus.TURNED_OFF,
                 "canTurnOn": status is AutomationStatus.TURNED_OFF,
-                "history": history_line(hm, lang, reading.entity_id),  # E-257
-                # What the buttons above the list filter on (E-258).
+                "history": history_line(hm, lang, reading.entity_id),  # E4.14
+                # What the buttons above the list filter on (E11.45).
                 "rooms": [hm.model.areas[a].name for a in rooms],
                 "parts": parts,
                 "causes": causes_of(hm.model, automation),
@@ -2213,7 +2215,7 @@ def automations(hm: HouseMind, lang: str, given_back: bool = False) -> list[dict
 
 def _hinted(hm: HouseMind, entity: Entity | None, parts: list[str]) -> tuple[list[str], str | None]:
     """An automation, script or scene HouseMind cannot place takes the part its category or
-    labels in Home Assistant point to (E-345); otherwise its own parts stand."""
+    labels in Home Assistant point to (E3.14); otherwise its own parts stand."""
     if entity is None or (parts and parts != ["other"]):
         return parts, None
     hint = automation_hint(hm.model, hm.label_hints, entity)
@@ -2223,7 +2225,7 @@ def _hinted(hm: HouseMind, entity: Entity | None, parts: list[str]) -> tuple[lis
 
 
 def scenes_scripts(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
-    """Home Assistant's scenes and scripts, only to look at (E-03, E-258): where they act,
+    """Home Assistant's scenes and scripts, only to look at (E1.12, E11.45): where they act,
     what they are about, and which automations start them."""
     assert hm.gate is not None and hm.world is not None
     t = hm.languages.text
@@ -2281,7 +2283,7 @@ def scenes_scripts(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
 
 async def ai_preview(hm: HouseMind, lang: str, user_id: str | None) -> str:
     """Exactly what goes to the AI, before anyone agrees (lesson P1/P2): a question about the
-    house – with the open notices, house rules and choices of who looks (E-384) – and one of
+    house – with the open notices, house rules and choices of who looks (E12.17) – and one of
     Vesta's sentences – the task that goes most often (QA 2, M-7) – in the shape the AI gets
     them."""
     example = hm.languages.text(lang, "ui.ai.example_question")
@@ -2303,7 +2305,7 @@ async def ai_preview(hm: HouseMind, lang: str, user_id: str | None) -> str:
     return json.dumps(sent, ensure_ascii=False, indent=2)  # readable; the AI gets the same
 
 
-# -- energy (E-73): nothing for Carefree, a sentence for Informed, the plan for Involved, the
+# -- energy (E8.18): nothing for Carefree, a sentence for Informed, the plan for Involved, the
 # whole calculation per quarter for Expert ---------------------------------------------------------
 
 
@@ -2331,7 +2333,7 @@ def _price(hm: HouseMind, lang: str, amount: float) -> str:
 
 
 def _block_price(hm: HouseMind, lang: str, plan: Any, start: datetime, end: datetime) -> str | None:
-    """The average price per kWh in a block of the plan (E-304), as the screen shows it."""
+    """The average price per kWh in a block of the plan (E8.19), as the screen shows it."""
     prices = [s.buy for s in plan.slots if start <= s.start < end and s.buy is not None]
     if not prices:
         return None
@@ -2355,10 +2357,10 @@ def _why(hm: HouseMind, lang: str, step: Any) -> str:
     return hm.languages.text(lang, "explain.because", reason=reason)
 
 
-def _clock(hm: HouseMind, lang: str, plan: Any, soc_now: float | None) -> dict[str, Any] | None:
+def _clock(hm: HouseMind, lang: str, plan: Any) -> dict[str, Any] | None:
     """The day clock (B-223, B-253): the coming 24 hours per quarter – price, sun, what
-    HouseMind does – with the now and how full the battery is in the middle, and a sentence for
-    who cannot see the colours."""
+    HouseMind does – with the now in the middle, and a sentence for who cannot see the colours.
+    No home battery: HouseMind does not show it (E8.4)."""
     t = hm.languages.text
     slots = plan.slots[:96]
     if not slots:
@@ -2420,7 +2422,6 @@ def _clock(hm: HouseMind, lang: str, plan: Any, soc_now: float | None) -> dict[s
     return {
         "start": first.hour * 60 + first.minute,
         "now": t(lang, "ui.energy.clock.now", time=first.strftime("%H:%M")),
-        "soc": round(soc_now) if soc_now is not None else None,
         "doing": doing,
         "summary": " ".join(summary),
         "points": points,
@@ -2466,7 +2467,7 @@ def _blocks(hm: HouseMind, lang: str, plan: Any, now: datetime, step: int) -> li
 
 
 def _price_basis(hm: HouseMind, lang: str, states: dict[str, Any]) -> str:
-    """One line on what is in the prices shown (E-304): only what the integration states, or
+    """One line on what is in the prices shown (E8.19): only what the integration states, or
     what the administrator chose – never a guess."""
     assert hm.energy is not None
     t = hm.languages.text
@@ -2499,16 +2500,35 @@ def _device_name(hm: HouseMind, entity_id: str) -> str:
     return hm.model.device_name(entity_id)
 
 
+def _battery_or_car(hm: HouseMind) -> Callable[[str], bool]:
+    """Whether a sensor belongs to a home battery, the charger or the car: Energie never shows
+    them, not even as a big user (E8.4, E11.52)."""
+    assert hm.energy is not None
+    s = hm.energy.setup
+    single = (s.battery_soc, s.battery_power, s.charger_power, s.car_soc, s.car_plugged)
+    own = {e for e in (*single, *s.battery_in, *s.battery_out) if e}
+    devices = {b.device_id for b in s.batteries if b.device_id} | {
+        hm.model.entities[e].device_id for e in own if e in hm.model.entities
+    }
+    devices.discard(None)
+
+    def check(entity_id: str) -> bool:
+        entity = hm.model.entities.get(entity_id)
+        return entity_id in own or (entity is not None and entity.device_id in devices)
+
+    return check
+
+
 async def energy(
     hm: HouseMind, lang: str, level: int, admin: bool = False
 ) -> dict[str, Any] | None:
-    """The Energy tab (E-364): now and today, prices and the forecast, tips without steering,
-    costs and base load. The home battery and the car are only shown (E-363)."""
+    """The Energy tab (E8.17): now and today, prices and the forecast, tips without steering,
+    costs and base load. The home battery and the car are not on it (E8.4, E11.52): what Home
+    Assistant measures of them only counts in the house's own use."""
     if hm.energy is None or not hm.energy.setup.has_any or level < 2 or hm.world is None:
         return None
     from housemind.energy.manager import CURRENCY_SIGNS
     from housemind.energy.meter import live as live_power
-    from housemind.energy.meter import power as power_of
 
     e = hm.energy
     t = hm.languages.text
@@ -2523,7 +2543,7 @@ async def energy(
     lines: list[str] = []
     if savings["measuring"]:
         lines.append(t(lang, "energy.ui.measuring", count=savings["daysLeft"]))
-        lines.append(_after_measuring(hm, lang))  # what comes after, in this house (E-388)
+        lines.append(_after_measuring(hm, lang))  # what comes after, in this house (E8.6)
     elif plan is not None:
         upcoming = [x for x in plan.steps if x.end > now]
         if upcoming:
@@ -2548,68 +2568,40 @@ async def energy(
         lines.append(
             t(lang, key, total=_money(hm, lang, savings["total"]), count=savings["compared"])
         )
-    for part in s.managed:  # E-68: another system steers this; HouseMind watches
-        lines.append(t(lang, f"energy.ui.managed_{part}"))
     if level >= 3 and e.own is not None:
-        # Somebody else changed what HouseMind had set: it lets go and says so (E-328).
+        # Somebody else changed what HouseMind had set: it lets go and says so (E8.16).
         for entity_id, at in e.own.others.items():
             if now - datetime.fromisoformat(at) < timedelta(hours=24):
                 lines.append(t(lang, "energy.ui.other_set", device=_device_name(hm, entity_id)))
 
-    # Now and today (B-252): the sun, the grid, the house, each battery and the car.
+    # Now and today (B-252): the sun, the grid and the house. A home battery is only read, so the
+    # house's own use is right; it is not shown, and neither is the car (E8.4, E11.52).
     grid = live_power(states, s.readings("grid"))
     solar = live_power(states, s.readings("solar"))
-    batteries = []
     battery_total: float | None = None
     for battery in s.batteries:
         if battery_empty(battery, states):
             continue  # storage sensors without a battery (a50f11d)
-        pct = power_of(states, battery.soc)
         watts = live_power(states, battery.readings())
         if watts is not None:
             battery_total = (battery_total or 0.0) + watts
-        batteries.append(
-            {
-                "name": battery.name,
-                "pct": round(pct) if pct is not None else None,
-                "watts": round(watts) if watts is not None else None,
-            }
-        )
     if not s.batteries and s.battery_soc:
-        pct, watts = power_of(states, s.battery_soc), live_power(states, s.readings("battery"))
-        battery_total = watts
-        batteries.append(
-            {
-                "name": t(lang, "ui.energy.now.battery"),
-                "pct": round(pct) if pct is not None else None,
-                "watts": round(watts) if watts is not None else None,
-            }
-        )
+        battery_total = live_power(states, s.readings("battery"))
     house = None
     if grid is not None:
         house = max(0.0, grid + (solar or 0.0) - (battery_total or 0.0))
-    car = None
-    if s.car_plugged or s.charger_power or s.car_soc:
-        plug = states.get(s.car_plugged or "")
-        car_w = power_of(states, s.charger_power)
-        car_pct = power_of(states, s.car_soc)
-        car = {
-            "plugged": plug.state == "on" if plug is not None else None,
-            "watts": round(car_w) if car_w is not None else None,
-            "pct": round(car_pct) if car_pct is not None else None,
-        }
     from housemind.energy.manager import BASELINE
 
     out: dict[str, Any] = {
         "sentence": " ".join(lines),
-        # The first weeks (E-408, B-334): "Dag 5 van 14" while it only measures.
+        # The first weeks (E8.6, B-334): "Dag 5 van 14" while it only measures.
         "measuringDay": {
             "day": BASELINE.days - savings["daysLeft"] + 1,
             "of": BASELINE.days,
         }
         if savings["measuring"]
         else None,
-        # Lees meer: the part of the manual that explains it (E-388).
+        # Lees meer: the part of the manual that explains it (E8.6).
         "more": "energie-de-eerste-14-dagen-alleen-meten"
         if savings["measuring"]
         else "energie-wat-housemind-plant",
@@ -2618,32 +2610,23 @@ async def energy(
             "solar": round(solar) if solar is not None else None,
             "grid": round(grid) if grid is not None else None,
             "house": round(house) if house is not None else None,
-            "batteries": batteries,
-            "car": car,
         },
         "today": {
             key: round(today[key], 1)
-            for key in (
-                "import_kwh",
-                "export_kwh",
-                "solar_kwh",
-                "battery_in_kwh",
-                "battery_out_kwh",
-                "car_kwh",
-            )
+            for key in ("import_kwh", "export_kwh", "solar_kwh")
             if today["n"] and any(today[k] for k in ("import_kwh", "export_kwh", "solar_kwh"))
         },
     }
-    soc_now = next((b["pct"] for b in batteries if b["pct"] is not None), None)
-    if plan is not None:  # the day clock, from level 2 (E-346, B-223)
-        out["clock"] = _clock(hm, lang, plan, soc_now)
+    if plan is not None:  # the day clock, from level 2 (E8.20, B-223)
+        out["clock"] = _clock(hm, lang, plan)
         out["currency"] = CURRENCY_SIGNS.get(e.country.currency, e.country.currency)
     if level < 3:
         return out
 
     # The plan for the coming 24–48 hours (level 3): Betrokken per half hour, Expert per
-    # quarter, with the margin of the sun and the price for giving back (E-346, B-222, B-225).
-    # Before it, what was measured today: the battery and the car only there (B-253).
+    # quarter, with the margin of the sun and the price for giving back (E8.20, B-222, B-225).
+    # Before it, what was measured today (B-253). No home battery or car (E8.4): in and out need
+    # not add up while a battery gives to the house.
     if plan is not None:
         every = 1 if level >= 4 else 2
         band = e.solar_margin.band() if level >= 4 and e.solar_margin is not None else None
@@ -2656,8 +2639,6 @@ async def energy(
                 "price": round(slot.buy, 4) if slot.buy is not None else None,
                 "solar": round(slot.solar_w),
                 "house": round(slot.house_w),
-                "battery": 0,
-                "car": 0,
                 "boiler": round(plan.boiler_w[j]),
                 "grid": round(plan.grid_w[j]),
                 "past": False,
@@ -2673,7 +2654,6 @@ async def energy(
             {**b, "from": b["from"] + past, "to": b["to"] + past}
             for b in _blocks(hm, lang, plan, now, every)
         ]
-        out["managed"] = list(s.managed)  # another system steers this (E-68)
         day = _local(hm, now).date()
 
         def when(moment: datetime) -> str:
@@ -2689,8 +2669,8 @@ async def energy(
                 "start": when(x.start),
                 "end": _local(hm, x.end).strftime("%H:%M"),
                 "why": _why(hm, lang, x),
-                "price": _block_price(hm, lang, plan, x.start, x.end),  # E-304
-                "expected": _expected(hm, lang, x.saving),  # E-379
+                "price": _block_price(hm, lang, plan, x.start, x.end),  # E8.19
+                "expected": _expected(hm, lang, x.saving),  # E8.15
                 **({"calc": _calc(hm, lang, x)} if level >= 4 and "now_price" in x.params else {}),
             }
             for x in plan.steps
@@ -2698,7 +2678,7 @@ async def energy(
         ][:20]
         out["priceBasis"] = _price_basis(hm, lang, states)
         known = [x for x in plan.slots[:144] if x.buy is not None]
-        if known:  # the prices in the plan, in numbers (E-304)
+        if known:  # the prices in the plan, in numbers (E8.19)
             low = min(known, key=lambda x: x.buy or 0.0)
             high = max(known, key=lambda x: x.buy or 0.0)
             out["priceRange"] = t(
@@ -2715,7 +2695,7 @@ async def energy(
         found = tips(plan.slots, now, False, None, grid)
         out["tips"] = [_tip_text(hm, lang, tip, when) for tip in found]
 
-    # What each part brought, on what was measured (E-379, B-277).
+    # What each part brought, on what was measured (E8.15, B-277).
     if e.ledger is not None:
         resting = e.ledger.rest
         present = {
@@ -2739,7 +2719,7 @@ async def energy(
             parts.append(
                 {
                     "name": t(lang, f"ui.energy.parts.{part}"),
-                    "icon": ENERGY_PART_ICONS.get(part, "energy"),  # E-512
+                    "icon": ENERGY_PART_ICONS.get(part, "energy"),  # E11.14
                     "text": text,
                     "resting": part in resting,
                     "amount": round(amount, 2),
@@ -2772,9 +2752,11 @@ async def energy(
         if insights["baseW"] is not None
         else t(lang, "energy.ui.base_load_unknown")
     )
+    hidden = _battery_or_car(hm)
     out["usersToday"] = [
         {"name": _device_name(hm, entity_id), "kwh": round(kwh, 1), **icon_look(hm, entity_id)}
         for entity_id, kwh in e.users_today(states)
+        if not hidden(entity_id)
     ]
     if level < 4:
         return out
@@ -2782,12 +2764,14 @@ async def energy(
     out["users"] = [
         {"name": _device_name(hm, u["entity"]), "watts": u["watts"], **icon_look(hm, u["entity"])}
         for u in insights["users"]
+        if not hidden(u["entity"])
     ]
     return out
 
 
 def _measured_points(hm: HouseMind, quarters: list[dict[str, Any]], every: int) -> list[Any]:
-    """Today before now, as it was measured (B-253): per half hour or per quarter."""
+    """Today before now, as it was measured (B-253): per half hour or per quarter. The home
+    battery and the car are not in it (E8.4)."""
     out: list[dict[str, Any]] = []
     for k in range(0, len(quarters), every):
         group = quarters[k : k + every]
@@ -2802,8 +2786,6 @@ def _measured_points(hm: HouseMind, quarters: list[dict[str, Any]], every: int) 
                 "price": round(sum(prices) / len(prices), 4) if prices else None,
                 "solar": round(mean("solar")),
                 "house": round(mean("house")),
-                "battery": round(mean("battery")),
-                "car": round(mean("car")),
                 "boiler": 0,
                 "grid": round(mean("grid")),
                 "past": True,
@@ -2814,7 +2796,7 @@ def _measured_points(hm: HouseMind, quarters: list[dict[str, Any]], every: int) 
 
 def _after_measuring(hm: HouseMind, lang: str) -> str:
     """What HouseMind will do in this house once it has measured: only what it steers, only
-    when it pays – or, honestly, that it steers nothing here (E-388)."""
+    when it pays – or, honestly, that it steers nothing here (E8.6)."""
     assert hm.energy is not None
     t = hm.languages.text
     s = hm.energy.setup
@@ -2834,7 +2816,7 @@ def _after_measuring(hm: HouseMind, lang: str) -> str:
 
 
 def _expected(hm: HouseMind, lang: str, saving: float) -> str | None:
-    """'levert naar verwachting € 0,08 op' for a block of the plan (E-379)."""
+    """'levert naar verwachting € 0,08 op' for a block of the plan (E8.15)."""
     if saving < 0.005:
         return None
     return hm.languages.text(lang, "ui.energy.block_expected", saving=_money(hm, lang, saving))

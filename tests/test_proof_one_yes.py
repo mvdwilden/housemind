@@ -1,4 +1,4 @@
-"""Proof and one yes (E-460, B-375): "hoe zou HouseMind sneller over kunnen gaan naar voorstellen
+"""Proof and one yes (E4.9, B-375): "hoe zou HouseMind sneller over kunnen gaan naar voorstellen
 en dan naar autonoom, maar dan ook echt naar autonoom?" In the real house 0 of 44 rules were on
 Autonomous after twenty days: repetition did not count for that step, only answers did, and 34
 rules could not ask because an automation steers them. Now repetition is the proof and one yes
@@ -114,7 +114,7 @@ async def test_proof_is_counting_ten_times_right_over_a_week(tmp_path: Path) -> 
 
 
 async def test_a_house_keeps_its_own_limits(tmp_path: Path) -> None:
-    """The limits per part are the house's (E-297): nothing fixed for one house."""
+    """The limits per part are the house's (E4.15): nothing fixed for one house."""
     hm, clock, _ = await start(tmp_path, {})
     assert hm.learning is not None
     values: dict[str, Any] = {"propose_score": 70, "propose_situations": 3, "propose_days": 1}

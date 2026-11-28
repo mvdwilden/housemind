@@ -1,4 +1,4 @@
-"""A boiler that does not heat (E-526, B-450), in a real browser: after the weekend as it went
+"""A boiler that does not heat (E7.7, B-450), in a real browser: after the weekend as it went
 in the house – the heat pump stopped heating on Sunday after 04:46, and on Monday the shower was
 cold – the message is on top of Logboek, in "Wacht op jou", with the boiler and both
 temperatures; on a phone and on a computer. Once the boiler heats again, it is gone.

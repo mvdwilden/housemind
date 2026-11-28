@@ -1,6 +1,6 @@
 <script lang="ts">
-  // One list of parts (E-399, B-320): per part Uit, Observeren, Voorstellen or Autonoom – in
-  // Huisinstellingen and, on Expert, in the wizard (E-401). Off for a core part only on Expert.
+  // One list of parts (E4.3, B-320): per part Uit, Observeren, Voorstellen or Autonoom – in
+  // Huisinstellingen and, on Expert, in the wizard (E13.8). Off for a core part only on Expert.
   import type { PartView } from "../lib/types";
   import type { T } from "../lib/ui";
 

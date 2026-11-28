@@ -1,4 +1,4 @@
-"""Learned energy profiles per day type and quarter of the day (E-72, E-162).
+"""Learned energy profiles per day type and quarter of the day (E4.6, E8.1).
 
 Explainable: a running average of what was measured in that quarter on that kind of day, so a
 forecast can always be told in plain words ("on workdays around 18:00 the house uses ~900 W").

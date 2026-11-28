@@ -1,6 +1,6 @@
-"""A small room with one door (E-504, design 76): a room where nothing sees people, with one
+"""A small room with one door (E3.26, design 76): a room where nothing sees people, with one
 door of the house and a lamp. There the door alone can say who is in – once an administrator
-said Klopt to it (E-505). Generic: only the room's kind and its sensors count, in any language,
+said Klopt to it (E3.27). Generic: only the room's kind and its sensors count, in any language,
 never a name of one house."""
 
 from __future__ import annotations

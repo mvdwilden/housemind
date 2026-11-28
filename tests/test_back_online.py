@@ -1,4 +1,4 @@
-"""A device that drops off the network and comes back is nobody's hand (E-514).
+"""A device that drops off the network and comes back is nobody's hand (E4.19).
 
 What the real house showed (13-11-2026): the curtain motors went 'unavailable' for ten seconds a
 few times a day and came back as they were. HouseMind took each return for a hand on them and

@@ -1,4 +1,4 @@
-# Vesta's own words (E-220, E-222, E-228, E-229, B-79).
+# Vesta's own words (E10.1, E10.6, E10.8, B-79).
 # She talks like a person in a conversation: whole, flowing sentences, short but never curt.
 # No sentence of one, two or three words (a test guards that). At least five variants per
 # kind of message. English has no formal "you": the "u" form falls back to "je". The first
@@ -19,7 +19,7 @@ salutes:
   evening: "Good evening"
   night: "Hello"
 
-# Her opening after a tap (E-225): like a butler, what can she do for you.
+# Her opening after a tap (E10.16): like a butler, what can she do for you.
 offer:
   je:
     - "{salute}, what can I do for you?"
@@ -303,7 +303,7 @@ bedtime_found:
     - "Before bed, you may want to know this: {text}"
     - "I had a quick look around for the night. {text}"
 
-# About herself, when someone asks her name or who she is (E-242).
+# About herself, when someone asks her name or who she is (E10.24).
 about_me:
   je:
     - "I'm {name}, the voice of this home. I keep an eye on what happens here and help wherever I can."
@@ -312,7 +312,7 @@ about_me:
     - "{name}, the voice of your home. I make sure the house does what it should, so you don't have to think about it."
     - "I'm {name}, I live here with you and look after the house, even when you're away."
 
-# Another question after her answer (E-252): she asks them one by one.
+# Another question after her answer (E10.28): she asks them one by one.
 next_question:
   je:
     - "I have one more question for you, if you have a moment."
@@ -321,7 +321,7 @@ next_question:
     - "I'd like to ask you something else, if that's all right."
     - "Then I have another question for you."
 
-# After 'Later' on her question (E-252): it stays under Notifications.
+# After 'Later' on her question (E10.28): it stays under Notifications.
 ask_later:
   je:
     - "Fine, I'll ask you again a little later."
@@ -330,7 +330,7 @@ ask_later:
     - "That's fine, I'll ask again in a while."
     - "Later is fine too, I'll remember it for you."
 
-# After 'I'll look into it' on a notice she mentioned (E-381): she lets it rest while it stays so.
+# After 'I'll look into it' on a notice she mentioned (E10.41): she lets it rest while it stays so.
 ask_seen:
   je:
     - "Fine, I'll let it rest for now."
@@ -338,7 +338,7 @@ ask_seen:
     - "Thanks for looking into it. I'll only say something when it changes."
     - "Right, I'll keep quiet about it for now."
     - "Thank you, then I'll leave it be for the time being."
-# After 'Don't show again' or 'ignore it' (E-382): never again, undone in the Log.
+# After 'Don't show again' or 'ignore it' (E10.42): never again, undone in the Log.
 ask_muted:
   je:
     - "Fine, I won't tell anyone at home about that again. You can switch it back in Logbook."
@@ -346,7 +346,7 @@ ask_muted:
     - "Agreed, I'll leave it out for everyone from now on. You can switch it back in Logbook."
     - "Clear, I'll skip that message for the whole house from now on. Logbook puts it back."
     - "Fine, nobody at home will hear about it from me again. You can switch it back in Logbook."
-# After 'Done' on a message with a task (E-252).
+# After 'Done' on a message with a task (E10.28).
 ask_done:
   je:
     - "Good, then I'll cross it off."
@@ -355,7 +355,7 @@ ask_done:
     - "Great, then I won't remind you about it again."
     - "Fine, that one is off the list."
 
-# Antwoorden over het huis, de instellingen en de huisregels (E-243 – E-245, 18.3 – 18.5).
+# Antwoorden over het huis, de instellingen en de huisregels (E10.24, E10.25, 18.3 – 18.5).
 # Feiten in haar eigen woorden: minstens drie varianten; een u-vorm alleen waar een je of u in staat.
 know_state_yes:
   je:
@@ -538,7 +538,7 @@ know_rules_more:
     - "There are {count} more under House rules."
     - "Another {count} are under House rules."
 
-# Uit de Help en de handleiding, of nagevraagd bij de AI (E-246, E-247, 18.7, 18.8).
+# Uit de Help en de handleiding, of nagevraagd bij de AI (E10.26, E10.27, 18.7, 18.8).
 know_manual:
   je:
     - "Here's how it works: {text}"
@@ -584,7 +584,7 @@ know_ready_all_spoken:
     - "{text} In the app you can see it per room."
     - "Here's how far I am. {text}"
     - "{text} There's more in the app, under ‘Ready for autonomy?’."
-# Vesta listens (E-349): without an AI she gives choices and never guesses.
+# Vesta listens (E10.18): without an AI she gives choices and never guesses.
 offer_choices:
   je:
     - "{salute}, choose what I can help you with."
@@ -614,7 +614,7 @@ ask_why:
     - "Simply because {reason}."
     - "The reason is that {reason}."
 
-# Check-up, before 'Home Assistant netjes' (E-361, B-246): 'Is er iets stuk in Home Assistant?', without an AI.
+# Check-up, before 'Home Assistant netjes' (E14.2, B-246): 'Is er iets stuk in Home Assistant?', without an AI.
 know_tidy_some:
   je:
     - "There are {count} things to look at in Home Assistant. The most important: {text}"

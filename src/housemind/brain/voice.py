@@ -1,4 +1,4 @@
-"""Vesta, the voice of the house (E-220 … E-232, chapter 17, B-77 … B-84).
+"""Vesta, the voice of the house (E10.1 … E10.14, chapter 17, B-77 … B-84).
 
 Vesta is a layer on top of the brain: she decides nothing and does nothing herself. She tells
 what the brain already knows – an emergency, a message, a question, what it just did – in her
@@ -36,8 +36,8 @@ _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
 
 class Moment(StrEnum):
-    TAP = "tap"  # a tap on the Orb: what matters now (E-225)
-    ARRIVAL = "arrival"  # coming home: a short greeting (E-224, B-81)
+    TAP = "tap"  # a tap on the Orb: what matters now (E10.16)
+    ARRIVAL = "arrival"  # coming home: a short greeting (E10.9, B-81)
     BY_ITSELF = "by_itself"  # something that matters, said without being asked
 
 
@@ -48,7 +48,7 @@ class Message:
     topic: str  # the kind of line: appliance_done, emergency, question, did …
     weight: int
     facts: dict[str, str]
-    key: str  # what makes it the same message: told once is told (E-221)
+    key: str  # what makes it the same message: told once is told (E10.5)
     concerns: str = "home"  # "home", "admins" or "user:<id>"
     question_kind: str | None = None  # a question's skill: never the same kind twice in a row
     proposal_id: int | None = None
@@ -59,7 +59,7 @@ class Listener:
     user_id: str | None
     level: int
     admin: bool = False
-    formal: bool = False  # "u" instead of "je" (E-228)
+    formal: bool = False  # "u" instead of "je" (E10.6)
     language: str = "en"
 
 
@@ -71,7 +71,7 @@ class Memory:
     recent: dict[str, list[int]] = field(default_factory=dict)  # topic → variants, newest last
     questions_today: int = 0
     last_question_kind: str | None = None
-    budgeted: bool = False  # the person's question budget (E-294) already chose the questions
+    budgeted: bool = False  # the person's question budget (E10.31) already chose the questions
     calm_lines: int = 0
 
 
@@ -81,7 +81,7 @@ class Line:
     said: tuple[tuple[str, int, str, bool], ...]  # (topic, variant, key, question) to remember
     question: int | None = None  # the proposal she asked about
     listens: bool = False  # she ends with an invitation to speak: then the app listens
-    choices: bool = False  # without an AI she ends with her choices, as buttons (E-349)
+    choices: bool = False  # without an AI she ends with her choices, as buttons (E10.18)
 
 
 class Phrases:
@@ -166,7 +166,7 @@ def choose(
         return emergencies[:1]
     level = max(1, min(4, listener.level))
     if offer:
-        # Like a butler (E-225): first "what can I do for you?" – only what asks for you
+        # Like a butler (E10.16): first "what can I do for you?" – only what asks for you
         # now comes before it, once; from level 3 a question that fits may take its place;
         # how the house is, she tells when you ask.
         urgent = [m for m in visible if m.weight >= NOW and m.key not in memory.told]
@@ -202,7 +202,7 @@ def choose(
 
 
 def daypart(hour: int) -> str:
-    """The part of the day for her words (E-220): morning, afternoon, evening or night."""
+    """The part of the day for her words (E10.1): morning, afternoon, evening or night."""
     if 5 <= hour < 12:
         return "morning"
     if 12 <= hour < 18:
@@ -245,7 +245,7 @@ def _pick(
     memory: Memory,
     rng: random.Random,
 ) -> tuple[str, int] | None:
-    """A variant whose facts are all known, not one of the last ones (E-229)."""
+    """A variant whose facts are all known, not one of the last ones (E10.6)."""
     lines = phrases.variants(listener.language, topic, listener.formal)
     fitting = [
         (i, line)
@@ -280,7 +280,7 @@ def compose(
 ) -> Line:
     """Vesta's words for what was chosen. ``quiet``: what she says when nothing matters
     ("calm", "sleeping" or "paused"); ``listen``: she ends with an invitation to speak;
-    ``choices``: without an AI that invitation is a choice, never an open question (E-349)."""
+    ``choices``: without an AI that invitation is a choice, never an open question (E10.18)."""
     rng = rng or random.Random()  # noqa: S311 – only to vary her words
     parts: list[str] = []
     said: list[tuple[str, int, str, bool]] = []

@@ -1,4 +1,4 @@
-# Vesta's eigen woorden (E-220, E-222, E-228, E-229, B-79).
+# Vesta's eigen woorden (E10.1, E10.6, E10.8, B-79).
 # Ze praat als een mens in een gesprek: hele, lopende zinnen, kort maar nooit kortaf. Geen
 # zin van één, twee of drie woorden (een test bewaakt dat). Per soort bericht minstens vijf
 # varianten, in een je-vorm en een u-vorm. De eerste zin is de kern: op niveau 1 zegt Vesta
@@ -19,7 +19,7 @@ salutes:
   evening: "Goedenavond"
   night: "Hallo"
 
-# Her opening after a tap (E-225): like a butler, what can she do for you.
+# Her opening after a tap (E10.16): like a butler, what can she do for you.
 offer:
   je:
     - "{salute}, wat kan ik voor je doen?"
@@ -516,7 +516,7 @@ bedtime_found:
     - "Voor u naar bed gaat, wilt u dit misschien weten: {text}"
     - "Ik heb even rondgekeken voor de nacht. {text}"
 
-# Over zichzelf, als iemand vraagt hoe ze heet of wie ze is (E-242).
+# Over zichzelf, als iemand vraagt hoe ze heet of wie ze is (E10.24).
 about_me:
   je:
     - "Ik ben {name}, de stem van dit huis. Ik let op wat er gebeurt en help je waar ik kan."
@@ -531,7 +531,7 @@ about_me:
     - "{name}, de stem van uw huis. Ik zorg dat het huis doet wat het moet doen, zodat u er niet aan hoeft te denken."
     - "Ik ben {name}, ik woon hier met u mee en let op het huis, ook als u er niet bent."
 
-# Nog een vraag na haar antwoord (E-252): ze stelt ze één voor één.
+# Nog een vraag na haar antwoord (E10.28): ze stelt ze één voor één.
 next_question:
   je:
     - "Ik heb nog een vraag voor je, als je even hebt."
@@ -546,7 +546,7 @@ next_question:
     - "Ik wil u nog iets anders vragen, als dat mag."
     - "Dan heb ik nog een vraag voor u."
 
-# Na ‘Later’ op haar vraag (E-252): de vraag blijft bij Meldingen.
+# Na ‘Later’ op haar vraag (E10.28): de vraag blijft bij Meldingen.
 ask_later:
   je:
     - "Prima, dan vraag ik het je later nog een keer."
@@ -561,7 +561,7 @@ ask_later:
     - "Dat is goed, ik vraag het straks nog eens."
     - "Later is ook goed, ik onthoud het voor u."
 
-# Na ‘Ik kijk ernaar’ op een melding die ze noemde (E-381): ze laat het rusten zolang het zo blijft.
+# Na ‘Ik kijk ernaar’ op een melding die ze noemde (E10.41): ze laat het rusten zolang het zo blijft.
 ask_seen:
   je:
     - "Prima, ik laat het dan even rusten."
@@ -575,7 +575,7 @@ ask_seen:
     - "Fijn dat u ernaar kijkt. Ik zeg pas weer iets als er iets verandert."
     - "Goed, ik houd me er even stil over."
     - "Dank u, dan laat ik het voorlopig liggen."
-# Na ‘Niet meer tonen’ of ‘negeer maar’ (E-382): nooit meer, terug te zetten in het Logboek.
+# Na ‘Niet meer tonen’ of ‘negeer maar’ (E10.42): nooit meer, terug te zetten in het Logboek.
 ask_muted:
   je:
     - "Goed, dat meld ik niemand in huis meer. Terugzetten kan in het Logboek."
@@ -589,7 +589,7 @@ ask_muted:
     - "Afgesproken, ik laat het voortaan voor iedereen weg. Terugzetten kan in het Logboek."
     - "Helder, die melding sla ik voortaan voor het hele huis over. In het Logboek zet u hem terug."
     - "Prima, niemand in huis hoort er nog iets over van mij. Terugzetten kan in het Logboek."
-# Na ‘Klaar’ op een melding met een taak (E-252).
+# Na ‘Klaar’ op een melding met een taak (E10.28).
 ask_done:
   je:
     - "Fijn, dan streep ik het af."
@@ -604,7 +604,7 @@ ask_done:
     - "Top, dan hoef ik u er niet meer aan te herinneren."
     - "Prima, dat is van de lijst af."
 
-# Antwoorden over het huis, de instellingen en de huisregels (E-243 – E-245, 18.3 – 18.5).
+# Antwoorden over het huis, de instellingen en de huisregels (E10.24, E10.25, 18.3 – 18.5).
 # Feiten in haar eigen woorden: minstens drie varianten; een u-vorm alleen waar een je of u in staat.
 know_state_yes:
   je:
@@ -835,7 +835,7 @@ know_rules_more:
     - "Bij Huisregels staan er nog {count} meer."
     - "Nog {count} andere staan bij Huisregels."
 
-# Uit de Help en de handleiding, of nagevraagd bij de AI (E-246, E-247, 18.7, 18.8).
+# Uit de Help en de handleiding, of nagevraagd bij de AI (E10.26, E10.27, 18.7, 18.8).
 know_manual:
   je:
     - "Dat zit zo: {text}"
@@ -909,7 +909,7 @@ know_ready_all_spoken:
     - "{text} In de app ziet u het per kamer."
     - "Zo ver ben ik. {text}"
     - "{text} Meer ziet u in de app, bij ‘Klaar voor autonomie?’."
-# Vesta luistert (E-349): without an AI she gives choices and never guesses.
+# Vesta luistert (E10.18): without an AI she gives choices and never guesses.
 offer_choices:
   je:
     - "{salute}, kies maar waarmee ik je kan helpen."
@@ -963,7 +963,7 @@ ask_why:
     - "Het is omdat {reason}."
     - "Omdat {reason}, daarom vraag ik het."
 
-# Check-up, before 'Home Assistant netjes' (E-361, B-246): 'Is er iets stuk in Home Assistant?', without an AI.
+# Check-up, before 'Home Assistant netjes' (E14.2, B-246): 'Is er iets stuk in Home Assistant?', without an AI.
 know_tidy_some:
   je:
     - "In Home Assistant staan {count} dingen om naar te kijken. Het belangrijkste: {text}"

@@ -1,5 +1,5 @@
 """One question budget per person, to whom it concerns; new residents and residents without
-a phone; the calm screen of level 1 (E-294, E-287, E-252, E-293, E-283; design 20.5 – 20.8).
+a phone; the calm screen of level 1 (E2.6, E3.31, E10.28, E10.31, E11.27; design 20.5 – 20.8).
 Each test fails without the change; the finding or the requirement is in its docstring."""
 
 from __future__ import annotations
@@ -37,8 +37,8 @@ def _kitchen_light() -> ActionRequest:
 
 
 async def test_one_question_budget_per_level(tmp_path: Path) -> None:
-    """E-294: all questions together, per person per day: level 2 one, level 3 three, level
-    4 as chosen (level 1 none: E-17). Before, level 3 got six (the budget of messages)."""
+    """E10.31: all questions together, per person per day: level 2 one, level 3 three, level
+    4 as chosen (level 1 none: E10.34). Before, level 3 got six (the budget of messages)."""
     hm, clock, _ha = await start(tmp_path, {1: 3, 2: 2, 3: 4}, at=DAY)
     assert hm.router is not None
     for person in hm._people:
@@ -57,7 +57,7 @@ async def test_one_question_budget_per_level(tmp_path: Path) -> None:
 
 
 async def test_what_does_not_fit_waits_in_the_logbook(tmp_path: Path) -> None:
-    """E-294: a question over the budget waits in Logbook, with its buttons."""
+    """E10.31: a question over the budget waits in Logbook, with its buttons."""
     hm, clock, _ha = await start(tmp_path, {1: 2}, at=DAY)
     assert hm.router is not None
     local = clock.now().astimezone(TZ)
@@ -77,7 +77,7 @@ async def test_what_does_not_fit_waits_in_the_logbook(tmp_path: Path) -> None:
 
 
 async def test_vesta_asks_from_the_same_budget(tmp_path: Path) -> None:
-    """E-294, E-252: her questions in the window count in the same budget. Before, she had
+    """E10.28, E10.31: her questions in the window count in the same budget. Before, she had
     her own count (3 or 5) next to the phone's."""
     hm, _clock, _ha = await start(tmp_path, {1: 2}, at=DAY)
     assert hm.learning is not None and hm.router is not None
@@ -99,7 +99,7 @@ async def test_vesta_asks_from_the_same_budget(tmp_path: Path) -> None:
 
 
 async def test_never_like_this_does_not_come_back(tmp_path: Path) -> None:
-    """E-294: after "Never like this" a question does not come back. Before, it waited a
+    """E10.31: after "Never like this" a question does not come back. Before, it waited a
     week and came again."""
     hm, clock, _ha = await start(tmp_path, {1: 2}, at=DAY)
     assert hm.learning is not None
@@ -116,7 +116,7 @@ async def test_never_like_this_does_not_come_back(tmp_path: Path) -> None:
 
 
 async def test_a_question_does_not_come_back_while_the_house_sleeps(tmp_path: Path) -> None:
-    """E-294: a question that comes back never comes back while the house sleeps."""
+    """E10.31: a question that comes back never comes back while the house sleeps."""
     hm, clock, _ha = await start(tmp_path, {1: 3}, at=DAY)
     assert hm.learning is not None and hm.world is not None
     hm.learning.steps[("light_on_entry", "kitchen")] = Step.PROPOSE
@@ -144,7 +144,7 @@ def _night_light() -> ActionRequest:
 
 
 async def test_never_for_one_question_leaves_another_on_the_same_device(tmp_path: Path) -> None:
-    """E-294, E-315: "Never like this" is about one question. Before, "Never" to "lower at
+    """E7.1, E10.31: "Never like this" is about one question. Before, "Never" to "lower at
     night" also stopped "warm in the morning" on the same thermostat, for good."""
     hm, clock, _ha = await start(tmp_path, {1: 3}, at=DAY)
     assert hm.learning is not None
@@ -161,7 +161,7 @@ async def test_never_for_one_question_leaves_another_on_the_same_device(tmp_path
 
 
 async def test_a_night_question_comes_back_the_next_night(tmp_path: Path) -> None:
-    """E-294, E-315: not again in the same night, but a question that only fits the night
+    """E7.1, E10.31: not again in the same night, but a question that only fits the night
     (lower heating while asleep) may come back the next one. Before, one "Not now" or one
     unanswered question at bedtime stopped it for good."""
     hm, clock, _ha = await start(tmp_path, {1: 3}, at=DAY)
@@ -187,7 +187,7 @@ async def test_a_night_question_comes_back_the_next_night(tmp_path: Path) -> Non
 
 
 async def test_only_carefree_concerned_gets_a_try_instead(tmp_path: Path) -> None:
-    """E-287: only people on Carefree concerned (at home): a try (E-57) instead of a
+    """E2.6: only people on Carefree concerned (at home): a try (E4.12) instead of a
     question. Before, a try happened only when everyone in the house was Carefree."""
     hm, _clock, ha = await start(tmp_path, {1: 1, 2: 3}, at=DAY)
     assert hm.learning is not None
@@ -227,7 +227,7 @@ async def test_without_proof_no_try_on_carefree(tmp_path: Path) -> None:
 
 
 async def test_a_question_about_a_room_goes_to_who_is_there(tmp_path: Path) -> None:
-    """E-287: with a room sensor on the phones (Bluetooth positioning), a question about a
+    """E2.6: with a room sensor on the phones (Bluetooth positioning), a question about a
     room goes to who is there, not to everyone at home."""
     hm, _clock, ha = await start(tmp_path, {1: 3, 2: 3}, at=DAY)
     assert hm.learning is not None
@@ -246,7 +246,7 @@ async def test_a_question_about_a_room_goes_to_who_is_there(tmp_path: Path) -> N
 
 
 async def test_a_new_resident_begins_where_the_administrator_chose(tmp_path: Path) -> None:
-    """E-287: Carefree unless the administrator chose otherwise when setting up. Before, every
+    """E2.6: Carefree unless the administrator chose otherwise when setting up. Before, every
     new person began on Informed."""
     hm, _clock, _ha = await start(tmp_path, {}, at=DAY)
     first = await views.load_viewer(hm, "demo-user-1", "Resident 1", False)
@@ -258,7 +258,7 @@ async def test_a_new_resident_begins_where_the_administrator_chose(tmp_path: Pat
 
 
 async def test_someone_home_without_a_phone_is_no_unexpected_visitor(tmp_path: Path) -> None:
-    """E-293: with residents without a phone, someone inside while every phone is away is
+    """E3.31: with residents without a phone, someone inside while every phone is away is
     someone at home; shared screens count them as Carefree."""
     hm, clock, _ha = await start(tmp_path, {1: 3}, at=DAY)
     assert hm.world is not None
@@ -275,7 +275,7 @@ async def test_someone_home_without_a_phone_is_no_unexpected_visitor(tmp_path: P
 
 
 async def test_carefree_sees_only_an_emergency_card(tmp_path: Path) -> None:
-    """E-283: one calm screen; only an emergency card can come with it."""
+    """E11.27: one calm screen; only an emergency card can come with it."""
     hm, _clock, ha = await start(tmp_path, {1: 1}, at=DAY)
     assert hm.world is not None
     snap = hm.world.snapshot(hm.clock.now())

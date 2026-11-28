@@ -11,13 +11,13 @@ describe("screens per level", () => {
     expect(tabsFor(3, true)).toEqual(["home", "logbook", "energy", "brain"]);
   });
 
-  it("has at most four tabs, the same on level 3 and 4: the level decides how much, not where (E-260, E-262)", () => {
+  it("has at most four tabs, the same on level 3 and 4: the level decides how much, not where (E11.2)", () => {
     for (const level of [1, 2, 3, 4]) expect(tabsFor(level, true).length).toBeLessThanOrEqual(4);
     expect(tabsFor(4, true)).toEqual(tabsFor(3, true));
     expect(tabsFor(4, true)).not.toContain("more");
   });
 
-  it("gives only an administrator on Expert Check-up and Test het huis (E-449, E-474)", () => {
+  it("gives only an administrator on Expert Check-up and Test het huis (E14.1, E17.4)", () => {
     expect(tabsFor(4, true, true)).toEqual(["home", "logbook", "energy", "brain", "tidy", "test"]);
     expect(tabsFor(4, false, true)).toEqual(["home", "logbook", "brain", "tidy", "test"]);
     for (const level of [1, 2, 3]) expect(tabsFor(level, true, true)).not.toContain("tidy");
@@ -26,7 +26,7 @@ describe("screens per level", () => {
     expect(tabsFor(4, true, false)).not.toContain("test");
   });
 
-  it("puts Test het huis at the top right where it opens as a column, else keeps it in the menu (E-474)", () => {
+  it("puts Test het huis at the top right where it opens as a column, else keeps it in the menu (E17.4)", () => {
     const all = tabsFor(4, true, true);
     expect(menuTabs(all, true)).toEqual(["home", "logbook", "energy", "brain", "tidy"]);
     expect(menuTabs(all, false)).toEqual(all);
@@ -38,7 +38,7 @@ describe("screens per level", () => {
   });
 });
 
-describe("language of the Home Assistant profile (E-25)", () => {
+describe("language of the Home Assistant profile (E11.18)", () => {
   const ha = (hass: unknown): Around => ({ document: { querySelector: (s: string) => (s === "home-assistant" ? { hass } : null) } });
   const stored = (value: string | null) => ({ getItem: (key: string) => (key === "selectedLanguage" ? value : null) });
 

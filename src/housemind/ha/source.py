@@ -1,4 +1,4 @@
-"""Finding out who caused a change, from Home Assistant's context (E-115, H7.2)."""
+"""Finding out who caused a change, from Home Assistant's context (E11.38, H7.2)."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ class SourceTracker:
 
     An automation acts with the context of its run, which Home Assistant names when it starts
     (``automation_triggered``), with what started it as parent. A change in the run of the hand
-    of the resident – a button or switch (E-448) – is whoever pressed it; any other run is an
+    of the resident – a button or switch (E4.20) – is whoever pressed it; any other run is an
     automation, also one a time or the sun started, which has no parent.
     """
 
@@ -33,12 +33,12 @@ class SourceTracker:
         self._followups: dict[str, datetime] = {}
         self.own_user_id: str | None = None
         self.other_system_entities: set[str] = set()
-        # Runs of an automation: which one, and the context that started it (E-448).
+        # Runs of an automation: which one, and the context that started it (E4.20).
         self._runs: OrderedDict[str, tuple[str, str | None]] = OrderedDict()
         # Who caused recent changes, by their context: the switch that started a run.
         self._seen: OrderedDict[str, Source] = OrderedDict()
         self.hands: dict[str, Source] = {}  # automations that are the hand, and whose
-        self.signals: set[str] = set()  # automations that give a sign with a lamp (E-461)
+        self.signals: set[str] = set()  # automations that give a sign with a lamp (E3.52)
 
     def automation_ran(self, context_id: str, automation_id: str, parent_id: str | None) -> None:
         """Home Assistant started an automation; what it does carries this context."""
@@ -54,7 +54,7 @@ class SourceTracker:
 
     def saw(self, context: Context | None, source: Source, real: bool) -> None:
         """A change and who caused it. A device coming back online (``real`` False) is no one
-        pressing it, also when an automation follows it (E-448)."""
+        pressing it, also when an automation follows it (E4.20)."""
         if context is None:
             return
         self._seen[context.id] = source if real else Source.UNKNOWN
@@ -63,7 +63,7 @@ class SourceTracker:
             self._seen.popitem(last=False)
 
     def _by_run(self, context: Context) -> Source | None:
-        """Who made a change an automation did (E-448): the hand of the resident passes on
+        """Who made a change an automation did (E4.20): the hand of the resident passes on
         the person or switch that started it; any other run is an automation."""
         run = self._runs.get(context.id)
         if run is None:

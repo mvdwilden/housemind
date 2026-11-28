@@ -1,7 +1,7 @@
 """Vesta slimmer (design 50.4, B-351 – B-354), from the user's side: with an AI she looks things
-up in the house (E-419), changes a house rule in your own words only after your yes (E-420),
-knows what the conversation was about (E-421), and her answer appears as it is written, with
-her own answer after 20 seconds (E-159). The AI never decides and never acts: what it suggests
+up in the house (E12.18), changes a house rule in your own words only after your yes (E12.20),
+knows what the conversation was about (E12.19), and her answer appears as it is written, with
+her own answer after 20 seconds (E10.19). The AI never decides and never acts: what it suggests
 is a button through the safety gate (B-17). Each test fails without the build; what it checks
 is in its docstring."""
 
@@ -45,7 +45,7 @@ WARMTH = "sensor.bathroom_temperature"
 
 
 class LookingAI(FakeAI):
-    """An AI that can look things up and writes its answer piece by piece (E-419, E-159). A
+    """An AI that can look things up and writes its answer piece by piece (E10.19, E12.18). A
     reply ``{"calls": [...]}`` asks for lookups; anything else is the answer."""
 
     tools = True
@@ -135,7 +135,7 @@ async def _bathroom(tmp_path: Path) -> tuple[HouseMind, SimulatedClock, Any]:
     return hm, clock, ha
 
 
-# -- Vesta zoekt het op (E-419, B-351) ---------------------------------------------------
+# -- Vesta zoekt het op (E12.18, B-351) ---------------------------------------------------
 
 
 async def test_vesta_looks_it_up_and_only_labels_leave_the_house(tmp_path: Path) -> None:
@@ -242,7 +242,7 @@ async def test_an_ai_without_lookups_gets_the_snapshot_of_now(tmp_path: Path) ->
     await hm.stop()
 
 
-# -- Huisregels aanpassen in je eigen woorden (E-420, B-352) -------------------------------
+# -- Huisregels aanpassen in je eigen woorden (E12.20, B-352) -------------------------------
 
 
 async def test_a_house_rule_changes_in_your_own_words_only_after_yes(tmp_path: Path) -> None:
@@ -310,7 +310,7 @@ async def test_a_house_rule_changes_in_your_own_words_only_after_yes(tmp_path: P
     await hm.stop()
 
 
-# -- Doorpraten (E-421, B-353) -----------------------------------------------------------
+# -- Doorpraten (E12.19, B-353) -----------------------------------------------------------
 
 
 async def test_en_in_de_keuken_ook_becomes_a_button_and_nothing_happens_without_it(
@@ -321,7 +321,7 @@ async def test_en_in_de_keuken_ook_becomes_a_button_and_nothing_happens_without_
     the action, as labels – and makes it a question with buttons: the kitchen light goes on
     only after your yes, through the safety gate (B-17)."""
     hm, ha, _clock = await _house(tmp_path, level=3)
-    hm.activated, hm.gate.state.inactive = True, False  # set up: proposals may come (E-275)
+    hm.activated, hm.gate.state.inactive = True, False  # set up: proposals may come (E13.4)
     labels = hm.ai.labels
     ceiling, kitchen = labels.to_label["light.living_ceiling"], labels.to_label["light.kitchen"]
     fake = FakeAI(
@@ -395,7 +395,7 @@ async def test_zet_dat_terug_undoes_what_she_did_in_this_conversation(tmp_path: 
     await hm.stop()
 
 
-# -- Woord voor woord (E-159, B-354) -----------------------------------------------------
+# -- Woord voor woord (E10.19, B-354) -----------------------------------------------------
 
 
 async def test_her_answer_appears_as_it_is_written_and_the_answer_replaces_it(

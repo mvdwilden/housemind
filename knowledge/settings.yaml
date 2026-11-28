@@ -1,7 +1,7 @@
-# Where each setting is (E-244, B-92): Vesta says where it is, what it is now when the server
+# Where each setting is (E10.25, B-92): Vesta says where it is, what it is now when the server
 # knows, and opens that part of the screen after a yes. She never changes it herself.
 # sheet: preferences (Mijn voorkeuren, everyone), settings (Huisinstellingen, administrators) or
-# brain (a tab of Brein, E-523).
+# brain (a tab of Brein, E11.45).
 # section: the data-section of that part of the screen. title: the text key of its heading
 # ("@vesta" is her own name). now: how the server reads the current value, or "device" when
 # only that phone or tablet knows. The words to ask with are in talk.settings.<key>.
@@ -19,7 +19,7 @@ settings:
   learning: {sheet: settings, section: learning, title: ui.settings.learning, who: admins}
   history: {sheet: settings, section: history, title: ui.history.title, who: admins}
   max_step: {sheet: settings, section: max_step, title: ui.settings.max_step, who: admins}
-  # In Brein from Betrokken (E-523, E-524): Klaar voor autonomie? and Wat ik weet.
+  # In Brein from Betrokken (E11.45, E11.48): Klaar voor autonomie? and Wat ik weet.
   automations: {sheet: brain, section: readiness, title: ui.ready.title, who: admins}
   knowledge: {sheet: brain, section: knowledge, title: ui.brain.tab.knowledge, who: admins}
   people: {sheet: settings, section: people, title: ui.settings.people, who: admins}

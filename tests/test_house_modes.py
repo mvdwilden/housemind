@@ -86,7 +86,7 @@ async def test_a_chosen_vacation_survives_a_restart_and_ends_when_someone_is_hom
 
 
 async def test_away_keeps_its_start_over_a_restart(tmp_path: Path) -> None:
-    """E-315: the heating goes lower only after 24 hours away; a restart in between does not
+    """E7.1: the heating goes lower only after 24 hours away; a restart in between does not
     start those 24 hours again."""
     hm, ha = await _start(tmp_path)
     await _everyone_leaves(ha)
@@ -115,7 +115,7 @@ async def test_away_keeps_its_start_over_a_restart(tmp_path: Path) -> None:
 
 
 async def test_a_heat_pumps_wish_is_what_a_person_set(tmp_path: Path) -> None:
-    """E-318: the wish of a heat pump that heats and cools is what a person set on it – not
+    """E7.3: the wish of a heat pump that heats and cools is what a person set on it – not
     HouseMind's own change coming back later through a cloud integration – and it is kept over
     a restart, like the preset it had before HouseMind chose "away"."""
     hm, ha = await _start(tmp_path)
@@ -190,7 +190,7 @@ async def test_after_a_day_away_one_administrator_is_asked_once(tmp_path: Path) 
 
 async def test_no_to_the_question_holds_after_a_restart(tmp_path: Path) -> None:
     """'Nee' on 'Zijn jullie op vakantie?' was only in memory: after a restart, while everyone
-    was still away, the same question came again (E-383, 37.4). Until someone is home."""
+    was still away, the same question came again (E10.32, 37.4). Until someone is home."""
     hm, ha = await _start(tmp_path)
     await _everyone_leaves(ha)
     await _ticks(hm, 25 * 60, every=30)
@@ -219,7 +219,7 @@ async def test_yes_to_the_question_turns_vacation_on(tmp_path: Path) -> None:
 
 async def test_looking_lived_in_on_vacation(tmp_path: Path) -> None:
     """Living room lamps from dark to around bedtime, then a bedroom briefly; only lamps
-    HouseMind may switch itself, and an administrator can turn it off (E-285)."""
+    HouseMind may switch itself, and an administrator can turn it off (E9.13)."""
     hm, ha = await _start(tmp_path)
     await _everyone_leaves(ha)
     assert await hm.set_house_mode("vacation")

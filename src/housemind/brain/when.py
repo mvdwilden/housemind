@@ -1,4 +1,4 @@
-"""Wanneer doe ik wat (E-385 – E-387, B-287 – B-292).
+"""Wanneer doe ik wat (E4.28, E4.29, B-287 – B-292).
 
 Per skill in a room one plain sentence: when HouseMind does it, with what it learned – which
 lamps, how bright per part of the day, the usual time, the wait. Each step has its own words:
@@ -198,7 +198,7 @@ class When:
 
     @staticmethod
     def _ha(entities: Iterable[Entity]) -> str:
-        """Names as Home Assistant shows them (Expert, E-387)."""
+        """Names as Home Assistant shows them (Expert, E4.29)."""
         return ", ".join(e.name for e in entities)
 
     # -- what the house has ----------------------------------------------------------------
@@ -344,7 +344,7 @@ class When:
         return found
 
     def _dark(self, area_id: str) -> tuple[str, float, int] | None:
-        """When it is dark enough here as people showed it (E-268): the measure that fits
+        """When it is dark enough here as people showed it (E4.7): the measure that fits
         best, below which value a lamp went on, and how many times – as learning decides it."""
         best: tuple[float, str, dict[str, list[float]], float] | None = None
         for measure in ("sun", "lux"):
@@ -544,7 +544,7 @@ class When:
             said.limits.append(self.t("when.limit.not_at_night"))
         groups = self._day_groups(lamps)
         if groups:
-            # The day's rhythm says it (E-466): as it really goes, also on the card (E-470).
+            # The day's rhythm says it (E5.21): as it really goes, also on the card (E5.27).
             said.fill["levels"] = self.t(
                 "when.day_rhythm",
                 high=round(max(r.max_brightness for r in groups)),
@@ -558,7 +558,7 @@ class When:
                 None,
             )
             if own is not None and is_own(own):
-                said.note(partial(self._detail_own_rhythm, own))  # E-471
+                said.note(partial(self._detail_own_rhythm, own))  # E5.24
             extra = self._in_part(skill, area_id, "brightness_pct")
             parts = tuple(
                 p
@@ -596,7 +596,7 @@ class When:
             said.note(lambda: self.t("when.detail.entry", time=self._seconds(ENTRY_WINDOW.seconds)))
 
     def _open_space(self, said: Said, area_id: str) -> None:
-        """A room that shares a sensor with the room next to it (E-530): its own light, or the
+        """A room that shares a sensor with the room next to it (E3.25): its own light, or the
         light there does for it, as people showed it."""
         skills = self.hm.skills
         others = skills.open_space.get(area_id, set()) if skills is not None else set()
@@ -631,7 +631,7 @@ class When:
     def _detail_own_rhythm(self, rhythm: HALightRhythm) -> str:
         return self.t(
             "when.detail.day_rhythm_own",
-            low=self._stand(rhythm.min_brightness),  # in standen (E-494)
+            low=self._stand(rhythm.min_brightness),  # in standen (E5.14)
             high=self._stand(rhythm.max_brightness),
             warm=round(rhythm.min_kelvin),
             white=round(rhythm.max_kelvin),
@@ -652,7 +652,7 @@ class When:
         """ ": ’s avonds op 55%, ’s nachts op 15%": equal neighbours together."""
         groups: list[tuple[list[str], str, bool]] = []
         for part, (value, _) in levels.items():
-            stand = self._stand(value)  # in standen, each lamp its own (E-494)
+            stand = self._stand(value)  # in standen, each lamp its own (E5.14)
             exact = stand_of(value) is not None or value > FELT[-1]
             if groups and groups[-1][1] == stand:
                 groups[-1][0].append(part)
@@ -672,7 +672,7 @@ class When:
 
     def _stand(self, felt: float) -> str:
         """A felt percentage in words of the standen: ‘Normaal’, ‘tussen Normaal en Helder’,
-        ‘nog zachter dan Gedimd’ (E-494)."""
+        ‘nog zachter dan Gedimd’ (E5.14)."""
         low, high = between(felt)
 
         def name(index: int) -> str:
@@ -712,7 +712,7 @@ class When:
                 first=True,
                 make=lambda: self.t("when.detail.sensors", names=", ".join(sensed["presence"])),
             )
-        # The wait this room taught, else the start knowledge for its kind (E-444).
+        # The wait this room taught, else the start knowledge for its kind (E5.2).
         hold, learned = light_off_hold(
             params, self.learning, area_id, self._role(area_id), False, bool(sensed.get("presence"))
         )
@@ -725,7 +725,7 @@ class When:
                 + (f" ({self.t('when.detail.learned')})" if learned else "")
             )
         )
-        # A lamp with a wait of its own goes on its own time (E-575).
+        # A lamp with a wait of its own goes on its own time (E5.4).
         waits = self.hm.light_levels
         own = [(e, w) for e in lamps if (w := waits.off_wait(e.entity_id)) is not None]
         if own:
@@ -840,7 +840,7 @@ class When:
 
     def _say_light_off_sleep(self, said: Said, area_id: str, params: dict[str, Any]) -> None:
         self._lamps(said, area_id, usual=False)
-        self._usual_times("bed", said, "when.on_day")  # Welterusten (E-517)
+        self._usual_times("bed", said, "when.on_day")  # Welterusten (E3.48)
 
     # -- covers ----------------------------------------------------------------------------
 
@@ -868,7 +868,7 @@ class When:
 
     def _say_covers_close_sleep(self, said: Said, area_id: str, params: dict[str, Any]) -> None:
         self._covers(said, area_id)
-        self._usual_times("bed", said, "when.on_day")  # Welterusten (E-517)
+        self._usual_times("bed", said, "when.on_day")  # Welterusten (E3.48)
 
     def _say_covers_open_morning(self, said: Said, area_id: str, params: dict[str, Any]) -> None:
         self._covers(said, area_id)
@@ -884,7 +884,7 @@ class When:
 
     def _say_covers_open_wake(self, said: Said, area_id: str, params: dict[str, Any]) -> None:
         """A bedroom's curtains when the people there are up, with what HouseMind sees there
-        (E-482, E-483): someone in bed, someone in the room, or nothing."""
+        (E6.1, E6.2): someone in bed, someone in the room, or nothing."""
         self._covers(said, area_id)
         world = self.hm.world
         signal, sensors = (
@@ -1029,7 +1029,7 @@ class When:
             said.note(lambda: self.t("when.detail.devices", names=self._ha(found)))
 
     def _say_media_off_empty(self, said: Said, area_id: str, params: dict[str, Any]) -> None:
-        household = self.hm.household  # only the TVs, not a speaker or doorbell (E-63)
+        household = self.hm.household  # only the TVs, not a speaker or doorbell (E3.5)
         tvs = household.tvs(area_id) if household is not None else None
         self._household(said, area_id, "media_player", "tv", tvs)
         said.fill["minutes"] = self._minutes(float(params.get("after_minutes", 30)))
@@ -1050,7 +1050,7 @@ class When:
         said.fill["device"] = self.t("when.thing.fridge")
         said.fill["minutes"] = self._minutes(float(params.get("after_minutes", 3)))
 
-    # -- energy (E-347): for the whole house -----------------------------------------------
+    # -- energy (E8.9): for the whole house -----------------------------------------------
 
     def _say_energy(self, said: Said, area_id: str, params: dict[str, Any]) -> None:
         energy = self.hm.energy

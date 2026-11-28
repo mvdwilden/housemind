@@ -1,4 +1,4 @@
-"""Which Home Assistant versions this HouseMind was tested with (E-142, E-155).
+"""Which Home Assistant versions this HouseMind was tested with (E13.16).
 
 Versions are compared by year and month ("2026.10.2" and "2026.10.0b3" are both 2026.10): HA
 releases once a month, and that is what the release check tests.

@@ -21,7 +21,7 @@ def catalog() -> Catalog:
 
 @pytest.fixture(autouse=True)
 def house_already_on(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A new installation waits for the introduction (E-275); the tests of everything else
+    """A new installation waits for the introduction (E13.4); the tests of everything else
     start with a house that is already on. ``@pytest.mark.fresh_install`` tests the wait."""
     if request.node.get_closest_marker("fresh_install") is None:
         monkeypatch.setattr(HouseMind, "FRESH_INACTIVE", False)

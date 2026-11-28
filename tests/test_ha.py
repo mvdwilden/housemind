@@ -141,7 +141,7 @@ async def test_a_long_announcement_counts_as_said() -> None:
     """Found in the house: a voice satellite answers an announcement only once it has been
     said. The morning briefing took 35 seconds, longer than HouseMind waited, so each time it
     was taken for 'not said' and said again the next round – five times. Still busy is being
-    said, and the round goes on; a satellite that cannot say it answers at once (E-107)."""
+    said, and the round goes on; a satellite that cannot say it answers at once (E10.11)."""
     server = FakeWsServer()
     server.states["assist_satellite.living"] = {
         "entity_id": "assist_satellite.living",

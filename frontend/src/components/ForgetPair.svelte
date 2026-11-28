@@ -1,5 +1,5 @@
 <script lang="ts">
-  // "Vergeet dit" (E-94, 20.13): HouseMind forgets what it learned about one skill in one room,
+  // "Vergeet dit" (E4.16, 20.13): HouseMind forgets what it learned about one skill in one room,
   // after a yes. Its own state, like OwnStep.
   import type { T } from "../lib/ui";
 

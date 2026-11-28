@@ -1,7 +1,7 @@
 <script lang="ts">
-  // Huis stays calm (E-261): at most three cards that ask for attention – an emergency, a
+  // Huis stays calm (E11.28): at most three cards that ask for attention – an emergency, a
   // proposal, a question, an important notification – then one sentence of what HouseMind
-  // thought, and the rooms. Everything else is in Logboek (E-263): the rest of the
+  // thought, and the rooms. Everything else is in Logboek (E11.34): the rest of the
   // notifications, the whole of "Wat ik bedacht", today, the briefing and the house report.
   import HouseView from "../components/HouseView.svelte";
   import DayRibbon from "../components/DayRibbon.svelte";
@@ -57,7 +57,7 @@
 {/if}
 
 {#if snap.level === 2 && snap.readiness?.length}
-  <!-- Level 2 has no Brein: one sentence per part, like the card there (E-256). -->
+  <!-- Level 2 has no Brein: one sentence per part, like the card there (E4.27). -->
   <Readiness parts={snap.readiness} lang={snap.language} {t} compact />
 {/if}
 

@@ -1,4 +1,4 @@
-"""One Bewaren for the whole Standen window (E-582), as the administrator of the real house
+"""One Bewaren for the whole Standen window (E5.18), as the administrator of the real house
 asked: "waarom worden de wachttijden wel meteen bewaard, terwijl je de stand instellingen wel
 met Bewaren moet bewaren. Ik wil 1 knop met Bewaren voor alle instellingen op deze pagina."
 From the user's side, over the websocket the window uses: what the screen sends at Bewaren, and

@@ -1,4 +1,4 @@
-// Colour schemes as files (E-266, E-267, B-113): the server sends the schemes that passed the
+// Colour schemes as files (E11.23, E11.24, B-113): the server sends the schemes that passed the
 // readability check; each device chooses one. "Same as my device" (auto) takes Diep or Licht.
 import type { SchemeView } from "./types";
 

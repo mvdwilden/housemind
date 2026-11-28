@@ -24,7 +24,7 @@ function boxes(layout: ReturnType<typeof networkLayout>): Box[] {
   });
 }
 
-describe("the network of the house (E-439, 'Het huis in beweging')", () => {
+describe("the network of the house (E11.31, 'Het huis in beweging')", () => {
   for (const width of [300, 390, 768, 1068]) {
     for (const n of [1, 3, 6, 9, 12, 19, 24]) {
       it(`${n} rooms at ${width} px: nothing lies on anything else, all inside the drawing`, () => {
@@ -96,7 +96,7 @@ describe("the network of the house (E-439, 'Het huis in beweging')", () => {
   });
 });
 
-describe("a group is one dot for its devices (the administrator's wish, 14-11-2026, E-515)", () => {
+describe("a group is one dot for its devices (the administrator's wish, 14-11-2026, E11.32)", () => {
   const lamp = (id: string) => ({ id });
   const group = (id: string, members: string[], radio = false) => ({ id, members, radio });
 

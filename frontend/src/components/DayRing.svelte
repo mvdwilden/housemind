@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The day ring around Vesta on Ontzorgd (E-435, design 52): a dot for each time HouseMind did
+  // The day ring around Vesta on Ontzorgd (E11.27, design 52): a dot for each time HouseMind did
   // something today, on a clock of 24 hours – midnight on top. No lines, no words: a tap on
   // Vesta still gives the one sentence.
   import { onRing } from "../lib/dayview";

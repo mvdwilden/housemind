@@ -1,6 +1,6 @@
 <script lang="ts">
-  // A proposal: question, reason with counts, and four answers (E-133, E-162). A stand for a
-  // room says per lamp what it gets: its own percentage and colour, off, or as it is (E-499).
+  // A proposal: question, reason with counts, and four answers (E4.6, E4.13). A stand for a
+  // room says per lamp what it gets: its own percentage and colour, off, or as it is (E5.16).
   import DeviceIcon from "./DeviceIcon.svelte";
   import { kelvinCss } from "../lib/stands";
   import type { ProposalView } from "../lib/types";
@@ -12,14 +12,14 @@
 
 <article class="proposal" aria-label={proposal.question}>
   <p class="meta">{t("ui.proposal.label")} · {proposal.domain}{proposal.area ? ` · ${proposal.area}` : ""}</p>
-  <!-- What it is about (E-511): its icon beside the question. -->
+  <!-- What it is about (E11.14): its icon beside the question. -->
   <h3>{#if proposal.icon && !proposal.lamps?.length}<span class="dev-icon" aria-hidden="true"><DeviceIcon name={proposal.icon} size={22} pct={proposal.pct} level={proposal.level} closed={proposal.closed} /></span>{/if}{proposal.question}</h3>
   {#if proposal.reason}<p class="reason">{proposal.reason}</p>{/if}
   {#if proposal.lamps?.length}
     <ul class="lamps" aria-label={t("ui.proposal.lamps")}>
       {#each proposal.lamps as lamp, i (i)}
         <li>
-          <!-- Each lamp as it will be (E-511): filled to its stand, plain when it goes off. -->
+          <!-- Each lamp as it will be (E11.14): filled to its stand, plain when it goes off. -->
           <span class="lamp" class:plain={lamp.off} aria-hidden="true"><DeviceIcon name="lamp" size={20} pct={lamp.off ? null : (lamp.pct ?? (lamp.stays ? 100 : null))} /></span>
           <span class="name">{lamp.name}</span>
           <span class="what">

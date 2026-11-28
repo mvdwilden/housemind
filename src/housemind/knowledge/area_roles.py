@@ -1,4 +1,4 @@
-"""Area roles from area names, in any loaded language (E-105).
+"""Area roles from area names, in any loaded language (E3.23).
 
 Without AI the role comes from words in the language files; an administrator can change it
 from level 3 (stored in the database). Unknown names get the neutral role "other".
@@ -27,7 +27,7 @@ ROLE_ORDER = (
     "outside",
 )
 SLEEPING_ROLES = frozenset({"bedroom", "child_bedroom", "guest_room"})
-# Rooms people pass through (E-520): someone coming in is someone up, but nobody stays there
+# Rooms people pass through (E3.47): someone coming in is someone up, but nobody stays there
 # for long – a presence sensor that keeps seeing "someone" there at night is no one up.
 PASSING_ROLES = frozenset({"hall"})
 

@@ -1,17 +1,18 @@
-"""Security and cameras (E-121, E-180 – E-190; design 16.2 – 16.8).
+"""Security and cameras (E3.38, E5.5, E9.10, E9.14, E9.19, E9.20, E9.21, E9.22, E9.23, E9.24,
+E9.25; design 16.2 – 16.8).
 
 What a detection means (16.2):
 
 - a person counts as someone in that room, outside as someone outside; outside in the dark the
-  lamps there go on, as when coming in (E-183). Everyone away: an important message with the
+  lamps there go on, as when coming in (E5.5). Everyone away: an important message with the
   camera's image. Everyone asleep: nothing;
 - a vehicle is never presence; everyone away: an important message with the image;
-- an animal is nothing at all (E-90);
+- an animal is nothing at all (E3.36);
 - a package: an information message (it comes with the day's bundle) and a line in the day
   summary (level 2);
 - the doorbell: a person at the door, and its camera on every wall tablet in kiosk mode for 30
   seconds; a message on the phone only when everyone is away (B-66);
-- smoke or CO heard: inside an emergency, outside only a message (E-80, E-178). A camera's own
+- smoke or CO heard: inside an emergency, outside only a message (E9.7, E9.22). A camera's own
   smoke sensor goes to the emergency reactions; a heard event gets the message and the lights;
 - glass breaking inside: an alarm situation – a message that also comes at night (B-64);
 - a crying baby only after a yes (care and wellbeing), barking, a car alarm, a horn or a siren
@@ -19,12 +20,12 @@ What a detection means (16.2):
 
 An image is only added when everyone is away or in an alarm situation: the phone fetches it
 from Home Assistant itself (``/api/camera_proxy/…``); HouseMind sends only that path and never
-keeps, looks at or sends an image (E-186, E-15). While nobody is home every camera is one
+keeps, looks at or sends an image (E9.23, E15.4). While nobody is home every camera is one
 message, a line per place and kind ("9 keer een voertuig bij Tuin … 5 keer iemand bij
 Oprit"); another detection updates it quietly, a new message only after half an hour without
-one (E-373). Other camera messages: at most one per camera per ten minutes.
+one (E9.21). Other camera messages: at most one per camera per ten minutes.
 
-Switching it on by itself (E-540): an administrator's yes in House settings – or to the one
+Switching it on by itself (E9.11): an administrator's yes in House settings – or to the one
 question that comes when the last five answers to "switch it on?" were yes – is a standing yes:
 when everyone has left, or when the house goes to sleep, HouseMind switches the alarm on itself
 with that yes and says so at once. Only when it is safe: away when no one is home and no sensor
@@ -34,19 +35,19 @@ asks again. Generic: what every alarm in Home Assistant reports – its modes an
 wants a code. Switching off stays a person's, always.
 
 The alarm (16.6): when it goes off, all lights on, the window coverings open, a spoken warning
-and an emergency message with an image (E-121). Switched on, gone off and switched off are
-lines in the Logboek, the hundred lamps of going off one of them (E-533). A minute after it is
+and an emergency message with an image (E9.14). Switched on, gone off and switched off are
+lines in the Logboek, the hundred lamps of going off one of them (E9.12). A minute after it is
 switched off, the lamps and coverings go back to how they were just before it went off – not
 what someone changed in that minute, and not the lamps of a room where someone is now: those go
-off as usual when it is empty (E-534). HouseMind only *asks* to switch it on – when
+off as usual when it is empty (E9.15). HouseMind only *asks* to switch it on – when
 everyone has left and when the house goes to sleep – once each time; with a code it opens the
-alarm in Home Assistant. It never switches it off (E-31). Its state counts in the world view
+alarm in Home Assistant. It never switches it off (E9.3). Its state counts in the world view
 (world/house_mode.py). With more alarms, "the alarm" is the one in use – switched on or gone
 off in the history Home Assistant still has – unless an administrator chose; when that is not
-clear, an administrator is asked once, with a button per alarm (E-311).
+clear, an administrator is asked once, with a button per alarm (E9.10).
 
 A detection is kept 30 days as a kind, a room and a time – never an image, a face, a plate or a
-name (E-189, E-18). An AI gets nothing of it.
+name (E9.19, E15.7). An AI gets nothing of it.
 """
 
 from __future__ import annotations
@@ -77,11 +78,11 @@ _LOGGER = logging.getLogger(__name__)
 # House settings (Huisinstellingen → Beveiliging): which alarm is "the alarm" when there are
 # more (B-67), and the sounds that are only used after a choice.
 SETTINGS = house_settings.SECURITY_KEYS  # from the one table (code QA 3, punt 1)
-# The alarm on by itself (E-540).
+# The alarm on by itself (E9.11).
 MOMENTS = ("away", "night")
 SELF_AFTER = 5  # the last this many answers yes: the one question
 SELF_ASK_AGAIN = timedelta(days=30)  # a question that went unanswered
-NEVER = "never"  # a no to that question: asked once (E-585)
+NEVER = "never"  # a no to that question: asked once (E10.32)
 QUIET_FOR = timedelta(minutes=10)  # away: no sensor saw anyone this long
 SELF_WAIT = timedelta(minutes=15)  # not quiet by then: the question after all
 QUICK_OFF = timedelta(minutes=10)  # switched off this soon after HouseMind switched it on …
@@ -91,7 +92,7 @@ QUICK_WEEK = timedelta(days=7)  # … within a week: it asks again
 ARM_HOME, ARM_AWAY, ARM_NIGHT = 1, 2, 4
 OPENABLE_CLASSES = frozenset({"curtain", "blind", "shade"})  # never "shutter" (B-170)
 AWAY_MODES = (HouseMode.AWAY, HouseMode.VACATION)
-# An alarm in one of these states is in use (E-311); disarmed and unavailable say nothing.
+# An alarm in one of these states is in use (E9.10); disarmed and unavailable say nothing.
 IN_USE = frozenset(
     {
         "armed_away",
@@ -110,7 +111,7 @@ LIGHT_SKILL = "light_on_person_outside"
 QUIET_AFTER = timedelta(hours=1)  # a camera message goes after an hour without a new one
 # "Alarm op nacht zetten?" is a question of the moment: it does not keep Vesta orange all night.
 ARM_KEEP = timedelta(minutes=30)
-# After it is switched off, the house goes back to how it was (E-534) – a minute later, so
+# After it is switched off, the house goes back to how it was (E9.15) – a minute later, so
 # whoever switched it off can first look around, and what they change stays.
 BACK_AFTER = timedelta(minutes=1)
 
@@ -125,7 +126,7 @@ class Window:
     key: str
     info: bool = False  # information waits for the day's bundle: it is never taken back
     away: bool = False  # only for while everyone is away: it goes when someone is home
-    # The cameras while away (E-373): per place and kind its line – count, time, last seen.
+    # The cameras while away (E9.21): per place and kind its line – count, time, last seen.
     parts: dict[tuple[str, str], dict[str, Any]] = field(default_factory=dict)
 
 
@@ -136,26 +137,26 @@ class Watch:
     doorbell: tuple[str | None, datetime] | None = None  # camera, when it rang
     lit: dict[str, datetime] = field(default_factory=dict)  # outside lamp → last person
     seen: dict[str, datetime] = field(default_factory=dict)  # camera → last person
-    # What an AI in the house saw on a camera's image (E-424): camera → the sentence.
+    # What an AI in the house saw on a camera's image (E12.11): camera → the sentence.
     described: dict[str, str] = field(default_factory=dict)
     last: dict[tuple[str, str], datetime] = field(default_factory=dict)  # (camera, kind) → when
     mode_before: HouseMode | None = None
     asked: dict[str, str] = field(default_factory=dict)  # "away"/"night" → that occasion
     asked_at: dict[str, datetime] = field(default_factory=dict)  # arm question → when
     alarm_entity: str | None = None  # the administrator's choice (B-67)
-    in_use: set[str] = field(default_factory=set)  # alarms switched on or gone off (E-311)
+    in_use: set[str] = field(default_factory=set)  # alarms switched on or gone off (E9.10)
     use_read_for: tuple[str, ...] | None = None  # the alarms the history was read for
     sounds: set[str] = field(default_factory=set)  # optional sounds that were chosen
     # The window coverings that open when the alarm goes off: only the ones an administrator
     # chose (QA 2, B-170) – a garage roller door can look like a shutter.
     open_covers: set[str] = field(default_factory=set)
-    # The alarm going off (E-533, E-534): how each lamp and covering was just before, when it
+    # The alarm going off (E9.12, E9.15): how each lamp and covering was just before, when it
     # went off, and when the house goes back after it was switched off.
     before: dict[str, State] = field(default_factory=dict)
     went_off: dict[str, datetime] = field(default_factory=dict)  # alarm → when
     back_at: datetime | None = None
     back_alarm: str | None = None
-    # The alarm on by itself (E-540): per moment ("away", "night") the standing yes and who
+    # The alarm on by itself (E9.11): per moment ("away", "night") the standing yes and who
     # gave it, the last answers, when the question was asked, and quick switches off.
     self_arm: dict[str, str] = field(default_factory=dict)  # moment → who said yes
     answers: dict[str, list[bool]] = field(default_factory=dict)
@@ -163,7 +164,8 @@ class Watch:
     quick_off: dict[str, list[str]] = field(default_factory=dict)  # moment → when (ISO)
     armed_by_me: tuple[str, datetime, str] | None = None  # alarm, when, moment
     self_wait: tuple[str, str, datetime] | None = None  # moment, how, since: until it is quiet
-    # The alarm reaction (E-542 – E-546): the lamps that flash red at a break-in and the
+    # The alarm reaction (E9.9, E9.14, E9.16, E9.17, E9.18): the lamps that flash red at a break-in
+    # and the
     # coverings that go up at a fire, both an administrator's choice; what is going on now
     # (topic → alarm_reaction.Going) and the lamps HouseMind is flashing itself.
     signal: set[str] = field(default_factory=set)
@@ -197,7 +199,7 @@ async def start(hm: HouseMind) -> None:
         if k in MOMENTS
     }
     hm.security.offered = {str(k): str(v) for k, v in (learned.get("offered") or {}).items()}
-    # Which occasion was asked already (E-585): also after a restart that evening, not again.
+    # Which occasion was asked already (E10.32): also after a restart that evening, not again.
     hm.security.asked = {str(k): str(v) for k, v in (learned.get("asked") or {}).items()}
     hm.security.quick_off = {
         str(k): [str(x) for x in v] for k, v in (learned.get("quick_off") or {}).items()
@@ -209,7 +211,7 @@ async def start(hm: HouseMind) -> None:
 
 
 async def read_use(hm: HouseMind) -> None:
-    """Which alarms are in use (E-311): switched on or gone off in the history Home Assistant
+    """Which alarms are in use (E9.10): switched on or gone off in the history Home Assistant
     still has (about ten days), or now. Again when an alarm comes or goes."""
     assert hm.world is not None
     w = hm.security
@@ -249,7 +251,7 @@ def alarms(hm: HouseMind) -> list[str]:
 
 def the_alarm(hm: HouseMind) -> str | None:
     """ "The alarm": the only one, or the one an administrator chose (B-67) – that choice
-    always wins –, else the only one in use (E-311). None when that is not clear."""
+    always wins –, else the only one in use (E9.10). None when that is not clear."""
     found = alarms(hm)
     if len(found) == 1:
         return found[0]
@@ -260,7 +262,7 @@ def the_alarm(hm: HouseMind) -> str | None:
 
 
 def automatic(hm: HouseMind) -> str | None:
-    """With more alarms: the only one in use, if there is exactly one (E-311)."""
+    """With more alarms: the only one in use, if there is exactly one (E9.10)."""
     used = [e for e in alarms(hm) if e in hm.security.in_use]
     return used[0] if len(used) == 1 else None
 
@@ -289,7 +291,7 @@ async def set_setting(hm: HouseMind, key: str, value: Any) -> bool:
         hm.security.fire_covers = set(chosen)
         return True
     if key == "alarm_self" and isinstance(value, dict):
-        # The administrator's standing yes (E-540): per moment on or off.
+        # The administrator's standing yes (E9.11): per moment on or off.
         for moment in MOMENTS:
             if moment in value:
                 await _self_arm(hm, moment, bool(value[moment]), "settings")
@@ -304,7 +306,7 @@ async def set_setting(hm: HouseMind, key: str, value: Any) -> bool:
 
 def settings_view(hm: HouseMind, lang: str) -> dict[str, Any]:
     """For Huisinstellingen: the alarms to choose from (with more than one), which are in use
-    and which one HouseMind takes by itself (E-311), and the sounds."""
+    and which one HouseMind takes by itself (E9.10), and the sounds."""
     names = {e: _name(hm, e) for e in alarms(hm)}
     suggested = set(alarm_reaction.suggested_lamps(hm))
     return {
@@ -323,10 +325,10 @@ def settings_view(hm: HouseMind, lang: str) -> dict[str, Any]:
             for c in coverings(hm)
         ],
         "open": sorted(hm.security.open_covers & set(coverings(hm))),
-        # On by itself (E-540): per moment, and whether this alarm can – no code, that mode.
+        # On by itself (E9.11): per moment, and whether this alarm can – no code, that mode.
         "selfArm": {m: m in hm.security.self_arm for m in MOMENTS},
         "selfCan": _self_can(hm),
-        # The alarm reaction (E-543, E-546): signal lamps (with HouseMind's suggestion) and
+        # The alarm reaction (E9.9, E9.14): signal lamps (with HouseMind's suggestion) and
         # what goes up at a fire – nothing until an administrator chooses.
         "signalLamps": [
             {
@@ -349,7 +351,7 @@ def settings_view(hm: HouseMind, lang: str) -> dict[str, Any]:
 
 
 def _self_can(hm: HouseMind) -> dict[str, bool]:
-    """Whether the alarm in use can go on by itself at each moment (E-540): it has that mode
+    """Whether the alarm in use can go on by itself at each moment (E9.11): it has that mode
     and does not want a code to switch on."""
     alarm = the_alarm(hm)
     if alarm is None or _needs_code(hm, alarm):
@@ -366,7 +368,7 @@ async def _save_learn(hm: HouseMind) -> None:
 
 
 async def _self_arm(hm: HouseMind, moment: str, on: bool, who: str) -> None:
-    """The standing yes for one moment (E-540), kept."""
+    """The standing yes for one moment (E9.11), kept."""
     w = hm.security
     if on:
         w.self_arm[moment] = who
@@ -379,13 +381,13 @@ async def _self_arm(hm: HouseMind, moment: str, on: bool, who: str) -> None:
 
 def _only_not_quiet(hm: HouseMind, snapshot: WorldState) -> bool:
     """Away and unsafe only because a sensor saw someone just now – the people who just left:
-    worth waiting for (E-540). Someone without a phone, or not away: a question at once."""
+    worth waiting for (E9.11). Someone without a phone, or not away: a question at once."""
     assert hm.world is not None
     return snapshot.mode in AWAY_MODES and not hm.world.modes.phoneless
 
 
 async def _self_waiting(hm: HouseMind, snapshot: WorldState) -> None:
-    """Everyone just left, the standing yes (E-540): on by itself once no sensor saw anyone
+    """Everyone just left, the standing yes (E9.11): on by itself once no sensor saw anyone
     for ten minutes; still not quiet after a quarter of an hour – someone may be there – the
     question after all. Someone home again, or the alarm on: nothing."""
     assert hm.world is not None
@@ -418,7 +420,7 @@ def _moment_of(how: str) -> str:
 
 
 def _unsafe(hm: HouseMind, snapshot: WorldState, moment: str) -> bool:
-    """Not now by itself (E-540): away while a sensor saw someone in the last ten minutes, or
+    """Not now by itself (E9.11): away while a sensor saw someone in the last ten minutes, or
     people without a phone live here; night while a window or outside door is open."""
     assert hm.world is not None
     if moment == "away":
@@ -441,7 +443,7 @@ def _unsafe(hm: HouseMind, snapshot: WorldState, moment: str) -> bool:
 
 
 async def _learn_answer(hm: HouseMind, moment: str, yes: bool) -> None:
-    """An answer to "switch it on?" – or switching it on by hand at that moment (E-540). The
+    """An answer to "switch it on?" – or switching it on by hand at that moment (E9.11). The
     last five yes, and no standing yes yet: one question to the administrators."""
     w = hm.security
     w.answers[moment] = [*w.answers.get(moment, []), yes][-SELF_AFTER:]
@@ -455,7 +457,7 @@ async def _learn_answer(hm: HouseMind, moment: str, yes: bool) -> None:
     now = hm.clock.now()
     asked = w.offered.get(moment)
     if asked == NEVER:
-        return  # they said no to it (E-585): it is not asked again
+        return  # they said no to it (E10.32): it is not asked again
     if asked is not None and now - datetime.fromisoformat(asked) < SELF_ASK_AGAIN:
         return
     w.offered[moment] = now.isoformat()
@@ -476,7 +478,7 @@ async def _learn_answer(hm: HouseMind, moment: str, yes: bool) -> None:
 async def _arm_myself(
     hm: HouseMind, alarm: str, how: str, moment: str, snapshot: WorldState
 ) -> bool:
-    """Switch it on with the standing yes (E-540), and say so at once."""
+    """Switch it on with the standing yes (E9.11), and say so at once."""
     assert hm.gate is not None
     w = hm.security
     decision = await hm.gate.submit(
@@ -511,7 +513,7 @@ async def _arm_myself(
 
 def coverings(hm: HouseMind, classes: frozenset[str] = OPENABLE_CLASSES) -> list[str]:
     """What may open at an alarm (B-170, the administrator's choice): only curtains, blinds
-    and shades – never a shutter (a garage roller door often is one). At a fire (E-546) the
+    and shades – never a shutter (a garage roller door often is one). At a fire (E9.9) the
     caller adds roller shutters. Never anything that opens a garage door, gate or door
     (``openers``, a class or a role), nothing in a garage, and nothing in a group with one:
     one function for both, so what keeps a door shut holds for both."""
@@ -567,7 +569,7 @@ async def on_change(hm: HouseMind, change: StateChange) -> None:
     if change.entity_id.startswith("alarm_control_panel."):
         await _alarm_changed(hm, change)
     if hm.security.before and change.source in (Source.PERSON, Source.PHYSICAL):
-        # Someone changed a lamp or covering after the alarm: that stays (E-534).
+        # Someone changed a lamp or covering after the alarm: that stays (E9.15).
         for unit in list(hm.security.before):
             if change.entity_id == unit or change.entity_id in hm.model.groups.get(unit, ()):
                 del hm.security.before[unit]
@@ -578,7 +580,7 @@ async def on_detection(hm: HouseMind, detection: Detection) -> None:
     w = hm.security
     kind, now = detection.kind, detection.at
     if kind == "animal":
-        return  # never a person, never a message (E-90, E-182)
+        return  # never a person, never a message (E3.36, E9.21)
     inside = hm.world.indoors(detection.area_id)
     if kind == "motion" and not inside:
         return  # trees, cars and cats: outside a camera's own motion counts for nothing
@@ -605,11 +607,11 @@ async def on_detection(hm: HouseMind, detection: Detection) -> None:
     if kind == "person" and not inside and detection.area_id and snapshot.outside_dark:
         await _outside_light(hm, detection, snapshot)
     if kind == "doorbell":
-        w.doorbell = (detection.camera, now)  # every wall tablet in kiosk mode (E-187)
+        w.doorbell = (detection.camera, now)  # every wall tablet in kiosk mode (E9.24)
     if kind in ("person", "vehicle", "doorbell"):
         if away:
             await _message(hm, detection, snapshot, Kind.IMPORTANT, image=True, concerns="away")
-        return  # at home the doorbell rings itself; asleep nothing (E-182, B-66)
+        return  # at home the doorbell rings itself; asleep nothing (E9.21, B-66)
     if kind == "package":
         await _message(hm, detection, snapshot, Kind.INFO, image=False, concerns="home")
         return
@@ -645,7 +647,7 @@ async def _message(
     safety: bool = False,
 ) -> None:
     """One message per camera per ten minutes; another detection updates it. While nobody
-    is home all cameras together are one message (E-373)."""
+    is home all cameras together are one message (E9.21)."""
     assert hm.router is not None
     if concerns == "away" and detection.kind in ("person", "vehicle", "doorbell"):
         await _camera_bundle(hm, detection, snapshot, kind, image=image)
@@ -688,7 +690,7 @@ async def _message(
 async def _camera_bundle(
     hm: HouseMind, detection: Detection, snapshot: WorldState, kind: Kind, *, image: bool
 ) -> None:
-    """While nobody is home every camera is one message (E-373), a line per place and kind –
+    """While nobody is home every camera is one message (E9.21), a line per place and kind –
     "9 keer een voertuig bij Tuin, het laatst om 08:48. 5 keer iemand bij Oprit, …" – with
     the image of the camera that saw something last. Another detection updates it quietly;
     after half an hour without one, a new message. Before, each camera had its own message
@@ -744,7 +746,7 @@ SEEN = frozenset({"person", "vehicle", "doorbell", "package"})  # what an image 
 
 
 def _describe_soon(hm: HouseMind, topic: str, detection: Detection) -> None:
-    """With an AI in the house and an administrator's own yes (E-424): what the camera's image
+    """With an AI in the house and an administrator's own yes (E12.11): what the camera's image
     shows is added to its message, beside the core – never by an AI in the cloud."""
     camera = detection.camera
     if camera is None or detection.kind not in SEEN or not hm.ai.images_on():
@@ -777,7 +779,7 @@ async def _describe(hm: HouseMind, topic: str, camera: str) -> None:
 
 
 async def _outside_light(hm: HouseMind, detection: Detection, snapshot: WorldState) -> None:
-    """Someone really outside in the dark: the lamps there, as when coming in (E-183)."""
+    """Someone really outside in the dark: the lamps there, as when coming in (E5.5)."""
     assert hm.world is not None
     for entity in _lamps(hm, detection.area_id):
         state = hm.world.states.get(entity.entity_id)
@@ -804,7 +806,7 @@ async def _outside_light(hm: HouseMind, detection: Detection, snapshot: WorldSta
 
 
 def _lamps(hm: HouseMind, area_id: str | None) -> list[Entity]:
-    """The lamps there as the skills see them (E-458): a group that steers them instead of its
+    """The lamps there as the skills see them (E3.29): a group that steers them instead of its
     lamps one by one, nothing left alone, no status light or setting."""
     if hm.skills is None or area_id is None or area_id not in hm.model.areas:
         return []
@@ -815,7 +817,7 @@ async def _heard_alarm(
     hm: HouseMind, detection: Detection, snapshot: WorldState, inside: bool
 ) -> None:
     """A smoke or CO alarm heard by a camera (an event, no sensor of its own): inside an
-    emergency with the lights on to see the way out, outside only a message (E-80, E-178)."""
+    emergency with the lights on to see the way out, outside only a message (E9.7, E9.22)."""
     assert hm.emergencies is not None and hm.gate is not None and hm.world is not None
     emergency = Emergency.SMOKE if detection.kind == "smoke" else Emergency.CARBON_MONOXIDE
     topic = f"emergency:{detection.entity_id}"
@@ -843,7 +845,7 @@ async def _heard_alarm(
     )
 
 
-# -- the alarm (E-121, E-188) ---------------------------------------------------------------
+# -- the alarm (E9.10, E9.14) ---------------------------------------------------------------
 
 
 async def _alarm_changed(hm: HouseMind, change: StateChange) -> None:
@@ -857,15 +859,15 @@ async def _alarm_changed(hm: HouseMind, change: StateChange) -> None:
     elif new != "triggered" and topic in hm._raised:
         await hm._resolve(topic)
     if new != "triggered":
-        await alarm_reaction.over(hm, topic)  # E-542 – E-544
+        await alarm_reaction.over(hm, topic)  # E9.14, E9.16, E9.17
     if new is not None and new.startswith("armed"):
         for mode in ("away", "night", "home"):
             if f"alarm_arm:{mode}" in hm._raised:
-                # Switched on by hand while asked: a yes too (E-540).
+                # Switched on by hand while asked: a yes too (E9.11).
                 await _learn_answer(hm, _moment_of(mode), True)
             await hm._resolve(f"alarm_arm:{mode}")
     if new in IN_USE and change.entity_id not in hm.security.in_use:
-        hm.security.in_use.add(change.entity_id)  # in use from now on (E-311)
+        hm.security.in_use.add(change.entity_id)  # in use from now on (E9.10)
         hm.world.alarm_entity = the_alarm(hm)
 
 
@@ -878,7 +880,7 @@ async def _log(
     covers: int = 0,
     seconds: int | None = None,
 ) -> None:
-    """One line of the alarm for the Logboek (E-533)."""
+    """One line of the alarm for the Logboek (E9.12)."""
     await hm.db.execute(
         "INSERT INTO alarm_log(at, alarm, state, previous, lamps, covers, seconds) "
         "VALUES(?,?,?,?,?,?,?)",
@@ -896,7 +898,7 @@ async def _log_change(hm: HouseMind, alarm: str, old: str | None, new: str | Non
     if new.startswith("armed") and new != old:
         await _log(hm, alarm, new, old)
     elif new == "disarmed" and old in IN_USE:
-        await _off_after_mine(hm, alarm, now)  # E-540
+        await _off_after_mine(hm, alarm, now)  # E9.11
         went = w.went_off.pop(alarm, None)
         seconds = round((now - went).total_seconds()) if went is not None else None
         await _log(hm, alarm, "disarmed", old, seconds=seconds)
@@ -909,7 +911,7 @@ async def _log_change(hm: HouseMind, alarm: str, old: str | None, new: str | Non
 
 
 async def _was_off(hm: HouseMind, alarm: str, went: datetime, seconds: int) -> None:
-    """It went off and is switched off again (E-539): one important word for everyone, and
+    """It went off and is switched off again (E10.3): one important word for everyone, and
     Vesta stays orange until someone saw it – so whoever comes home later knows."""
     assert hm.world is not None
     lang = hm._language()
@@ -930,7 +932,7 @@ async def _was_off(hm: HouseMind, alarm: str, went: datetime, seconds: int) -> N
 
 
 async def _off_after_mine(hm: HouseMind, alarm: str, now: datetime) -> None:
-    """Switched off after HouseMind switched it on by itself (E-540): its word goes; within
+    """Switched off after HouseMind switched it on by itself (E9.11): its word goes; within
     ten minutes it was not the moment – twice in a week and HouseMind asks again."""
     w = hm.security
     mine, w.armed_by_me = w.armed_by_me, None
@@ -958,13 +960,13 @@ async def _off_after_mine(hm: HouseMind, alarm: str, now: datetime) -> None:
     )
 
 
-# -- Test het huis (E-541) ---------------------------------------------------------------
+# -- Test het huis (E17.7) ---------------------------------------------------------------
 
 
 def test_reaction(
     hm: HouseMind, area_id: str, now: datetime
 ) -> tuple[str, list[ActionRequest], int] | None:
-    """What HouseMind does in this room when the alarm goes off (E-541): its lamps full and
+    """What HouseMind does in this room when the alarm goes off (E17.7): its lamps full and
     white, the coverings an administrator chose open – and how many lamps elsewhere go on too.
     None without an alarm in use. The alarm itself is never touched by a test."""
     alarm = the_alarm(hm)
@@ -978,7 +980,7 @@ def test_reaction(
             here.append(request)
         elif request.action == "light.turn_on":
             elsewhere += _units(hm, request.entity_id)
-    # Music and television of this room quiet (E-542).
+    # Music and television of this room quiet (E9.16).
     here += alarm_reaction.media_requests(hm, f"alarm:{alarm}", now, {"alarm": alarm}, area_id)
     return alarm, here, elsewhere
 
@@ -986,7 +988,7 @@ def test_reaction(
 def test_arming(
     hm: HouseMind, moment: str, picture: WorldState, states: dict[str, State], lang: str
 ) -> tuple[str, dict[str, Any]] | None:
-    """What HouseMind would do with the alarm in this situation (E-541): when everyone has
+    """What HouseMind would do with the alarm in this situation (E17.7): when everyone has
     left ("away") or the house goes to sleep ("night") – switch it on itself, ask, or nothing.
     The text key and its values; None when there is nothing to say. Only ever pretended."""
     assert hm.world is not None
@@ -1020,7 +1022,7 @@ def test_arming(
 
 
 def test_message(hm: HouseMind) -> tuple[str, dict[str, Any], dict[str, str]] | None:
-    """Doe het echt (E-541): the message the tester gets – what everyone gets when the alarm
+    """Doe het echt (E17.7): the message the tester gets – what everyone gets when the alarm
     really goes off, said to be a test, with a camera's image as it would be."""
     alarm = the_alarm(hm)
     if alarm is None:
@@ -1031,12 +1033,12 @@ def test_message(hm: HouseMind) -> tuple[str, dict[str, Any], dict[str, str]] | 
 
 
 def _units(hm: HouseMind, entity_id: str) -> int:
-    """The lamps themselves: a group counts its lamps (E-458)."""
+    """The lamps themselves: a group counts its lamps (E3.29)."""
     return len(hm.model.groups.get(entity_id, ())) or 1
 
 
 async def _alarm_goes_off(hm: HouseMind, alarm: str) -> None:
-    """E-121: all lights on, the window coverings open, a spoken warning everywhere, and an
+    """E9.14: all lights on, the window coverings open, a spoken warning everywhere, and an
     emergency message with an image to every phone."""
     assert hm.world is not None and hm.gate is not None
     now = hm.clock.now()
@@ -1049,12 +1051,12 @@ async def _alarm_goes_off(hm: HouseMind, alarm: str) -> None:
     for request in _alarm_requests(hm, topic, now, alarm):
         state = hm.world.states.get(request.entity_id)
         if state is not None and request.entity_id not in w.before:
-            w.before[request.entity_id] = state  # how it was, for afterwards (E-534)
+            w.before[request.entity_id] = state  # how it was, for afterwards (E9.15)
         decision = await hm.gate.submit(request)
         await hm._record(decision)
         executed.append(decision)
     done_kinds = [d.request.action for d in executed if d.outcome is Outcome.EXECUTED]
-    lamps = sum(  # the lamps themselves: a group counts its lamps (E-458)
+    lamps = sum(  # the lamps themselves: a group counts its lamps (E3.29)
         _units(hm, d.request.entity_id)
         for d in executed
         if d.outcome is Outcome.EXECUTED and d.request.action == "light.turn_on"
@@ -1068,10 +1070,10 @@ async def _alarm_goes_off(hm: HouseMind, alarm: str) -> None:
     done = {"join": parts, "sep": ""}
     camera = _alarm_camera(hm, alarm, now)
     push = {"image": f"/api/camera_proxy/{camera}", "url": f"entityId:{camera}"} if camera else {}
-    push.update(alarm_reaction.links(hm, "burglary", camera, alarm))  # E-545
+    push.update(alarm_reaction.links(hm, "burglary", camera, alarm))  # E9.18
     params = {"name": _name(hm, alarm), "done": done}
     await hm._raise(Kind.EMERGENCY, topic, "notify.alarm.triggered", params, snapshot, push=push)
-    # Media quiet, the warning again, the tablet, the signal lamps flashing (E-542 – E-544).
+    # Media quiet, the warning again, the tablet, the signal lamps flashing (E9.14, E9.16, E9.17).
     blink = [
         d.request.entity_id
         for d in executed
@@ -1094,7 +1096,7 @@ async def _alarm_goes_off(hm: HouseMind, alarm: str) -> None:
 def _alarm_requests(
     hm: HouseMind, reason: str, now: datetime, alarm: str = ""
 ) -> list[ActionRequest]:
-    facts = {"alarm": alarm or reason.removeprefix("alarm:")}  # its reason, kept (E-533)
+    facts = {"alarm": alarm or reason.removeprefix("alarm:")}  # its reason, kept (E9.12)
     out = []
     openable = set(coverings(hm))
     lamps: set[str] = set()
@@ -1103,8 +1105,8 @@ def _alarm_requests(
             continue
         if entity.domain == "light":
             if entity_id in hm.security.signal and hm.model.unit(entity_id) == entity_id:
-                continue  # a signal lamp on its own: red, below (E-543)
-            # A lamp through the group that steers it, once; nothing left alone (E-458).
+                continue  # a signal lamp on its own: red, below (E9.14)
+            # A lamp through the group that steers it, once; nothing left alone (E3.29).
             unit = hm.model.unit(entity_id)
             if unit is None or unit in lamps or unit not in hm.model.entities:
                 continue
@@ -1114,7 +1116,7 @@ def _alarm_requests(
         if kind is None:
             continue
         if entity.domain == "light":
-            # Full and white, as far as the lamp can (E-495).
+            # Full and white, as far as the lamp can (E5.8).
             turn_on = kind.allowed("light.turn_on")
             data = white(entity_id, hm.light_levels, turn_on.values) if turn_on else {}
             out.append(
@@ -1146,7 +1148,7 @@ def _alarm_requests(
                 )
             )
     # The signal lamps an administrator chose: red, flashing – last, so a group's white does
-    # not win over a lamp in it (E-543).
+    # not win over a lamp in it (E9.14).
     for lamp in sorted(hm.security.signal):
         found = hm.model.entities.get(lamp)
         if found is not None and not found.hidden and not found.disabled:
@@ -1177,7 +1179,7 @@ def _light_back(hm: HouseMind, entity_id: str, was: State) -> dict[str, Any] | N
 
 async def _put_back(hm: HouseMind, snapshot: WorldState) -> None:
     """The alarm was switched off a minute ago: the lamps and coverings as they were just
-    before it went off (E-534). What someone changed since stays; a lamp in a room where
+    before it went off (E9.15). What someone changed since stays; a lamp in a room where
     someone is now stays on and goes off as usual once the room is empty."""
     assert hm.world is not None and hm.gate is not None
     w = hm.security
@@ -1277,7 +1279,7 @@ def _needs_code(hm: HouseMind, alarm: str) -> bool:
 
 
 async def _suggest_arming(hm: HouseMind, snapshot: WorldState) -> None:
-    """Once when everyone has left, once when the house goes to sleep (E-188)."""
+    """Once when everyone has left, once when the house goes to sleep (E9.10)."""
     assert hm.world is not None
     w = hm.security
     mode, hour = snapshot.mode, snapshot.local.hour
@@ -1303,7 +1305,7 @@ async def _suggest_arming(hm: HouseMind, snapshot: WorldState) -> None:
         and w.asked.get("night") != (_evening(snapshot))
     ):
         if await hm.db.get_setting("bedtime_checked") == _evening(snapshot):
-            moment, occasion = "night", _evening(snapshot)  # the bedtime check (E-107)
+            moment, occasion = "night", _evening(snapshot)  # the bedtime check (E10.11)
     if moment is None or w.asked.get(moment) == occasion:
         return
     alarm = the_alarm(hm)
@@ -1320,8 +1322,8 @@ async def _suggest_arming(hm: HouseMind, snapshot: WorldState) -> None:
     if how is None:
         return
     w.asked[moment] = occasion
-    await _save_learn(hm)  # asked for this occasion: also after a restart (E-585)
-    if moment in w.self_arm and not _needs_code(hm, alarm):  # the standing yes (E-540)
+    await _save_learn(hm)  # asked for this occasion: also after a restart (E10.32)
+    if moment in w.self_arm and not _needs_code(hm, alarm):  # the standing yes (E9.11)
         if not _unsafe(hm, snapshot, moment):
             if await _arm_myself(hm, alarm, how, moment, snapshot):
                 return
@@ -1332,7 +1334,7 @@ async def _suggest_arming(hm: HouseMind, snapshot: WorldState) -> None:
 
 
 async def _ask_arm(hm: HouseMind, snapshot: WorldState, alarm: str, how: str, moment: str) -> None:
-    """ "Alarm op afwezig zetten?" (E-188): yes and no, or with a code a tap that opens it."""
+    """ "Alarm op afwezig zetten?" (E9.10): yes and no, or with a code a tap that opens it."""
     w = hm.security
     topic = f"alarm_arm:{how}"
     code = _needs_code(hm, alarm)
@@ -1347,7 +1349,7 @@ async def _ask_arm(hm: HouseMind, snapshot: WorldState, alarm: str, how: str, mo
 
 async def _ask_which(hm: HouseMind, snapshot: WorldState) -> None:
     """Which alarm is "the alarm"? Once, to an administrator, with a button per alarm – up to
-    three; with more, the message points to House settings (B-67, E-311)."""
+    three; with more, the message points to House settings (B-67, E9.10)."""
     found = alarms(hm)
     buttons = found if len(found) <= CHOICE_BUTTONS else []
     actions = tuple((e, "notify.alarm.choose_button") for e in buttons)
@@ -1379,16 +1381,16 @@ def _evening(snapshot: WorldState) -> str:
 async def answer(hm: HouseMind, topic: str, code: str, user_id: str | None) -> bool:
     """An answer to "Alarm op afwezig zetten?": yes switches it on, after this person's yes
     (it passes the safety gate like every action); no only closes the question. An answer to
-    "which alarm?" is that alarm (E-311)."""
+    "which alarm?" is that alarm (E9.10)."""
     if topic == "alarm_choice":
         return code in alarms(hm) and await hm.set_house_setting("alarm_entity", code)
     if topic.startswith("alarm_self_offer:") and code in ("yes", "no"):
         moment = topic.split(":", 1)[1]
         await hm._resolve(topic)
         if code == "yes" and moment in MOMENTS:
-            await _self_arm(hm, moment, True, user_id or "answer")  # from now on (E-540)
+            await _self_arm(hm, moment, True, user_id or "answer")  # from now on (E9.11)
         elif moment in MOMENTS:
-            hm.security.offered[moment] = NEVER  # one answer is enough (E-585)
+            hm.security.offered[moment] = NEVER  # one answer is enough (E10.32)
             await _save_learn(hm)
         await hm._notify()
         return True
@@ -1396,7 +1398,7 @@ async def answer(hm: HouseMind, topic: str, code: str, user_id: str | None) -> b
         return False
     how = topic.split(":", 1)[1]
     await hm._resolve(topic)
-    await _learn_answer(hm, _moment_of(how), code == "yes")  # E-540
+    await _learn_answer(hm, _moment_of(how), code == "yes")  # E9.11
     alarm = the_alarm(hm)
     if code == "no" or alarm is None or how not in ("away", "night", "home"):
         return True
@@ -1433,9 +1435,9 @@ async def tick(hm: HouseMind, snapshot: WorldState) -> None:
     w = hm.security
     now = snapshot.now
     if w.back_at is not None and now >= w.back_at:
-        await _put_back(hm, snapshot)  # a minute after the alarm was switched off (E-534)
+        await _put_back(hm, snapshot)  # a minute after the alarm was switched off (E9.15)
     if w.use_read_for != tuple(alarms(hm)):
-        await read_use(hm)  # an alarm came or went: which are in use? (E-311)
+        await read_use(hm)  # an alarm came or went: which are in use? (E9.10)
     if "alarm_choice" in hm._raised and the_alarm(hm) is not None:
         await hm._resolve("alarm_choice")  # it became clear by itself
     for topic, window in list(w.windows.items()):
@@ -1475,14 +1477,14 @@ async def tick(hm: HouseMind, snapshot: WorldState) -> None:
         w.doorbell = None
         await hm._notify()  # the window on the tablets closes
     await _suggest_arming(hm, snapshot)
-    await alarm_reaction.tick(hm, snapshot)  # the warning again, the reminder (E-542, E-545)
+    await alarm_reaction.tick(hm, snapshot)  # the warning again, the reminder (E9.16, E9.18)
 
 
 # -- for the screens -----------------------------------------------------------------------
 
 
 def doorbell_view(hm: HouseMind) -> dict[str, Any] | None:
-    """The doorbell on a wall tablet (E-187): the live image comes straight from Home
+    """The doorbell on a wall tablet (E9.24): the live image comes straight from Home
     Assistant with the camera's own short-lived key – never through HouseMind."""
     w = hm.security
     if w.doorbell is None or hm.world is None:
@@ -1505,7 +1507,7 @@ def doorbell_view(hm: HouseMind) -> dict[str, Any] | None:
 
 
 async def day_lines(hm: HouseMind, lang: str, since: datetime, tz: Any) -> list[str]:
-    """Level 2 (E-190): "Pakket bezorgd om 14:02" in the day summary."""
+    """Level 2 (E9.25): "Pakket bezorgd om 14:02" in the day summary."""
     rows = await hm.db.fetchall(
         "SELECT at, kind FROM detections WHERE at >= ? AND kind IN ('package', 'doorbell') "
         "ORDER BY at",
@@ -1525,7 +1527,7 @@ async def day_lines(hm: HouseMind, lang: str, since: datetime, tz: Any) -> list[
 
 
 def followed(hm: HouseMind, entity_id: str, lang: str) -> str | None:
-    """Level 4 (E-190): per camera which detections HouseMind follows and from what; per
+    """Level 4 (E9.25): per camera which detections HouseMind follows and from what; per
     detecting entity what it counts as."""
     if hm.cameras is None:
         return None

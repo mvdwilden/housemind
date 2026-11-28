@@ -54,7 +54,7 @@ async def test_time_machine_plays_a_week_fast() -> None:
     assert stats.days == 7
     assert stats.steps > 100
     assert clock.now() == MONDAY + timedelta(days=7)
-    assert elapsed < 10  # a week in seconds (E-99)
+    assert elapsed < 10  # a week in seconds (E17.2)
     assert all(c.source in (Source.PHYSICAL, Source.UNKNOWN) for c in seen)
     # Same seed, same week.
     clock2 = SimulatedClock(MONDAY)

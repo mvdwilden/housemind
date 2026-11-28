@@ -1,4 +1,4 @@
-"""Days that differ (E-89): heard, read from the calendar, or seen – that day only."""
+"""Days that differ (E3.43): heard, read from the calendar, or seen – that day only."""
 
 from __future__ import annotations
 

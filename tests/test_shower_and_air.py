@@ -1,4 +1,4 @@
-"""Recognising a shower (E-531) and a word for stale air (E-532), from the side of the people
+"""Recognising a shower (E3.37) and a word for stale air (E7.6), from the side of the people
 at home. The administrator's wish after the proposal for the air sensors (22-11-2026): start
 with these two – they help in almost every house. Each test fails without the change; what
 went wrong is in its docstring."""

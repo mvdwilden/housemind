@@ -1,4 +1,4 @@
-"""Vesta, the voice of the house (E-220 … E-232, chapter 17), from the user's side: what she
+"""Vesta, the voice of the house (E10.1 … E10.14, chapter 17), from the user's side: what she
 says on a tap, per level, in her own words, never twice the same. Each test fails without
 Vesta; what it checks is in its docstring."""
 
@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 AFTERNOON = datetime(2026, 10, 19, 17, 30, tzinfo=ZoneInfo("Europe/Amsterdam"))
 PHRASES = Phrases.load([ROOT / "knowledge"])
 # The facts each kind of line may use (B-79): a placeholder outside these would stay "{…}".
-# A device and a room also come in the forms German needs after "von" or "bei" (E-248).
+# A device and a room also come in the forms German needs after "von" or "bei" (E10.7).
 CASES = {"device": {"device_acc", "device_dat"}, "area": {"area_dat"}}
 ALLOWED = {
     "outside_alarm": {"area", "what"},
@@ -59,13 +59,13 @@ ALLOWED = {
     "sleeping": {"moment"},
     "greeting": {"moment"},
     "offer": {"salute"},
-    # Vesta listens (E-349): her choices without an AI, and why she asks.
+    # Vesta listens (E10.18): her choices without an AI, and why she asks.
     "offer_choices": {"salute"},
     "listen_choices": set(),
     "ask_choices": {"choices"},
     "ask_why": {"reason", "Reason"},
     "about_me": {"name"},
-    # Answers about the house, settings and house rules (E-243 – E-245).
+    # Answers about the house, settings and house rules (E10.24, E10.25).
     "know_state_yes": {"thing", "state"},
     "know_state_no": {"thing", "state"},
     "know_state_is": {"thing", "state"},
@@ -325,7 +325,7 @@ async def test_questions_from_level_3_a_few_a_day_never_the_same_kind(tmp_path: 
     await hm.stop()
 
 
-# -- her words from an AI (E-222, B-79) --------------------------------------------------
+# -- her words from an AI (E10.8, B-79) --------------------------------------------------
 
 
 async def _with_ai(tmp_path: Path, replies: list) -> tuple:
@@ -343,7 +343,7 @@ async def _with_ai(tmp_path: Path, replies: list) -> tuple:
 async def test_an_ai_makes_her_words_more_human_but_learns_no_names(tmp_path: Path) -> None:
     """With an AI on, her line comes from the AI – which gets the chosen message with labels,
     never a name of a person, room or device; for the listener the label becomes the plain
-    name (E-248): "de leeslamp in de woonkamer", not "Leeslamp van Emma"."""
+    name (E10.7): "de leeslamp in de woonkamer", not "Leeslamp van Emma"."""
     hm, fake = await _with_ai(tmp_path, [])
     await _raise(
         hm, Kind.INFO, "done:x", "notify.house.appliance_done", {"device": "Leeslamp van Emma"}
@@ -391,7 +391,7 @@ async def test_an_ai_that_makes_things_up_or_is_slow_is_not_heard(
     await hm.stop()
 
 
-# -- her voice in the app and on speakers (E-223, E-230, B-82) ---------------------------
+# -- her voice in the app and on speakers (E10.10, E10.12, B-82) ---------------------------
 
 
 async def test_a_tap_brings_her_voice_to_this_device_in_the_chosen_voice(tmp_path: Path) -> None:
@@ -422,7 +422,7 @@ async def test_a_tap_brings_her_voice_to_this_device_in_the_chosen_voice(tmp_pat
     await hm.stop()
 
 
-# -- the greeting when someone comes home (E-224, B-81) ----------------------------------
+# -- the greeting when someone comes home (E10.9, B-81) ----------------------------------
 
 
 async def _home_again(tmp_path: Path, level: int = 1) -> tuple:
@@ -485,7 +485,7 @@ async def test_no_greeting_without_a_speaker_in_that_room_or_while_asleep(tmp_pa
     await hm.stop()
 
 
-# -- talking back (E-225, E-226, B-83) ----------------------------------------------------
+# -- talking back (E10.16, E10.17, B-83) ----------------------------------------------------
 
 
 async def test_after_a_tap_she_listens_and_answers_what_she_heard(tmp_path: Path) -> None:
@@ -502,7 +502,7 @@ async def test_after_a_tap_she_listens_and_answers_what_she_heard(tmp_path: Path
         await ws.send_json({"type": "hello", "browserLanguage": "nl", "mic": True})
         await ws.send_json({"type": "orb_tap"})
         said = await _next(ws, "say")
-        # Without an AI her choices, never an open question (E-349).
+        # Without an AI her choices, never an open question (E10.18).
         assert said["listen"] is True and said["text"] in rendered("nl", "offer_choices")
         await ws.send_json({"type": "listen_start"})
         await ws.send_bytes(b"\x01\x00" * 16000)  # one second of sound
@@ -553,7 +553,7 @@ async def test_a_spoken_yes_answers_her_question(tmp_path: Path) -> None:
     await hm.stop()
 
 
-# -- what she says by herself (B-80), on open phones (E-223), Assist (E-220) -------------
+# -- what she says by herself (B-80), on open phones (E10.10), Assist (E10.1) -------------
 
 
 async def test_what_asks_for_you_now_in_her_words_in_the_room_and_on_open_phones(
@@ -697,7 +697,7 @@ async def test_a_tap_first_asks_what_she_can_do_like_a_butler(tmp_path: Path) ->
     invitations = PHRASES.variants("nl", "listen", False)
     assert "Koelkast" in first.text and any(first.text.endswith(i) for i in invitations)
     again = await hm.vesta_line("demo-user-1", 2, True, "nl", listen=True, offer=True)
-    # Since E-284 (20-10-2026) a tap fits her colour: while the fridge keeps her orange,
+    # Since E10.2 (20-10-2026) a tap fits her colour: while the fridge keeps her orange,
     # every tap names it again.
     assert "Koelkast" in again.text
     status = await hm.vesta_line("demo-user-1", 2, True, "nl")  # no microphone here
@@ -720,7 +720,7 @@ async def test_she_keeps_listening_after_her_answer_until_silence(tmp_path: Path
             await ws.send_bytes(b"\x01\x00" * 16000)
             await ws.send_json({"type": "listen_end"})
             answer = await _next(ws, "say")
-            assert answer["heard"] == question and "listen" not in answer  # a tap again (E-464)
+            assert answer["heard"] == question and "listen" not in answer  # a tap again (E10.30)
         missed = []
         for _ in range(2):
             await ws.send_json({"type": "listen_start"})

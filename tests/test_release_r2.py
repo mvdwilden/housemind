@@ -1,12 +1,12 @@
-"""R2 release test (E-144, design H12 test 2): the demo energy house over six weeks.
+"""R2 release test (E18.4, design H12 test 2): the demo energy house over six weeks.
 
 Two weeks of measuring (the baseline), then four weeks in which the energy plan acts (without
 the home battery there are fewer moments to learn from, so it needs a week longer). One
-resident follows the daily routine and answers proposals. S-01 and S-02 hold for the energy
-domain. S-03: the saving is measurable. The home battery and the car are not steered (E-363);
+resident follows the daily routine and answers proposals. E1.7 and E1.8 hold for the energy
+domain. E1.9: the saving is measurable. The home battery and the car are not steered (E8.4);
 the house holds its warmth (the simulation), and HouseMind also learns the heating meanwhile,
 which changes what the house uses. So the same six weeks run twice – with and without what the
-energy plan steers – and the plan must make them cheaper (E-380). Each proposal is answered by
+energy plan steers – and the plan must make them cheaper (E17.14). Each proposal is answered by
 its own die, so one question more or less in one run changes nothing else.
 """
 
@@ -93,14 +93,14 @@ async def test_r2_energy_house_saves_measurably(tmp_path: Path) -> None:
     hm, executed, clock = await _six_weeks(tmp_path / "plan")
     assert hm.energy is not None and hm.learning is not None and hm.explainer is not None
 
-    # S-03: after two weeks of measuring, every day is compared with what it would have cost
+    # E1.9: after two weeks of measuring, every day is compared with what it would have cost
     # without HouseMind, honestly, in money and kWh ...
     savings = await hm.energy.savings(clock.now())
     assert not savings["measuring"]
     assert savings["compared"] >= 14, savings
     assert len(savings["days"]) == 14 and all("saving" in d for d in savings["days"]), savings
 
-    # S-01 for energy: it acts on its own by now, without people correcting it.
+    # E1.7 for energy: it acts on its own by now, without people correcting it.
     energy_steps = {
         skill: step
         for (skill, _area), step in hm.learning.steps.items()
@@ -110,13 +110,13 @@ async def test_r2_energy_house_saves_measurably(tmp_path: Path) -> None:
     corrections = await hm.corrections_per_domain(7)
     assert corrections.get("energy", 0) < 1, corrections
 
-    # S-02: every energy action has a plain explanation, and nothing happens silently.
+    # E1.8: every energy action has a plain explanation, and nothing happens silently.
     acted = [d for d in executed if (d.request.skill or "").startswith("energy_")]
     assert acted, "the plan should have acted"
     for decision in acted:
         text = " ".join(hm.explainer.explain(decision, 3, "nl", clock.now()))
         assert text.startswith("Ik heb") and not RAW_KEY.search(text), text
-    # Raw decisions are kept 30 days (E-18): compare within what is still kept.
+    # Raw decisions are kept 30 days (E15.7): compare within what is still kept.
     ha: Any = hm.ha
     first = await hm.db.fetchone("SELECT min(at) AS at FROM decisions")
     assert first is not None and first["at"]
@@ -133,7 +133,7 @@ async def test_r2_energy_house_saves_measurably(tmp_path: Path) -> None:
 async def test_r2_the_energy_plan_makes_the_same_weeks_cheaper(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """S-03, fair (E-380): the same six weeks, with and without what the energy plan steers –
+    """E1.9, fair (E17.14): the same six weeks, with and without what the energy plan steers –
     without it a person starts the washing machine as soon as it is ready. The comparison with
     the baseline also holds what HouseMind learns about heating meanwhile, so this is the
     measure. Measured 26-10-2026: € 207,58 with the plan against € 208,32 without."""

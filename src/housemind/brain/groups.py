@@ -1,4 +1,4 @@
-"""Groups of devices, and which kind (E-312).
+"""Groups of devices, and which kind (E3.28).
 
 A group in the radio network itself – Zigbee2MQTT, ZHA, a Hue room or zone, deCONZ – is one
 radio message for all its lamps: they react together and much faster than through a group

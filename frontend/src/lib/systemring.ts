@@ -1,10 +1,10 @@
-// The disk ring of Home Assistant netjes (E-451, B-365): what is on the disk, in 100 parts of 1 %.
+// The disk ring of Home Assistant netjes (E14.9, B-365): what is on the disk, in 100 parts of 1 %.
 
 import type { TidySystem } from "./types";
 
 export type DiskPart = "database" | "backups" | "loose" | "other" | "free";
 export const DISK_PARTS: DiskPart[] = ["database", "backups", "loose", "other", "free"];
-export const BACKUP_DAYS = 7; // HouseMind tells from 7 days on (E-361)
+export const BACKUP_DAYS = 7; // HouseMind tells from 7 days on (E14.2)
 
 /** The bytes per part, in the order of the ring: what is used first, what is free last. Null
  * when the disk is unknown. The old loose backups are a part of all backups on the device. */

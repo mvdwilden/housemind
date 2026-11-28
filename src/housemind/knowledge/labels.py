@@ -1,4 +1,4 @@
-"""Labels and categories from Home Assistant as a hint (E-345, B-219).
+"""Labels and categories from Home Assistant as a hint (E3.14, B-219).
 
 Many houses give devices, entities and automations labels ("Lights", "Presence") and
 categories ("Curtains", "Heating"). HouseMind learns from them but never lets them lead: a label

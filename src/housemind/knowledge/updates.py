@@ -1,7 +1,7 @@
 """Knowledge updates apart from App releases (E-154, H5.5).
 
 Once a day HouseMind looks whether a newer knowledge bundle is published (device kinds,
-countries, languages …). Only fetching: nothing about the house goes out (E-14). A bundle is
+countries, languages …). Only fetching: nothing about the house goes out (E15.2). A bundle is
 used only when
 1. its signature is right (Ed25519, with the key that ships with the App),
 2. every file matches the fingerprint in its manifest,
@@ -135,7 +135,7 @@ def installed_version(target: Path) -> str | None:
 
 
 async def fetch(index_url: str) -> tuple[str, bytes] | None:
-    """The newest bundle: the index says {"version", "url"}. Only fetching (E-14)."""
+    """The newest bundle: the index says {"version", "url"}. Only fetching (E15.2)."""
     timeout = aiohttp.ClientTimeout(total=60)
     async with aiohttp.ClientSession(timeout=timeout) as session:
         async with session.get(index_url) as response:

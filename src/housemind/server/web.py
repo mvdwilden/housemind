@@ -1,4 +1,4 @@
-"""The App's web server: the UI through Home Assistant Ingress and one live websocket (E-86).
+"""The App's web server: the UI through Home Assistant Ingress and one live websocket (E15.9).
 
 Only Home Assistant's Ingress proxy may connect when running as an App; the logged-in HA
 user arrives in the ``X-Remote-User-*`` headers set by Ingress.
@@ -67,8 +67,8 @@ CSP = (
 APP_KEY = web.AppKey("housemind", HouseMind)
 INGRESS_ONLY_KEY = web.AppKey("ingress_only", bool)
 DEMO_KEY = web.AppKey("demo", bool)
-PLAY_KEY = web.AppKey("play", Play)  # 'Speel het huis': only a demo house has it (E-321)
-FONTS_KEY = web.AppKey("manual_fonts", str)  # the app's fonts, for the manual page (E-324)
+PLAY_KEY = web.AppKey("play", Play)  # 'Speel het huis': only a demo house has it (E17.3)
+FONTS_KEY = web.AppKey("manual_fonts", str)  # the app's fonts, for the manual page (E18.8)
 SESSIONS_KEY = web.AppKey("sessions", set["Session"])
 MAX_AUDIO = 16000 * 2 * 8  # 8 seconds of 16 kHz 16-bit sound
 MIN_AUDIO = 16000 * 2 // 4  # less than a quarter second: nothing was said
@@ -185,7 +185,7 @@ async def say(hm: HouseMind, language: str, admin: bool = True, level: int = 4) 
     if state == "sleeping":
         return t(lang, "say.sleeping")
     if state == "secured":
-        return t(lang, "say.secured")  # the alarm is on (E-539)
+        return t(lang, "say.secured")  # the alarm is on (E10.3)
     return t(lang, "say.calm")
 
 
@@ -203,21 +203,21 @@ class Session:
         self.viewer: views.Viewer | None = None
         self.ha_language: str | None = None
         self.browser_language: str | None = None
-        self.tablet: str | None = None  # this screen is a wall tablet in that area (E-134)
+        self.tablet: str | None = None  # this screen is a wall tablet in that area (E11.6)
         self.mic = False  # this screen may listen (a microphone, a safe connection: B-83)
         self.listening = False
         self.audio = bytearray()  # what was said, only until HA heard it – never kept
-        self.talking = Conversation()  # her open question and the last sentences (E-349)
+        self.talking = Conversation()  # her open question and the last sentences (E10.18)
         self.heard_now: str | None = None  # what was just said aloud, for her reply
         self.missed = 0  # times in a row she did not catch what was said
         self.pending_rules: dict[str, dict[str, Any]] = {}
-        # A step to set, or the automation that steers it, waiting for yes or no (E-317).
+        # A step to set, or the automation that steers it, waiting for yes or no (E4.25).
         self.pending_steps: dict[str, dict[str, Any]] = {}
-        # Vesta asks what waits for an answer, one at a time (E-252, B-96).
+        # Vesta asks what waits for an answer, one at a time (E10.28, B-96).
         self.ask: dict[str, Any] | None = None  # the question offered to this screen
         self.answered_at: datetime | None = None  # just answered one: "Ik heb nog een vraag"
         self.asks_quiet_until: datetime | None = None  # closed her window: not now
-        self.pending_open: dict[str, str] | None = None  # "Zal ik het openen?" (E-244)
+        self.pending_open: dict[str, str] | None = None  # "Zal ik het openen?" (E10.25)
         self.tap_notice: str | None = None  # a notice she mentioned on a tap, as her question
         # The newest picture, in this screen's own time (see push_soon).
         self._pushing: asyncio.Task[None] | None = None
@@ -227,13 +227,13 @@ class Session:
         self._stale = False
         self._pushed_at = 0.0  # when this screen last got a picture (event loop time)
         # Brein › Apparaten as this screen has it: each device's state as last sent. None until
-        # the list was asked; from then on only what changed follows by itself (E-472).
+        # the list was asked; from then on only what changed follows by itself (E11.49).
         self._device_states: dict[str, str] | None = None
-        # Test het huis (E-474): the room this screen tests and the situation of Doe alsof –
+        # Test het huis (E17.4): the room this screen tests and the situation of Doe alsof –
         # only on this screen, gone when it closes (design 70.2).
         self.test_area: str | None = None
         self.test_chosen: list[str] = []
-        # The lamps whose Standen window is open on this screen (E-516): let go when it closes.
+        # The lamps whose Standen window is open on this screen (E5.17): let go when it closes.
         self.holding: set[str] = set()
 
     async def refresh(self) -> views.Viewer:
@@ -241,7 +241,7 @@ class Session:
         viewer.ha_language = self.ha_language
         viewer.browser_language = self.browser_language
         if self.tablet is not None:
-            # A shared screen: the calmest level of who is home (E-22), HA's language (E-25),
+            # A shared screen: the calmest level of who is home (E2.7), HA's language (E11.18),
             # nobody's personal settings and no house settings.
             levels = self.hm._levels_home()
             viewer.level = min(levels) if levels else 1
@@ -263,7 +263,7 @@ class Session:
         viewer = await self.refresh()
         snapshot = await views.snapshot(self.hm, viewer)
         if self.play is not None and self.tablet is None:
-            snapshot["demo"] = self.play.live()  # the demo bar: the house's own time (E-321)
+            snapshot["demo"] = self.play.live()  # the demo bar: the house's own time (E17.3)
         message: dict[str, Any] = {"type": "snapshot", "snapshot": snapshot}
         if self.partial:
             # Only the parts that changed for this screen (S4): the whole picture is up to
@@ -281,7 +281,7 @@ class Session:
         await self._offer_ask(viewer)
 
     async def _device_changes(self) -> None:
-        """Brein › Apparaten follows the house (E-472): a screen that has the list gets each
+        """Brein › Apparaten follows the house (E11.49): a screen that has the list gets each
         device's new state by itself – only what changed, a few dictionary lookups, so it costs
         a large house nothing."""
         if self._device_states is None or self.hm.world is None:
@@ -320,23 +320,23 @@ class Session:
             self._pushed_at = loop.time()
 
     async def _offer_ask(self, viewer: views.Viewer) -> None:
-        """The most important question that waits for this person, in Vesta's words (E-252).
+        """The most important question that waits for this person, in Vesta's words (E10.28).
         The app shows it when the person is done with what they are doing."""
         now = self.hm.clock.now()
         if await self.hm.setting("vesta_window") is False:
             # An administrator chose it for the whole house: her questions wait in Logboek, a
-            # tap on her still asks them; no window by itself (E-350, E-450).
+            # tap on her still asks them; no window by itself (E10.29).
             if self.ask is not None:
                 await self.send({"type": "vesta_ask_gone", "key": self.ask["key"]})
                 self.ask = None
             return
         if self.ask is not None:
             if await self.hm.vesta_ask_open(self.user_id, self.ask):
-                return  # one at a time: it stays until it is answered or closed (E-464)
+                return  # one at a time: it stays until it is answered or closed (E10.30)
             await self.send(
                 {"type": "vesta_ask_gone", "key": self.ask["key"]}
             )  # answered elsewhere
-            self.talking.answered(str(self.ask["key"]))  # a "ja" now answers nothing (E-585)
+            self.talking.answered(str(self.ask["key"]))  # a "ja" now answers nothing (E10.32)
             self.ask = None
         asks = await self.hm.vesta_asks(
             self.user_id, viewer.level, viewer.is_admin, self.tablet is not None
@@ -349,7 +349,7 @@ class Session:
         if follow:
             text = f"{self.hm.vesta_says(self.lang, 'next_question', self.user_id)} {text}"
         actions = [*ask["actions"], *(["why"] if ask["kind"] == "proposal" else [])]
-        self.ask = {**ask, "text": text, "actions": actions}  # Waarom? as a button (E-349)
+        self.ask = {**ask, "text": text, "actions": actions}  # Waarom? as a button (E10.18)
         await self.send(
             {
                 "type": "vesta_ask",
@@ -359,7 +359,7 @@ class Session:
             }
         )
 
-    # -- the conversation (E-349, chapter 32) ----------------------------------------------
+    # -- the conversation (E10.18, chapter 32) ----------------------------------------------
 
     def _ai_on(self) -> bool:
         return self.hm.ai.status() == "on"
@@ -377,7 +377,7 @@ class Session:
         )
 
     def _ask_message(self, asked: Asked) -> dict[str, Any]:
-        """Her question with its buttons, as the window shows it (E-252)."""
+        """Her question with its buttons, as the window shows it (E10.28)."""
         return {
             "key": asked.key,
             "kind": asked.kind,
@@ -390,7 +390,7 @@ class Session:
     def _notice_word(self, text: str, offered: tuple[str, ...]) -> tuple[str, bool] | None:
         """Words for a notice's answers without an AI: 'negeer maar' is Niet meer tonen,
         'later' Later, 'ik kijk ernaar' Ik kijk ernaar – in every language. Without Niet meer
-        tonen on offer (not an administrator, E-412), 'negeer maar' is Ik kijk ernaar."""
+        tonen on offer (not an administrator, E10.42), 'negeer maar' is Ik kijk ernaar."""
         said = plain(text)
         for action in NOTICE_ANSWERS:
             words = self.hm.languages.text(self.lang, f"talk.words.{action}")
@@ -410,7 +410,7 @@ class Session:
             if action == "why":
                 key = "ui.vesta.why_ask"
             elif action.startswith("later_"):
-                key = f"ui.notice.later.{action[6:]}"  # how long, as on the card (E-372)
+                key = f"ui.notice.later.{action[6:]}"  # how long, as on the card (E10.40)
             elif asked.kind == "proposal":
                 key = f"notify.answer.{action}"
             elif asked.kind == "task":
@@ -452,13 +452,13 @@ class Session:
         )
 
     async def _heard(self, text: str, spoken: bool) -> None:
-        """Everything said or typed to her: first her open question (E-349). Without an AI
+        """Everything said or typed to her: first her open question (E10.18). Without an AI
         only her choices answer it – the words on a button, or yes or no – and she never
         guesses; what she knows for sure she answers, and her question stays open."""
         now = self.hm.clock.now()
         asked = self.talking.current(now)
         if asked is None and self.ask is not None and self.ask.get("shown"):
-            # It stays on the screen until it is answered, also after a long wait (E-464).
+            # It stays on the screen until it is answered, also after a long wait (E10.30).
             asked = self._asked_from(self.ask)
             self.talking.ask(asked, now)
         self.talking.said("you", text, now)
@@ -467,7 +467,7 @@ class Session:
             yes, no = self._yes_no()
             found = choice_of(text, asked, self._labels(asked), yes, no)
             if found is None and asked.notification:
-                # "negeer maar", "later" (E-381, B-280)
+                # "negeer maar", "later" (E10.41, B-280)
                 found = self._notice_word(text, tuple(asked.actions))
             if found is not None:
                 self.missed = 0
@@ -607,13 +607,13 @@ class Session:
             await self._choice(str(action))
 
     async def on_ask_why(self, data: dict[str, Any]) -> None:
-        """Waarom? under her question (E-349, B-228)."""
+        """Waarom? under her question (E10.18, B-228)."""
         asked = self.talking.current(self.hm.clock.now())
         if asked is not None and asked.key == data.get("key") and asked.proposal is not None:
             await self._chosen(asked, "why", False, None, False)
 
     async def on_vesta_closed(self, data: dict[str, Any]) -> None:
-        """Her window closed: the conversation is over (E-349)."""
+        """Her window closed: the conversation is over (E10.18)."""
         self.talking.end()
 
     def _intro_answer(self, step: str, heard: str) -> int | bool | None:
@@ -645,7 +645,7 @@ class Session:
         return None
 
     async def on_vesta_read(self, data: dict[str, Any]) -> None:
-        """Her voice for a text of the tour or the introduction (E-249, E-253): only those
+        """Her voice for a text of the tour or the introduction (E10.20, E11.5): only those
         texts, never anything sent along."""
         key = data.get("key")
         if not isinstance(key, str) or not key.startswith(("ui.tour.", "ui.intro.vesta.")):
@@ -659,8 +659,8 @@ class Session:
         self.talking.answered("offer")
 
     async def on_ask_shown(self, data: dict[str, Any]) -> None:
-        """Her window shows the question: her voice (17.5, E-349). Not asked again within the
-        hour once it is answered or closed; until then it stays (E-464)."""
+        """Her window shows the question: her voice (17.5, E10.18). Not asked again within the
+        hour once it is answered or closed; until then it stays (E10.30)."""
         if self.ask is None or data.get("key") != self.ask["key"]:
             return
         self.ask["shown"] = True
@@ -703,7 +703,7 @@ class Session:
         await self.send({"type": "say", "text": text, **extra})
 
     async def toast(self, decision_id: int, decision: Decision) -> None:
-        """A short message after a try on Voorstellen, with Why? and Undo (E-135, E-513). Not on
+        """A short message after a try on Voorstellen, with Why? and Undo (E4.5, E11.40). Not on
         level 1."""
         viewer = self.viewer or await self.refresh()
         if viewer.level < 2 or self.hm.explainer is None:
@@ -799,10 +799,10 @@ class Session:
             await self._tell("pause.admin_longer")
 
     async def on_orb_tap(self, data: dict[str, Any]) -> None:
-        """Vesta says in a sentence or two what matters now (E-225), in her own words. Without
-        an AI she ends with her choices, as buttons, never an open question (E-349, B-229); a
-        question of hers has its buttons here too (B-228, E-464). This is the moment she listens:
-        after a tap (E-464)."""
+        """Vesta says in a sentence or two what matters now (E10.16), in her own words. Without
+        an AI she ends with her choices, as buttons, never an open question (E10.18, B-229); a
+        question of hers has its buttons here too (B-228, E10.30). This is the moment she listens:
+        after a tap (E10.30)."""
         viewer = self.viewer or await self.refresh()
         choices = not self._ai_on()
         line = await self.hm.vesta_line(
@@ -816,7 +816,7 @@ class Session:
             choices=choices,
         )
         now = self.hm.clock.now()
-        self.talking.end()  # a tap: a new conversation (E-236)
+        self.talking.end()  # a tap: a new conversation (E10.16)
         self.tap_notice = None
         actions = await self.hm.proposal_actions(line.question) if line.question else None
         extra: dict[str, Any] = {}
@@ -828,7 +828,7 @@ class Session:
             self.talking.ask(asked, now)
             extra["ask"] = self._ask_message(asked)
         elif notice is not None:
-            # A notice she mentions is her question, with its own answers (E-381, B-280).
+            # A notice she mentions is her question, with its own answers (E10.41, B-280).
             notice_id, kind, answers = notice
             asked = Asked(kind, f"tap-n{notice_id}", answers, line.text, notification=notice_id)
             self.talking.ask(asked, now)
@@ -843,7 +843,7 @@ class Session:
         await self.say(
             line.text,
             voice=self.hm.vesta_name(self.lang),
-            # then she listens for a few seconds (E-225), also for her choices (E-349)
+            # then she listens for a few seconds (E10.16), also for her choices (E10.18)
             listen=self.mic and (line.listens or bool(extra)),
             **extra,
         )
@@ -851,7 +851,7 @@ class Session:
         await self._voice(line.text)
 
     async def _ask_how_long(self, notification_id: int) -> None:
-        """Later on a notice she mentioned: until when, as on the card (E-372, B-280)."""
+        """Later on a notice she mentioned: until when, as on the card (E10.40, B-280)."""
         text = self.hm.languages.text(self.lang, "ui.notice.later_title")
         asked = Asked(
             "task", f"tap-n{notification_id}", LATER_ANSWERS, text, notification=notification_id
@@ -863,8 +863,8 @@ class Session:
 
     async def _notice_said(self, said: Any) -> tuple[int, str, tuple[str, ...]] | None:
         """The notice she just mentioned on a tap, with its kind and answers: Ik kijk ernaar,
-        Later and Niet meer tonen; an emergency only Ik kijk ernaar (E-381). A question with its
-        own answers, such as yes and no, has those buttons (E-464)."""
+        Later and Niet meer tonen; an emergency only Ik kijk ernaar (E10.41). A question with its
+        own answers, such as yes and no, has those buttons (E10.30)."""
         for _topic, _variant, key, _asks in said:
             if not str(key).startswith("n:"):
                 continue
@@ -879,7 +879,7 @@ class Session:
             admin = await self._admin()
             item = views.notice_item(self.hm, self.lang, dict(row), admin, self.user_id)
             if item is not None and item["actions"] in (["snooze", "dismiss"], ["dismiss"]):
-                # Niet meer tonen is for the whole house: an administrator's (E-412). A notice
+                # Niet meer tonen is for the whole house: an administrator's (E10.42). A notice
                 # for information has no Later, as on its card (QA 3, schermen 27).
                 answers: tuple[str, ...] = NOTICE_ANSWERS if admin else ("seen", "snooze")
                 if item["actions"] == ["dismiss"]:
@@ -930,7 +930,7 @@ class Session:
         heard = await self.hm.hear(sound, self.lang) if len(sound) >= MIN_AUDIO else None
         step = data.get("intro")
         if step in INTRO_STEPS:
-            # An answer said aloud in the introduction (E-253): a level, or yes or no.
+            # An answer said aloud in the introduction (E10.20): a level, or yes or no.
             value = self._intro_answer(str(step), heard or "")
             await self.send({"type": "intro_heard", "step": step, "value": value, "heard": heard})
             if value is None:
@@ -941,7 +941,7 @@ class Session:
             if len(sound) >= MIN_AUDIO:
                 self.missed += 1
                 text = self.hm.vesta_says(self.lang, "not_heard", self.user_id)
-                # She asks once more; after that the conversation ends (E-240).
+                # She asks once more; after that the conversation ends (E10.17, E10.30).
                 await self.say(
                     text, voice=self.hm.vesta_name(self.lang), listen=self.mic and self.missed < 2
                 )
@@ -956,8 +956,8 @@ class Session:
         await self._heard(text, data.get("heard") is True)
 
     async def _talk(self, text: str, spoken: bool) -> None:
-        """A question or command to her, with the conversation for an AI (E-349). ``spoken``:
-        asked by voice, so she answers by voice (E-223)."""
+        """A question or command to her, with the conversation for an AI (E10.18). ``spoken``:
+        asked by voice, so she answers by voice (E10.10)."""
         viewer = self.viewer or await self.refresh()
         line = await views.status_line(self.hm, self.lang)
         reply = await self.hm.talk(
@@ -973,7 +973,7 @@ class Session:
         now = self.hm.clock.now()
         asked = self.talking.current(now)
         if asked is not None and reply.get("away"):
-            # The AI is not there now: she says so, and keeps to her choices (E-349).
+            # The AI is not there now: she says so, and keeps to her choices (E10.18).
             await self._not_a_choice(asked, text if spoken else None, spoken, str(reply["away"]))
             return
         if asked is not None and reply.get("reply") in asked.actions:
@@ -993,9 +993,9 @@ class Session:
             {"voice": self.hm.vesta_name(self.lang), "heard": text} if spoken else {}
         )
         if isinstance(reply.get("more"), dict):
-            extra["more"] = reply["more"]  # Lees meer: the part of the manual or Help (E-246)
+            extra["more"] = reply["more"]  # Lees meer: the part of the manual or Help (E10.26)
         if reply.get("via_ai"):
-            extra["ai"] = True  # a small "via AI" under her words (E-247)
+            extra["ai"] = True  # a small "via AI" under her words (E10.27)
         offer = reply.get("open")
         self.pending_open = offer if isinstance(offer, dict) else None
         if self.pending_open is not None:
@@ -1008,7 +1008,7 @@ class Session:
             self.talking.ask(asked_ai, now)
             extra["choices"] = self._choices(asked_ai)
             if asked is not None and asked.notification:
-                extra.update(self._keep(asked))  # the notice's own answers stay too (E-384)
+                extra.update(self._keep(asked))  # the notice's own answers stay too (E12.17)
         elif asked is not None and self.pending_open is None and not reply.get("proposals"):
             extra.update(self._keep(asked))  # her question stays open, with its buttons
         step = reply.get("confirm_step")
@@ -1028,7 +1028,7 @@ class Session:
                 return
         confirm = reply.get("confirm_rule")
         if confirm is not None and not await self._may_make_rules():
-            # A wall tablet does not know who speaks: no house rule there (B-171, E-103).
+            # A wall tablet does not know who speaks: no house rule there (B-171, E4.31).
             reply = {**reply, "text": self.hm.languages.text(self.lang, "talk.rule_where")}
             confirm = None
         if confirm is not None:
@@ -1042,7 +1042,7 @@ class Session:
         await self._ask_ai_proposal(reply, spoken)
 
     async def _partial(self, text: str) -> None:
-        """An AI's answer as it is written (E-159): her window shows it growing, and her
+        """An AI's answer as it is written (E10.19): her window shows it growing, and her
         answer replaces it."""
         await self.send({"type": "partial", "text": text})
 
@@ -1053,7 +1053,7 @@ class Session:
             actions = await self.hm.proposal_actions(int(proposal_id))
             if not actions:
                 continue
-            await self.hm.talked_about(self.talking, int(proposal_id))  # E-421
+            await self.hm.talked_about(self.talking, int(proposal_id))  # E12.19
             ask = {"kind": "proposal", "proposal": int(proposal_id), "key": f"p{proposal_id}"}
             said = await self.hm.vesta_ask_text(self.user_id, self.lang, ask)
             asked = Asked(
@@ -1082,8 +1082,8 @@ class Session:
         )
 
     async def _may_make_rules(self, rule: Any = None) -> bool:
-        """A house rule – also 'Altijd zo' or 'Nooit zo' as a rule – from level 3 (E-103,
-        E-133), and never on a shared wall tablet (QA 2, B-171). One for a whole room, a kind
+        """A house rule – also 'Altijd zo' or 'Nooit zo' as a rule – from level 3 (E4.31,
+        E4.13), and never on a shared wall tablet (QA 2, B-171). One for a whole room, a kind
         of device or the whole house only an administrator makes or removes (QA 3, gat 3)."""
         viewer = self.viewer or await self.refresh()
         if viewer.level < 3 or self.tablet is not None:
@@ -1103,7 +1103,7 @@ class Session:
             await self._confirm_rule(result)
 
     async def on_rule_build(self, data: dict[str, Any]) -> None:
-        """The rule builder (choices instead of text, E-87)."""
+        """The rule builder (choices instead of text, E4.30)."""
         if not await self._may_make_rules():
             return
         rule = build_rule(self.hm, data)
@@ -1131,7 +1131,7 @@ class Session:
         await self._say_confirm(text, token)
 
     async def _answer_step(self, payload: dict[str, Any], yes: bool, spoken: bool = False) -> None:
-        """Yes or no to setting a step or to the automation that steers it (E-317); her reply,
+        """Yes or no to setting a step or to the automation that steers it (E4.25); her reply,
         and the next question with its own yes and no."""
         if not await self._admin():
             return
@@ -1149,14 +1149,14 @@ class Session:
     async def on_confirm_rule(self, data: dict[str, Any]) -> None:
         self.talking.answered(f"c:{data.get('token')}")
         step = self.pending_steps.pop(str(data.get("token")), None)
-        if step is not None:  # her yes/no buttons also answer a step (E-317)
+        if step is not None:  # her yes/no buttons also answer a step (E4.25)
             await self._answer_step(step, data.get("yes") is True)
             return
         pending = self.pending_rules.pop(str(data.get("token")), None)
         if pending is None:
             return
         if data.get("yes") is True and await self._may_make_rules(pending.get("rule")):
-            done = await self.hm.keep_rule(pending, self.user_id)  # a change replaces (E-420)
+            done = await self.hm.keep_rule(pending, self.user_id)  # a change replaces (E12.20)
             await self.say(self.hm.languages.text(self.lang, done))
         elif data.get("yes") is True and await self._may_make_rules():
             await self._tell("rules.admin_scope")  # a room or the whole house: an administrator
@@ -1186,7 +1186,7 @@ class Session:
         key: str | None = None,
     ) -> None:
         """Doe het, Nu niet, Altijd zo, Nooit zo – or a plain "nee" (said_no, 20.9) – from the
-        list, from her window, or said to her (E-252, E-349)."""
+        list, from her window, or said to her (E10.18, E10.28)."""
         if answer is Answer.FROM_NOW and self.tablet is not None:
             answer = Answer.DO  # for good is not for a wall tablet: nobody knows who stands there
         proposal = await self.hm.proposals.get(proposal_id)
@@ -1202,13 +1202,13 @@ class Session:
             await self.say(self.hm.languages.text(self.lang, "ui.proposal.already_answered"))
             return
         if result.get("executed"):
-            # Done after your yes: the conversation is about it now (E-421).
+            # Done after your yes: the conversation is about it now (E12.19).
             await self.hm.talked_about(self.talking, proposal_id, result.get("decision"))
         if key is not None and via_vesta and not result.get("suggest_rule"):
             yes = answer in (Answer.DO, Answer.ALWAYS, Answer.FROM_NOW)
             await self._answered_ask(key, "answer_yes" if yes else "answer_no")
         # 'Altijd zo' / 'Nooit zo' becomes a house rule only from level 3 and not on a wall
-        # tablet; below that it was a strong lesson, and that is all (E-133, B-171).
+        # tablet; below that it was a strong lesson, and that is all (E4.13, B-171).
         if result.get("suggest_rule") and proposal is not None and await self._may_make_rules():
             rule = self.hm.rule_from_answer(proposal, answer)
             if rule is not None and await self._may_make_rules(rule):
@@ -1239,7 +1239,7 @@ class Session:
         if isinstance(data.get("id"), int):
             viewer = self.viewer or await self.refresh()
             lines = await self.hm.why_stored(int(data["id"]), viewer.level, self.lang, plain=True)
-            # Vesta explains it in her window (E-252), in plain names (E-248).
+            # Vesta explains it in her window (E10.28), in plain names (E10.7).
             text = " ".join(lines) if lines else self.hm.why_not("", self.lang, plain=True)
             await self.say(text, window=True)
 
@@ -1264,7 +1264,7 @@ class Session:
         if row is None:
             return
         if row["resolved_at"] is not None:
-            # Answered already, here or by someone else (E-585): once is enough. Whatever still
+            # Answered already, here or by someone else (E10.32): once is enough. Whatever still
             # shows it here goes, and nothing is done a second time.
             if self.ask and self.ask.get("notification") == notification_id:
                 await self._ask_over()
@@ -1291,7 +1291,7 @@ class Session:
             data, action = {**data, "for": str(action)[6:]}, "snooze"  # how long, in her window
         told = False  # she says one thing back
         if data.get("via") == "vesta" and self.tap_notice == f"tap-n{notification_id}":
-            # Her answer to a notice she mentioned on a tap (E-381): Later first asks how long,
+            # Her answer to a notice she mentioned on a tap (E10.41): Later first asks how long,
             # as on the card; then she says it in her own words.
             if action == "snooze" and not data.get("for"):
                 await self._ask_how_long(notification_id)
@@ -1318,22 +1318,22 @@ class Session:
                 )
             return
         if topic.startswith("ready:") and action in ("yes", "no", "later"):
-            # One yes (E-460): whoever sees the question, but not a wall tablet: nobody knows who
+            # One yes (E4.9): whoever sees the question, but not a wall tablet: nobody knows who
             # stands there, and this is for good.
             if self.tablet is None:
                 await self.hm.answer_ready(topic, str(action), self.user_id)
             return
         if topic.startswith("house:cooking:") and action in ("yes", "no"):
-            # "Zal ik hem uitzetten?" (E-61, B-327): anyone home may answer it.
+            # "Zal ik hem uitzetten?" (E9.5, B-327): anyone home may answer it.
             done = await self.hm.answer_cooking(topic, action == "yes", self.user_id)
             if action == "yes" and not done["ok"]:
                 await self._tell("ui.cooking_not_off")
             return
         if topic.startswith("room_kind:") and action in ("choose", "no"):
-            # What kind of room is this? (E-486): Kiezen opens the list, Nu niet closes it.
+            # What kind of room is this? (E3.23): Kiezen opens the list, Nu niet closes it.
             if await self._admin():
                 if action == "choose":
-                    # Wat ik weet in Brein, at this room (E-524).
+                    # Wat ik weet in Brein, at this room (E11.48).
                     section = f"knowledge:area:{topic.split(':', 1)[1]}:role"
                     await self.send({"type": "open", "sheet": "readiness", "section": section})
                 else:
@@ -1346,14 +1346,14 @@ class Session:
             return
         if topic.startswith(("label_lamp:", "label_system:")) and action in ("yes", "no"):
             if await self._admin():
-                await self.hm.answer_label(topic, action == "yes")  # E-345
+                await self.hm.answer_label(topic, action == "yes")  # E3.14
             return
         if topic.startswith("rule_suggest:") and action in ("yes", "no"):
-            if await self._admin():  # a house rule is an administrator's (E-417)
+            if await self._admin():  # a house rule is an administrator's (E12.16)
                 await self.hm.answer_rule_suggestion(topic, action == "yes", self.user_id)
             return
         if topic.startswith("unusual:") and action in ("yes", "no"):
-            await self.hm.answer_unusual(topic, action == "yes", self.user_id)  # E-416
+            await self.hm.answer_unusual(topic, action == "yes", self.user_id)  # E12.15
             return
         if topic.startswith("knowledge:") and action in ("yes", "no"):
             if await self._admin():  # Klopt or Klopt niet, on Geïnformeerd (B-360)
@@ -1367,22 +1367,22 @@ class Session:
             await self.hm.answer_care(self.user_id, action == "yes")  # their own yes (M-8)
             return
         if topic == "vacation_suggestion" and action in ("yes", "no"):
-            await self.hm.answer_vacation(action == "yes", self.user_id)  # E-286
+            await self.hm.answer_vacation(action == "yes", self.user_id)  # E3.40
             return
         if topic.startswith("alarm_self_offer:") and action in ("yes", "no"):
-            if await self._admin():  # only an administrator gives the standing yes (E-540)
+            if await self._admin():  # only an administrator gives the standing yes (E9.11)
                 await answer_alarm(self.hm, topic, str(action), self.user_id)
             return
         if topic.startswith("alarm_arm:") and action in ("yes", "no", "plan_yes", "plan_no"):
             code = "yes" if action in ("yes", "plan_yes") else "no"
-            await answer_alarm(self.hm, topic, code, self.user_id)  # E-188
+            await answer_alarm(self.hm, topic, code, self.user_id)  # E9.10
             return
         if topic == "alarm_choice":
             if await self._admin():
-                await answer_alarm(self.hm, topic, str(action), self.user_id)  # E-311
+                await answer_alarm(self.hm, topic, str(action), self.user_id)  # E9.10
             return
         if topic.startswith("restore:") and action in ("yes", "no"):
-            # Back on after a part was set back from Autonomous (E-255).
+            # Back on after a part was set back from Autonomous (E4.25).
             if await self._admin():
                 await self.hm.answer_restore(topic.split(":", 1)[1], action == "yes", self.user_id)
             return
@@ -1391,7 +1391,7 @@ class Session:
             # Later for it, and the server does not take it either.
             await self._tell("ui.notice.emergency_stays")
         elif action == "snooze":
-            # "Later" (E-372): 1, 4 or 8 hours or tomorrow 08:00 – for this person: this card,
+            # "Later" (E10.40): 1, 4 or 8 hours or tomorrow 08:00 – for this person: this card,
             # and no new message of the same kind until then (not in the app, not on the
             # phone). Only a card for this person alone goes away for the house (QA 3, gat 4).
             now = self.hm.clock.now()
@@ -1401,7 +1401,7 @@ class Session:
                 await self.hm.router.snooze(notification_id, until)
             await self.push()
         elif action == "mute" and row["kind"] != "emergency" and await self._admin():
-            # "Niet meer tonen" (E-372, E-412): for the whole house, by an administrator, and
+            # "Niet meer tonen" (E10.40, E10.42): for the whole house, by an administrator, and
             # only what the card itself offers.
             full = await self.hm.db.fetchone(
                 "SELECT * FROM notifications WHERE id = ?", (notification_id,)
@@ -1411,7 +1411,7 @@ class Session:
             )
             offered = (item or {}).get("mute", [])
             # "Negeer maar" to her names no line: all of what she said – the notice itself, or
-            # each camera line in it, never every camera (E-382, B-281).
+            # each camera line in it, never every camera (E10.42, B-281).
             key = data.get("key")
             chosen = [c for c in offered if (c["key"] == key if key else c["key"] != ALL_CAMERAS)]
             now = self.hm.clock.now()
@@ -1425,11 +1425,11 @@ class Session:
             await self.on_unmute(data)
         elif action in ("dismiss", "seen") and row["kind"] != "emergency":
             # Klaar, or Ik kijk ernaar in her window: closed, and not again while its cause
-            # stays (E-383, B-282).
+            # stays (E10.32, B-282).
             await self.hm.close_notice(str(row["topic"]))
 
     async def on_unmute(self, data: dict[str, Any]) -> None:
-        """ "Weer tonen" (E-372, E-412): from Logboek or Huisinstellingen, by an
+        """ "Weer tonen" (E10.40, E10.42): from Logboek or Huisinstellingen, by an
         administrator, for the whole house."""
         if self.hm.router is None or not isinstance(data.get("key"), str):
             return
@@ -1447,7 +1447,7 @@ class Session:
             )
 
     async def on_integration(self, data: dict[str, Any]) -> None:
-        """The integration in HA (B-06, B-27, E-167 – E-170): administrators only."""
+        """The integration in HA (B-06, B-27, E10.1, E10.23, E12.8): administrators only."""
         if not await self._admin():
             return
         do = data.get("do")
@@ -1489,16 +1489,16 @@ class Session:
             )
         ):
             await self.hm.db.set_setting("assist_forward", data["value"])
-        elif do == "pipeline":  # Vesta's own Assist pipeline, after a yes (E-280)
+        elif do == "pipeline":  # Vesta's own Assist pipeline, after a yes (E13.10)
             ok = await setting_up.make_pipeline(self.hm, adopt=data.get("adopt") is True)
             await self._tell("ui.setup.pipeline_made" if ok else "ui.setup.pipeline_failed")
-        # No separate name for Assist: she has one name, set with Vesta (E-265).
+        # No separate name for Assist: she has one name, set with Vesta (E11.50).
         await self.send(
             {"type": "data", "what": "integration", "data": await self.hm.integration_status()}
         )
 
     async def on_scene(self, data: dict[str, Any]) -> None:
-        """Start a moment in a room (E-106) – a person's request through the gate."""
+        """Start a moment in a room (E5.10) – a person's request through the gate."""
         area, scene = data.get("area"), data.get("id")
         if isinstance(area, str) and isinstance(scene, str):
             await self.hm.activate_scene(area, scene, self.user_id)
@@ -1516,7 +1516,7 @@ class Session:
             await self.hm.remove_scene(scene)
 
     async def on_day_note(self, data: dict[str, Any]) -> None:
-        """Today or tomorrow is a day that differs – or a normal day again (E-89)."""
+        """Today or tomorrow is a day that differs – or a normal day again (E3.43)."""
         viewer = self.viewer or await self.refresh()
         kind, offset = data.get("kind"), data.get("offset", 0)
         if viewer.level < 2 or offset not in (0, 1):
@@ -1545,14 +1545,14 @@ class Session:
             and 0 <= value <= 20
             and viewer.level >= 4
         ):
-            prefs["questions_per_day"] = value  # the question budget, level 4 (E-294)
+            prefs["questions_per_day"] = value  # the question budget, level 4 (E10.31)
         elif key == "onboarded" and isinstance(value, bool):
             prefs["onboarded"] = value
-            prefs.setdefault("seen_version", __version__)  # new with this version (E-150)
+            prefs.setdefault("seen_version", __version__)  # new with this version (E18.6)
         elif key == "seen_version" and value == __version__:
-            prefs["seen_version"] = value  # what is new: read (E-150)
+            prefs["seen_version"] = value  # what is new: read (E18.6)
         elif key == "tour" and isinstance(value, list):
-            # The levels this person saw the tour for (E-249), on every device the same.
+            # The levels this person saw the tour for (E11.5), on every device the same.
             prefs["tour"] = sorted({int(v) for v in value if isinstance(v, int) and 1 <= v <= 4})
         elif key == "briefing" and isinstance(value, dict) and viewer.level >= 2:
             prefs["briefing"] = {k: bool(value.get(k, True)) for k in PARTS}
@@ -1572,10 +1572,10 @@ class Session:
         elif key == "emergency_push" and isinstance(value, bool):
             consents["emergency_push"] = value
         elif key == "bundle_at" and _clock_text(value) and viewer.level >= 2:
-            prefs["bundle_at"] = value  # when the day's bundle comes (B-30, E-126)
+            prefs["bundle_at"] = value  # when the day's bundle comes (B-30, E10.36)
         elif key in ("quiet_from", "quiet_until") and viewer.level >= 4:
             if value == "":
-                prefs.pop(str(key), None)  # learned again (E-290)
+                prefs.pop(str(key), None)  # learned again (E10.39)
             elif _clock_text(value):
                 prefs[str(key)] = value
             else:
@@ -1588,9 +1588,9 @@ class Session:
         )
         await self.hm._refresh_people()
         if key == "onboarded" and value is True and viewer.is_admin:
-            await start_over.introduced(self.hm)  # "Nog niet actief" ends here (E-275)
+            await start_over.introduced(self.hm)  # "Nog niet actief" ends here (E13.4)
 
-    # -- administrators only (E-82) --------------------------------------------------------
+    # -- administrators only (E2.5) --------------------------------------------------------
 
     async def _admin(self) -> bool:
         viewer = self.viewer or await self.refresh()
@@ -1608,11 +1608,11 @@ class Session:
                         caps[ha_domain] = step
             await self.hm.set_house_setting("admin_max_step", caps)
         elif key == "parts" and isinstance(value, dict):
-            # Off for a core part only on Expert (E-399); an experimental part from Betrokken.
+            # Off for a core part only on Expert (E4.3); an experimental part from Betrokken.
             viewer = self.viewer or await self.refresh()
             await self.hm.set_parts(value, self.user_id, expert=viewer.level >= 4)
         elif key == "house_language" and isinstance(value, str):
-            # The language of the house (E-320): what changed, and her voice if it did.
+            # The language of the house (E10.13): what changed, and her voice if it did.
             before = await self.hm.setting("vesta_voice")
             if not await self.hm.set_house_setting(key, value):
                 await self._tell("ui.settings.vesta.house_language_failed")
@@ -1644,7 +1644,7 @@ class Session:
                 "model_routine": (str(raw.get("modelRoutine") or "")[:80] or None),
                 "model_strong": (str(raw.get("modelStrong") or "")[:80] or None),
                 "monthly_budget": max(0.0, min(1000.0, float(raw.get("monthlyBudget") or 0))),
-                # Expert: a model per task (E-49); only the known tasks, short names.
+                # Expert: a model per task (E12.5); only the known tasks, short names.
                 "task_models": {
                     str(k): str(v)[:80]
                     for k, v in (raw.get("taskModels") or {}).items()
@@ -1660,7 +1660,7 @@ class Session:
             }
         )
         # Camera images only for an AI task of Home Assistant in the house, and only with this
-        # administrator's own yes; anything else turns it off (E-424).
+        # administrator's own yes; anything else turns it off (E12.11).
         wants = bool(raw.get("images"))
         local = config.provider == "home_assistant" and (
             self.hm.ai_task_place(config.base_url or "") == "local"
@@ -1681,7 +1681,7 @@ class Session:
         )
 
     async def on_energy_setting(self, data: dict[str, Any]) -> None:
-        """The energy goal, how prices are read and the peak limit (E-66, E-71): administrators
+        """The energy goal, how prices are read and the peak limit (E8.2, E8.14): administrators
         only."""
         energy = self.hm.energy
         if energy is None or not await self._admin():
@@ -1709,10 +1709,10 @@ class Session:
         if await self._admin() and isinstance(data.get("yes"), bool):
             await self.hm.give_back(bool(data["yes"]), self.user_id)
 
-    # -- setting up (E-277 – E-282) ---------------------------------------------------------
+    # -- setting up (E13.4, E13.5, E13.7, E13.9, E13.10) -------------------------------------------
 
     async def on_setup_start(self, data: dict[str, Any]) -> None:
-        """ "Inrichten": in the language HA shows this administrator (E-281)."""
+        """ "Inrichten": in the language HA shows this administrator (E13.9)."""
         if await self._admin():
             shown = self.ha_language or (self.hm.config.language if self.hm.config else None)
             await setting_up.begin(self.hm, self.user_id, shown)
@@ -1724,11 +1724,11 @@ class Session:
             await setting_up.goto(self.hm, step)
 
     async def on_setup_done(self, data: dict[str, Any]) -> None:
-        """Done – not while the history is still read (E-282)."""
+        """Done – not while the history is still read (E13.7)."""
         if await self._admin() and await setting_up.finish(self.hm) == "reading":
             await self._tell("ui.setup.wait")
 
-    # -- starting again (E-271 – E-275) ------------------------------------------------------
+    # -- starting again (E13.4, E13.17, E13.18, E13.20) --------------------------------------------
 
     async def _tell(self, key: str, **params: Any) -> None:
         self._answered = True
@@ -1740,13 +1740,13 @@ class Session:
         return ", ".join(model[e].name if e in model else e for e in entity_ids)
 
     async def on_intro_again(self, data: dict[str, Any]) -> None:
-        """The introduction once more, with the answers of now (E-272)."""
+        """The introduction once more, with the answers of now (E13.17)."""
         if await self._admin():
             await start_over.intro_again(self.hm, self.user_id)
             await self.push()
 
     async def on_relearn(self, data: dict[str, Any]) -> None:
-        """Forget what was learned, after a yes (E-273)."""
+        """Forget what was learned, after a yes (E13.18)."""
         if not await self._admin() or data.get("yes") is not True:
             return
         result = await start_over.relearn(self.hm, self.user_id)
@@ -1756,7 +1756,7 @@ class Session:
             await self._tell("ui.restart.failed", names=self._names(result["failed"]))
 
     async def on_factory_reset(self, data: dict[str, Any]) -> None:
-        """Back to the factory settings, after the typed word (E-274)."""
+        """Back to the factory settings, after the typed word (E13.20)."""
         if not await self._admin():
             return
         word = data.get("word")
@@ -1772,7 +1772,7 @@ class Session:
             await self._tell("ui.restart.failed", names=self._names(result["failed"]))
 
     async def on_forget_me(self, data: dict[str, Any]) -> None:
-        """'Vergeet mij', after a yes (E-300): only one's own data, never someone else's."""
+        """'Vergeet mij', after a yes (E15.6): only one's own data, never someone else's."""
         if data.get("yes") is not True:
             return
         if await self.hm.forget_me(self.user_id):
@@ -1781,7 +1781,7 @@ class Session:
             await self.push()
 
     async def on_house_mode(self, data: dict[str, Any]) -> None:
-        """Vacation, guests or home again, with one tap in Vesta's window (E-286)."""
+        """Vacation, guests or home again, with one tap in Vesta's window (E3.40)."""
         mode = data.get("mode")
         if mode in ("home", "vacation", "guests") and await self.hm.set_house_mode(str(mode)):
             lang = self.hm.languages.resolve(self.lang)
@@ -1819,7 +1819,7 @@ class Session:
             await self._tell("ui.settings.departed_forgotten")
 
     async def on_forget_pair(self, data: dict[str, Any]) -> None:
-        """'Vergeet dit' for one skill in one room, after a yes (E-94, 20.13)."""
+        """'Vergeet dit' for one skill in one room, after a yes (E4.16, 20.13)."""
         viewer = self.viewer or await self.refresh()
         skill, area = data.get("skill"), data.get("area")
         if not viewer.is_admin or viewer.level < 3:
@@ -1830,7 +1830,7 @@ class Session:
             await self._tell("ui.ready.forget.done")
 
     async def on_thresholds(self, data: dict[str, Any]) -> None:
-        """The thresholds of one part, on Expert (E-297); no values is "Standaard"."""
+        """The thresholds of one part, on Expert (E4.15); no values is "Standaard"."""
         viewer = self.viewer or await self.refresh()
         part, values = data.get("part"), data.get("values")
         if not viewer.is_admin or viewer.level < 4 or not isinstance(part, str):
@@ -1852,7 +1852,8 @@ class Session:
         await self._tell("ui.settings.snapshots.done" if ok else "ui.settings.snapshots.failed")
 
     async def on_tidy(self, data: dict[str, Any]) -> None:
-        """Home Assistant netjes (E-351 – E-360, B-243 – B-245): 'Nu nakijken', switching off
+        """Home Assistant netjes (E14.1, E14.4, E14.5, E14.6, E14.7, E14.9, E14.10, E14.11,
+        E14.12, B-243 – B-245): 'Nu nakijken', switching off
         after a yes and back on, 'Bewust uit', and the choices – also 'Laat aan', 'Laat staan'
         and 'Ik maak back-ups buiten Home Assistant' (B-240, B-241). Only administrators; every
         switch goes through the safety gate."""
@@ -1900,8 +1901,8 @@ class Session:
         await self.send({"type": "data", "what": "tidy", "data": tidy_view(self.hm)})
 
     async def on_automation(self, data: dict[str, Any]) -> None:
-        """Switch an existing automation off (after a yes) or back on (E-42). Never delete.
-        From the row in Klaar voor autonomie? (E-317, ``row``): off with its other rows along,
+        """Switch an existing automation off (after a yes) or back on (E3.50). Never delete.
+        From the row in Klaar voor autonomie? (E4.25, ``row``): off with its other rows along,
         on after a step back, or the no to either ("leave" it on, "keep" it off)."""
         entity_id, turn = data.get("entity"), data.get("turn")
         if not await self._admin() or not isinstance(entity_id, str):
@@ -1921,7 +1922,7 @@ class Session:
         await self.say(self.hm.languages.text(self.lang, key))
 
     async def _automation_row(self, entity_id: str, turn: str) -> None:
-        """The answer in the row (E-317); what happened, in her words."""
+        """The answer in the row (E4.25); what happened, in her words."""
         reading = self.hm.automations.readings.get(entity_id)
         name = reading.automation.name if reading is not None else entity_id
         if turn == "off":
@@ -1939,8 +1940,8 @@ class Session:
         await self._tell(f"ui.ready.steer.{key if result['ok'] else 'not_done'}", name=name)
 
     async def on_knowledge(self, data: dict[str, Any]) -> None:
-        """Wat ik weet (E-207, E-524): Klopt, Klopt niet or another role for a room, Terug naar
-        te bevestigen (E-525), and "Nu bekijken" – administrators on Betrokken and Expert."""
+        """Wat ik weet (E3.21, E11.48): Klopt, Klopt niet or another role for a room, Terug naar
+        te bevestigen (E3.22), and "Nu bekijken" – administrators on Betrokken and Expert."""
         viewer = self.viewer or await self.refresh()
         if not viewer.is_admin or viewer.level < 3:
             return
@@ -1948,10 +1949,10 @@ class Session:
         if do == "look" and self.hm.ai.status() != "on":
             await self._tell("ui.knowledge.ai_off")  # AI is turned on at its own place only
         elif do == "look":
-            looks = self.hm.read_house_soon(now=True)  # queued; the house goes on (E-414)
+            looks = self.hm.read_house_soon(now=True)  # queued; the house goes on (E12.2)
             await self._tell("ui.knowledge.looking" if looks else "ui.knowledge.not_now")
         elif do == "device_yes" and isinstance(data.get("ids"), list):
-            # Klopt for everything of one device in one go (E-432, design 51.7).
+            # Klopt for everything of one device in one go (E3.21, design 51.7).
             keys = [k for k in data["ids"] if isinstance(k, str)][:200]
             done = [await self.hm.answer_knowledge(k, True) for k in keys]
             if not all(done):
@@ -1963,7 +1964,7 @@ class Session:
             if not await self.hm.answer_knowledge(key, do == "yes", chosen):
                 await self._tell("ui.knowledge.not_done")
         elif do == "back" and isinstance(key, str):
-            # Terug naar te bevestigen (E-525): an answer taken back.
+            # Terug naar te bevestigen (E3.22): an answer taken back.
             if not await self.hm.reopen_knowledge(key):
                 await self._tell("ui.knowledge.not_done")
         else:
@@ -1977,7 +1978,7 @@ class Session:
         )
 
     async def on_history_again(self, data: dict[str, Any]) -> None:
-        """Read the history again (E-257): administrators; what it taught before is replaced."""
+        """Read the history again (E4.14): administrators; what it taught before is replaced."""
         if await self._admin() and self.hm.learning_allowed:
             self.hm.start_history()
             await self.push()
@@ -1987,7 +1988,7 @@ class Session:
             await self.hm.ai.give_consent(self.user_id, yes=data.get("yes", True) is not False)
 
     async def on_play(self, data: dict[str, Any]) -> None:
-        """'Speel het huis' (E-321): only in a demo house, never on a wall tablet. In the real
+        """'Speel het huis' (E17.3): only in a demo house, never on a wall tablet. In the real
         house there is no Play, so nothing here can touch it (B-187)."""
         if self.play is None or self.tablet is not None:
             return
@@ -2010,7 +2011,7 @@ class Session:
         return viewer.is_admin and viewer.level >= 4 and self.tablet is None
 
     async def on_test(self, data: dict[str, Any]) -> None:
-        """A tap in Test het huis (E-474, E-475, E-518): another room, a situation of Speel het
+        """A tap in Test het huis (E17.4, E17.5): another room, a situation of Speel het
         na, Doe het echt, or a test kept, put back or stopped."""
         if not await self._tester():
             return
@@ -2025,7 +2026,7 @@ class Session:
         elif do == "clear":
             self.test_chosen = []
         elif do == "play" and self.test_area is not None:
-            # Doe het echt (E-518): all of it for real, back after a minute.
+            # Doe het echt (E17.5): all of it for real, back after a minute.
             said = await self.hm.test_play(
                 self.lang, self.test_area, self.test_chosen, self.user_id
             )
@@ -2039,7 +2040,7 @@ class Session:
                 await self.hm.test_play_back(int(data["id"]))  # Zet terug
         elif do == "quarter" and self.test_area is not None and isinstance(data.get("part"), str):
             minutes = data.get("minutes")
-            await self.hm.test_quarter(  # a testkwartier (E-477)
+            await self.hm.test_quarter(  # a testkwartier (E17.8)
                 self.test_area,
                 str(data["part"]),
                 minutes if isinstance(minutes, int) else 15,
@@ -2048,13 +2049,14 @@ class Session:
         elif do == "stop" and isinstance(data.get("id"), int):
             await self.hm.test_quarter_end(int(data["id"]))
         elif do == "stop_all":
-            await self.hm.test_stop_all()  # Stop test en zet alles terug (E-478)
+            await self.hm.test_stop_all()  # Stop test en zet alles terug (E17.9)
         await self._send_test()
 
     async def on_levels(self, data: dict[str, Any]) -> None:
-        """Standen voor lampen (E-490 – E-493, B-413): an administrator on Expert saves, puts
+        """Standen voor lampen (E5.11, E5.12, E5.13, E5.17,
+        B-413): an administrator on Expert saves, puts
         back or tries the standen of a lamp, or tries one stand in a whole room. While the
-        window of a lamp is open, HouseMind keeps off it (E-516). Never on a wall tablet, as
+        window of a lamp is open, HouseMind keeps off it (E5.17). Never on a wall tablet, as
         Test het huis."""
         if not await self._tester():
             return
@@ -2071,7 +2073,7 @@ class Session:
             await hm.levels_release(lamp)
             return
         if do == "save" and isinstance(lamp, str):
-            # One Bewaren for the whole window (E-582): the standen – after Terug naar
+            # One Bewaren for the whole window (E5.18): the standen – after Terug naar
             # startwaarden back to where they come from – and the wait before off, if it
             # changed. What could not be kept is said, never 'Bewaard.' for it.
             if data.get("reset") is True and lamp in hm.model.entities:
@@ -2089,7 +2091,7 @@ class Session:
         elif do == "reset" and isinstance(lamp, str):
             await hm.levels_reset(lamp)
         elif do == "wait" and isinstance(lamp, str):
-            # Uit na … zonder beweging (E-575): minutes 0 – 30, or None to learn it again.
+            # Uit na … zonder beweging (E5.4): minutes 0 – 30, or None to learn it again.
             ok = await hm.off_wait_save(lamp, data.get("minutes"))
             key = "ui.stands.wait.saved" if ok else "ui.stands.wait.not_saved"
             self._answered = True
@@ -2106,7 +2108,7 @@ class Session:
             if said is not None:
                 self._answered = True
                 await self.send({"type": "saved", "text": said, "brief": False})
-            return  # the lamp itself shows it; the list follows by itself (E-472)
+            return  # the lamp itself shows it; the list follows by itself (E11.49)
         elif do == "back":
             ids, area = data.get("ids"), data.get("area")
             if isinstance(area, str) and area in hm.model.areas:
@@ -2119,7 +2121,7 @@ class Session:
         await self.on_get({"what": "devices"})
 
     async def on_temperatures(self, data: dict[str, Any]) -> None:
-        """Temperaturen per ruimte (E-583): an administrator on Expert saves a room's Thuis,
+        """Temperaturen per ruimte (E7.2): an administrator on Expert saves a room's Thuis,
         Slapen and Weg and "Pas na" with one Bewaren, or gives the room back to what HouseMind
         learns. Never on a wall tablet, as Standen."""
         if not await self._tester():
@@ -2151,7 +2153,7 @@ class Session:
         result: Any = None
         if what == "devices" and viewer.level >= 3:
             result = views.devices(self.hm, self.lang)
-            self._device_states = {row["id"]: row["state"] for row in result}  # E-472
+            self._device_states = {row["id"]: row["state"] for row in result}  # E11.49
         elif what == "settings" and viewer.is_admin:
             result = await views.house_settings(self.hm, self.lang)
         elif what == "energy_settings" and viewer.is_admin:
@@ -2159,38 +2161,38 @@ class Session:
         elif what == "integration" and viewer.is_admin:
             result = await self.hm.integration_status()
         elif what == "tidy" and viewer.is_admin:
-            result = tidy_view(self.hm)  # Home Assistant netjes (E-351, B-245)
+            result = tidy_view(self.hm)  # Home Assistant netjes (E14.1, B-245)
         elif what == "ai_preview" and viewer.is_admin:
             result = await views.ai_preview(self.hm, self.lang, self.user_id)
         elif what == "muted" and viewer.is_admin:
-            # What the house switched off with "Niet meer tonen" (E-412), in Huisinstellingen.
+            # What the house switched off with "Niet meer tonen" (E10.42), in Huisinstellingen.
             result = views.muted_list(self.hm, self.lang)
         elif what == "house_knowledge" and viewer.is_admin and viewer.level >= 3:
-            # Wat HouseMind van je huis weet (E-207), in Huisinstellingen.
+            # Wat HouseMind van je huis weet (E3.21), in Huisinstellingen.
             result = views.house_knowledge(self.hm, self.lang)
         elif what == "test" and await self._tester():
-            await self._send_test()  # Test het huis (E-474)
+            await self._send_test()  # Test het huis (E17.4)
             return
         elif what == "later" and viewer.level >= 3:
             result = later(self.hm, self.lang)  # Straks, in Brein › Ritme
         elif what == "my_data":
-            result = await self.hm.my_data(self.user_id, self.lang)  # only one's own (E-300)
+            result = await self.hm.my_data(self.user_id, self.lang)  # only one's own (E15.6)
         elif what == "play" and self.play is not None and self.tablet is None:
-            result = await self.play.view(viewer, self.user_id, self.lang)  # demo only (E-321)
+            result = await self.play.view(viewer, self.user_id, self.lang)  # demo only (E17.3)
         elif what == "readiness":
-            # "Klaar voor autonomie?" as a sheet, also on levels without Brein (E-256).
+            # "Klaar voor autonomie?" as a sheet, also on levels without Brein (E4.27).
             result = await readiness(self.hm, self.lang, viewer.level, viewer.is_admin)
         elif what == "logbook" and viewer.level >= 2:
-            # One timeline (E-263): done, notifications, conversations, briefing, report.
+            # One timeline (E11.34): done, notifications, conversations, briefing, report.
             result = await logbook(
                 self.hm, viewer, self.user_id, self.lang, data.get("period"), data.get("day")
-            )  # the period chosen in Logboek (E-323)
+            )  # the period chosen in Logboek (E11.36)
         if result is not None:
             await self.send({"type": "data", "what": what, "data": result})
 
 
 # What Huisinstellingen may change through house_setting, besides the keys above that need more
-# (E-82: administrators only). A key the screen sends that is not here was lost on the way, while
+# (E2.5: administrators only). A key the screen sends that is not here was lost on the way, while
 # the screen said 'Bewaard.' – Beveiliging and leren uit de geschiedenis were (version 0.3.23).
 # What a screen may change in Huisinstellingen: from the one table (code QA 3, punt 1).
 HOUSE_KEYS = house_settings.SCREEN_KEYS
@@ -2212,10 +2214,10 @@ INTRO_STEPS = ("level", "emergency", "learning", "pets")  # spoken answers in th
 LEVELS = ((1, "carefree"), (2, "informed"), (3, "involved"), (4, "expert"))
 ASK_FOLLOW = timedelta(minutes=2)  # a question this soon after an answer: "Ik heb nog een vraag"
 ASK_QUIET = timedelta(minutes=15)  # her window closed on a question: no next one for a while
-# A notice she mentions on a tap (E-381): its answers, how long Later is, and what she says then.
+# A notice she mentions on a tap (E10.41): its answers, how long Later is, and what she says then.
 NOTICE_ANSWERS = ("seen", "snooze", "mute")
 LATER_ANSWERS = ("later_1h", "later_4h", "later_8h", "later_morning")
-# What she says back to an answer in her window; Ik kijk ernaar, Niet meer tonen (E-403).
+# What she says back to an answer in her window; Ik kijk ernaar, Niet meer tonen (E10.41).
 ANSWER_SAYS = {
     "yes": "answer_yes",
     "no": "answer_no",
@@ -2224,7 +2226,7 @@ ANSWER_SAYS = {
     "mute": "ask_muted",
 }
 
-# Short confirmations: plain text in the header, gone after 2 seconds (E-174). Everything else
+# Short confirmations: plain text in the header, gone after 2 seconds (E11.25). Everything else
 # told – an error, an explanation – stays a notice with Oké.
 BRIEF = frozenset(
     {
@@ -2270,7 +2272,7 @@ AI_PROVIDERS = (
     "openrouter",
     "ollama",
     "openai_compatible",
-    "home_assistant",  # the AI task already set up in Home Assistant (E-422)
+    "home_assistant",  # the AI task already set up in Home Assistant (E12.4)
 )
 
 
@@ -2361,7 +2363,7 @@ async def websocket(request: web.Request) -> web.WebSocketResponse:
         request.app[SESSIONS_KEY].discard(session)
         if session._pushing is not None:
             session._pushing.cancel()
-        for lamp in list(session.holding):  # a screen that went away lets go (E-516)
+        for lamp in list(session.holding):  # a screen that went away lets go (E5.17)
             try:
                 await session.hm.levels_release(lamp)
             except Exception:
@@ -2370,7 +2372,7 @@ async def websocket(request: web.Request) -> web.WebSocketResponse:
 
 
 async def manual_page(request: web.Request) -> web.Response:
-    """The formatted manual as its own page, for the iframe in Help (E-324, B-192):
+    """The formatted manual as its own page, for the iframe in Help (E18.8, B-192):
     ?thema=licht|donker follows the app's theme, ?tekst=groot its large text."""
     hm = request.app[APP_KEY]
     lang = request.match_info["lang"]
@@ -2409,7 +2411,7 @@ async def health(request: web.Request) -> web.Response:
 
 
 async def diagnostics_package(request: web.Request) -> web.Response:
-    """The diagnostics package (E-98) – for administrators, as a file to share."""
+    """The diagnostics package (E18.15) – for administrators, as a file to share."""
     hm = request.app[APP_KEY]
     user_id, name = user_of(request)
     trusted = not request.app[INGRESS_ONLY_KEY] or request.app[DEMO_KEY]
@@ -2424,7 +2426,7 @@ async def diagnostics_package(request: web.Request) -> web.Response:
 
 
 async def my_data_file(request: web.Request) -> web.Response:
-    """'Bewaar als bestand' (E-300): only the data of who asks, as a readable file."""
+    """'Bewaar als bestand' (E15.6): only the data of who asks, as a readable file."""
     hm = request.app[APP_KEY]
     user_id, _ = user_of(request)
     data = await hm.export_me(user_id)
@@ -2437,7 +2439,7 @@ async def my_data_file(request: web.Request) -> web.Response:
 
 
 async def export_copy(request: web.Request) -> web.Response:
-    """The settings file (E-296, E-274): for administrators, readable, no keys or secrets –
+    """The settings file (E13.20, E13.21): for administrators, readable, no keys or secrets –
     also 'Eerst een kopie bewaren' before the factory settings."""
     hm = request.app[APP_KEY]
     user_id, name = user_of(request)
@@ -2453,7 +2455,7 @@ async def export_copy(request: web.Request) -> web.Response:
 
 
 async def read_settings(request: web.Request) -> web.Response:
-    """Reading a settings file back in (E-296): administrators on Expert. First what will
+    """Reading a settings file back in (E13.21): administrators on Expert. First what will
     change; only with ``apply`` true (after the yes in the app) is anything replaced."""
     hm = request.app[APP_KEY]
     user_id, name = user_of(request)
@@ -2485,13 +2487,13 @@ def create_app(
     app[INGRESS_ONLY_KEY] = ingress_only
     app[DEMO_KEY] = demo
     app[SESSIONS_KEY] = set()
-    if play is not None and demo:  # only a demo house can be played (E-321, B-187)
+    if play is not None and demo:  # only a demo house can be played (E17.3, B-187)
         app[PLAY_KEY] = play
     app[FONTS_KEY] = manual.fonts(frontend / "assets")
 
     async def close_screens(_: web.Application) -> None:
         """At a stop the screens are told to go: they come back by themselves – also to a fresh
-        HouseMind after the factory settings (E-274), without waiting a minute."""
+        HouseMind after the factory settings (E13.20), without waiting a minute."""
         for session in [*app[SESSIONS_KEY]]:
             if not session.ws.closed:
                 await session.ws.close(code=WSCloseCode.GOING_AWAY, message=b"restart")
@@ -2507,17 +2509,17 @@ def create_app(
                 session.push_soon()
 
     def forwarding() -> bool:
-        """A demo house jumps ahead (E-321): no message per action, no spoken words."""
+        """A demo house jumps ahead (E17.3): no message per action, no spoken words."""
         return PLAY_KEY in app and app[PLAY_KEY].forwarding
 
     async def toast(decision_id: int, decision: Decision) -> None:
         if decision.request.layer is not Layer.TRIAL:
-            # Only after a try while the rule is still on Voorstellen (E-513): what is on
+            # Only after a try while the rule is still on Voorstellen (E4.5): what is on
             # Autonoom, a house rule or a yes HouseMind just does, without a message on the
             # screen. The Logboek has it, with Why? and Undo.
             return
         if forwarding() or decision.request.facts.get("tried"):
-            return  # a Proef of a stand: the lamp and its window show it (E-491)
+            return  # a Proef of a stand: the lamp and its window show it (E5.17)
         for session in [*app[SESSIONS_KEY]]:
             try:
                 await session.toast(decision_id, decision)
@@ -2525,7 +2527,7 @@ def create_app(
                 app[SESSIONS_KEY].discard(session)
 
     async def vesta(area_id: str, text: str, audio: str | None, name: str) -> None:
-        """Vesta speaks in a room by herself: a wall tablet there is its speaker (E-223)."""
+        """Vesta speaks in a room by herself: a wall tablet there is its speaker (E10.10)."""
         if forwarding():
             return
         for session in [*app[SESSIONS_KEY]]:
@@ -2540,7 +2542,7 @@ def create_app(
 
     async def vesta_person(user_id: str, text: str, audio: str | None, name: str) -> None:
         """Vesta says something by herself to one person: on their open app (not a wall
-        tablet); the app plays her voice only while it is open and visible (E-223)."""
+        tablet); the app plays her voice only while it is open and visible (E10.10)."""
         if forwarding():
             return
         for session in [*app[SESSIONS_KEY]]:

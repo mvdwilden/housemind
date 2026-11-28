@@ -3,7 +3,7 @@ import { noticePlace, topLayer, tourMayStart, TOUR_QUIET_MS, type Layers } from 
 
 const none: Layers = { emergency: false, vesta: false, sheet: false, introduction: false, tour: false, notices: 0 };
 
-describe("one layer at a time (E-259, B-107)", () => {
+describe("one layer at a time (E11.3, B-107)", () => {
   it("puts an emergency above everything", () => {
     expect(topLayer({ ...none, emergency: true, vesta: true, sheet: true, tour: true, notices: 2 })).toBe("emergency");
   });

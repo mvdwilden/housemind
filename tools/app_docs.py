@@ -6,7 +6,7 @@ The sources are ``docs/app/README.md`` and ``docs/app/DOCS.md`` with ordinary im
 so this tool writes the pictures into the pages themselves. The pictures come from the demo
 house, in English, on a phone (B-39: pictures are made from the demo house, so they always match
 the app). The privacy statement in the Documentation is the App's own, from
-``knowledge/languages/en.yaml``, so the two never say something different (E-527).
+``knowledge/languages/en.yaml``, so the two never say something different (E18.13).
 
 Usage:
     python tools/app_docs.py --shots   # new pictures from the demo house, then the page
@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "docs" / "app" / "DOCS.md"
 IMAGES = ROOT / "docs" / "app" / "images"
 TARGET = ROOT / "ha_app_stable" / "DOCS.md"
-# The Info tab: what HouseMind does for you, for someone who has not installed it yet (E-527).
+# The Info tab: what HouseMind does for you, for someone who has not installed it yet (E18.13).
 INFO_SOURCE = ROOT / "docs" / "app" / "README.md"
 INFO_TARGET = ROOT / "ha_app_stable" / "README.md"
 PAGES = ((SOURCE, TARGET), (INFO_SOURCE, INFO_TARGET))
@@ -51,7 +51,7 @@ IMAGE = re.compile(r"!\[([^\]]*)\]\((images/[^)]+)\)")
 
 
 def privacy() -> str:
-    """The App's privacy statement in English, as the Documentation shows it (E-165, E-527).
+    """The App's privacy statement in English, as the Documentation shows it (E15.8, E18.13).
     Where it speaks of her, it uses her default name: a house may give her another one."""
     raw = yaml.safe_load((ROOT / "knowledge" / "languages" / "en.yaml").read_text("utf-8"))
     voice = yaml.safe_load((ROOT / "knowledge" / "vesta" / "en.yaml").read_text("utf-8"))
@@ -361,7 +361,7 @@ async def take_shots() -> list[Path]:
             await page.get_by_role(role, name=name, exact=exact).first.click()
 
         async def brain_tab(page: Any, name: str) -> None:
-            """A tab of Brain; one an expert looks at now and then sits under More (E-503)."""
+            """A tab of Brain; one an expert looks at now and then sits under More (E11.42)."""
             await calm(page)
             tab = page.get_by_role("tab", name=name, exact=True)
             if await tab.count():

@@ -1,4 +1,5 @@
-"""The website (E-146, E-149): four languages, the same words as the app, built from one source."""
+"""The website (E18.12, E18.16): four languages, the same words as the app,
+built from one source."""
 
 from __future__ import annotations
 

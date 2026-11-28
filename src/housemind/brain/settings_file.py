@@ -1,4 +1,4 @@
-"""Saving the house's settings as a file, and reading them back in (E-296, E-274, 20.18).
+"""Saving the house's settings as a file, and reading them back in (E13.20, E13.21, 20.18).
 
 One readable file, ``housemind-instellingen-JJJJ-MM-DD.json``: the house settings (never a key
 or a secret, also not nested), the house rules, people's own moments, the roles of rooms an

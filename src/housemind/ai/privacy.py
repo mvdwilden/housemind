@@ -1,11 +1,11 @@
-"""The privacy filter for outgoing AI questions (E-15, E-111, E-169, H4.2).
+"""The privacy filter for outgoing AI questions (E12.7, E12.8, E15.4, H4.2).
 
 - Only fields on a fixed list leave the house. Names of people, the address, locations,
   calendar contents, media titles, codes and keys never do.
 - Areas and devices get neutral labels ("bedroom_2", "light_3"); the translation back is
   local.
 - Text from Home Assistant or from people is always sent as *data*, clearly separated from the
-  instruction, and never as an instruction (prompt injection, E-111).
+  instruction, and never as an instruction (prompt injection, E12.7).
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ SAFE_ATTRIBUTES = {
     "preset_mode",
 }
 
-# What may go along when an automation or script is told in plain words (E-204, B-346): the
+# What may go along when an automation or script is told in plain words (E12.13, B-346): the
 # generic states and actions of Home Assistant, and plain numbers of a few kinds. Anything
 # else – a text it sends, a state named by a person, a script's own name – goes as a stand-in.
 GENERIC_STATES = frozenset(
@@ -199,7 +199,7 @@ class Labels:
     people: list[tuple[str, str]] = field(default_factory=list)  # (person name, label)
     area_names: dict[str, str] = field(default_factory=dict)  # label -> area name
     # Only the names a person gave: of rooms, devices, people and of entities they named – not
-    # what an integration calls an entity itself ("Child Lock"), which may go along (E-429).
+    # what an integration calls an entity itself ("Child Lock"), which may go along (E12.9).
     personal: list[tuple[str, str]] = field(default_factory=list)
 
     @classmethod
@@ -225,7 +225,7 @@ class Labels:
             if not is_safe_entity(entity.entity_id, entity.device_class):
                 # Not shared: a name a person gave it never goes; what the integration itself
                 # calls it ("Lichten") is nobody's name, and stays a plain word in a question
-                # ("Zet de lichten in de garage aan", E-453).
+                # ("Zet de lichten in de garage aan", E12.10).
                 if entity.name and entity.named_by_person:
                     labels.names.append((entity.name, "[device]"))
                     labels.personal.append((entity.name, "[device]"))
@@ -236,7 +236,7 @@ class Labels:
             if entity.named_by_person and entity.name:
                 labels.personal.append((entity.name, labels.to_label[entity.entity_id]))
         # A device's own name, as a notice says it ("Camera Dak reageert niet"): the label of
-        # its first entity, so the name stays home and comes back in plain words (E-15, E-384).
+        # its first entity, so the name stays home and comes back in plain words (E12.17, E15.4).
         first: dict[str, str] = {}
         for entity_id, label in sorted(labels.to_label.items()):
             device_id = getattr(model.entities.get(entity_id), "device_id", None)
@@ -277,13 +277,13 @@ class Labels:
         return local if local is not None and not local.startswith("area:") else None
 
     def pseudonymise(self, text: str) -> str:
-        """Replace known names by labels and remove codes, addresses and links (E-15)."""
+        """Replace known names by labels and remove codes, addresses and links (E15.4)."""
         return _scrub(_replace(text, self.names))
 
     def personal_names(self, text: str) -> str:
         """Replace only the names a person gave – rooms, devices, people, entities they named –
         and remove codes, addresses and links: what an integration calls an entity itself may
-        go along (E-429)."""
+        go along (E12.9)."""
         return _scrub(_replace(text, self.personal))
 
     def scrub(self, text: str) -> str:
@@ -336,7 +336,7 @@ def device_facts(entity_id: str, state: State) -> dict[str, Any]:
 
 
 def switch_facts(model: HouseModel, labels: Labels, entity: Entity) -> dict[str, Any]:
-    """What an AI may know of a switch to say what it is for (E-204, 50.8, B-345): its domain,
+    """What an AI may know of a switch to say what it is for (E12.13, 50.8, B-345): its domain,
     its class, the integration, the make and type of its device, and the kinds of the other
     entities on that device. Never a name a person gave: not of the switch, the device or the
     room; make and type lose names and codes too."""
@@ -361,7 +361,7 @@ def switch_facts(model: HouseModel, labels: Labels, entity: Entity) -> dict[str,
 
 
 def entity_facts(model: HouseModel, labels: Labels, entity: Entity) -> dict[str, Any]:
-    """What an AI may know of an entity to say its function (E-429, design 51.4): what it
+    """What an AI may know of an entity to say its function (E12.9, design 51.4): what it
     may know of a switch, its unit and category, and what the integration calls it – its own
     name and fixed key, only when no person gave it a name. Names of rooms, devices and people
     in it become labels or go."""
@@ -386,7 +386,7 @@ def plain_structure(
     steps: Iterable[HAStep] = (),
     other: int = 0,
 ) -> dict[str, Any]:
-    """An automation or script as structure only (E-204, B-346): what starts it, what must be
+    """An automation or script as structure only (E12.13, B-346): what starts it, what must be
     true and what it does, with labels for rooms and devices. Never its name, the names in it,
     texts it sends, or values other than plain numbers, times and the generic states."""
     registry = {e.registry_id: e for e in model.entities.values()}
@@ -450,7 +450,7 @@ def plain_structure(
 
 
 def as_data(data: dict[str, Any]) -> str:
-    """Wrap facts as a data block that cannot close itself (E-111)."""
+    """Wrap facts as a data block that cannot close itself (E12.7)."""
     body = json.dumps(data, ensure_ascii=False, sort_keys=True)
     body = body.replace("<", "\\u003c").replace(">", "\\u003e")
     return f"<data>\n{body}\n</data>"

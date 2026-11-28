@@ -1,11 +1,11 @@
 <script lang="ts">
-  // Wat ik weet in Brein (E-524, B-448), for administrators on Betrokken and Expert: what
-  // HouseMind knows of the house – from the rules, from behaviour (E-203), from AI or from a
+  // Wat ik weet in Brein (E11.48, B-448), for administrators on Betrokken and Expert: what
+  // HouseMind knows of the house – from the rules, from behaviour (E3.13), from AI or from a
   // person – with four tiles on top (Te bevestigen, Bevestigd, Klopt niet, Scènes en scripts),
   // a search and Groeperen, per room and folded per device. A tap on a line shows beside the list
   // (in a sheet on a phone) what HouseMind thinks, where it came from and why, and its three
-  // buttons: everything can be taken back (E-525, B-449). It replaces the long list in
-  // Huisinstellingen (E-207).
+  // buttons: everything can be taken back (E3.22, B-449). It replaces the long list in
+  // Huisinstellingen (E3.21).
   import DeviceIcon from "./DeviceIcon.svelte";
   import Sheet from "./Sheet.svelte";
   import { acts, actKey, choiceOf, counts, grouped, isFold, shown, TILES, type Act, type DeviceFold, type KnowledgeTile } from "../lib/knowledge";
@@ -18,14 +18,14 @@
     t: T;
     send: (message: Record<string, unknown>) => void;
     get: (what: string) => void;
-    focus?: string | null; // "knowledge:area:music:role": open at that line (E-486)
+    focus?: string | null; // "knowledge:area:music:role": open at that line (E3.23)
     roomIcons?: Record<string, string>;
-    waiting?: number; // what waits, for every screen: answered elsewhere, it changes (E-585)
+    waiting?: number; // what waits, for every screen: answered elsewhere, it changes (E10.32)
   }
   let { view, lang, t, send, get, focus = null, roomIcons = {}, waiting = 0 }: Props = $props();
 
   // Asked when the tab opens, and again when what waits changed – someone else answered on
-  // another screen, so no line stays here to be answered twice (E-585). While AI reads the
+  // another screen, so no line stays here to be answered twice (E10.32). While AI reads the
   // house, what it finds comes in by itself.
   $effect(() => {
     void waiting;
@@ -66,7 +66,7 @@
   // The picked line stays, also when its state moved it out of the tile shown.
   const row = $derived(rows.find((r) => r.id === picked) ?? (wide && !said ? first : undefined));
 
-  // Vesta's "Kiezen" for a room (E-486) lands here, at that line.
+  // Vesta's "Kiezen" for a room (E3.23) lands here, at that line.
   $effect(() => {
     if (!focus?.startsWith("knowledge:")) return;
     picked = focus.slice("knowledge:".length);
@@ -85,7 +85,7 @@
     said = "";
   }
 
-  /** One answer, and what it does now, in words (E-525). */
+  /** One answer, and what it does now, in words (E3.22). */
   function act(line: KnowledgeRow, what: Act, choice?: string): void {
     if (what === "other" && choice === undefined) {
       choosing = !choosing;
@@ -113,7 +113,7 @@
     return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(lang, { day: "numeric", month: "short" });
   }
   /** Where it came from, and since when it stands so; ``chip``: the source is shown before it
-   * as the violet "van AI" label (E-524), so only the rest. */
+   * as the violet "van AI" label (E11.48), so only the rest. */
   function origin(line: KnowledgeRow, chip = false): string {
     const source = chip ? "" : t(`ui.knowledge.source.${line.source}`);
     if (line.state === "open") return line.certainty !== undefined ? `${source} · ${t("ui.knowledge.certainty", { pct: line.certainty })}` : source;
@@ -155,7 +155,7 @@
       </div>
     {/if}
     {#if which && view && (choosing || item.unknown)}
-      <!-- Iets anders… (E-525): another kind of room, another function, another sensor. -->
+      <!-- Iets anders… (E3.22): another kind of room, another function, another sensor. -->
       <label class="field">{t(which === "role" ? "ui.knowledge.choose_role" : which === "function" ? "ui.knowledge.choose_function" : which === "switch" ? "ui.knowledge.choose_switch" : "ui.knowledge.choose_sensor")}
         <select value="" onchange={(e) => { const v = e.currentTarget.value; if (v) act(item, "other", v); }}>
           <option value="">…</option>
@@ -198,7 +198,7 @@
   {#if !view}
     <p class="muted">…</p>
   {:else}
-    <!-- Four tiles (E-524, as E-454): a tap shows only that group, again everything. -->
+    <!-- Four tiles (E11.48, as E11.7): a tap shows only that group, again everything. -->
     <div class="tiles" role="group" aria-label={t("ui.knowledge.tiles")}>
       {#each TILES as one (one)}
         {@const count = one === "scenes" ? view.scenes.length : n[one]}
@@ -240,7 +240,7 @@
             <ul class="block">
               {#each group.entries as entry (entry.id)}
                 {#if isFold(entry)}
-                  <!-- One device, folded: its name and what is in it (E-524). -->
+                  <!-- One device, folded: its name and what is in it (E11.48). -->
                   <li>
                     <details class="fold" open={entry.rows.some((r) => r.id === picked) || query.trim() !== ""}>
                       <summary>
@@ -287,7 +287,7 @@
   button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
   .about summary { min-height: 36px; display: inline-flex; align-items: center; cursor: pointer; color: var(--accent); font-weight: 600; font-size: calc(14px * var(--text-scale)); }
   .about p { margin: 6px 0 0; color: var(--muted); font-size: calc(14px * var(--text-scale)); line-height: 1.45; }
-  /* Four tiles, in one row on a computer, two by two on a phone (E-524, E-454). */
+  /* Four tiles, in one row on a computer, two by two on a phone (E11.7, E11.48). */
   .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
   @media (max-width: 640px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 72px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); text-align: left; }

@@ -1,4 +1,4 @@
-"""Icons in Brein, the Logboek and the Standen of a lamp, in a real browser (E-511, design 79,
+"""Icons in Brein, the Logboek and the Standen of a lamp, in a real browser (E11.14, design 79,
 part B). With someone in the living room in the dark and a house rule for the bedroom: the parts
 of 'Klaar voor autonomie?' and each rule or automation show what they move; the house rule shows
 its room; the Logboek's lines

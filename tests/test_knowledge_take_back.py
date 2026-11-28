@@ -1,4 +1,5 @@
-"""Leren en stappen kort, Wat ik weet in Brein (E-523 – E-525, B-448, B-449, design 88), from
+"""Leren en stappen kort, Wat ik weet in Brein (E3.22, E11.45, E11.48, B-448, B-449, design 88),
+from
 the user's side: everything HouseMind knows of the house can be taken back – also after Klopt
 or Klopt niet –, a person's own choice keeps what HouseMind thought, and what moved out of
 Huisinstellingen is in Brein. Each test fails without the build; what it checks is its
@@ -135,7 +136,7 @@ async def test_only_an_administrator_from_betrokken_takes_back(tmp_path: Path) -
 
 
 async def test_the_automations_and_the_thresholds_are_in_brein(tmp_path: Path) -> None:
-    """The one list of automations (E-523): an automation no part lists (a flag and a script)
+    """The one list of automations (E11.45): an automation no part lists (a flag and a script)
     is there too, under Overig, with what starts it; Uitzetten and Weer aanzetten only for an
     administrator. The thresholds are in the card of a part, for an administrator on Expert
     only."""

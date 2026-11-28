@@ -1,4 +1,4 @@
-# Energy rules for Belgium (Flanders as default; E-69). Amounts are defaults with a source and a
+# Energy rules for Belgium (Flanders as default; E8.3). Amounts are defaults with a source and a
 # date; an administrator can override them.
 schema: 1
 country: BE

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { askedTo, CLOSED, CLOSE_MS, closeDelay, doing, mayAsk, partialTo, saidTo, TYPED_CLOSE_MS, typedTo, type VestaAsk, type VestaChoice } from "./vesta";
 
-describe("the Vesta window, the same on every level (E-241)", () => {
+describe("the Vesta window, the same on every level (E10.15)", () => {
   it("opens for a typed question, with your words first", () => {
     const open = typedTo(CLOSED, "Is the back door shut?");
     expect(open).toMatchObject({ open: true, phase: "thinking", typed: true });
@@ -28,7 +28,7 @@ describe("the Vesta window, the same on every level (E-241)", () => {
   });
 });
 
-describe("her answer as it is written (E-159)", () => {
+describe("her answer as it is written (E10.19)", () => {
   it("grows in one turn while she thinks, and her answer replaces it", () => {
     let window = typedTo(CLOSED, "Why was the bathroom cold?");
     window = partialTo(window, "Yesterday the");
@@ -56,7 +56,7 @@ describe("her answer as it is written (E-159)", () => {
   });
 });
 
-describe("Vesta asks what waits for an answer (E-252)", () => {
+describe("Vesta asks what waits for an answer (E10.28)", () => {
   const ask: VestaAsk = {
     key: "n7", kind: "proposal", text: "Shall I turn off the lamp in the kitchen?", actions: ["do", "not_now"],
     proposal: 3, notification: 7, follow: false,
@@ -72,7 +72,7 @@ describe("Vesta asks what waits for an answer (E-252)", () => {
     expect(mayAsk({ ...ready, window: askedTo(CLOSED, ask) })).toBe(false); // one at a time
   });
 
-  it("never over a question or an answer you read: only the next one after your answer (E-464)", () => {
+  it("never over a question or an answer you read: only the next one after your answer (E10.30)", () => {
     const question = askedTo(CLOSED, ask);
     const answer = saidTo({ ...CLOSED, open: true }, "It is calm.", "How are things?");
     expect(mayAsk({ ...ready, window: question, follow: true })).toBe(false); // first this one
@@ -80,7 +80,7 @@ describe("Vesta asks what waits for an answer (E-252)", () => {
     expect(mayAsk({ ...ready, window: answer, follow: true })).toBe(true); // you just answered
   });
 
-  it("gives you time to read an answer: longer by the person's own choice (E-299, E-464)", () => {
+  it("gives you time to read an answer: longer by the person's own choice (E10.30, E11.26)", () => {
     const answer = saidTo({ ...CLOSED, open: true }, "It is calm.", "How are things?");
     expect(closeDelay(answer)).toBe(CLOSE_MS);
     expect(closeDelay(answer, TYPED_CLOSE_MS, 30000)).toBe(30000);
@@ -100,7 +100,7 @@ describe("Vesta asks what waits for an answer (E-252)", () => {
 });
 
 
-describe("Vesta listens: her question and her choices stay while they are open (E-349)", () => {
+describe("Vesta listens: her question and her choices stay while they are open (E10.18)", () => {
   const ask: VestaAsk = {
     key: "p1", kind: "proposal", text: "Shall I turn off the reading lamp?",
     actions: ["do", "not_now", "why"], proposal: 1, notification: 0, follow: false,
@@ -130,7 +130,7 @@ describe("Vesta listens: her question and her choices stay while they are open (
   });
 });
 
-describe("next to her name, in words, what Vesta does now (E-269)", () => {
+describe("next to her name, in words, what Vesta does now (E10.4)", () => {
   it("says what her Orb shows: thinking, learning, a pause, the night", () => {
     expect(doing("thinking", "thinking", false)).toBe("thinking");
     expect(doing("learning", "idle", false)).toBe("learning");

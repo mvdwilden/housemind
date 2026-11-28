@@ -4,7 +4,7 @@ The meters come from HA's energy settings (water sources) or are water sensors t
 a flow sensor helps too. A leak shows as water that runs in every quarter of an hour for a
 long time while nobody uses it: the house sleeps (two hours) or nobody is home (half an hour).
 Then HouseMind reports it at once and – with a main water valve – asks or, when it may, closes
-it: closing is the only direction it may ever take (safe direction, E-58).
+it: closing is the only direction it may ever take (safe direction, E9.2).
 """
 
 from __future__ import annotations

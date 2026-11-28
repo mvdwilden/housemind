@@ -1,4 +1,4 @@
-"""The core never waits for AI (E-414, design 50.1) – the administrator's limit when choosing
+"""The core never waits for AI (E12.2, design 50.1) – the administrator's limit when choosing
 more AI: "as long as AI does not take the actual decisions (see the decision trace), because
 then switching lights and every other action becomes far too slow; the core of HouseMind stays
 in control and must be lightning fast." AI work runs in a queue of its own beside the core.
@@ -45,7 +45,7 @@ async def _house(tmp_path: Path) -> tuple[HouseMind, SimulatedClock, Any]:
 async def test_a_hanging_ai_does_not_slow_the_light_in_the_hall(tmp_path: Path) -> None:
     """With AI on and an AI that never answers – a job reading the house and a question to
     Vesta both waiting on it – someone walks into the dark hall: the light command still goes
-    out within half a second (E-85)."""
+    out within half a second (E16.1)."""
     hm, clock, ha = await _house(tmp_path)
     await enable(hm, HangingAI([]))
     assert hm.learning is not None
@@ -85,9 +85,9 @@ class WritingAI(HangingAI):
 async def test_an_answer_being_written_does_not_slow_the_light_in_the_hall(
     tmp_path: Path,
 ) -> None:
-    """With Vesta's answer coming in word by word to a window (E-159) – an AI that keeps
+    """With Vesta's answer coming in word by word to a window (E10.19) – an AI that keeps
     writing and never ends – someone walks into the dark hall: the light command still goes
-    out within half a second (E-85)."""
+    out within half a second (E16.1)."""
     hm, clock, ha = await _house(tmp_path)
     await enable(hm, WritingAI([]))
     assert hm.learning is not None

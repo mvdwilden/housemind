@@ -1,4 +1,4 @@
-// When Vesta cannot hear you (E-237, B-85): why not, and where you are – so the Vesta window
+// When Vesta cannot hear you (E10.17, B-85): why not, and where you are – so the Vesta window
 // can say exactly how to switch the microphone on, for this browser or app.
 
 export type Browser =

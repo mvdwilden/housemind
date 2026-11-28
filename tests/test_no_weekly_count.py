@@ -1,4 +1,4 @@
-"""The anonymous weekly count is gone (E-442). The administrator's wish: "zullen we deze
+"""The anonymous weekly count is gone (E15.3). The administrator's wish: "zullen we deze
 functionaliteit eruit halen?" – it never had an address, so it never sent anything, and to send
 it HouseMind would need a server that receives data from other houses. Now there is no tick box,
 no preview, no weekly try, and no word about it in the privacy statement, Help, the manual or

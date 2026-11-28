@@ -3,14 +3,14 @@ import { ORB_HOLD_MS, ORB_LOOKS, holdOrb, orbLook, shownOrb } from "./orb";
 import { text } from "./i18n";
 
 describe("orb", () => {
-  it("has eight states, each with its own colour and shape – Beveiligd too (E-539)", () => {
+  it("has eight states, each with its own colour and shape – Beveiligd too (E10.3)", () => {
     const looks = Object.values(ORB_LOOKS).filter((l) => l.state !== "inactive");
     expect(looks).toHaveLength(8);
     expect(new Set(looks.map((l) => l.color)).size).toBe(8);
     expect(new Set(looks.map((l) => l.shape)).size).toBe(8);
   });
 
-  it("is grey like a pause while not active yet, with its own words (E-275)", () => {
+  it("is grey like a pause while not active yet, with its own words (E13.4)", () => {
     const { inactive, paused } = ORB_LOOKS;
     expect([inactive.color, inactive.shape]).toEqual([paused.color, paused.shape]);
     expect(inactive.textKey).toBe("orb.inactive");

@@ -1,4 +1,4 @@
-"""Buttons and switches are the residents' own hand (E-448, design 58; wish from the real
+"""Buttons and switches are the residents' own hand (E4.20, design 58; wish from the real
 house, 01-11-2026: on Autonomous HouseMind takes over – but a wall switch or a button in the
 app that only passes on "lamp on" kept the lamp 'alleen kijken' forever). An automation that
 only starts when a person presses or flips something, and only switches or dims lamps and
@@ -355,7 +355,7 @@ async def test_housemind_never_flips_the_switch_itself(tmp_path: Path) -> None:
 
 
 async def test_from_the_history_a_button_counts_as_a_person(tmp_path: Path) -> None:
-    """Reading the history (E-257): what the logbook puts on the wall switch's automation
+    """Reading the history (E4.14): what the logbook puts on the wall switch's automation
     teaches as much as a person – not at half, as an automation – and does not count as
     that automation acting."""
     from housemind.brain.learning import HISTORY

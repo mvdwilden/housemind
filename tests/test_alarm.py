@@ -1,4 +1,4 @@
-"""The alarm (E-121, E-188; design 16.3, 16.6) and alarms a camera hears (E-185): the reaction
+"""The alarm (E9.10, E9.14; design 16.3, 16.6) and alarms a camera hears (E9.22): the reaction
 when it goes off, only asking to switch it on – once, when everyone leaves and when the house
 goes to sleep – never switching it off, and its state in the house mode. Each test fails
 without the function; what it checks is its docstring."""
@@ -26,7 +26,7 @@ def _alarm_attrs(hm, **attrs) -> None:  # type: ignore[no-untyped-def]
 
 
 async def test_when_the_alarm_goes_off_lights_covers_voice_and_an_image(tmp_path: Path) -> None:
-    """E-121: all lights on, the window coverings open – never the garage door, the gate or
+    """E9.14: all lights on, the window coverings open – never the garage door, the gate or
     the awning –, a spoken warning, and an emergency message with a camera's image to every
     phone. When it stops, the message goes."""
     hm, clock, ha = await start(tmp_path, {1: 2, 2: 1})
@@ -56,10 +56,11 @@ async def test_when_the_alarm_goes_off_lights_covers_voice_and_an_image(tmp_path
     ):
         assert ha.states[closed].state == "closed"
     pushes = [n for n in ha.notifications if n[3].get("tag") == f"alarm:{ALARM}"]
-    assert {p[0] for p in pushes} == {f"notify.mobile_app_phone_{i}" for i in (1, 2, 3, 4)}  # E-291
+    # E10.38
+    assert {p[0] for p in pushes} == {f"notify.mobile_app_phone_{i}" for i in (1, 2, 3, 4)}
     _, title, message, data = pushes[0]
     assert "nood" in title and message.startswith("Het alarm gaat af")
-    lamps = sum(  # the lamps themselves, not their groups as well (E-458)
+    lamps = sum(  # the lamps themselves, not their groups as well (E3.29)
         1
         for e, s in ha.states.items()
         if e.startswith("light.") and s.state == "on" and e not in hm.model.groups
@@ -92,7 +93,7 @@ async def test_without_a_choice_the_alarm_opens_nothing(tmp_path: Path) -> None:
 
 
 async def test_when_everyone_leaves_one_question_and_a_yes_switches_it_on(tmp_path: Path) -> None:
-    """E-188: "Alarm op afwezig zetten?" once, to who left; the yes on the phone switches it
+    """E9.10: "Alarm op afwezig zetten?" once, to who left; the yes on the phone switches it
     on through the safety gate. Afterwards no second question."""
     hm, clock, ha = await start(tmp_path, {1: 2, 2: 1})
     await everyone_away(hm, clock, ha)
@@ -113,7 +114,7 @@ async def test_when_everyone_leaves_one_question_and_a_yes_switches_it_on(tmp_pa
 
 
 async def test_with_a_code_the_question_opens_the_alarm_in_home_assistant(tmp_path: Path) -> None:
-    """E-188: HouseMind keeps no codes – when the alarm needs one, the message opens the
+    """E9.10: HouseMind keeps no codes – when the alarm needs one, the message opens the
     alarm in Home Assistant instead of a yes."""
     hm, clock, ha = await start(tmp_path)
     _alarm_attrs(hm, code_arm_required=True, code_format="number")
@@ -126,7 +127,7 @@ async def test_with_a_code_the_question_opens_the_alarm_in_home_assistant(tmp_pa
 
 
 async def test_going_to_sleep_asks_for_the_night_setting_or_home(tmp_path: Path) -> None:
-    """E-188: when the house goes to sleep, "Alarm op nacht zetten?" – the home setting when
+    """E9.10: when the house goes to sleep, "Alarm op nacht zetten?" – the home setting when
     the alarm has no night setting. Without a yes nothing is switched."""
     hm, clock, ha = await start(tmp_path, at=EVENING)
     _alarm_attrs(hm, supported_features=3)  # home and away, no night
@@ -157,7 +158,7 @@ def _second_alarm(hm, ha, clock, entity_id: str = "alarm_control_panel.garage") 
 async def test_with_two_alarms_and_none_in_use_an_administrator_chooses_once(
     tmp_path: Path,
 ) -> None:
-    """B-67, E-311: two alarms, neither switched on lately – HouseMind does not guess. The first
+    """B-67, E9.10: two alarms, neither switched on lately – HouseMind does not guess. The first
     time it would ask, one question goes to an administrator, with a button per alarm that
     says its name, on the phone and in the app; a tap makes that one "the alarm"."""
     hm, clock, ha = await start(tmp_path, {1: 4, 2: 2})
@@ -188,7 +189,7 @@ async def test_with_two_alarms_and_none_in_use_an_administrator_chooses_once(
 
 
 async def test_the_alarm_in_use_is_taken_by_itself(tmp_path: Path) -> None:
-    """E-311, a wish from the real house: two alarms, only one was switched on in the last
+    """E9.10, a wish from the real house: two alarms, only one was switched on in the last
     days (Home Assistant's history). HouseMind takes that one by itself – no question – and
     House settings says so. An administrator's choice always wins over it."""
     hm, clock, ha = await start(tmp_path)
@@ -210,7 +211,7 @@ async def test_the_alarm_in_use_is_taken_by_itself(tmp_path: Path) -> None:
 
 
 async def test_two_alarms_in_use_are_not_guessed(tmp_path: Path) -> None:
-    """E-311: both were switched on lately – then it is not clear, and an administrator is
+    """E9.10: both were switched on lately – then it is not clear, and an administrator is
     asked. An alarm switched on now counts as in use at once."""
     hm, clock, ha = await start(tmp_path)
     ha.record(ALARM, "armed_night", clock.now() - timedelta(days=2))
@@ -248,8 +249,8 @@ def test_the_alarm_counts_in_the_house_mode() -> None:
 
 
 async def test_a_smoke_alarm_a_camera_hears_is_an_emergency_sensor(tmp_path: Path) -> None:
-    """E-185, E-80: a camera's own "smoke alarm heard" sensor without Home Assistant's smoke
-    class is an emergency sensor like any other – outside only a message (E-178)."""
+    """E9.7, E9.22: a camera's own "smoke alarm heard" sensor without Home Assistant's smoke
+    class is an emergency sensor like any other – outside only a message (E9.22)."""
     hm, clock, ha = await start(tmp_path)
     assert hm.world is not None and hm.emergencies is not None
     sensor = "binary_sensor.garden_smoke_alarm"
@@ -266,7 +267,7 @@ async def test_a_smoke_alarm_a_camera_hears_is_an_emergency_sensor(tmp_path: Pat
 
 
 async def test_a_smoke_alarm_heard_inside_is_an_emergency_with_the_lights(tmp_path: Path) -> None:
-    """E-185, E-80: smoke heard by a camera inside (an event, no sensor that stays on): the
+    """E9.7, E9.22: smoke heard by a camera inside (an event, no sensor that stays on): the
     emergency message and the lights on to see the way out; it ends ten minutes after the
     last time it was heard."""
     hm, clock, ha = await start(tmp_path)

@@ -1,11 +1,11 @@
-"""The logbook (E-263, B-117): one timeline, the newest on top, of what HouseMind did or left
+"""The logbook (E11.34, B-117): one timeline, the newest on top, of what HouseMind did or left
 (with Why? and Undo), the notifications, the person's conversations with Vesta, the morning
 briefing and the house report. It takes the place of the tabs Meldingen and Gesprek and of
 "Wat ik bedacht" in full (redesign step 3). How much each line shows follows the level: one
 sentence (2), saw · thought · did (3), and the trace (4). The app searches, filters and groups
-the lines the way Brein does (E-323); the period – the last two days, today, yesterday, the
-last 7 or 30 days, or one day – is asked here, as far back as the database keeps it (E-18).
-An administrator also sees each question to an AI: what was sent and what came back (E-348).
+the lines the way Brein does (E11.36); the period – the last two days, today, yesterday, the
+last 7 or 30 days, or one day – is asked here, as far back as the database keeps it (E15.7).
+An administrator also sees each question to an AI: what was sent and what came back (E12.12).
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ DONE = {1: 10, 2: 20, 3: 30, 4: 50}  # level → lines of what it did, asked or 
 WOULD = {2: 5, 3: 10, 4: 20}  # level → lines of what it only watched (from the brain's memory)
 DAYS = timedelta(days=2)
 TALKS = 30
-KEPT = 30  # days the database keeps decisions and conversations (E-18): the furthest back
+KEPT = 30  # days the database keeps decisions and conversations (E15.7): the furthest back
 PERIODS = ("recent", "today", "yesterday", "week", "month", "day")
 PER_DAY_ROWS = 300  # decisions read per day of the period, and lines at most
 MOST_LINES = 600
@@ -43,7 +43,7 @@ MOST_LINES = 600
 def period_of(
     hm: HouseMind, now: datetime, choice: str | None, day: str | None
 ) -> tuple[str, datetime, datetime | None, int]:
-    """The period asked (E-323) as [since, until) in the house's own days, and how many days
+    """The period asked (E11.36) as [since, until) in the house's own days, and how many days
     it covers. "recent", the default, is the last two days."""
     choice = choice if choice in PERIODS else "recent"
     local = _local(hm, now)
@@ -105,7 +105,7 @@ def alarm_kind(state: str) -> str:
 
 
 def alarm_text(hm: HouseMind, lang: str, row: dict[str, Any]) -> str:
-    """One line of the alarm in the Logboek (E-533, E-534), in the person's language."""
+    """One line of the alarm in the Logboek (E9.12, E9.15), in the person's language."""
     t = hm.languages.text
     entity = hm.model.entities.get(str(row["alarm"]))
     name = entity.name if entity is not None else str(row["alarm"])
@@ -132,7 +132,7 @@ def alarm_text(hm: HouseMind, lang: str, row: dict[str, Any]) -> str:
             else t(lang, "ui.logbook.alarm.minutes", count=round(int(seconds) / 60))
         )
         return t(lang, "ui.logbook.alarm.disarmed_after", name=name, after=after)
-    # back: the house as it was (E-534)
+    # back: the house as it was (E9.15)
     if lamps:
         also = t(lang, "ui.logbook.alarm.and_covers_back") if covers else ""
         return t(lang, "ui.logbook.alarm.back", count=lamps, covers=also)
@@ -259,7 +259,7 @@ async def logbook(
         except (KeyError, ValueError, TypeError):
             continue  # an old row this version cannot read: left out, never a broken line
         if decision.request.facts.get("alarm") and not decision.request.facts.get("test"):
-            continue  # the alarm's lamps are one line of the alarm (E-533), not a hundred
+            continue  # the alarm's lamps are one line of the alarm (E9.12), not a hundred
         row_of[id(decision)] = int(row["id"])
         stored.append(decision)
     most = DONE.get(level, 50)
@@ -281,7 +281,7 @@ async def logbook(
         item.update(_when(hm, decision.at))
         item["type"] = "done"
         item["id"] = row_id
-        # For Filter: the part, as in Apparaten en entiteiten (E-323).
+        # For Filter: the part, as in Apparaten en entiteiten (E11.36).
         item["part"] = part_of(decision.request.entity_id, roles)
         item["undo"] = bool(
             record
@@ -346,9 +346,9 @@ async def logbook(
             }
         )
 
-    # What went to an AI and what came back (E-348): only for an administrator, as the AI
+    # What went to an AI and what came back (E12.12): only for an administrator, as the AI
     # settings are (privacy: "AI is only for administrators"). What was sent is what the AI
-    # got – neutral names, never people's names (E-15); a question forwarded to another
+    # got – neutral names, never people's names (E15.4); a question forwarded to another
     # assistant is there too.
     if viewer.is_admin and level >= 4:  # on Expert, as the AI screen promises (QA 3)
         asked = await hm.db.fetchall(
@@ -371,8 +371,8 @@ async def logbook(
                 }
             )
 
-    # The alarm (E-533): switched on, gone off with what HouseMind did, switched off, and the
-    # house put back (E-534) – a few lines, for everyone who has the Logboek.
+    # The alarm (E9.12): switched on, gone off with what HouseMind did, switched off, and the
+    # house put back (E9.15) – a few lines, for everyone who has the Logboek.
     alarm_rows = await hm.db.fetchall(
         "SELECT * FROM alarm_log WHERE at >= ? AND at < ? ORDER BY id DESC LIMIT 200",
         (since.isoformat(), end),
@@ -388,7 +388,7 @@ async def logbook(
             }
         )
 
-    # Parts turned off and on again (E-400, B-322): who did it, and when – for everyone.
+    # Parts turned off and on again (E4.3, B-322): who did it, and when – for everyone.
     changes = await hm.db.fetchall(
         "SELECT c.id, c.at, c.part, c.state, p.display_name FROM part_changes c "
         "LEFT JOIN people p ON p.user_id = c.user_id WHERE c.at >= ? AND c.at < ? "
@@ -430,7 +430,7 @@ async def logbook(
                 "type": "report",
                 "week": str(report["week"]),
                 "lines": lines,
-                "ai": by_ai,  # in the AI's words; the numbers are the core's (E-418)
+                "ai": by_ai,  # in the AI's words; the numbers are the core's (E12.14)
                 **_when(hm, at),
             }
         )

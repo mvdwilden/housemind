@@ -1,9 +1,9 @@
 <script lang="ts">
   // Devices and entities: what HouseMind recognised, and "leave this alone" (admins). Grouped
   // by room and then device, by kind or by step, with the search field, the Filter button and
-  // "Groeperen" in one bar (E-258, E-276, B-123). The chosen grouping stays on this device.
+  // "Groeperen" in one bar (E11.7, E11.45, B-123). The chosen grouping stays on this device.
   // Without groups a flat list in pages; above it how many, the details per row and Exporteren,
-  // and an overview per kind with what is not available (E-325).
+  // and an overview per kind with what is not available (E11.8).
   import Cells from "../components/Cells.svelte";
   import DeviceIcon from "../components/DeviceIcon.svelte";
   import { tone } from "../lib/deviceicons";
@@ -29,17 +29,17 @@
     devices: DeviceRow[] | undefined;
     isAdmin: boolean;
     lang: string;
-    name?: string; // Vesta's name, for the column with what she calls each device (E-411)
+    name?: string; // Vesta's name, for the column with what she calls each device (E10.7)
     excluded: string[];
     t: T;
     onexclude: (ids: string[]) => void;
     onwhynot: (id: string) => void;
     why: Record<string, string>;
-    onlevels?: (message: Record<string, unknown>) => void; // Standen voor lampen (E-490)
-    ontemps?: (message: Record<string, unknown>) => void; // Temperaturen per ruimte (E-583)
+    onlevels?: (message: Record<string, unknown>) => void; // Standen voor lampen (E5.11)
+    ontemps?: (message: Record<string, unknown>) => void; // Temperaturen per ruimte (E7.2)
   }
   let { devices, isAdmin, lang, name = "Vesta", t, onexclude, onwhynot, why, onlevels = () => {}, ontemps = () => {} }: Props = $props();
-  // The lamp whose standen are open, and the room where a stand is being tried (E-491).
+  // The lamp whose standen are open, and the room where a stand is being tried (E5.17).
   let levelsOf = $state<string | null>(null);
   let tempsOf = $state<string | null>(null);
   const tempsDevice = $derived(tempsOf ? (devices ?? []).find((d) => d.id === tempsOf) : undefined);
@@ -56,7 +56,7 @@
   let asked = $state<string | null>(null);
   let filter = $state("");
 
-  const VIEWS = ["none", "room", "type", "step"]; // none: one flat list in pages (E-325)
+  const VIEWS = ["none", "room", "type", "step"]; // none: one flat list in pages (E11.8)
   const KEY = "housemind.devices.view";
   function remembered(): string {
     try {
@@ -97,12 +97,12 @@
       { key: "type", title: t("ui.filter.title.type"), value: (d) => d.domain, on: true },
       { key: "step", title: t("ui.filter.title.step"), value: (d) => t(`ui.filter.step.${d.step}`), step: (d) => d.step, on: true },
       // The state now, off by default (QA 3, schermen 21): under Kolommen for whoever wants to
-      // see the list follow the house (E-473).
+      // see the list follow the house (E17.3).
       { key: "status", title: t("ui.list.status"), value: (d) => status(d.state) },
       { key: "device", title: t("ui.list.device"), value: (d) => d.device },
       { key: "kind", title: t("ui.list.kind"), value: (d) => d.kind ?? t("ui.devices.unknown") },
       { key: "labels", title: t("ui.list.labels"), value: (d) => (d.labels ?? []).join(", ") },
-      // How Vesta says it ("de lamp in de slaapkamer"), so an administrator can check the names (E-411).
+      // How Vesta says it ("de lamp in de slaapkamer"), so an administrator can check the names (E10.7).
       { key: "vesta", title: t("ui.list.vesta", { name }), value: (d) => d.vesta ?? "", on: true },
     ],
     id: (d) => d.id,
@@ -115,7 +115,7 @@
   let more = $state(false);
   const text = (d: DeviceRow): string => `${d.name} ${d.device} ${d.area} ${d.id}`;
   const shown = $derived(filtered(devices ?? [], defs, chosen, filter, text));
-  // Without groups: by name, as the overview's other lists (E-325).
+  // Without groups: by name, as the overview's other lists (E11.8).
   const byName = $derived(view === "none" ? [...shown].sort((a, b) => a.name.localeCompare(b.name, lang)) : []);
   const paged = $derived(view === "none" ? pageOf(byName, page, listChoice("devices").rows ?? ROWS[0], more) : null);
   const groups = $derived(
@@ -148,7 +148,7 @@
 
 {#snippet row(device: DeviceRow)}
   <li class:excluded={device.excluded} data-id={device.id}>
-    <!-- Its icon (E-510): what it is at a glance, warm for a lamp that is on. -->
+    <!-- Its icon (E11.14): what it is at a glance, warm for a lamp that is on. -->
     <span class="icon {tone(device.icon ?? '', device.state === 'on' || device.state === 'playing')}" aria-hidden="true"><DeviceIcon name={device.icon ?? "device"} size={20} pct={device.pct} level={device.level} closed={device.closed} /></span>
     <div class="main">
       <strong>{device.name}</strong>
@@ -176,7 +176,7 @@
   </li>
 {/snippet}
 
-<!-- A room's Temperaturen (E-583): Thuis, Slapen and Weg of how it heats now. -->
+<!-- A room's Temperaturen (E7.2): Thuis, Slapen and Weg of how it heats now. -->
 {#snippet temperatures(device: DeviceRow)}
   {@const tv = device.temps!}
   {@const mode = tv.values.heat ? "heat" : "cool"}
@@ -191,7 +191,7 @@
   {/if}
 {/snippet}
 
-<!-- A lamp's four standen: how full, its percentage and its colour (E-490). -->
+<!-- A lamp's four standen: how full, its percentage and its colour (E5.11). -->
 {#snippet stands(device: DeviceRow)}
   {@const lv = device.levels!}
   {#if lv.can === "onoff"}
@@ -208,11 +208,11 @@
     </span>
     <span><span class="tag" class:own={lv.source === "own"} class:start={lv.source === "start"}>{t(`ui.stands.source.${lv.source}`, { name: lv.sourceName })}</span></span>
   {/if}
-  <!-- Uit na … zonder beweging (E-575): its own wait, or what the room learned. -->
+  <!-- Uit na … zonder beweging (E5.4): its own wait, or what the room learned. -->
   {#if lv.offWait}<span class="muted off-wait" class:own={lv.offWait.minutes !== null}>{lv.offWait.line}</span>{/if}
 {/snippet}
 
-<!-- A group with what is inside it (E-312): smaller groups, then its own devices. -->
+<!-- A group with what is inside it (E3.28): smaller groups, then its own devices. -->
 {#snippet groupNode(g: DeviceRow, tree: GroupTree)}
   {@const info = g.group!}
   <details class="grp" open={byHand.is(`g:${g.id}`, false)}>

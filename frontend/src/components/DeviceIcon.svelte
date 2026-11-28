@@ -1,5 +1,5 @@
 <script lang="ts">
-  // One icon of the set (E-508, B-434): a device, a room or a part of the day, with what it
+  // One icon of the set (E11.14, B-434): a device, a room or a part of the day, with what it
   // shows of the state – a lamp's brightness (its fill, and from 28 px its number), a
   // battery's level, how far a shutter is closed. Always next to a word: hidden from a screen
   // reader, the word says it.

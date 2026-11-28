@@ -1,4 +1,5 @@
-"""Starting again (E-271 – E-275, B-121): the introduction again, learning again, the factory
+"""Starting again (E13.4, E13.17, E13.18, E13.20, B-121): the introduction again, learning again,
+the factory
 settings, and "Nog niet actief" until an administrator finished the new introduction.
 
 Learning again forgets only what HouseMind learned. The factory settings give everything back
@@ -31,7 +32,7 @@ SECRETS = "secrets"  # the AI's keys (encrypted): HouseMind's own, so they go to
 LEARNED_ELSEWHERE = ("history_evidence", "history_automations", "corrections")
 
 
-# -- "Nog niet actief" (E-275) ------------------------------------------------------------
+# -- "Nog niet actief" (E13.4) ------------------------------------------------------------
 
 
 async def introduced(hm: HouseMind) -> None:
@@ -41,10 +42,10 @@ async def introduced(hm: HouseMind) -> None:
 
 
 async def maybe_activate(hm: HouseMind) -> bool:
-    """HouseMind goes on by itself once it is set up (E-277) – and, after a yes to learning,
+    """HouseMind goes on by itself once it is set up (E13.4) – and, after a yes to learning,
     once the history is read. Everything starts on Observe."""
     if hm.safe_mode is not None:
-        return False  # after a failed update only the emergency reactions work (E-301)
+        return False  # after a failed update only the emergency reactions work (E13.13)
     if hm.activated or (await hm.db.get_setting("setup") or "done") != "done":
         return False
     task = hm._history_task
@@ -67,7 +68,7 @@ async def maybe_activate(hm: HouseMind) -> bool:
     return True
 
 
-# -- the introduction again (E-272) --------------------------------------------------------
+# -- the introduction again (E13.17) --------------------------------------------------------
 
 
 async def intro_again(hm: HouseMind, user_id: str) -> None:
@@ -83,7 +84,7 @@ async def intro_again(hm: HouseMind, user_id: str) -> None:
     await hm._notify()
 
 
-# -- learning again (E-273) ----------------------------------------------------------------
+# -- learning again (E13.18) ----------------------------------------------------------------
 
 
 async def _automations_back_on(hm: HouseMind, user_id: str | None, reason: str) -> list[str]:
@@ -140,7 +141,7 @@ async def relearn(hm: HouseMind, user_id: str | None) -> dict[str, Any]:
     return {"ok": True, "failed": []}
 
 
-# -- the factory settings (E-274) ----------------------------------------------------------
+# -- the factory settings (E13.20) ----------------------------------------------------------
 
 
 def the_word(hm: HouseMind, lang: str) -> str:
@@ -155,7 +156,7 @@ async def remove_link(hm: HouseMind) -> bool:
     if app_data is not None and hm.paths.data.resolve() != app_data.resolve():
         return True
     await hm.withdraw_announcements()  # no announcement with an old key stays (20.23)
-    own = (await hm._integration_record()).get("pipeline")  # Vesta's own pipeline (E-280)
+    own = (await hm._integration_record()).get("pipeline")  # Vesta's own pipeline (E13.10)
     ok = await hm.ha.unlink_housemind(own if isinstance(own, str) else None)
     target = hm._integration_target()
     if target is not None and target.exists() and await hm._placed_by_us(target):
@@ -199,7 +200,7 @@ def wipe(paths: Paths) -> None:
 
 
 async def start_over(old: HouseMind, ha: HomeAssistant, autorun: bool = True) -> HouseMind:
-    """Stop, erase and start a fresh HouseMind – as after a new installation (E-274)."""
+    """Stop, erase and start a fresh HouseMind – as after a new installation (E13.20)."""
     from housemind.runtime import HouseMind
 
     await old.stop()
@@ -209,4 +210,4 @@ async def start_over(old: HouseMind, ha: HomeAssistant, autorun: bool = True) ->
     return fresh
 
 
-# -- a readable copy first (E-274) ---------------------------------------------------------
+# -- a readable copy first (E13.20) ---------------------------------------------------------

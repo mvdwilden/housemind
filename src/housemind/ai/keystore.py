@@ -1,4 +1,4 @@
-"""Encrypted keys for AI providers (B-19, E-86).
+"""Encrypted keys for AI providers (B-19, E15.9).
 
 Keys are stored encrypted in the App data, so they travel with the (encrypted) Home Assistant
 backup and a restore on new hardware just works. They never appear in logs, exports or the

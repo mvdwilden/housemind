@@ -72,12 +72,12 @@ async def test_a_low_battery_and_a_silent_device_get_a_word(tmp_path: Path) -> N
     topics = await open_topics(hm)
     assert "maintenance:battery:sensor.front_door_battery" in topics
     # A lamp that has not answered for a day is part of Home Assistant netjes now, for the
-    # administrators (E-354, B-238): no maintenance word for everyone at home any more.
+    # administrators (E14.6, B-238): no maintenance word for everyone at home any more.
     assert "maintenance:offline:light.toilet" not in topics
     rows = await hm.db.fetchall("SELECT kind, text_key, params FROM notifications")
     texts = [hm.languages.text("nl", r["text_key"], **json.loads(r["params"])) for r in rows]
     assert any("bijna leeg (9%)" in t for t in texts)
-    # A new battery: the word goes away by itself (E-122).
+    # A new battery: the word goes away by itself (E10.40).
     await ha.simulate("sensor.front_door_battery", "100")
     await review(hm, clock)
     assert "maintenance:battery:sensor.front_door_battery" not in await open_topics(hm)

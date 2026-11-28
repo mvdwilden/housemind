@@ -1,4 +1,4 @@
-"""Vesta sets a step for an administrator, and asks about the automation that steers it (E-317).
+"""Vesta sets a step for an administrator, and asks about the automation that steers it (E4.25).
 
 "Zet licht bij binnenkomen in de keuken op Autonoom": she says what she understood and asks yes
 or no. After a yes she sets it as the administrator's own step (20.10), and – when an automation
@@ -46,7 +46,7 @@ def find(hm: HouseMind, text: str, lang: str) -> dict[str, Any] | None:
         return None
     assert hm.learning is not None
     pairs = set(hm.learning.steps) | set(hm.learning.first_seen) | hm.rules_possible()
-    pairs = {pair for pair in pairs if hm.rule_there(*pair)}  # the rules Brein shows (E-485)
+    pairs = {pair for pair in pairs if hm.rule_there(*pair)}  # the rules Brein shows (E3.8)
     area = next(
         (
             a.id
@@ -170,7 +170,7 @@ async def answer(
         for key in payload["keys"]:
             await hm.set_admin_step(key, payload["step"], user_id)
         done = t(lang, "talk.step.done", what=payload["what"], step=payload["stepName"])
-        # The automations followed the step (E-42, E-255): she says what went off or on.
+        # The automations followed the step (E3.50, E4.25): she says what went off or on.
         for entity_id in sorted(set(hm.automations.turned_off()) - off_before):
             done += " " + t(lang, "ui.ready.steer.done_off", name=_name(hm, entity_id))
         for entity_id in sorted(_on(hm) - on_before):

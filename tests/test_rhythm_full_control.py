@@ -1,4 +1,4 @@
-"""HouseMind has the lamps to itself (E-579), as the administrator of the real house asked: "Ik
+"""HouseMind has the lamps to itself (E5.22), as the administrator of the real house asked: "Ik
 wil echt zorgen dat HouseMind volledige controle heeft en niet dat allerlei anderen ook invloed
 hebben op de lampen." Two ways the integration for the day's rhythm got in between: it kept a
 room's lamps while only another light rule there was on Autonomous, and it kept changing a lamp

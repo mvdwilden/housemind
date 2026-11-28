@@ -1,9 +1,9 @@
-// The logbook (E-263, B-117): one timeline, the newest on top – what HouseMind did or left,
+// The logbook (E11.34, B-117): one timeline, the newest on top – what HouseMind did or left,
 // the notifications, your conversations with Vesta, the morning briefing and the house report.
 // The server sends the lines of the chosen period; here they are searched, filtered and grouped
-// the way Brein does (E-323) and put under their day, or – without groups – in pages, with the
-// details a line shows as columns and an export (E-325). Also what Huis shows at most: three
-// cards that ask for attention (E-261).
+// the way Brein does (E11.36) and put under their day, or – without groups – in pages, with the
+// details a line shows as columns and an export (E11.8). Also what Huis shows at most: three
+// cards that ask for attention (E11.28).
 
 import { PARTS, type FilterDef } from "./filters";
 import type { Column, ListDef } from "./lists";
@@ -20,7 +20,7 @@ export interface LogDone extends Omit<MindItem, "at">, When {
   type: "done";
   id: number | null; // known while the brain remembers the decision: then Why? and Undo work
   undo: boolean;
-  part?: string; // lighting, covers …, for Filter (E-323)
+  part?: string; // lighting, covers …, for Filter (E11.36)
 }
 export interface LogNotice extends Omit<Notice, "at">, When {
   type: "notice";
@@ -33,13 +33,13 @@ export interface LogTalk extends When {
   answer: string;
 }
 export interface LogPart extends When {
-  type: "part"; // a part turned off or on again, and by whom (E-400)
+  type: "part"; // a part turned off or on again, and by whom (E4.3)
   id: number;
   part: string;
   off: boolean;
   text: string;
 }
-/** The alarm (E-533, E-534): switched on, gone off with what HouseMind did, switched off,
+/** The alarm (E9.12, E9.15): switched on, gone off with what HouseMind did, switched off,
  * and the house put back – one line each, never a line per lamp. */
 export interface LogAlarm extends When {
   type: "alarm";
@@ -55,9 +55,9 @@ export interface LogReport extends When {
   type: "report";
   week: string;
   lines: string[];
-  ai?: boolean; // in the AI's words; the numbers are HouseMind's own (E-418)
+  ai?: boolean; // in the AI's words; the numbers are HouseMind's own (E12.14)
 }
-/** A question to an AI (E-348), only for an administrator: what was sent and what came back. */
+/** A question to an AI (E12.12), only for an administrator: what was sent and what came back. */
 export interface LogAi extends When {
   type: "ai";
   id: number;
@@ -73,14 +73,14 @@ export type LogItem = LogDone | LogNotice | LogTalk | LogBriefing | LogReport | 
 export interface Logbook {
   today: string;
   items: LogItem[];
-  period?: string; // the period these lines are of (E-323)
+  period?: string; // the period these lines are of (E11.36)
   oldest?: string; // the oldest day the house still keeps, for Kies een dag
 }
 
 export type LogKind = "done" | "watched" | "notices" | "talks" | "ai";
 export const KINDS: LogKind[] = ["done", "watched", "notices", "talks", "ai"];
 export const PERIODS = ["recent", "today", "yesterday", "week", "month", "day"] as const;
-export const VIEWS = ["none", "day", "room"] as const; // none: one list in pages (E-325); no per kind: Filter › Soort does that (QA 3)
+export const VIEWS = ["none", "day", "room"] as const; // none: one list in pages (E11.8); no per kind: Filter › Soort does that (QA 3)
 
 /** Gedaan · Alleen bekeken · Meldingen · Gesprekken. What HouseMind only watched stays apart
  * from what it did (QA 2, B-180); the briefing and the house report are messages from the
@@ -118,7 +118,7 @@ export function logFilters(items: LogItem[], level: number, t: T): FilterDef<Log
   return defs;
 }
 
-/** What a line says, in one cell of an export (E-325): a conversation as question – answer,
+/** What a line says, in one cell of an export (E11.8): a conversation as question – answer,
  * the house report line after line. */
 export function lineText(item: LogItem): string {
   if (item.type === "talk") return `${item.question} – ${item.answer}`;
@@ -145,7 +145,7 @@ export function lineKeys(list: LogItem[]): string[] {
   });
 }
 
-/** Logboek as a long list (E-325): the text first, then what a line shows – day, time, kind,
+/** Logboek as a long list (E11.8): the text first, then what a line shows – day, time, kind,
  * room, part and, from level 3 where a line shows it, the outcome. A notification or a
  * conversation has no room, part or outcome: there the cell stays empty. */
 export function logList(level: number, t: T): ListDef<LogItem> {
@@ -189,9 +189,9 @@ export function dayName(day: string, today: string, lang: string): "today" | "ye
 
 export type Attention = { kind: "proposal"; proposal: ProposalView } | { kind: "notice"; notice: Notice };
 
-/** What Huis shows at most (E-261): three cards that ask for attention – an emergency first,
+/** What Huis shows at most (E11.28): three cards that ask for attention – an emergency first,
  * then a proposal, a question, an important notification. The rest is in Logboek. */
-/** How many more wait for you besides the reason under Vesta's word (E-389, B-297): what Huis
+/** How many more wait for you besides the reason under Vesta's word (E10.4, B-297): what Huis
  * shows as cards, without that one and without what you put on Later or Niet meer tonen. */
 export function othersWaiting(proposals: ProposalView[] = [], notices: Notice[] = [], why?: Why | null): number {
   const all = attention(proposals, notices.filter((n) => !n.hidden), Infinity).cards;

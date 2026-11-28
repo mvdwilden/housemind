@@ -1,4 +1,4 @@
-"""What each block of the plan should bring, and what it brought (design 36.7, 36.8, E-378).
+"""What each block of the plan should bring, and what it brought (design 36.7, 36.8, E8.15).
 
 Every block HouseMind carried out gets a line: the part (boiler, heat_pump, appliance, export),
 when, what it expected (36.2) and – once the warmth has been used – what the measurements say it

@@ -23,7 +23,7 @@ orb:
   attention: Let op
   paused: Even pauze
   sleeping: Welterusten
-  secured: "Beveiligd"  # the alarm is on (E-539)
+  secured: "Beveiligd"  # the alarm is on (E10.3)
   secured_short: "beveiligd"
   emergency: Nood
   tap_hint: Tik op mij om iets te vragen
@@ -31,7 +31,7 @@ ui:
   news:
     title: "Wat is nieuw in versie {version}"
     read: "Gelezen"
-  # Setting up (E-277 – E-282).
+  # Setting up (E13.4, E13.5, E13.7, E13.9, E13.10).
   setup:
     labels_used:
       one: "Ik gebruikte ook 1 label uit Home Assistant als hint."
@@ -70,7 +70,7 @@ ui:
       other: "Er staat al een pijplijn ‘{other}’ met de agent van HouseMind. Mag ik die overnemen en bijhouden?"
       adopt: "Ja, neem die over"
       own: "Nee, maak een eigen"
-  # Starting again (E-271 – E-275).
+  # Starting again (E13.4, E13.17, E13.18, E13.20).
     house:
       title: "Over het huis"
       phoneless: "Wonen er mensen zonder eigen telefoon in Home Assistant, zoals kinderen?"
@@ -180,7 +180,7 @@ ui:
       text: "Je ziet nu meer dan eerst. Wil je zien wat er nu bij is?"
   manual:
     title: "Uitgebreide handleiding"
-    larger: "Groter" # the whole screen (E-324)
+    larger: "Groter" # the whole screen (E18.8)
     smaller: "Kleiner"
     apart: "Nieuw venster"
     none: "De handleiding is er nog niet in deze taal."
@@ -209,7 +209,7 @@ ui:
       samsung: "Tik op het slotje in de adresbalk › Toestemmingen › Microfoon › Toestaan. Herlaad daarna de pagina."
       other: "Zet in de instellingen van je browser de microfoon aan voor deze website. Herlaad daarna de pagina."
   vesta:
-    # What she does now, next to her name in her window (E-269).
+    # What she does now, next to her name in her window (E10.4).
     now:
       inactive: "nog niet actief"
       calm: "rustig"
@@ -218,7 +218,7 @@ ui:
       attention: "let op"
       paused: "pauze"
       sleeping: "nachtrust"
-      secured: "beveiligd"  # E-539
+      secured: "beveiligd"  # E10.3
       emergency: "nood"
       listening: "aan het luisteren"
       speaking: "aan het praten"
@@ -243,21 +243,21 @@ ui:
       vacation: "Vakantie"
       guests: "Gasten"
     more_time: "Nog even"
-    why_ask: "Waarom?" # a button under her question: why she asks (E-349)
-    choices: "Keuzes" # the group of her choices, for a screen reader (E-349)
-    choice: # the choices after a tap without an AI (E-349)
+    why_ask: "Waarom?" # a button under her question: why she asks (E10.18)
+    choices: "Keuzes" # the group of her choices, for a screen reader (E10.18)
+    choice: # the choices after a tap without an AI (E10.18)
       status: "Hoe is het in huis?"
       todo: "Moet ik nog iets doen?"
       pause: "Pauze…"
       help: "Help"
-  gate_step:  # the gate's six steps (E-438)
+  gate_step:  # the gate's six steps (E11.37, E11.42)
     1_valid: "Geldig"
     2_allowed: "Mag"
     3_now: "Nu"
     4_step: "Stap"
     5_sensible: "Zinvol"
     6_done: "Gedaan"
-  flow:  # one decision as a stream (E-434, design 52)
+  flow:  # one decision as a stream (E11.12, design 52)
     ring:
       one: "Vandaag deed ik 1 keer iets"
       other: "Vandaag deed ik {count} keer iets"
@@ -320,7 +320,7 @@ ui:
     doorbell: "Er wordt aangebeld"
     doorbell_close: "Sluiten"
     doorbell_no_image: "Geen beeld van de camera"
-    alarm:  # the red screen while it goes on (E-544)
+    alarm:  # the red screen while it goes on (E9.17)
       burglary: "Het alarm gaat af"
       burglary_advice: "Kijk wat er is. Zet het alarm met je code uit als alles in orde is."
       smoke: "Rook"
@@ -357,7 +357,7 @@ ui:
     change: "Vandaag anders?"
     normal: "Gewone dag"
   energy:
-    measuring_day: "Dag {day} van {of}"  # the first weeks (E-408)
+    measuring_day: "Dag {day} van {of}"  # the first weeks (E8.6)
     per_kwh: "{price}/kWh"
     price_range: "Prijs per kWh: van {low} ({low_at}) tot {high} ({high_at})."
     basis:
@@ -376,7 +376,7 @@ ui:
       "2": overmorgen
     plan: Plan voor de komende uren
     steps_measuring: "Wat ik zou doen – tijdens het meten doe ik nog niets"
-    clock: # the day clock and the plan in one chart (E-346)
+    clock: # the day clock and the plan in one chart (E8.20)
       title: "De komende 24 uur"
       hint: "Wijs een kwartier aan op de klok."
       now: "nu {time}"
@@ -405,22 +405,15 @@ ui:
       hint: "Beweeg over de grafiek of tik erop."
       solar: "zon {kw}"
       house: "huis {kw}"
-      charging: "batterij laadt {kw}"
-      discharging: "batterij levert {kw}"
       from_grid: "uit het net {kw}"
       to_grid: "naar het net {kw}"
-      car: "auto laadt {kw}"
     legend:
       price: prijs
       solar: zon
       house: verbruik
-      battery: batterij
-      car: auto
       boiler: boiler
       grid: net
-      from_battery: "uit batterij"
       from_grid: "uit het net"
-      to_battery: "in batterij"
       to_grid: "naar het net"
       negative: "negatieve prijs"
       expensive: "duur"
@@ -452,21 +445,11 @@ ui:
       from_grid: "Van het net"
       to_grid: "Naar het net"
       house: "Huis"
-      battery: "Thuisbatterij"
-      car: "Auto"
-      charging: "laadt {kw}"
-      discharging: "levert {kw}"
-      idle: "wacht"
-      car_charging: "laadt {kw}"
-      only_shown: "HouseMind stuurt de thuisbatterij en de auto niet; dat doe je in Home Assistant."
     today:
       title: "Vandaag"
       solar_kwh: "Opgewekt"
       import_kwh: "Van het net"
       export_kwh: "Naar het net"
-      battery_in_kwh: "In de batterij"
-      battery_out_kwh: "Uit de batterij"
-      car_kwh: "In de auto"
     measured: "gemeten"
     tips: "Tips"
     costs:
@@ -528,17 +511,17 @@ ui:
     cards: Kaarten
     plan: Plattegrond
     network: Netwerk
-  network: # Huis › Ruimtes › Netwerk: het huis in beweging (E-439)
+  network: # Huis › Ruimtes › Netwerk: het huis in beweging (E11.31)
     legend: "Wat de lijnen betekenen"
     flows: "stroomt nu"
     waits: "wacht op jou"
     ai: "AI-rij, apart van de kern"
     asking: "Wacht op jou"  # the question still open, under the network
-    group:  # the pointer on a group's dot in the network (E-515)
+    group:  # the pointer on a group's dot in the network (E11.32)
       one: "{device} – groep van 1 apparaat: {state}"
       other: "{device} – groep van {count} apparaten: {state}"
   sheet:
-    orb: "Wat mijn kleuren zeggen"  # Vesta's colours explained (E-404)
+    orb: "Wat mijn kleuren zeggen"  # Vesta's colours explained (E11.11)
     preferences: Mijn voorkeuren
     pause: Pauze
     help: Help
@@ -546,7 +529,7 @@ ui:
     about: Over HouseMind
     room: Ruimte
     readiness: "Klaar voor autonomie?"
-    tidy: "Check-up van Home Assistant"  # opened by Bekijken below Expert (E-449)
+    tidy: "Check-up van Home Assistant"  # opened by Bekijken below Expert (E14.1)
   day:
     did: "Vandaag heb ik {what} bijgestuurd."
     camera:
@@ -563,7 +546,7 @@ ui:
       one: de verwarming 1 keer
       other: "de verwarming {count} keer"
   room:
-    no_temperature: "Hier meet niets de temperatuur. Zet er een kleine luchtsensor neer, dan zie je hem hier en verwarmt HouseMind er beter."  # a room without a temperature (E-410)
+    no_temperature: "Hier meet niets de temperatuur. Zet er een kleine luchtsensor neer, dan zie je hem hier en verwarmt HouseMind er beter."  # a room without a temperature (E7.4)
     tap_hint: "Tik op een apparaat om te zien wat HouseMind ermee doet, en waarom."
     status_led: "status-LED"
     no_device: "Zonder apparaat"
@@ -585,7 +568,7 @@ ui:
     covers_closed: gordijnen dicht
     lights_on: Licht aan
     no_devices: Hier zijn geen apparaten die HouseMind bedient.
-  function:  # what an entity is, in a word (E-427, design 51)
+  function:  # what an entity is, in a word (E3.11, design 51)
     lamp: "lamp"
     cover: "gordijn of rolluik"
     room_climate: "thermostaat van de ruimte"
@@ -716,7 +699,7 @@ ui:
     already_answered: Iemand heeft hier al op geantwoord.
   notifications:
     snooze: Later
-    dismiss: "Ik kijk ernaar"  # the same words everywhere (E-403); closes while its cause stays
+    dismiss: "Ik kijk ernaar"  # the same words everywhere (E10.41); closes while its cause stays
     seen: "Ik kijk ernaar"
     mute: "Niet meer tonen"
     kind:
@@ -724,7 +707,7 @@ ui:
       important: Belangrijk
       info: Ter informatie
       learning: Vraag
-  parts:  # one list of parts, Uit to Autonoom (E-399 – E-401)
+  parts:  # one list of parts, Uit to Autonoom (E4.3, E13.8)
     title: "Onderdelen"
     hint: "Per onderdeel hoe ver HouseMind mag gaan. Uit: dan doet HouseMind er niets mee, geen voorstellen en geen meldingen, en leert het er niet van. Wat het al leerde, blijft bewaard; zet je het weer aan, dan gaat het verder waar het was. Noodreacties werken altijd."
     involved: "Een gewoon onderdeel uitzetten kan op Expert. De proefonderdelen kun je hier aan- en uitzetten."
@@ -736,7 +719,7 @@ ui:
     log_on: "{part} weer aangezet door {who}: ik ga verder waar ik was."
     someone: "een beheerder"
     wizard: "Kies per onderdeel hoe ver HouseMind mag gaan. Dit kan later ook, in Huisinstellingen."
-  orb_legend:  # a tap on her word (E-404, B-330)
+  orb_legend:  # a tap on her word (E11.11, B-330)
     open: "Wat betekenen mijn kleuren?"
     intro: "Elke toestand heeft een eigen kleur, vorm en woord. Zo hoef je nooit alleen op kleur te letten."
     now: "nu"
@@ -746,10 +729,10 @@ ui:
     attention: "Iets vraagt aandacht: een belangrijke melding, de verbinding met Home Assistant is weg, of een sensor buiten hoort een alarm."
     paused: "HouseMind staat op pauze. Noodreacties werken door."
     sleeping: "Het huis slaapt. HouseMind is stil, behalve bij nood."
-    secured: "Het alarm staat aan. 's Nachts blijft het Welterusten, met 'beveiligd' erbij."  # E-539
+    secured: "Het alarm staat aan. 's Nachts blijft het Welterusten, met 'beveiligd' erbij."  # E10.3
     emergency: "Rook, CO, gas of een lekkage. HouseMind doet de noodreacties."
     first: "Is er meer tegelijk, dan gaat Nood altijd voor, dan Let op en Even pauze."
-  you_get:  # what this person gets, in Mijn voorkeuren (E-407)
+  you_get:  # what this person gets, in Mijn voorkeuren (E10.35)
     title: "Wat je krijgt"
     emergency_always: "Bij nood: altijd, ook op je telefoon en in je stille uren."
     emergency_phone: "Bij nood en gevaar: een bericht op je telefoon."
@@ -760,14 +743,14 @@ ui:
     overview: "Het overzicht van de dag om {at}."
     quiet: "Stil van {start} tot {end}: dan alleen nood."
   brain:
-    tabs: "Onderdelen van Brein"  # the row of tabs in Brein (E-398, B-315)
+    tabs: "Onderdelen van Brein"  # the row of tabs in Brein (E11.42, B-315)
     tab:
       readiness: "Klaar voor autonomie?"
       rules: "Huisregels"
       rhythm: "Ritme"
-      knowledge: "Wat ik weet"  # Wat ik weet (E-524)
+      knowledge: "Wat ik weet"  # Wat ik weet (E11.48)
       devices: "Apparaten"
-    more: "Meer"  # three tabs under one button (E-503)
+    more: "Meer"  # three tabs under one button (E11.42)
     rhythm: "Ritme van het huis"
     trace: Beslisspoor
     thoughts: Gedachtestroom
@@ -810,7 +793,7 @@ ui:
       horn: "claxon"
       siren: "sirene"
       motion: "beweging"
-  # Standen voor lampen (E-490 – E-496, design 73)
+  # Standen voor lampen (E5.8, E5.11, E5.12, E5.13, E5.14, E5.17, E5.25, design 73)
   stands:
     button: "Standen"
     adjust: "Aanpassen"
@@ -913,7 +896,7 @@ ui:
         automation: "Een automatisering"
         other: "Iets anders"
         housemind: "HouseMind"
-  temps:  # Temperaturen per ruimte (E-583)
+  temps:  # Temperaturen per ruimte (E7.2)
     button: "Temperaturen"
     title: "Temperaturen · {room}"
     room_note: "Geldt voor de hele ruimte."
@@ -982,7 +965,7 @@ ui:
       why_rooms: "over meerdere ruimtes"
       why_other: "groep {names} schakelt ze al"
       also: "Ook in andere ruimtes: {names}"
-  tidy:  # Check-up (E-351, B-245)
+  tidy:  # Check-up (E14.1, B-245)
     title: "Check-up van Home Assistant"
     intro: "HouseMind kijkt elk uur of er in Home Assistant iets stuk is. Het verwijdert nooit iets en verandert niets aan wat jij maakte."
     count:
@@ -1111,7 +1094,7 @@ ui:
     system:
       all_well: "Back-ups, database en schijf zijn in orde."
       title: "Systeem"
-      ring:  # the system as a ring (E-451)
+      ring:  # the system as a ring (E14.9)
         title: "Schijf en back-up"
         hint: "Wijs een deel van de ring aan."
         full: "vol"
@@ -1285,12 +1268,12 @@ ui:
       unreadable: Blijft aan. Ik kon niet lezen wat deze automatisering doet.
       stays: Blijft aan. Deze automatisering doet ook dingen die ik niet doe. Ik blijf van de apparaten af.
       hand: Blijft aan. Dit is een knop of schakelaar van jullie. Wat hij doet, telt als jullie eigen hand.
-      signal: "Blijft aan. Dit is een signaal, zoals een kleur bij het alarm of de deurbel. Het houdt me nergens tegen; alleen laat ik de lamp met rust zolang het duurt."  # E-461
-      along: "Blijft aan tot ik de regels van deze lampen goed genoeg doe. Dan vraag ik of hij mee uit mag."  # E-461
+      signal: "Blijft aan. Dit is een signaal, zoals een kleur bij het alarm of de deurbel. Het houdt me nergens tegen; alleen laat ik de lamp met rust zolang het duurt."  # E3.52
+      along: "Blijft aan tot ik de regels van deze lampen goed genoeg doe. Dan vraag ik of hij mee uit mag."  # E3.52
       kept: Je hebt gekozen om deze aan te laten.
       ready: Dit kan ik nu zelf. Mag ik deze automatisering uitzetten?
       learning: Blijft aan. Ik leer nog om dit zelf te doen.
-  knowledge:  # Wat HouseMind van je huis weet (E-207, B-343)
+  knowledge:  # Wat HouseMind van je huis weet (E3.21, B-343)
     title: "Wat HouseMind van je huis weet"
     note: "Wat HouseMind zelf niet herkent, leidt het eerst af uit wat apparaten doen, zonder AI. Staat AI aan, dan helpt die met wat overblijft: wat elke entiteit is, ruimtes, schakelaars, automatiseringen en waar de regels twijfelen. AI krijgt daarvoor geen namen van mensen, en geen namen die jullie gaven. Alleen soorten, merk en type van een apparaat, hoe de integratie een entiteit zelf noemt, en de naam van een ruimte zonder namen van mensen. Wat HouseMind denkt, staat hier tot je zegt of het klopt. Ook daarna kun je het altijd weer aanpassen."
     recognised:
@@ -1301,7 +1284,7 @@ ui:
     "yes": "Klopt"
     "no": "Klopt niet"
     choose_role: "Kies de soort ruimte"
-    none_of_these: "Geen van deze"  # E-486
+    none_of_these: "Geen van deze"  # E3.23
     room_unknown: "Soort onbekend"
     room_unknown_note: "HouseMind herkent de soort niet aan de naam. Kies er een, of Geen van deze. Tot dan krijgt deze ruimte de regels die overal passen, zoals gordijnen dicht als het donker wordt."
     kind:
@@ -1312,7 +1295,7 @@ ui:
       opening: "Deur of raam"
       status_led: "Lampje"
       function: "Wat het is"
-      one_door: "Kleine ruimte met één deur"  # E-504
+      one_door: "Kleine ruimte met één deur"  # E3.26
     room_note: "De soort van een ruimte bepaalt wat HouseMind daar doet. Daarom telt die pas na Klopt."
     switch_note: "Ik kijk mee en leer ervan als {what}. Pas na Klopt stel ik iets voor of doe ik het zelf."
     switch_note_other: "Geen lamp: ik behandel het als een gewone schakelaar."
@@ -1322,7 +1305,7 @@ ui:
     choose_switch: "Kies wat het schakelt"
     ai_off: "Met AI kan HouseMind ook ruimtes, schakelaars en automatiseringen begrijpen die het zelf niet herkent."
     look: "Nu bekijken"
-    # Wat ik weet in Brein (E-524, E-525)
+    # Wat ik weet in Brein (E3.22, E11.48)
     tiles: "Wat de lijst laat zien"
     tile:
       open: "Te bevestigen"
@@ -1409,7 +1392,7 @@ ui:
       opening_no: "geen deur of raam van het huis"
       status_led_yes: "een statuslampje van een apparaat, geen gewone lamp"
       status_led_no: "een gewone lamp"
-      one_door_yes: "ja: je gaat erin en doet de deur achter je dicht, zoals bij een wc"  # E-504
+      one_door_yes: "ja: je gaat erin en doet de deur achter je dicht, zoals bij een wc"  # E3.26
       one_door_no: "nee"
     why:
       appliance: "Draaide {runs} keer ongeveer {hours} uur op ongeveer {kw} kW. Dat is waarschijnlijk een wasmachine of vaatwasser."
@@ -1419,18 +1402,18 @@ ui:
       opening_yes: "Dit contact zit in de keuken of bijkeuken en kan ook van een apparaat zijn, zoals een vaatwasser. De regels houden het voor een deur of raam."
       opening_no: "Dit contact zit op een apparaat dat ook iets schakelt. Daarom houden de regels het niet voor een deur of raam."
       status_led_yes: "Dit lampje zit op een apparaat dat beweging ziet of luistert. De regels houden het voor een statuslampje."
-      one_door_yes: "Hier is geen sensor die mensen ziet, maar wel één deur, en het is een toilet of badkamer. Is het een kleine ruimte met één deur, dan zie ik aan de deur of er iemand is: dicht na binnengaan is iemand binnen, weer open en dicht is weg."  # E-504
+      one_door_yes: "Hier is geen sensor die mensen ziet, maar wel één deur, en het is een toilet of badkamer. Is het een kleine ruimte met één deur, dan zie ik aan de deur of er iemand is: dicht na binnengaan is iemand binnen, weer open en dicht is weg."  # E3.26
     is:  # in Vesta's question (B-360)
       light: "een lamp"
       cooking_off: "de stroomschakelaar van een kookapparaat"
       appliance_start: "de startknop van een apparaat"
   ready:
-    rules:  # how a step works, above Klaar voor autonomie? (E-406)
+    rules:  # how a step works, above Klaar voor autonomie? (E11.43)
       title: "Hoe een stap werkt"
       propose: "Observeren → Voorstellen: {count} keer gezien, {pct} van de 100 keer goed, en minstens {days} dagen."
       autonomous: "Voorstellen → Autonoom: {proof} keer gezien, {proof_pct} van de 100 keer goed en minstens {proof_days} dagen geeft één vraag, en één ja is genoeg. Of {count} antwoorden, {pct} van de 100 keer ja, en minstens {days} dagen."
       back: "Een stap terug: zet iemand iets {count} keer binnen {days} dagen terug, of zegt iemand {count} keer nee."
-    column: # what a row of Automatiseringen at Klaar voor autonomie? says (E-501)
+    column: # what a row of Automatiseringen at Klaar voor autonomie? says (E11.43)
       rooms_ready: "Ruimtes klaar"
     corrections: "Ingegrepen per week, de laatste 4 weken: {weeks}."
     title: "Klaar voor autonomie?"
@@ -1458,14 +1441,14 @@ ui:
         one: "1 antwoord"
         other: "{count} antwoorden"
     nothing: "Hier heb ik nog niets gezien."
-    energy: # Energie on the card (E-347)
+    energy: # Energie on the card (E8.9)
       measuring:
         one: "Ik meet nog 1 dag hoe je huis energie gebruikt; daarna begin ik met Observeren."
         other: "Ik meet nog {count} dagen hoe je huis energie gebruikt; daarna begin ik met Observeren."
       wait: "Tijdens het meten doe ik nog niets."
     start_soon: "Dit is algemene kennis: kort na de installatie stel ik het voor. Zie ik het vaak genoeg goed gaan, dan vraag ik één keer of ik het zelf mag doen."
-    not_seen: "Nog niet gezien: dit kwam hier nog niet voor. Zodra het gebeurt, kijk ik mee."  # E-485: the room has the device, the situation never came
-    not_seen_ask: "Nog niet gezien: dit kwam hier nog niet voor. De eerste keer vraag ik het."  # E-485, start knowledge (E-160)
+    not_seen: "Nog niet gezien: dit kwam hier nog niet voor. Zodra het gebeurt, kijk ik mee."  # E3.8: the room has the device, the situation never came
+    not_seen_ask: "Nog niet gezien: dit kwam hier nog niet voor. De eerste keer vraag ik het."  # E3.8, start knowledge (E4.10)
     start: "Dit is algemene kennis: ik stel het meteen voor. Zeg je vaak genoeg ja, dan doe ik het zelf."
     start_doubt: "Dit is algemene kennis, maar jullie doen het hier vaak anders: {score}% zoals ik het zou doen. Vanaf 40% stel ik het weer voor."
     observe_ready: "Klaar: ik stel dit binnenkort voor."
@@ -1500,8 +1483,8 @@ ui:
       done: "Opgeslagen."
       not_done: "Dat kan niet."
       text: "Je zette dit zelf op {step}. Zet iemand het in een week twee keer terug of zegt iemand twee keer nee, dan ga ik hier een stap terug."
-    watching: "Alleen meekijken"  # an automation or another system steers it (E-460)
-    proof:  # proof and one yes (E-460)
+    watching: "Alleen meekijken"  # an automation or another system steers it (E4.9)
+    proof:  # proof and one yes (E4.9)
       asked: "Dit ging vaak genoeg goed. Ik vraag bij Wacht op jou of ik het voortaan zelf mag doen."
       waits: "Dit ging vaak genoeg goed. Zodra alles van die automatisering zover is, vraag ik of ik het mag overnemen."
       needs: "Nog {needs}, dan vraag ik of ik het voortaan zelf mag doen."
@@ -1512,21 +1495,21 @@ ui:
       never: "Je zei dat ik dit niet zelf moet doen. Ik blijf het eerst vragen."
       cannot: "Die automatisering kan ik niet overnemen, dus ik kijk alleen mee."
       other_system: "Een ander systeem stuurt dit. Ik kijk alleen mee."
-      no_sensor: "Hier is geen bewegings- of aanwezigheidssensor, dus ik kan niet zien of er nog iemand is. Een deur of een schakelaar zegt alleen dat er iemand was. Het licht uitdoen laat ik daarom aan jullie; ik kijk alleen mee."  # E-462
-      no_sensor_own: "Je zette dit zelf op {step}, en dat blijft bewaard. Maar hier is geen bewegings- of aanwezigheidssensor, dus ik kan niet zien of er nog iemand is: het licht zou uit kunnen gaan terwijl er nog iemand zit. Daarom kijk ik alleen mee. Zodra er zo’n sensor is, doe ik het zoals je koos."  # your own step stays saved (E-462)
-      no_sensor_box: "Hier is geen bewegings- of aanwezigheidssensor, maar wel één deur. Is dit een kleine ruimte met één deur, zoals een wc? Zeg Klopt bij Brein › Wat ik weet; dan zie ik aan de deur of er iemand is. Tot dan kijk ik alleen mee."  # a toilet or bathroom with only its door (E-504)
+      no_sensor: "Hier is geen bewegings- of aanwezigheidssensor, dus ik kan niet zien of er nog iemand is. Een deur of een schakelaar zegt alleen dat er iemand was. Het licht uitdoen laat ik daarom aan jullie; ik kijk alleen mee."  # E4.18
+      no_sensor_own: "Je zette dit zelf op {step}, en dat blijft bewaard. Maar hier is geen bewegings- of aanwezigheidssensor, dus ik kan niet zien of er nog iemand is: het licht zou uit kunnen gaan terwijl er nog iemand zit. Daarom kijk ik alleen mee. Zodra er zo’n sensor is, doe ik het zoals je koos."  # your own step stays saved (E4.18)
+      no_sensor_box: "Hier is geen bewegings- of aanwezigheidssensor, maar wel één deur. Is dit een kleine ruimte met één deur, zoals een wc? Zeg Klopt bij Brein › Wat ik weet; dan zie ik aan de deur of er iemand is. Tot dan kijk ik alleen mee."  # a toilet or bathroom with only its door (E3.26)
       no_sensor_box_own: "Je zette dit zelf op {step}, en dat blijft bewaard. Hier is geen bewegings- of aanwezigheidssensor, maar wel één deur. Is dit een kleine ruimte met één deur, zoals een wc? Zeg Klopt bij Brein › Wat ik weet; dan zie ik aan de deur of er iemand is, en doe ik het zoals je koos."
-      by_door: "Ik zie aan de deur of er iemand is: dicht na binnengaan is iemand binnen, weer open en dicht is weg. Staat de deur open, dan doe ik niets."  # E-505
+      by_door: "Ik zie aan de deur of er iemand is: dicht na binnengaan is iemand binnen, weer open en dicht is weg. Staat de deur open, dan doe ik niets."  # E3.27
     steer:
       "on": "De automatisering ‘{name}’ stuurt dit nu. Zolang die aan staat, kijk ik alleen mee."
       on_many: "De automatiseringen {names} sturen dit nu. Zolang die aan staan, kijk ik alleen mee."
-      partly: "Een deel van de lampen hier blijft bij {names}. Die laat ik met rust; de rest doe ik zelf."  # a lamp stays with it, not the room (E-461)
+      partly: "Een deel van de lampen hier blijft bij {names}. Die laat ik met rust; de rest doe ik zelf."  # a lamp stays with it, not the room (E3.52)
       taken: "‘{name}’ heb ik uitgezet; ik doe dit nu zelf."
       ask_off: "Zal ik ‘{name}’ uitzetten en het zelf doen?"
       along: "Dan zet ik ook op Autonoom: {what}."
       stops: "Dan stopt ook: {what}."
-      with: "Dan gaan ook {names} uit: die sturen dezelfde apparaten."  # E-538
-      held: "{names} stuurt dezelfde apparaten en kan ik niet overnemen. Daarom blijft ‘{name}’ ook aan."  # E-538
+      with: "Dan gaan ook {names} uit: die sturen dezelfde apparaten."  # E3.51
+      held: "{names} stuurt dezelfde apparaten en kan ik niet overnemen. Daarom blijft ‘{name}’ ook aan."  # E3.51
       other:
         one: "één andere actie, zoals een bericht"
         other: "{count} andere acties, zoals een bericht"
@@ -1550,14 +1533,14 @@ ui:
       days: "{n} bezig · {target} nodig"
       answers: "{n} gekregen · {target} nodig"
       corrections: "{n} keer terug of nee deze week · bij {target} een stap terug"
-    overview_hint: "Tik op een onderdeel: dan zie je wat er nog nodig is, en in de lijst eronder alleen dat."  # the parts as tiles (E-454)
+    overview_hint: "Tik op een onderdeel: dan zie je wat er nog nodig is, en in de lijst eronder alleen dat."  # the parts as tiles (E11.7)
     parts: "Onderdelen"
-    none_yet: "Nog niets"  # a tile of a part without a skill yet (E-454)
+    none_yet: "Nog niets"  # a tile of a part without a skill yet (E11.7)
     n_rooms:
       one: "1 ruimte"
       other: "{count} ruimtes"
-    whole_house: "Hele huis" # where an energy skill is learned (E-347)
-    n_skills: # Energie counts skills for the whole house (E-347)
+    whole_house: "Hele huis" # where an energy skill is learned (E8.9)
+    n_skills: # Energie counts skills for the whole house (E8.9)
       one: "1 vaardigheid"
       other: "{count} vaardigheden"
     tab:
@@ -1566,7 +1549,7 @@ ui:
     search: "Zoek een ruimte of vaardigheid"
     search_automation: "Zoek een automatisering"
     filter_ready: "Klaar voor de volgende stap"
-    # Een rustiger Brein (E-501 – E-503)
+    # Een rustiger Brein (E11.42, E11.43, E11.44)
     filter_waits: "Wacht op iets"
     quick_ready: "Klaar"
     quick: "Snel filteren"
@@ -1580,8 +1563,8 @@ ui:
       ready: "Klaar voor de volgende stap"
       unseen: "Nog niet gezien"
     more: "Meer"
-  list: # long lists (E-325)
-    vesta: "Zo noemt {name} het"  # a column on Expert (E-411)
+  list: # long lists (E11.8)
+    vesta: "Zo noemt {name} het"  # a column on Expert (E10.7)
     labels: "Labels"
     categories: "Categorieën"
     unknown: "Onbekend"
@@ -1662,7 +1645,7 @@ ui:
       button: "Knop"
       other: "Iets anders"
     step:
-      "off": "Uit"  # a part that is off (E-399)
+      "off": "Uit"  # a part that is off (E4.3)
       autonomous: "Autonoom"
       propose: "Voorstellen"
       observe: "Observeren"
@@ -1697,7 +1680,7 @@ ui:
     check_ok: "goed"
     check_stop: "hier gestopt"
     check_none: "niet bereikt"
-    waiting: "Wacht op jou"  # on top of Logboek: what the number at Logboek counts (E-452)
+    waiting: "Wacht op jou"  # on top of Logboek: what the number at Logboek counts (E11.35)
     time: "Tijd"
     text: "Tekst"
     filter: "Wat wil je zien?"
@@ -1747,7 +1730,7 @@ ui:
       unusual: "Iets ongewoons als vraag"
       suggest_rules: "Huisregels voorstellen"
       image: "Een camerabeeld beschrijven"
-    alarm:  # the alarm in the Logboek (E-533, E-534)
+    alarm:  # the alarm in the Logboek (E9.12, E9.15)
       armed: "Het alarm ({name}) ging aan: {mode}."
       mode:
         away: "afwezig"
@@ -1851,12 +1834,12 @@ ui:
       baby_note: "Een huilende baby: alleen met jouw toestemming (zorg en welzijn). Dan krijgt wie thuis is een melding."
       open_covers: "Bij een inbraakalarm openen"
       open_covers_note: "Gaat het alarm af, dan gaan alle lampen aan en gaan alleen deze gordijnen, jaloezieën en zonwering open. Rolluiken en alles in de garage staan er nooit bij: een garagedeur lijkt soms een rolluik. Standaard gaat er niets open."
-      self: "Het alarm zelf aanzetten"  # E-540
+      self: "Het alarm zelf aanzetten"  # E9.11
       self_note: "HouseMind zet het alarm dan zelf aan en zegt het meteen. Alleen als er echt niemand is, of 's nachts als er niets openstaat. Uitzetten doet HouseMind nooit."
       self_away: "Als iedereen weg is (afwezig)"
       self_night: "Als het huis slaapt (nacht)"
       self_code: "Dit alarm vraagt een code om aan te gaan. Dan blijft het bij de vraag."
-      signal: "Signaallampen bij een inbraakalarm"  # E-543
+      signal: "Signaallampen bij een inbraakalarm"  # E9.14
       signal_note: "Deze lampen knipperen rood als het alarm afgaat. Kies het liefst lampen die je van buiten ziet, zoals in de hal. Kan een lamp zelf knipperen, dan doet die dat; anders knippert HouseMind haar rustig, hooguit drie minuten. Kies geen lamp die een eigen automatisering al laat knipperen."
       suggested: "voorstel"
       fire_covers: "Bij brand openen"
@@ -1875,7 +1858,7 @@ ui:
       upkeep_hint: "Bijwerken, kleurenschema's, koppeling met Home Assistant"
       restart: "Opnieuw beginnen"
       restart_hint: "Kennismaking opnieuw, opnieuw leren, fabrieksinstellingen, verwijderen"
-      restart_hint_expert: "Een eerdere dag, kennismaking opnieuw, opnieuw leren, fabrieksinstellingen, verwijderen"  # E-523
+      restart_hint_expert: "Een eerdere dag, kennismaking opnieuw, opnieuw leren, fabrieksinstellingen, verwijderen"  # E11.45
     themes:
       title: "Kleurenschema's"
       text: "Elk kleurenschema is een bestand. Eigen schema's zet je in /config/housemind/themes/, via de bestandseditor of Samba. Binnen een minuut staan ze in de lijst, als ze goed leesbaar zijn. Iedereen kiest zijn schema per apparaat, bij Mijn voorkeuren."
@@ -1988,7 +1971,7 @@ ui:
       ollama: Ollama (lokaal)
       openai_compatible: Anders (OpenAI-compatibel)
       home_assistant: "De AI van Home Assistant"
-    to_brain: "Wat je bekijkt en verbetert, staat in Brein:"  # E-523
+    to_brain: "Wat je bekijkt en verbetert, staat in Brein:"  # E11.45
     to_readiness: "Hoe ver HouseMind is, met de automatiseringen"
     thresholds:
       title: "Drempels"
@@ -2004,7 +1987,7 @@ ui:
       confirm: "Terugzetten wat ik geleerd had op {day}? Wat ik daarna leerde, gaat weg."
       done: "Teruggezet."
       failed: "Dat lukte niet. Er is niets veranderd."
-    vesta_window: "{name} opent zelf haar venster met een vraag, voor iedereen in huis"  # for the whole house (E-450)
+    vesta_window: "{name} opent zelf haar venster met een vraag, voor iedereen in huis"  # for the whole house (E10.29)
     vesta_window_hint: "Uit: haar vraag springt bij niemand meer open en wacht in Logboek. Tik op {name} of Vraag {name}, dan stelt ze hem alsnog."
     lived_in:
       label: "Laat het huis bewoond lijken als we op vakantie zijn"
@@ -2061,7 +2044,7 @@ ui:
       emergency: "Als er iets ernstigs is, zoals rook, wil ik je meteen waarschuwen, ook op je telefoon. Is dat goed? Je mag ja of nee zeggen."
       learning: "Ik leer van wat je zelf doet in huis, zodat ik het straks voor je kan doen. Mag ik dat? Zeg ja of nee."
       pets: "Zijn er huisdieren in huis? Dan houd ik daar rekening mee als ik beweging zie. Zeg ja of nee."
-      parts: "Kies per onderdeel hoe ver ik mag gaan. Uit betekent dat ik er niets mee doe. Dit kan later ook in Huisinstellingen."  # read aloud on the page Onderdelen (E-401)
+      parts: "Kies per onderdeel hoe ver ik mag gaan. Uit betekent dat ik er niets mee doe. Dit kan later ook in Huisinstellingen."  # read aloud on the page Onderdelen (E13.8)
     title: Welkom
     step: "{n} van {total}"
     welcome: Kies je niveau
@@ -2079,7 +2062,7 @@ ui:
   about_text: Een huis dat zelf denkt – rustig, uitlegbaar en veilig.
   about_privacy: "Alles blijft in je huis. Er gaat alleen iets naar buiten als een beheerder daar ja op zegt, of voor een melding op je telefoon."
   about_disclaimer: "HouseMind helpt bij veiligheid, maar vervangt geen gecertificeerde rookmelder, CO-melder of alarmsysteem. Je gebruikt HouseMind op eigen risico."
-  about_facts:  # Over HouseMind, Goed om te weten (E-413): only what is true
+  about_facts:  # Over HouseMind, Goed om te weten (E11.51): only what is true
     reaction: "Van sensor tot actie: meestal {ms} ms, hooguit {max} ms (de laatste 50 keer)."
     reaction_none: "Van sensor tot actie: nog niets gemeten. Dat telt pas als HouseMind zelf iets schakelt."
     title: "Goed om te weten"
@@ -2093,7 +2076,7 @@ ui:
     offline_label: "Zonder internet"
     offline: "Werkt zonder internet en zonder AI. Geen account en geen reclame."
     languages_label: "Talen"
-    open_label: "Open source"
+    open_label: "Licentie"
     open: "© 2026 de makers van HouseMind. PolyForm Strict 1.0.0: installeren en gebruiken mag, gratis; aanpassen en doorgeven niet. Zonder garantie. HouseMind gebruikt ook open-source onderdelen van anderen; hun licenties staan in de licentiebestanden bij de app."
     apart_label: "Los van Home Assistant"
     apart: "Een losse app voor Home Assistant, niet gemaakt door de makers van Home Assistant."
@@ -2107,7 +2090,7 @@ ui:
       ask: "Mag: eerst vragen"
       not: "Niet: {why}"
   my_data:
-    keep:  # how long HouseMind keeps what (E-409)
+    keep:  # how long HouseMind keeps what (E15.6)
       title: "Hoe lang HouseMind wat bewaart"
       week: "{days} dagen: meldingen ter informatie; daarna gaan ze uit de lijst."
       month: "{days} dagen: wat er in huis gebeurde en wat HouseMind deed en waarom, gesprekken als tekst, vragen aan de AI, afgehandelde meldingen en wat camera's meldden (soort, ruimte, tijd)."
@@ -2136,7 +2119,7 @@ ui:
     forget: "Vergeet mij"
     forget_confirm: "Vergeet wat HouseMind over jou bewaart: je voorkeuren, toestemmingen, gesprekken en meldingen voor jou. Je antwoorden en huisregels blijven voor het huis, zonder je naam. Daarna begin je opnieuw met een korte kennismaking. Doorgaan?"
     forgotten: "Vergeten. Bij de volgende keer maak je opnieuw kennis."
-  cooking_not_off: "Uitzetten lukte niet. Zet hem uit met de eigen app of in Home Assistant."  # E-61, B-327
+  cooking_not_off: "Uitzetten lukte niet. Zet hem uit met de eigen app of in Home Assistant."  # E9.5, B-327
   notice:
     emergency_stays: "Een noodmelding blijft staan zolang het noodgeval duurt."
     later_title: "Wanneer weer zo'n melding?"
@@ -2158,7 +2141,7 @@ ui:
     muted_none: "Er staan geen meldingen uit."
     muted_hint: "Wat een beheerder met ‘Niet meer tonen’ uitzette. Dat geldt voor iedereen in huis; nood komt altijd."
 steps:
-  "off": "Uit"  # a part that is off (E-399)
+  "off": "Uit"  # a part that is off (E4.3)
   observe: Observeren
   propose: Voorstellen
   autonomous: Autonoom
@@ -2168,12 +2151,12 @@ gate:
     hard_limit: "Dit doe ik nooit zelf."
     not_allowed: Dit apparaat staat dit niet toe.
     paused: "Ik sta op pauze."
-    part_off: "{part} staat uit."  # a part that is off (E-400)
+    part_off: "{part} staat uit."  # a part that is off (E4.3)
     alarm: "Er is een alarm (rook, CO of gas): ik schakel nu niets anders."
     people_win: Iemand heeft dit apparaat met de hand bediend.
-    in_test: "Een beheerder test dit apparaat nu bij Test het huis."  # Doe het echt runs on it (E-518)
-    signal: "Een signaal gebruikt deze lamp nu, zoals de kleur van het alarm of de deurbel."  # E-461
-    setting_stands: "Een beheerder stelt nu de standen van deze lamp in. Tot dat venster dicht is, blijf ik eraf."  # E-516
+    in_test: "Een beheerder test dit apparaat nu bij Test het huis."  # Doe het echt runs on it (E17.5)
+    signal: "Een signaal gebruikt deze lamp nu, zoals de kleur van het alarm of de deurbel."  # E3.52
+    setting_stands: "Een beheerder stelt nu de standen van deze lamp in. Tot dat venster dicht is, blijf ik eraf."  # E5.17
     other_system: Een ander systeem of een automatisering stuurt dit apparaat. Ik kijk alleen mee.
     automation: 'De automatisering "{name}" stuurt dit apparaat. Ik laat het met rust en leer ervan.'
     rate_limit: Dit apparaat is net nog veranderd.
@@ -2193,8 +2176,8 @@ gate:
     raining: "Het regent, of ik weet niet hoe het weer is."
     device_did_not_respond: Het apparaat reageerde niet.
     unknown_device_kind: Dit soort apparaat ken ik nog niet; ik kijk alleen mee.
-    ai_unconfirmed: "Wat dit apparaat is, zei alleen AI nog. Ik kijk mee en leer ervan, en doe er pas iets mee als een beheerder zegt dat het klopt."  # E-201, 50.8
-    behaviour_unconfirmed: "Wat dit apparaat is, leidde ik af uit wat het deed. Ik kijk mee en leer ervan, en doe er pas iets mee als een beheerder zegt dat het klopt."  # E-203, 50.8
+    ai_unconfirmed: "Wat dit apparaat is, zei alleen AI nog. Ik kijk mee en leer ervan, en doe er pas iets mee als een beheerder zegt dat het klopt."  # E3.12, 50.8
+    behaviour_unconfirmed: "Wat dit apparaat is, leidde ik af uit wat het deed. Ik kijk mee en leer ervan, en doe er pas iets mee als een beheerder zegt dat het klopt."  # E3.13, 50.8
     hard_limit_any: "Dit doe ik nooit zelf."
     observed: Ik kijk nog mee en doe dit nog niet zelf.
     proposed: Ik heb het voorgesteld in plaats van het zelf te doen.
@@ -2206,9 +2189,9 @@ tabs:
   brain: Brein
   house_rules: Huisregels
   devices: Apparaten en entiteiten
-  tidy: "Check-up"  # its own page for an administrator on Expert (E-449)
-  test: "Test het huis"  # Test het huis, for an administrator on Expert (E-474)
-tabs_short: # on a phone, under the icon (E-260)
+  tidy: "Check-up"  # its own page for an administrator on Expert (E14.1)
+  test: "Test het huis"  # Test het huis, for an administrator on Expert (E17.4)
+tabs_short: # on a phone, under the icon (E11.2)
   home: "Huis"
   logbook: "Logboek"
   energy: "Energie"
@@ -2226,7 +2209,7 @@ pause:
     resumed: "{what} weer aan, door {who}"
   one_hour: 1 uur
   until_tomorrow: Tot morgen
-  until_at: "tot {at}"  # when a pause ends (E-405)
+  until_at: "tot {at}"  # when a pause ends (E4.33)
   until_resumed: Tot ik hem weer aanzet
   resume: Nu weer verder
   emergency_note: Noodreacties blijven werken.
@@ -2236,7 +2219,7 @@ pause:
 status:
   inactive: "Nog niet actief tot de kennismaking klaar is"
   ha_lost: "Even geen verbinding met Home Assistant. Ik doe niets nieuws tot die er weer is."
-  why: # why she has her colour, in the line under her word (E-389)
+  why: # why she has her colour, in the line under her word (E10.4)
     learned: "Ik leer van je antwoord."
   people_home:
     one: "{count} persoon thuis"
@@ -2246,7 +2229,7 @@ status:
     one: "{count} ruimte actief"
     other: "{count} ruimtes actief"
 say:
-  alarm_again: "Het alarm gaat af in de {where}. Kijk of alles in orde is."  # E-542
+  alarm_again: "Het alarm gaat af in de {where}. Kijk of alles in orde is."  # E9.16
   alarm_again_house: "Het alarm gaat af. Kijk of alles in orde is."
   smoke_again: "Rook in de {area}. Ga naar buiten."
   smoke_again_house: "Rook in huis. Ga naar buiten."
@@ -2256,7 +2239,7 @@ say:
   attention: "Let op: {what}"
   learning: "Ik heb een vraag voor je: {what}"
   sleeping: "Het huis slaapt. Ik houd alles in de gaten."
-  secured: "Het alarm staat aan. Ik houd het huis in de gaten."  # E-539
+  secured: "Het alarm staat aan. Ik houd het huis in de gaten."  # E10.3
   calm: Alles is rustig. Ik houd het huis in de gaten.
   paused: Ik sta op pauze. Noodreacties blijven werken.
   emergency: "Nood: {what}. Ga zo nodig naar buiten."
@@ -2266,7 +2249,7 @@ emergency:
   gas: gas
   leak: een lekkage
   frost: vorst
-# Which appliance a name speaks of, for its icon (E-509): behind a plug or a switch, a
+# Which appliance a name speaks of, for its icon (E11.15): behind a plug or a switch, a
 # device's own measurements, a pet. Plain words, no brands.
 device_kinds:
   dishwasher: "vaatwasser, vaatwasmachine"
@@ -2339,7 +2322,7 @@ mind:
     mode_away: "niemand thuis"
     mode_guests: "gasten"
     mode_vacation: "vakantie"
-    part: "{part} in jullie ritme"  # the part of the day from the rhythm (E-455)
+    part: "{part} in jullie ritme"  # the part of the day from the rhythm (E3.44)
 explain:
   did: "Ik heb {action}"
   because: "omdat {reason}"
@@ -2357,7 +2340,7 @@ explain:
   confidence: "Ik weet het voor {value} % zeker."
   checks_ok: "Alle {count} controles goed."
   checks_stop: "Gestopt bij de controle: {step}."
-  known:  # where what a decision rests on came from; AI never the decider (E-414, B-361)
+  known:  # where what a decision rests on came from; AI never the decider (E12.2, B-361)
     ai: "Volgens wat HouseMind van je huis weet (van AI, bevestigd door jou)."
     behaviour: "Volgens wat HouseMind van je huis weet (afgeleid uit gedrag, bevestigd door jou)."
     rules: "Volgens wat HouseMind van je huis weet (bevestigd door jou)."
@@ -2400,9 +2383,9 @@ action:
   water_heater_set_temperature: "{device} op {temperature} gezet"
   other: "{device} veranderd"
 reason:
-  test: "een beheerder het uitprobeerde bij Test het huis"  # Probeer nu (E-476)
+  test: "een beheerder het uitprobeerde bij Test het huis"  # Probeer nu (E17.5)
   test_back: "de test voorbij was"
-  stand_try: "een beheerder de standen van de lamp proefde"  # E-491
+  stand_try: "een beheerder de standen van de lamp proefde"  # E5.17
   light_on_person_outside: "het donker is en een camera iemand bij de {area} zag"
   light_outside_evening: "het donker wordt"
   light_outside_evening_away: "het donker wordt; ook nu er niemand thuis is, zodat het huis bewoond lijkt"
@@ -2433,7 +2416,7 @@ reason:
   light_off_leave_restored: "er weer iemand in de {area} kwam"
   night_light: "het nacht is en er iemand in de {area} is"
   covers_close_dark: "het donker wordt"
-  light_off_sleep: "het huis gaat slapen"  # Welterusten (E-517)
+  light_off_sleep: "het huis gaat slapen"  # Welterusten (E3.48)
   covers_close_sleep: "het huis gaat slapen en ze nog open zijn"
   covers_open_morning: "het ochtend is"
   covers_open_wake: "je uit bed bent, niemand hier meer slaapt en het licht is"
@@ -2456,9 +2439,9 @@ reason:
   setback_sleep_own: "iedereen slaapt; dit is jouw temperatuur voor Slapen"
   window_open_setback: "er een raam openstaat in de {area}"
   emergency: "er een noodgeval is: {what}"
-  alarm: "het alarm afging"  # E-533
-  alarm_back: "het alarm is uitgezet: zo was het vlak voordat het afging"  # E-534
-  alarm_self_away: "iedereen weg is, en jullie vroegen het alarm dan zelf aan te zetten"  # E-540
+  alarm: "het alarm afging"  # E9.12
+  alarm_back: "het alarm is uitgezet: zo was het vlak voordat het afging"  # E9.15
+  alarm_self_away: "iedereen weg is, en jullie vroegen het alarm dan zelf aan te zetten"  # E9.11
   alarm_self_night: "het huis slaapt, en jullie vroegen het alarm dan zelf aan te zetten"
   person: "je dat vroeg"
   ai: "je me een vraag stelde"
@@ -2498,7 +2481,7 @@ rules:
   readback_never: "Ik zal {scope} {when} nooit {action}."
   readback_always: "Ik zal {scope} {when} altijd {action}."
   readback_limit: "Ik verwarm {scope} {when} nooit warmer dan {value} °C."
-  days: # the days a rule holds on (E-420)
+  days: # the days a rule holds on (E12.20)
     weekend: "in het weekend"
     weekdays: "op werkdagen"
     some: "op {days}"
@@ -2506,10 +2489,10 @@ rules:
   skill_never: "Nooit doen: {skill} in de {area}."
   not_understood: "Deze regel begreep ik niet. Probeer bijvoorbeeld: nooit de gordijnen in de woonkamer open voor 7:00."
 notify:
-  already_answered: "Deze vraag is al beantwoord."  # once is enough (E-585)
+  already_answered: "Deze vraag is al beantwoord."  # once is enough (E10.32)
   paused_by_someone: "Ik sta op pauze tot {until}, gezet door iemand die geen beheerder is. Wie het was, staat in het Logboek. Noodreacties werken door."
-  label_lamp: "‘{device}’ heeft in Home Assistant het label {label}. Is het een lamp? Dan leer ik het als lamp kennen." # a label as a hint (E-345)
-  knowledge:  # Vesta's one question a day on Geïnformeerd, with Klopt and Klopt niet (E-207, B-360)
+  label_lamp: "‘{device}’ heeft in Home Assistant het label {label}. Is het een lamp? Dan leer ik het als lamp kennen." # a label as a hint (E3.14)
+  knowledge:  # Vesta's one question a day on Geïnformeerd, with Klopt and Klopt niet (E3.21, B-360)
     switch: "Is {device} {what}?"
     room: "Wat voor ruimte is {area}? Ik denk: {what}. Klopt dat?"
     measures: "Meet {name} het licht?"
@@ -2517,9 +2500,9 @@ notify:
     opening_yes: "Is {name} een deur of raam van het huis?"
     opening_no: "Ik denk dat {name} bij een apparaat hoort en geen deur of raam van het huis is. Klopt dat?"
     status_led: "Is {name} een statuslampje van een apparaat, en geen gewone lamp?"
-    one_door: "Is {area} een kleine ruimte met één deur, waar je naar binnen gaat en de deur achter je dichtdoet, zoals een wc?"  # E-504
+    one_door: "Is {area} een kleine ruimte met één deur, waar je naar binnen gaat en de deur achter je dichtdoet, zoals een wc?"  # E3.26
     function: "Ik denk dat {name} dit is: {what}. Klopt dat?"
-  label_system: # what HouseMind already knows stays as it is (E-345)
+  label_system: # what HouseMind already knows stays as it is (E3.14)
     one: "Het apparaat met het label {label} lijkt geen huisapparaat. Zal ik het met rust laten? Wat ik al ken als lamp, gordijn, klimaat, alarm of energie blijft zoals het is."
     other: "De {count} apparaten met het label {label} lijken geen huisapparaten. Zal ik ze met rust laten? Wat ik al ken als lamp, gordijn, klimaat, alarm of energie blijft zoals het is."
   activated: "Ik kijk nu mee. Gewone dingen, zoals licht als het donker is, stel ik snel voor. Zie ik het vaak genoeg goed gaan, dan vraag ik één keer of ik het zelf mag doen."
@@ -2550,11 +2533,11 @@ notify:
     day: "In het huis van {name} is al zes uur geen beweging gezien, terwijl {name} thuis is. Misschien even bellen?"
   house:
     cooking_away: "{device} staat aan terwijl er niemand thuis is. Zet hem uit met de eigen app of in Home Assistant."
-    cooking_away_off: "{device} staat aan terwijl er niemand thuis is. Zal ik hem uitzetten?"  # with a power switch (E-61, B-327)
+    cooking_away_off: "{device} staat aan terwijl er niemand thuis is. Zal ik hem uitzetten?"  # with a power switch (E9.5, B-327)
     fridge_open: "De deur van {device} staat al een paar minuten open."
     appliance_done: "{device} is klaar."
-  rule_suggest: "Voorstel voor een huisregel: {rule} Waarom: {why} Zal ik hem maken?"  # a house rule the AI suggests (E-417)
-  unusual:  # something unusual as a question (E-416)
+  rule_suggest: "Voorstel voor een huisregel: {rule} Waarom: {why} Zal ik hem maken?"  # a house rule the AI suggests (E12.16)
+  unusual:  # something unusual as a question (E12.15)
     light_on: "{device} brandt al {hours} uur, en er is daar al een tijd niemand geweest. Zal ik hem uitzetten?"
     ai: "{text}"
   maintenance:
@@ -2563,18 +2546,18 @@ notify:
     offline: "{device} reageert al een dag niet. Kijk of hij stroom of verbinding heeft."
     offline_safety: "{device} reageert niet meer. Dit is een veiligheidssensor: kijk er zo snel mogelijk naar."
     filter: "Het filter van {device} moet bijna vervangen worden."
-    boiler_cold: "{device} warmt het water al meer dan een dag niet op: het is nog {value}°, en hij staat op {target}°. Kijk op het toestel of in zijn app of er een storing is, of dat de stroom eraf is."  # E-526
-    air_stuffy: "De lucht {where} is bedompt ({value} ppm CO₂). Zet even een raam of de deur open."  # E-532
-    water_night: "Vannacht liep er elk uur water weg, ook toen niemand iets gebruikte: tussen 1 en 5 uur zo'n {litres} liter. Misschien lekt er een kraan of loopt de wc door."  # E-535
-    rain_soon:  # E-536
+    boiler_cold: "{device} warmt het water al meer dan een dag niet op: het is nog {value}°, en hij staat op {target}°. Kijk op het toestel of in zijn app of er een storing is, of dat de stroom eraf is."  # E7.7
+    air_stuffy: "De lucht {where} is bedompt ({value} ppm CO₂). Zet even een raam of de deur open."  # E7.6
+    water_night: "Vannacht liep er elk uur water weg, ook toen niemand iets gebruikte: tussen 1 en 5 uur zo'n {litres} liter. Misschien lekt er een kraan of loopt de wc door."  # E9.27
+    rain_soon:  # E9.28
       one: "Het gaat binnen een uur regenen, en {open} staat open."
       other: "Het gaat binnen een uur regenen, en {open} staan open."
-    rain_now:  # E-536
+    rain_now:  # E9.28
       one: "Het regent, en {open} staat open."
       other: "Het regent, en {open} staan open."
-    problem: "{device} meldt een storing ({value}). Kijk op het toestel of in zijn app wat er is."  # E-537
-    problem_danger: "{device} meldt een gevaarlijke storing ({value}), zoals oververhitting of overbelasting. Kijk er zo snel mogelijk naar en haal zo nodig de stekker eruit."  # E-537
-  tidy:  # Check-up, only for administrators (E-361, B-246)
+    problem: "{device} meldt een storing ({value}). Kijk op het toestel of in zijn app wat er is."  # E9.29
+    problem_danger: "{device} meldt een gevaarlijke storing ({value}), zoals oververhitting of overbelasting. Kijk er zo snel mogelijk naar en haal zo nodig de stekker eruit."  # E9.29
+  tidy:  # Check-up, only for administrators (E14.2, B-246)
     backup_old: "Er is al {count} dagen geen nieuwe back-up van Home Assistant. Zonder back-up ben je bij een storing je instellingen kwijt."
     backup_none: "Ik zie geen back-up van Home Assistant. Zonder back-up ben je bij een storing je instellingen kwijt."
     disk_full: "De schijf van Home Assistant is {pct} vol. Ruim iets op, anders kan Home Assistant vastlopen."
@@ -2631,7 +2614,7 @@ notify:
   heard_smoke: "Een camera hoort een rookmelder in de {area}.{done} Ga zo nodig naar buiten en bel bij brand het alarmnummer."
   heard_carbon_monoxide: "Een camera hoort een koolmonoxidemelder in de {area}.{done} Zorg voor frisse lucht en ga zo nodig naar buiten."
   emergency_sensor_lost: "{name} reageert niet meer na een alarm. Kijk of alles in orde is; ik ga weer gewoon verder."
-  link:  # buttons that open something (E-545)
+  link:  # buttons that open something (E9.18)
     camera: "Bekijk de camera"
     alarm: "Naar het alarm"
     call: "Bel {number}"
@@ -2643,7 +2626,7 @@ notify:
     water_valve: " Ik draai de hoofdkraan dicht."
     frost_heat: " De verwarming daar staat op minstens 8 °C."
     alarm_covers: " Ik doe de raambekleding open."
-    fire_covers: " Ik doe de rolluiken en gordijnen open die jullie kozen, zodat je naar buiten kunt."  # E-546
+    fire_covers: " Ik doe de rolluiken en gordijnen open die jullie kozen, zodat je naar buiten kunt."  # E9.9
     air_off: " Ik zet de airco uit, zodat de rook niet rondgeblazen wordt."
     locked: " Let op: {names} zit op slot."
   todo:
@@ -2651,7 +2634,7 @@ notify:
     water_valve: " Draai de hoofdkraan dicht als dat kan."
   # Cameras and the alarm (16.2 – 16.6)
   camera:
-    seen: "Op het beeld: {text}"  # what an AI in the house saw (E-424)
+    seen: "Op het beeld: {text}"  # what an AI in the house saw (E12.11)
     seen_line: "op het beeld: {text}"
     person:
       one: "Iemand bij {where}, om {at}. Er is niemand thuis."
@@ -2701,14 +2684,14 @@ notify:
       all: "alle camera-meldingen terwijl er niemand thuis is"
   alarm:
     triggered: "Het alarm gaat af ({name}).{done} Kijk of alles in orde is en bel bij gevaar het alarmnummer."
-    test: "Test: zo komt de melding als het alarm ({name}) afgaat. Dan gaan alle lampen vol aan, zeg ik het op elke speaker, en krijgt iedereen dit als noodmelding."  # E-541
-    self_away: "Iedereen is weg. Ik heb het alarm ({name}) op {mode} gezet."  # E-540
+    test: "Test: zo komt de melding als het alarm ({name}) afgaat. Dan gaan alle lampen vol aan, zeg ik het op elke speaker, en krijgt iedereen dit als noodmelding."  # E17.7
+    self_away: "Iedereen is weg. Ik heb het alarm ({name}) op {mode} gezet."  # E9.11
     self_night: "Het huis slaapt. Ik heb het alarm ({name}) op {mode} gezet."
     self_offer_away: "De laatste {count} keer zei je ja toen ik vroeg het alarm ({name}) aan te zetten omdat iedereen weg was. Mag ik dat voortaan zelf doen? Ik zeg het je dan meteen, en uitzetten doe ik nooit."
     self_offer_night: "De laatste {count} keer zei je ja toen ik vroeg het alarm ({name}) aan te zetten omdat het huis ging slapen. Mag ik dat voortaan zelf doen? Ik zeg het je dan meteen, en uitzetten doe ik nooit."
     self_back_away: "Ik zet het alarm ({name}) niet meer zelf aan als iedereen weg is: twee keer zette iemand het binnen tien minuten weer uit. Ik vraag het weer."
     self_back_night: "Ik zet het alarm ({name}) niet meer zelf aan als het huis slaapt: twee keer zette iemand het binnen tien minuten weer uit. Ik vraag het weer."
-    was_off: "Het alarm ({name}) ging af om {at}, en is {after} later uitgezet. Kijk of alles in orde is."  # E-539
+    was_off: "Het alarm ({name}) ging af om {at}, en is {after} later uitgezet. Kijk of alles in orde is."  # E10.3
     arm_away: "Iedereen is weg en het alarm ({name}) staat uit. Zal ik het op afwezig zetten?"
     arm_away_code: "Iedereen is weg en het alarm ({name}) staat uit. Tik hier om het in Home Assistant aan te zetten; daar vraagt het je code."
     arm_night: "Het huis gaat slapen en het alarm ({name}) staat uit. Zal ik het op nacht zetten?"
@@ -2730,19 +2713,19 @@ notify:
   ai_budget_warn: "Het AI-budget voor deze maand is voor 80% op."
   ai_budget_empty: "Het AI-budget voor deze maand is op. Ik werk verder met mijn eigen regels."
   proposal: "{question}"
-  proof_rule: "Mag ik dit voortaan zelf doen: {what}? Ik keek {days} dagen mee en het ging {pct}% van de keren goed. Zet iemand het in een week twee keer terug, dan vraag ik het weer."  # E-460
+  proof_rule: "Mag ik dit voortaan zelf doen: {what}? Ik keek {days} dagen mee en het ging {pct}% van de keren goed. Zet iemand het in een week twee keer terug, dan vraag ik het weer."  # E4.9
   proof_automation:
     one: "Mag ik dit voortaan zelf doen: {what}? Ik keek {days} dagen mee en had het bijna altijd net zo gedaan. {names} gaat dan uit. {stops}Zet iemand het in een week twee keer terug, dan vraag ik het weer en gaat ze weer aan."
     other: "Mag ik dit voortaan zelf doen: {what}? Ik keek {days} dagen mee en had het bijna altijd net zo gedaan. {names} gaan dan uit. {stops}Zet iemand het in een week twee keer terug, dan vraag ik het weer en gaan ze weer aan."
   proof_stops: "Dan stopt ook: {what}. "
   automation_take_over: 'Ik kan nu zelf doen wat de automatisering "{name}" doet. Mag ik die uitzetten? Ik wis niets, en je kunt het altijd terugdraaien.'
   answer:
-    from_now: "Voortaan zelf"  # E-460
+    from_now: "Voortaan zelf"  # E4.9
     from_now_yes: "Ja, voortaan zelf"
     later: "Nog niet"
     not_ever: "Nooit"
     view: "Bekijken"  # opens Check-up (B-245)
-    choose: "Kiezen"  # opens the kinds of room (E-486)
+    choose: "Kiezen"  # opens the kinds of room (E3.23)
     plan_yes: "Ja, graag"
     plan_no: "Nee, dank je"
     do: Doe het
@@ -2755,7 +2738,7 @@ notify:
     keep_on: "Nee, laat aan"
   calendar_consent: "Mag ik de agenda in Home Assistant lezen? Dat is voor de afvalherinnering, de agenda in de ochtendbriefing en dagen die anders zijn. Wat erin staat, blijft in huis. Tot je ja zegt, lees ik hem niet."
   care_consent: "Mag ik letten op ongewone stilte in huis als jij thuis bent? Dan krijgt {contact} één bericht als er lang niets beweegt. Verder doe ik niets. Intrekken kan bij Mijn gegevens."
-  room_kind: "Ik weet niet wat voor ruimte {area} is. Wil je het kiezen? Tot dan krijgt die ruimte de regels die overal passen."  # E-486
+  room_kind: "Ik weet niet wat voor ruimte {area} is. Wil je het kiezen? Tot dan krijgt die ruimte de regels die overal passen."  # E3.23
   energy_rest:
     boiler: "Extra warm water leverde de laatste drie weken minder op dan het kostte. Ik stop ermee en probeer het over vier weken voorzichtig opnieuw."
     heat_pump: "Voorverwarmen leverde de laatste drie weken minder op dan het kostte. Ik stop ermee en probeer het over vier weken voorzichtig opnieuw."
@@ -2772,7 +2755,7 @@ ask:
       tomorrow: morgen
       this_morning: vanochtend
   question: "Zal ik {action}, omdat {reason}?"
-  question_short: "Zal ik {action}?" # the question again, after Waarom? (E-349)
+  question_short: "Zal ik {action}?" # the question again, after Waarom? (E10.18)
   or: "of" # her choices in one sentence: "doe het, nu niet of nooit zo"
   light_turn_on: "{device} aandoen"
   light_turn_off: "{device} uitdoen"
@@ -2793,7 +2776,7 @@ ask:
   other: "{device} veranderen"
   light_dim: "{device} dimmen"
   light_stand: "{device} op {stand} zetten"
-  stand_room: "Mag ik {area} op {stand} zetten?"  # one question for a room (E-499)
+  stand_room: "Mag ik {area} op {stand} zetten?"  # one question for a room (E5.16)
   stand_reason:
     bedtime_dim: "Over {minutes} minuten gaan jullie meestal slapen, rond {at}."
   cover_set_cover_position: "{device} verschuiven"
@@ -2804,8 +2787,6 @@ ask:
   automation_turn_on: "de automatisering \"{device}\" weer aanzetten"
 energy:
   ui:
-    managed_charger: "Het laden van de auto regelt een ander systeem. Ik kijk alleen."
-    managed_battery: "De thuisbatterij regelt een ander systeem. Ik kijk alleen."
     other_set: "Iemand anders veranderde {device} nadat ik het had ingesteld. Ik laat het zo."
     measuring:
       one: "Ik meet nog 1 dag hoe je huis energie gebruikt."
@@ -2858,7 +2839,7 @@ energy:
     info_only: "ik stuur de thuisbatterij en de auto niet meer, dus zet ik terug wat ik zelf had ingesteld"
   tip:
     cheap_car: "Het goedkoopst laad je de auto tussen {start} en {end}, gemiddeld {price} per kWh."
-    sun_spare: "Tussen {start} en {end} is er zon over: een goed moment voor de wasmachine of de auto."
+    sun_spare: "Tussen {start} en {end} is er zon over: een goed moment voor de wasmachine."
     negative: "Tussen {start} en {end} is stroom negatief, tot {price} per kWh."
     battery_grid_dear: "De thuisbatterij laadt nu van het net, bij {price} per kWh."
     battery_export_negative: "De thuisbatterij levert nu terug bij een negatieve prijs ({price} per kWh)."
@@ -2932,7 +2913,7 @@ talk:
     numbers: "een|één, twee, drie, vier"
     "yes": "ja, jawel, klopt, goed, prima, oké, doe maar"
     "no": "nee, niet, laat maar, stop, annuleer"
-    # A notice she mentions, without an AI (E-381): her three answers in other words.
+    # A notice she mentions, without an AI (E10.41): her three answers in other words.
     seen: "ik kijk ernaar, ik ga kijken, ik kijk, bekijk ik, gezien, ik regel het"
     snooze: "later, straks, nu niet, een andere keer"
     mute: "negeer maar, negeer het, negeer, niet meer, laat maar, hoeft niet, maakt niet uit, boeit niet"
@@ -2942,7 +2923,7 @@ talk:
     full: "vol, helemaal vol"
     status: "status, hoe gaat het, hoe is het, wat is er, wat doe je, wat gebeurt er, alles goed"
     why: "waarom"
-    command: "doe, zet, schakel, maak, draai, open, sluit, dim" # a command, never a question about a state (E-349)
+    command: "doe, zet, schakel, maak, draai, open, sluit, dim" # a command, never a question about a state (E10.18)
     why_not: "waarom niet, waarom deed je niet, waarom doe je niet, waarom ging niet, waarom bleef"
     not: "niet, geen"
     undo: "ongedaan, maak ongedaan, zet terug, zet dat terug, zet het terug, terugdraaien, draai terug, draai dat terug"
@@ -2974,7 +2955,7 @@ talk:
   resumed: "Ik doe weer mee."
   rule_confirm: "Begrijp ik het goed: {rule}?"
   rule_saved: "De huisregel is bewaard."
-  rule_change_confirm: "Dan wordt het zo: {rule} Zal ik de regel zo aanpassen?" # a house rule in your own words (E-420)
+  rule_change_confirm: "Dan wordt het zo: {rule} Zal ik de regel zo aanpassen?" # a house rule in your own words (E12.20)
   rule_changed: "De huisregel is aangepast."
   rule_cancelled: "Oké, niet bewaard."
   rule_conflict: "Let op: dit botst met een andere huisregel. Die vervang ik als je ja zegt."
@@ -3027,7 +3008,7 @@ skills:
   wake_light: rustig wakker worden met licht
   wake_warmth: warm bij het opstaan
   bedtime_dim: rustige avond voor het slapen
-  light_off_sleep: "lampen uit bij het slapengaan"  # Welterusten (E-517)
+  light_off_sleep: "lampen uit bij het slapengaan"  # Welterusten (E3.48)
   covers_close_sleep: "gordijnen dicht bij het slapengaan"
   ventilate_humidity: ventileren bij vocht
   ventilate_co2: ventileren bij benauwde lucht
@@ -3049,7 +3030,7 @@ skills:
   setback_away: zuiniger als iedereen lang weg is
   setback_sleep: verwarming lager 's nachts
   window_open_setback: verwarming lager bij een open raam
-  in_room: "{skill} in de {area}"  # a rule, in the question of E-460
+  in_room: "{skill} in de {area}"  # a rule, in the question of E4.9
   learned_now: "{skill} in de {area} – dit kan ik nu zelf"
   learned_propose: "{skill} in de {area} – dit stel ik voortaan voor"
   stepped_auto: "{skill} in de {area} – dit doe ik niet meer zelf. {why} Ik stel het weer voor."
@@ -3059,11 +3040,11 @@ skills:
   stepped_why_rejected: "Twee keer zei iemand deze week nee."
   stepped_why_mixed: "Deze week zette iemand het terug en zei iemand nee."
   stepped_why_mostly_no: "Meestal zei iemand nee."
-# Wanneer doe ik wat (E-385 – E-387): per vaardigheid in een ruimte één zin, per stap eigen
+# Wanneer doe ik wat (E4.28, E4.29): per vaardigheid in een ruimte één zin, per stap eigen
 # woorden – do: Autonoom 'Ik doe …', ask: Voorstellen 'Ik vraag of …', would: Observeren 'Ik
 # zou …'. brain/when.py vult de plekken en zet er een huisregel, een vaste grens of wat nog
 # niet bekend is achter, en een punt.
-# Standen voor lampen (E-490 – E-496, design 73): how the brain names them.
+# Standen voor lampen (E5.8, E5.11, E5.12, E5.13, E5.14, E5.17, E5.25, design 73): how the brain names them.
 stands:
   stand:
     dim: Gedimd
@@ -3114,7 +3095,7 @@ when:
     do: "Ik zet {lamps} op {stand}, {before} voor het slapengaan{time}"
     ask: "Ik vraag of ik {lamps} op {stand} mag zetten, {before} voor het slapengaan{time}"
     would: "Ik zou {lamps} op {stand} zetten, {before} voor het slapengaan{time}"
-  light_off_sleep:  # Welterusten (E-517)
+  light_off_sleep:  # Welterusten (E3.48)
     do: "Ik doe {lamps} uit als het huis gaat slapen{time}"
     ask: "Ik vraag of ik {lamps} mag uitdoen als het huis gaat slapen{time}"
     would: "Ik zou {lamps} uitdoen als het huis gaat slapen{time}"
@@ -3212,7 +3193,7 @@ when:
   levels: ": {list}"
   day_rhythm: ": met het dagritme, overdag tot {high}%, ’s avonds {low}%"
   level: "{parts} op {stand}"
-  level_free: "{parts} {stand}"  # between two standen, or softer (E-494)
+  level_free: "{parts} {stand}"  # between two standen, or softer (E5.14)
   part:
     night: "’s nachts"
     morning: "’s ochtends"
@@ -3560,9 +3541,9 @@ help:
     a25: "Ja, voor het hele huis. Een beheerder zet het bij Huisinstellingen, in de groep {name}, uit. Dan springt haar vraag bij niemand meer open en wacht hij in Logboek. Tik op {name} of op ‘Vraag {name}’, dan stelt ze hem alsnog. Een eigen keuze per persoon is er niet meer."
     q26: "Wat zie ik bij Netwerk?"
     a26: "Huis › Ruimtes begint op Expert met ‘Netwerk’. {name} staat in het midden, met haar woord eronder; om haar heen de ruimtes, met hun apparaten als stipjes. Doet HouseMind iets, dan stroomt twintig seconden een lijn van de ruimte via {name} naar het apparaat: ‘stroomt nu’. Eronder blijft staan wat het laatst deed, met de tijd en ‘Waarom?’. Vraagt HouseMind iets, dan blijft een stippellijn staan zolang de vraag open is: ‘wacht op jou’. Eronder staan de vraag en ‘Doe het’ en ‘Nu niet’. Staat AI aan, dan zie je een gestippelde ring om {name}: de AI denkt mee, maar beslist niet. Wijs een stip aan en je ziet welk apparaat het is; een groep, zoals bij Apparaten, is één stip voor al zijn apparaten."
-    q27: "Hoe test ik HouseMind in mijn eigen huis?"  # Test het huis (E-474)
+    q27: "Hoe test ik HouseMind in mijn eigen huis?"  # Test het huis (E17.4)
     a27: "Tik als beheerder op Expert rechtsboven op het kolfje, ‘Test het huis’; op een telefoon is het de tab ‘Testen’. Kies een ruimte, en bij ‘Speel het na’ wat er gebeurt, zoals iemand die in het donker binnenkomt of de avond. HouseMind laat dan zien wat het zou doen, en per regel hoe dat in het echt gaat: zelf doen, eerst vragen, alleen meekijken, of niet en waarom. Er schakelt nog niets. Met ‘Doe het echt’ doet HouseMind het echt in je huis: de lamp gaat aan, het gordijn dicht, en in het netwerk stroomt de lijn. Na een minuut zet het alles terug, tenzij je ‘Laat zo’ kiest; met ‘Zet terug’ gaat het meteen. Zegt een huisregel nee, stuurt een automatisering het apparaat, of kan het niet terug, dan doet de test het niet, en staat de reden erbij. Avond neemt het licht van die avond mee: in november is dat donker. Met ‘Loop zelf rond’ staat een onderdeel even op Autonoom met de echte sensoren, en loop je zelf door de ruimte. Onder ‘Wat er net gebeurde’ zie je wat HouseMind besloot, welke controle nee zei, en hoe snel het ging. Wat je test, telt niet mee voor het leren. Staat er dat iemand het apparaat met de hand bediende, dan deed iemand dat net zelf; even weg uit het netwerk telt daar niet voor."
-    q28: "Hoe stel ik de standen van een lamp in?"  # Standen voor lampen (E-490)
+    q28: "Hoe stel ik de standen van een lamp in?"  # Standen voor lampen (E5.11)
     a28: "Elke lamp dimt anders: 40% is bij de ene lamp nog fel en bij de andere al schemer. Daarom heeft elke lamp vier standen: Gedimd, Normaal, Helder en Maximaal. Kies als beheerder op Expert in Brein het tabje Apparaten en entiteiten, en tik bij een lamp op ‘Standen’. Schuif per stand naar het percentage dat bij die lamp goed voelt, en kies de kleur: die volgt het dagritme, of je zet hem vast van warm tot wit. Met ‘Proef’ gaat de lamp zelf naar die stand; ‘Laat alle vier zien’ loopt ze af. Zolang het venster open is, blijft HouseMind van de lamp af. Met ‘Klaar’ of als je het venster sluit, staat hij weer zoals hij was. Tik op ‘Bewaren’: dat geldt alleen voor deze lamp. Met ‘Proef een stand’ bij een ruimte zie je of alle lampen daar bij elkaar passen. HouseMind praat daarna in standen: ‘Mag ik de eetkamer op Gedimd zetten?’"
 daily_words:
   grid_meter: "afname, afgenomen, levering, geleverd, verbruik, verbruikt, elektriciteitsmeter, slimme meter, stroommeter"  # what a grid meter is called (Check-up, B-267)
@@ -3570,11 +3551,11 @@ daily_words:
   season: "kerst, sinterklaas, oud en nieuw, oudejaar, nieuwjaar, pasen, carnaval, halloween, vakantie, zomer, winter"  # an automation for a season waits a year (Check-up, B-240)
   not_a_name: "boven, beneden, achter, voor, groot, grote, klein, kleine, oud, oude, nieuw, nieuwe, oost, west, noord, zuid, eerste, tweede, derde, zolder, kelder, overloop, inloopkast, kast, walk, closet, master, suite, studio, hobby, speel, werk, berging, schuur, serre, veranda, oprit, tuin, terras, balkon, meterkast, muziek, gang, hal, overig, mobiel, kamer, ruimte"  # words in room names that are no name (QA 2, B-174)
   cooking: "oven, kookplaat, fornuis, inductie, magnetron"
-  power_switch: "stroom, aan/uit, aan-uit, stekker, stopcontact, wandcontactdoos, voeding, power"  # a switch that cuts power (E-61, B-327)
+  power_switch: "stroom, aan/uit, aan-uit, stekker, stopcontact, wandcontactdoos, voeding, power"  # a switch that cuts power (E9.5, B-327)
   not_power_switch: "slot, kinderslot, vergrendeling, verlichting, lamp, licht, afstandsbediening"  # never a child lock or a light
   fridge: "koelkast, vriezer, diepvries"
   appliance: "wasmachine, wasdroger, droger, vaatwasser, vaatwasmachine"
-  tv: "tv, televisie"  # a media player without a type that is a TV (E-63)
+  tv: "tv, televisie"  # a media player without a type that is a TV (E3.5)
   filter: "filter"
   waste: "afval, gft, papier, pmd, plastic, restafval, glas, container, kliko, groene bak"
   alarm: "volgende wekker, wekker"
@@ -3586,13 +3567,13 @@ daily_words:
   garage_door: "garagedeur, roldeur, kanteldeur, sectionaaldeur, poort, hek, garage"
   opener: "garagedeur, roldeur, kanteldeur, sectionaaldeur, poort, hek, hekopener, slagboom, deuropener, deurontgrendeling, deurslot"
   status_light: "led, status, statuslampje, indicator"
-  entrance: "oprit, inrit, voordeur, ingang, entree, carport, voortuin, poort, parkeerplaats"  # an outside place at the entrance: light when coming home (E-447)
+  entrance: "oprit, inrit, voordeur, ingang, entree, carport, voortuin, poort, parkeerplaats"  # an outside place at the entrance: light when coming home (E5.7)
   water_temperature: "water, tank, boiler, vertrek, aanvoer, retour, warm water, tapwater"
   outside: "buiten, buitentemperatuur"
   house_words: "huis, thuis, licht, lamp, verwarming, temperatuur, thermostaat, raam, ramen, deur, gordijn, rolluik, stroom, energie, batterij, zonnepanelen, laden, laadpaal, alarm, slot, ventilatie, kamer, boiler, warmtepomp, housemind"
 rhythm:
   intro: "Zo leeft het huis meestal. Ik leer het uit wanneer het huis slaapt, leeg is en weer thuis."
-  # The part of the day now, from the house's rhythm (E-455).
+  # The part of the day now, from the house's rhythm (E3.44).
   now:
     line: "Nu: {part}, sinds {time}."
     part:
@@ -3722,7 +3703,7 @@ briefing:
     one: "In de agenda: om {time} een afspraak."
     other: "In de agenda staan vandaag {count} dingen; het eerste om {time}."
   attention: "Let op: {items}."
-  air_night: "Vannacht liep het CO₂ {where} op tot {value} ppm. Zet vanavond een raam of de deur op een kier."  # E-532
+  air_night: "Vannacht liep het CO₂ {where} op tot {value} ppm. Zet vanavond een raam of de deur op een kier."  # E7.6
   agenda:
     one: "In de agenda: om {time} {title}."
     other: "In de agenda staan vandaag {count} dingen; het eerste om {time}: {title}."
@@ -3811,7 +3792,7 @@ report:
 tablet:
   weather: "{temp} °C, {condition}"
 integration:
-  # "Besparing" in HA while HouseMind still measures (E-234).
+  # "Besparing" in HA while HouseMind still measures (E8.7).
   measuring:
     one: "Meten, nog 1 dag"
     other: "Meten, nog {count} dagen"
@@ -3846,8 +3827,8 @@ safe:
   what: "Wat je kunt doen"
   backup: "Zet de vorige versie van HouseMind terug met een back-up van Home Assistant (Instellingen › Systeem › Back-ups)."
   share: "Of deel het diagnosepakket, zodat we kunnen zien wat er misging."
-# 'Speel het huis' (E-321): only in a demo house.
-test:  # Test het huis (E-474 – E-481, design 70)
+# 'Speel het huis' (E17.3): only in a demo house.
+test:  # Test het huis (E17.4, E17.5, E17.8, E17.9, E17.10, E17.11, E17.12, design 70)
   open: "Test het huis"
   close: "Sluiten"
   intro: "Je echte huis. Wat je hier test, telt niet mee voor het leren."
@@ -3882,7 +3863,7 @@ test:  # Test het huis (E-474 – E-481, design 70)
     day: "Dag"
     evening: "Avond"
     night: "Nacht"
-    alarm: "Het alarm gaat af"  # E-541
+    alarm: "Het alarm gaat af"  # E17.7
     smoke: "Rook"
     co: "Koolmonoxide"
     gas: "Gas"
@@ -3893,15 +3874,15 @@ test:  # Test het huis (E-474 – E-481, design 70)
     house:
       one: "Ook 1 lamp elders in huis gaat vol aan."
       other: "Ook {count} lampen elders in huis gaan vol aan."
-  alarm_test:  # the alarm in Test het huis (E-541)
+  alarm_test:  # the alarm in Test het huis (E17.7)
     speak: "Ik zeg het luid op elke speaker, en elke halve minuut opnieuw. Muziek en tv gaan stil."
-    tablet: "Op de wandtablet komt een rood scherm, met het beeld van een camera."  # E-544
+    tablet: "Op de wandtablet komt een rood scherm, met het beeld van een camera."  # E9.17
     notify: "Iedereen krijgt meteen een noodmelding, met het beeld van een camera."
     itself: "Het alarm zelf zet ik in een test niet aan of uit."
     speak_here: "In de test zeg ik het hier, rustig. In andere ruimtes niet."
     said: "Ik zei het hier."
     sent: "Jij kreeg de melding, als test. Verder niemand."
-  arm:  # would HouseMind switch the alarm on (E-541)
+  arm:  # would HouseMind switch the alarm on (E17.7)
     which: "Het alarm: er zijn er meer, dus ik vraag eerst welk alarm het alarm is."
     is_on: "Het alarm ({name}) staat al aan."
     no_mode: "Het alarm ({name}) kent deze stand niet. Ik vraag niets."
@@ -3916,12 +3897,12 @@ test:  # Test het huis (E-474 – E-481, design 70)
     none: "Hier gebeurde de laatste tijd niets."
     check: "{step} zei nee: {why}"
     test: "test"
-  try:  # a device tried for real (E-476, E-518)
+  try:  # a device tried for real (E17.5)
     keep: "Laat zo"
     back: "Zet terug"
     gone: "Dat zou ik nu niet meer doen. Kijk opnieuw wat ik zou doen."
     no_way_back: "Dit kan ik niet terugzetten, dus probeer ik het niet echt."
-  play:  # Speel het na (E-518)
+  play:  # Speel het na (E17.5)
     title: "Speel het na"
     note: "Kies wat er gebeurt. Je ziet eerst wat ik zou doen; met Doe het echt gebeurt het echt in huis."
     button: "Doe het echt"
@@ -3931,30 +3912,30 @@ test:  # Test het huis (E-474 – E-481, design 70)
     skip: "Niet in de test: {why}"
     skip_same: "Ook niet in de test."
     emergency: "Een noodreactie doe ik in een test niet echt."
-    alarm_house: "In de test alleen deze ruimte."  # E-541
+    alarm_house: "In de test alleen deze ruimte."  # E17.7
     alarm_say: "Deze ruimte heeft geen speaker."
     alarm_notify: "In de test krijg alleen jij de melding, als test."
     alarm_itself: "Nooit in een test."
     alarm_tablet: "Het rode scherm zie je in de test niet."
     arm: "In een test zet ik het alarm niet echt aan."
-    implied: "Komt mee met het deel van de dag dat je koos."  # a part of the day brings its light (E-519)
+    implied: "Komt mee met het deel van de dag dat je koos."  # a part of the day brings its light (E17.6)
     state:
       done: "Gedaan."
       back: "Gedaan, en weer zoals het was."
       kept: "Gedaan, en blijft zo."
       left: "Gedaan; iemand veranderde het daarna, zo blijft het."
       skipped: "Niet gedaan: {why}"
-      note: "Gedaan."  # E-541
-  real:  # how a line goes for real (E-518)
+      note: "Gedaan."  # E17.7
+  real:  # how a line goes for real (E17.5)
     auto: "Staat op Autonoom: doe ik ook echt."
     ask: "Staat op Voorstellen: in het echt vraag ik het eerst."
     watch: "Staat op Observeren: in het echt kijk ik alleen mee."
     hand: "Iemand bediende dit net zelf: in het echt wacht ik nog even."
     not: "In het echt niet: {why}"
     emergency: "Bij een echt noodgeval doe ik dit meteen."
-    alarm: "Als het alarm echt afgaat, doe ik dit meteen."  # E-541
+    alarm: "Als het alarm echt afgaat, doe ik dit meteen."  # E17.7
     arm: "Zo gaat het in het echt."
-  quarter:  # Loop zelf rond, the testkwartier (E-477)
+  quarter:  # Loop zelf rond, the testkwartier (E17.8)
     title: "Loop zelf rond"
     note: "Een onderdeel staat even op Autonoom. Jij loopt echt door de ruimte; ik reageer op de echte sensoren, niet op wat je hierboven koos. Daarna gaat de stap terug, en wat ik deed ook."
     minutes: "{count} min"

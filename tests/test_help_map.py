@@ -1,4 +1,4 @@
-"""Help matches the app (E-119, release check 5): every help topic is linked to what it
+"""Help matches the app (E18.9, release check 5): every help topic is linked to what it
 explains, and names the app's own words for buttons and places, in every language."""
 
 from __future__ import annotations
@@ -72,7 +72,7 @@ def test_help_uses_the_app_s_own_words_in_every_language() -> None:
 
 
 def test_the_privacy_statement_says_what_the_code_does() -> None:
-    """E-165: the keeping times in the statement are the ones the code uses, and the buttons it
+    """E15.8: the keeping times in the statement are the ones the code uses, and the buttons it
     names are the app's own words, in every language."""
     import inspect
 

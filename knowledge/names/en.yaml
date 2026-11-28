@@ -1,4 +1,4 @@
-# Plain names for devices (E-248, B-93): how Vesta names a device, the way a person does.
+# Plain names for devices (E10.7, B-93): how Vesta names a device, the way a person does.
 # No names from one house: only ordinary words. A new language is a new file.
 grammar: en
 and: "and"
@@ -165,7 +165,7 @@ places:
   mirror: [n, by]
 alone: [outside, inside, upstairs, downstairs]
 sides: [left, right, middle, front, back, top, bottom, big, small]
-# How a state is said (E-243). French agrees: masculine, feminine, and both plurals.
+# How a state is said (E10.24). French agrees: masculine, feminine, and both plurals.
 states:
   "on": ["on"]
   "off": ["off"]

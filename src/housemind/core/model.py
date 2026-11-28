@@ -1,6 +1,6 @@
 """The house as HouseMind sees it, in HouseMind terms (not Home Assistant terms).
 
-The HA translation layer (E-151) converts Home Assistant registries and states into these
+The HA translation layer (E13.14) converts Home Assistant registries and states into these
 types; nothing else in HouseMind reads raw Home Assistant data.
 """
 
@@ -26,14 +26,14 @@ def daypart(local: datetime) -> str:
 
 
 class Source(StrEnum):
-    """Who caused a change (E-115)."""
+    """Who caused a change (E11.38)."""
 
     HOUSEMIND = "housemind"
     PERSON = "person"  # a logged-in user via an app (HA or HouseMind)
     AUTOMATION = "automation"  # a Home Assistant automation or script
-    SIGNAL = "signal"  # an automation that gives a sign with a lamp: teaches nothing (E-461)
+    SIGNAL = "signal"  # an automation that gives a sign with a lamp: teaches nothing (E3.52)
     PHYSICAL = "physical"  # wall switch, button or the device itself
-    OTHER_SYSTEM = "other_system"  # another controller (E-68)
+    OTHER_SYSTEM = "other_system"  # another controller (E3.53)
     UNKNOWN = "unknown"
 
 
@@ -50,18 +50,18 @@ class Area:
     name: str
     floor_id: str | None = None
     aliases: tuple[str, ...] = ()  # other names the room has in HA
-    labels: tuple[str, ...] = ()  # label ids (E-345)
-    icon: str | None = None  # the icon a person chose for the room in HA ("mdi:sofa", E-509)
+    labels: tuple[str, ...] = ()  # label ids (E3.14)
+    icon: str | None = None  # the icon a person chose for the room in HA ("mdi:sofa", E11.15)
 
 
-# Where an energy device without a room in Home Assistant learns its step (E-343): the whole
+# Where an energy device without a room in Home Assistant learns its step (E8.8): the whole
 # house. Never a room of the model; screens say "het hele huis".
 WHOLE_HOUSE = "_house"
 
 
 @dataclass(frozen=True, slots=True)
 class Label:
-    """A label someone gave things in Home Assistant: a hint, never leading (E-345)."""
+    """A label someone gave things in Home Assistant: a hint, never leading (E3.14)."""
 
     id: str
     name: str
@@ -70,7 +70,7 @@ class Label:
 
 @dataclass(frozen=True, slots=True)
 class Category:
-    """A category of automations, scripts, scenes or helpers in Home Assistant (E-345)."""
+    """A category of automations, scripts, scenes or helpers in Home Assistant (E3.14)."""
 
     id: str
     scope: str  # automation, script, scene, helpers
@@ -84,12 +84,12 @@ class Device:
     name: str
     area_id: str | None = None
     integration: str | None = None
-    manufacturer: str | None = None  # left out of Vesta's plain names (E-248)
+    manufacturer: str | None = None  # left out of Vesta's plain names (E10.7)
     model: str | None = None
     # HA's identifiers ("mqtt:zigbee2mqtt_0x…"): how a Zigbee2MQTT group's members are found
-    # when HA does not list them (E-312).
+    # when HA does not list them (E3.28).
     identifiers: tuple[str, ...] = ()
-    labels: tuple[str, ...] = ()  # label ids (E-345)
+    labels: tuple[str, ...] = ()  # label ids (E3.14)
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,7 +97,7 @@ class Entity:
     """One Home Assistant entity, described by HA's generic terms only (no brands)."""
 
     entity_id: str
-    registry_id: str  # stable id that survives renames (E-116)
+    registry_id: str  # stable id that survives renames (E3.7)
     name: str
     device_id: str | None = None
     area_id: str | None = None
@@ -112,14 +112,14 @@ class Entity:
     unique_id: str | None = None  # the integration's own id ("8_light_zigbee2mqtt": a group)
     # The integration's fixed name for what it is, the same in every language ("min_soc").
     translation_key: str | None = None
-    labels: tuple[str, ...] = ()  # label ids (E-345)
-    categories: dict[str, str] = field(default_factory=dict)  # scope -> category id (E-345)
+    labels: tuple[str, ...] = ()  # label ids (E3.14)
+    categories: dict[str, str] = field(default_factory=dict)  # scope -> category id (E3.14)
     config_entry_id: str | None = None  # the integration that gives it (B-236)
     # What the integration itself calls it ("Child Lock"), and whether a person gave it a name
-    # of their own: then that name never goes to an AI (E-429).
+    # of their own: then that name never goes to an AI (E12.9).
     original_name: str | None = None
     named_by_person: bool = False
-    icon: str | None = None  # the icon a person chose in HA ("mdi:fridge"; E-509), not HA's own
+    icon: str | None = None  # the icon a person chose in HA ("mdi:fridge"; E11.15), not HA's own
     # "light", "sensor" …: worked out once, not at each of the many times a round asks for it
     # (code QA 3, punt 14).
     domain: str = field(init=False, repr=False, compare=False)
@@ -180,13 +180,13 @@ class HouseModel:
     areas: dict[str, Area] = field(default_factory=dict)
     devices: dict[str, Device] = field(default_factory=dict)
     entities: dict[str, Entity] = field(default_factory=dict)
-    labels: dict[str, Label] = field(default_factory=dict)  # by id (E-345)
-    categories: dict[str, Category] = field(default_factory=dict)  # by id (E-345)
+    labels: dict[str, Label] = field(default_factory=dict)  # by id (E3.14)
+    categories: dict[str, Category] = field(default_factory=dict)  # by id (E3.14)
     # Groups made in HA (a light group, a switch group …) → their members. HouseMind works
     # with the members: a group can sit in another room than its lamps (the hall's lamps as a
     # group in the kitchen), and controlling both does everything twice.
     groups: dict[str, tuple[str, ...]] = field(default_factory=dict)
-    # Which group steers a lamp (E-312): a group in the radio network itself (Zigbee2MQTT,
+    # Which group steers a lamp (E3.28): a group in the radio network itself (Zigbee2MQTT,
     # ZHA, Hue, deCONZ) goes first, the biggest one in one room – one radio message for the
     # whole room; then HA's own groups, the smallest one; a group over several rooms only
     # gathers. A group that steers lamps is a unit.
@@ -207,9 +207,9 @@ class HouseModel:
     )
     _rooms_seen: tuple[int, ...] = field(default=(), repr=False, compare=False)
     # Where a group lives: "zigbee2mqtt", "zha", "hue", "deconz" (in the radio network) or
-    # "ha" (HA's group helper or another integration's) – E-312.
+    # "ha" (HA's group helper or another integration's) – E3.28.
     group_source: dict[str, str] = field(default_factory=dict)
-    # Met rust laten (E-458, the administrator's choice of 04-11-2026): what HouseMind never
+    # Met rust laten (E3.29, the administrator's choice of 04-11-2026): what HouseMind never
     # addresses on its own – what an administrator ticked, and everything in a group that is
     # ticked. ``held``: what may not move at all, a ticked group and all that is in it; a group
     # with any of that in it does not steer. A lamp ticked by itself in a group that steers
@@ -219,7 +219,7 @@ class HouseModel:
     steering: set[str] = field(default_factory=set)  # the groups that steer their lamps
 
     def unit(self, entity_id: str) -> str | None:
-        """What HouseMind addresses for this entity (E-458): the group that steers it, else the
+        """What HouseMind addresses for this entity (E3.29): the group that steers it, else the
         entity itself; None for what is left alone and for a group that only gathers. Every
         place that switches, counts, learns or shows a lamp goes through this, so a lamp in a
         group never stands on its own anywhere."""
@@ -233,7 +233,7 @@ class HouseModel:
         return entity_id
 
     def units(self, entity_ids: Iterable[str]) -> list[str]:
-        """The units of these entities, each once, in their order (E-458)."""
+        """The units of these entities, each once, in their order (E3.29)."""
         out: dict[str, None] = {}
         for entity_id in entity_ids:
             unit = self.unit(entity_id)

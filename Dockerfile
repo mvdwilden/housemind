@@ -1,4 +1,4 @@
-# HouseMind App image. Built by CI for amd64 and aarch64 and signed (E-137, E-143, B-10).
+# HouseMind App image. Built by CI for amd64 and aarch64 and signed (E13.2, E18.3, B-10).
 # Fixed to one exact image (QA 3, gat 7); Dependabot proposes a newer one every week.
 ARG BUILD_FROM=ghcr.io/home-assistant/base-python:3.13-alpine3.22@sha256:c07d5b77c095f8dac20143fa560f181892bbcad3c4d7611e285cfec9b34ed08e
 

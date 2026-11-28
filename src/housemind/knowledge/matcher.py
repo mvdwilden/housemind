@@ -11,7 +11,7 @@ from housemind.knowledge.catalog import Catalog, DeviceKind, Match
 
 class MatchQuality(StrEnum):
     SPECIFIC = "specific"
-    GENERIC = "generic"  # known domain, unknown variant (E-156)
+    GENERIC = "generic"  # known domain, unknown variant (E3.2)
     UNKNOWN = "unknown"  # unknown domain: observe only
 
 

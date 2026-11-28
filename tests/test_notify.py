@@ -58,7 +58,7 @@ def per_user(hm: HouseMind) -> dict[str, int]:
 async def test_emergency_reaches_everyone_at_night_carefree_unless_they_said_no(
     tmp_path: Path,
 ) -> None:
-    """Since E-291 (20-10-2026) only an explicit no stops an emergency message on Carefree."""
+    """Since E10.38 (20-10-2026) only an explicit no stops an emergency message on Carefree."""
     night = datetime(2026, 10, 19, 1, 0, tzinfo=UTC)  # 03:00 local
     hm, _, ha = await start(tmp_path, {1: 2, 2: 1, 3: 1}, {2: {"emergency_push": False}}, night)
     await ha.simulate("binary_sensor.kitchen_smoke", "on")
@@ -68,7 +68,7 @@ async def test_emergency_reaches_everyone_at_night_carefree_unless_they_said_no(
     assert "nood" in title and "Rook" in message
     assert data["push"]["interruption-level"] == "critical"
     assert hm.status.orb == "emergency"
-    # Solved: the notification disappears (E-122).
+    # Solved: the notification disappears (E10.40).
     await ha.simulate("binary_sensor.kitchen_smoke", "off")
     assert not [n for n in await hm.notifications() if n["kind"] == "emergency"]
     await hm.stop()
@@ -84,8 +84,8 @@ async def test_door_open_while_away_reports_once_and_disappears(tmp_path: Path) 
     await ha.simulate("binary_sensor.front_door", "on")
     await hm.tick()
     await hm.tick()
-    # Informed and Involved get it once; Carefree is not disturbed (E-17). Leaving also asks
-    # once whether the alarm may go on (E-188): that is a message of its own.
+    # Informed and Involved get it once; Carefree is not disturbed (E10.34). Leaving also asks
+    # once whether the alarm may go on (E9.10): that is a message of its own.
     assert hm.router is not None
     door = [d.user_id for d in hm.router.deliveries if "staat open" in d.message]
     assert sorted(door) == ["demo-user-1", "demo-user-2"]
@@ -117,7 +117,7 @@ async def test_proposal_answered_with_a_signed_phone_button(tmp_path: Path) -> N
     assert message.startswith("Zal ik")
     do_button = data["actions"][0]["action"]
     assert data["actions"][0]["title"] == "Doe het"
-    # A forged button does nothing (E-86).
+    # A forged button does nothing (E15.9).
     await ha.press_notification_action("HM|1|do|0000000000000000")
     await ha.press_notification_action(do_button.replace("|do|", "|always|"))
     assert ha.states["light.living_ceiling"].state == "off"
@@ -170,7 +170,7 @@ async def test_informed_slider_changes_the_budget(tmp_path: Path) -> None:
 
 
 async def test_ignored_kind_goes_to_the_bundle(tmp_path: Path) -> None:
-    """Ignored is three hours without a reaction (E-127, since 20-10-2026)."""
+    """Ignored is three hours without a reaction (E10.34, since 20-10-2026)."""
     hm, clock, _ = await start(tmp_path, {1: 4})
     assert hm.router is not None
     for i in range(8):
@@ -334,7 +334,7 @@ async def test_information_leaves_the_list_after_a_week_but_important_stays(
 
 
 async def test_a_message_for_one_chosen_person_is_never_passed_on(tmp_path: Path) -> None:
-    """Care (E-21): the message is for the chosen contact only. Found by the manual: after a
+    """Care (E15.5): the message is for the chosen contact only. Found by the manual: after a
     quarter of an hour without a reaction it still went to every administrator."""
     hm, clock, _ = await start(tmp_path, {1: 2, 2: 2})
     assert hm.router is not None

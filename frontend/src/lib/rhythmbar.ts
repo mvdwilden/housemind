@@ -1,4 +1,4 @@
-// The rhythm bar (E-507, B-433): the stretches of a type of day as parts of a 24-hour track,
+// The rhythm bar (E3.42, B-433): the stretches of a type of day as parts of a 24-hour track,
 // the unsure stretches over them, and one sentence for a screen reader.
 import type { RhythmDay } from "./types";
 import type { T } from "./ui";

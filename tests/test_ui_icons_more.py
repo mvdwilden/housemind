@@ -1,4 +1,4 @@
-"""Icons in Energie, the Check-up and Test het huis, in a real browser (E-512, design 79, part
+"""Icons in Energie, the Check-up and Test het huis, in a real browser (E11.14, design 79, part
 C). The boxes of the power flow show the sun, the grid, the battery and the house; the home
 battery its streaks; a Check-up card the device it is about; Test het huis the chosen room and,
 per line, the device it would move – a lamp at the percentage it would get.

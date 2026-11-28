@@ -1,6 +1,6 @@
 <script lang="ts">
-  // House settings for administrators (E-82): learning, how far HouseMind may go, pets, AI.
-  // What you look at and correct is in Brein (E-523, B-448): Wat HouseMind van je huis weet,
+  // House settings for administrators (E2.5): learning, how far HouseMind may go, pets, AI.
+  // What you look at and correct is in Brein (E11.45, B-448): Wat HouseMind van je huis weet,
   // the existing automations and the thresholds; this sheet keeps what you set.
   import IntegrationSettings from "./IntegrationSettings.svelte";
   import AISettings from "./AISettings.svelte";
@@ -17,29 +17,29 @@
     energy?: EnergySettingsView | null;
     preview: string | undefined;
     integration?: IntegrationView;
-    muted?: { key: string; text: string }[]; // what the house switched off (E-412)
+    muted?: { key: string; text: string }[]; // what the house switched off (E10.42)
     level: number;
-    lang: string; // numbers and the export of the long lists (E-325)
+    lang: string; // numbers and the export of the long lists (E11.8)
     t: T;
     send: (message: Record<string, unknown>) => void;
     get: (what: string) => void;
-    onreadiness?: () => void; // "Bekijk hoe ver HouseMind is" (E-256)
-    onknowledge?: () => void; // Wat HouseMind van je huis weet, in Brein (E-524)
-    focus?: string | null; // a part to open, when Vesta offered it (E-244)
+    onreadiness?: () => void; // "Bekijk hoe ver HouseMind is" (E4.27)
+    onknowledge?: () => void; // Wat HouseMind van je huis weet, in Brein (E11.48)
+    focus?: string | null; // a part to open, when Vesta offered it (E10.25)
   }
   let { settings, energy = null, preview, integration, muted, level, lang, t, send, get, onreadiness, onknowledge, focus = null }: Props = $props();
-  // What an administrator switched off for everyone with "Niet meer tonen" (E-412).
+  // What an administrator switched off for everyone with "Niet meer tonen" (E10.42).
   $effect(() => get("muted"));
-  // Five groups and a search (E-265, B-112).
+  // Five groups and a search (E11.50, B-112).
   let query = $state("");
-  // While the history is read, the bar moves (E-257).
+  // While the history is read, the bar moves (E4.14).
   $effect(() => {
     if (settings?.history?.state !== "reading") return;
     const timer = setInterval(() => get("settings"), 3000);
     return () => clearInterval(timer);
   });
 
-  // Leren en stappen keeps what you set (E-523): learning, the history and the parts. Een
+  // Leren en stappen keeps what you set (E11.45): learning, the history and the parts. Een
   // eerdere dag is the lightest way to start again; care is about a resident.
   const groups: SettingsGroup[] = $derived([
     { key: "learning", title: t("ui.settings.group.learning"), hint: t("ui.settings.group.learning_hint"), sections: ["learning", "history", "max_step"] },
@@ -47,10 +47,10 @@
     { key: "house", title: t("ui.settings.group.house"), hint: t("ui.settings.group.house_hint"), sections: ["people", "experimental", "muted", "pets", "security"] },
     ...(energy ? [{ key: "energy", title: t("ui.settings.group.energy"), hint: t("ui.settings.group.energy_hint"), sections: ["energy"] }] : []),
     { key: "upkeep", title: t("ui.settings.group.upkeep"), hint: t("ui.settings.group.upkeep_hint"), sections: ["upkeep", ...(level >= 4 ? ["settings_file"] : []), "themes", "integration"] },
-    // Starting again, from light to heavy (E-271, B-121).
+    // Starting again, from light to heavy (E13.17, B-121).
     { key: "restart", title: t("ui.settings.group.restart"), hint: t(level >= 4 ? "ui.settings.group.restart_hint_expert" : "ui.settings.group.restart_hint"), sections: [...(level >= 4 ? ["snapshots"] : []), "intro_again", "learn_again", "factory", "remove"] },
   ]);
-  /** Why a colour scheme file is left out, in plain words (E-267). */
+  /** Why a colour scheme file is left out, in plain words (E11.24). */
   function why(problem: SchemeProblem): string {
     const role = (r: string | null) => (r ? t(`ui.settings.themes.role.${r}`) : "");
     const number = (n: number | null) => (n ?? 0).toLocaleString(document.documentElement.lang || undefined, { maximumFractionDigits: 2 });
@@ -65,9 +65,9 @@
   };
   let confirmRemove = $state(false);
   let forgetting = $state<string | null>(null); // someone who left HA (QA 2, M-9)
-  // An earlier day (20.13), on Expert, at Opnieuw beginnen (E-523).
+  // An earlier day (20.13), on Expert, at Opnieuw beginnen (E11.45).
   let confirmSnapshot = $state(false);
-  // Reading a settings file back in (E-296): first the list of what changes, then a yes.
+  // Reading a settings file back in (E13.21): first the list of what changes, then a yes.
   type FilePreview = { ok: boolean; reason?: string; changes: { settings: string[]; house_rules: number; scenes: number; area_roles: number }; skipped: string[] };
   let fileData = $state<unknown>(null);
   let filePreview = $state<FilePreview | null>(null);
@@ -102,7 +102,7 @@
   $effect(() => {
     if (!snapshotDay && settings?.snapshots?.length) snapshotDay = settings.snapshots[0];
   });
-  // Starting again (E-272 – E-274): learning again after a yes; the factory settings only after
+  // Starting again (E13.17, E13.18, E13.20): learning again after a yes; the factory settings only after
   // the list of what goes and the typed word.
   let jump = $state<string | null>(null);
   let confirmLearn = $state(false);
@@ -134,7 +134,7 @@
           <button class="link" onclick={() => (jump = "learn_again")}>{t("ui.restart.go")}</button>
         </section>
 
-        <!-- Learning from the history in Home Assistant (E-257): read only, never to an AI. -->
+        <!-- Learning from the history in Home Assistant (E4.14): read only, never to an AI. -->
         <section data-section="history">
           <h3>{t("ui.history.title")}</h3>
           <label class="check">
@@ -151,13 +151,13 @@
         </section>
 
         <section data-section="max_step">
-          <!-- One list of parts (E-399): it replaces how far HouseMind may go and the
+          <!-- One list of parts (E4.3): it replaces how far HouseMind may go and the
                experimental ticks; off for a core part only on Expert. -->
           <h3>{t("ui.parts.title")}</h3>
           <PartsList parts={settings.parts ?? []} expert={level >= 4} {lang} {t}
             onchange={(part, state) => { setting("parts", { [part]: state }); setTimeout(() => get("settings"), 300); }} />
           {#if level >= 3}
-            <!-- What you look at and correct is in Brein (E-523, B-448). -->
+            <!-- What you look at and correct is in Brein (E11.45, B-448). -->
             <div class="to-brain">
               <p class="muted">{t("ui.settings.to_brain")}</p>
               {#if onreadiness}<button class="link" onclick={onreadiness}>{t("ui.settings.to_readiness")} →</button>{/if}
@@ -171,7 +171,7 @@
       {:else if group === "vesta"}
         <VestaVoice {settings} {t} {send} {get} houseLanguage />
         {#if level >= 4}
-          <!-- Her window with a question, on or off for everyone in the house (E-450, B-364). -->
+          <!-- Her window with a question, on or off for everyone in the house (E10.29, B-364). -->
           <section data-section="vesta_window">
             <label class="check"><input type="checkbox" checked={settings.vestaWindow ?? true}
               onchange={(e) => { setting("vesta_window", e.currentTarget.checked); setTimeout(() => get("settings"), 300); }} />
@@ -231,8 +231,8 @@
             <p class="muted">{t("ui.settings.departed_note")}</p>
           {/if}
         </section>
-        <!-- Care and wellbeing, once it is on in the list of parts (E-399): about a resident, so at Huis
-             (E-523). -->
+        <!-- Care and wellbeing, once it is on in the list of parts (E4.3): about a resident, so at Huis
+             (E11.45). -->
         <section data-section="experimental">
           {#if settings.experimental.includes("care")}
             {@const care = settings.care ?? { person: "", contact: "", consent: false }}
@@ -296,7 +296,7 @@
             <h3>{t("ui.settings.security.title")}</h3>
             {#if security.alarms.length}
               <label class="field">{t("ui.settings.security.alarm")}
-                <!-- Without a choice: the only alarm in use, by itself (E-311). -->
+                <!-- Without a choice: the only alarm in use, by itself (E9.10). -->
                 <select value={security.alarm ?? ""} onchange={(e) => { setting("alarm_entity", e.currentTarget.value || null); setTimeout(() => get("settings"), 300); }}>
                   <option value="">{security.auto ? t("ui.settings.security.alarm_auto", { name: security.alarms.find((a) => a.id === security.auto)?.name ?? "" }) : t("ui.settings.security.alarm_none")}</option>
                   {#each security.alarms as alarm (alarm.id)}<option value={alarm.id}>{alarm.name}{alarm.inUse ? ` – ${t("ui.settings.security.in_use")}` : ""}</option>{/each}
@@ -305,7 +305,7 @@
               <p class="muted">{t("ui.settings.security.alarm_note")}</p>
             {/if}
             {#if security.hasAlarm && security.selfArm && security.selfCan}
-              <!-- The alarm on by itself (E-540): the administrator's standing yes, per moment. -->
+              <!-- The alarm on by itself (E9.11): the administrator's standing yes, per moment. -->
               <p>{t("ui.settings.security.self")}</p>
               <p class="muted">{t("ui.settings.security.self_note")}</p>
               <div class="areas">
@@ -334,7 +334,7 @@
               </div>
             {/if}
             {#if security.hasAlarm && security.signalLamps?.length}
-              <!-- Signal lamps at a break-in (E-543): red, flashing; nothing until chosen. -->
+              <!-- Signal lamps at a break-in (E9.14): red, flashing; nothing until chosen. -->
               <p>{t("ui.settings.security.signal")}</p>
               <p class="muted">{t("ui.settings.security.signal_note")}</p>
               <div class="areas">
@@ -348,7 +348,7 @@
               </div>
             {/if}
             {#if security.fireCovers?.length}
-              <!-- What goes up at a fire, to get out (E-546): nothing until chosen. -->
+              <!-- What goes up at a fire, to get out (E9.9): nothing until chosen. -->
               <p>{t("ui.settings.security.fire_covers")}</p>
               <p class="muted">{t("ui.settings.security.fire_covers_note")}</p>
               <div class="areas">
@@ -415,9 +415,9 @@
           {/if}
         </section>
 
-        <!-- Colour schemes as files (E-267): which are in the list, and why a file is left out. -->
+        <!-- Colour schemes as files (E11.24): which are in the list, and why a file is left out. -->
         {#if level >= 4}
-          <!-- One settings file to save and to read back in (E-296): first what changes. -->
+          <!-- One settings file to save and to read back in (E13.21): first what changes. -->
           <section data-section="settings_file">
             <h3>{t("ui.settings.file.title")}</h3>
             <p class="muted">{t("ui.settings.file.note")}</p>

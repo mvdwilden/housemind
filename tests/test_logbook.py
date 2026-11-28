@@ -1,4 +1,4 @@
-"""The logbook (E-263, B-117), from the user's side: one timeline, the newest on top, of what
+"""The logbook (E11.34, B-117), from the user's side: one timeline, the newest on top, of what
 HouseMind did (with Why? and Undo), the notifications, your own conversations with Vesta and the
 house report – and per level more or less of each line. Each test fails without it; what it
 checks is its docstring."""
@@ -123,7 +123,7 @@ async def test_the_logbook_keeps_every_decision_also_after_a_restart(tmp_path: P
 
 
 async def test_a_period_shows_older_days_as_far_as_the_house_keeps_them(tmp_path: Path) -> None:
-    """The administrator's wish (E-323): Logboek with search, Filter and Groeperen as in Brein,
+    """The administrator's wish (E11.36): Logboek with search, Filter and Groeperen as in Brein,
     and a period. By default the last two days, as always; Laatste 7 dagen, Laatste 30 dagen
     and one chosen day show older lines – asked from the database, through the same message
     the app sends – each line with its part for Filter. Older than the 30 days the house keeps
@@ -173,7 +173,7 @@ async def test_a_period_shows_older_days_as_far_as_the_house_keeps_them(tmp_path
 async def test_an_administrator_sees_what_went_to_the_ai_and_what_came_back(
     tmp_path: Path,
 ) -> None:
-    """The administrator's wish (E-348): to be better informed about AI. Each question to an
+    """The administrator's wish (E12.12): to be better informed about AI. Each question to an
     AI is a line in Logboek, with what was sent – the neutral names the AI got – and what came
     back, or the error; Soort › AI in Filter. Only for an administrator on Expert, like the AI
     settings: another resident never sees it (QA 3: one place). It follows the chosen period."""

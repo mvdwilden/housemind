@@ -1,4 +1,4 @@
-"""Every entity's function, part D: confirm per device in one go (E-432, design 51.7). On "Wat
+"""Every entity's function, part D: confirm per device in one go (E3.21, design 51.7). On "Wat
 HouseMind van je huis weet" what the AI says each entity is shows per device – "Oven:
 instelling (2)" – with one Klopt for all of it, and per entity something else to choose. Each
 test fails without the build; what it checks is its docstring."""
@@ -49,7 +49,7 @@ async def test_what_each_entity_is_shows_per_device(tmp_path: Path) -> None:
     hm = await _read(tmp_path)
     page = views.house_knowledge(hm, "nl")
     oven = next(g for g in by_device(page) if g["name"] == "Oven")
-    # Its type beside its name, and what is in it: two settings (E-432, folded in E-524).
+    # Its type beside its name, and what is in it: two settings (E3.21, folded in E11.48).
     assert {r["deviceModel"] for r in oven["items"]} == {"Bake 1"}
     assert [r["what"] for r in oven["items"]] == ["instelling", "instelling"]
     assert set(oven["keys"]) == {f"entity:{LOCK}:function", f"entity:{PREHEAT}:function"}

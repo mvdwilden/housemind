@@ -1,4 +1,4 @@
-"""Make the App's icon and logo from their SVG sources in docs/brand (E-166).
+"""Make the App's icon and logo from their SVG sources in docs/brand (E18.19).
 
     uv run python tools/brand.py
 

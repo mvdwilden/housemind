@@ -1,10 +1,10 @@
-"""Explanations in plain language, per level, also without AI (S-02, E-93, E-162, H3.6).
+"""Explanations in plain language, per level, also without AI (E1.8, E4.6, E11.39, H3.6).
 
 Level 1 gets one short sentence only when asked; level 2 one sentence; level 3 the sentence
 plus the evidence ("on workdays around 21:30 you usually do this – 18 of 20 times");
 level 4 also the full trace (checks, step, certainty, context). Where a decision rests on what
 HouseMind knows of the house – a role or a room's sensor a person confirmed or chose – it says
-where that came from; AI is only ever a source of knowledge, never the decider (E-414).
+where that came from; AI is only ever a source of knowledge, never the decider (E12.2).
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from housemind.core.model import HouseModel
 from housemind.i18n.catalog import Languages
 from housemind.safety.gate import Decision, Outcome
 
-PARTS = ("night", "morning", "day", "evening")  # the parts of the day (E-455)
+PARTS = ("night", "morning", "day", "evening")  # the parts of the day (E3.44)
 
 
 @dataclass(slots=True)
@@ -27,14 +27,14 @@ class Explainer:
     languages: Languages
     model: HouseModel
     learning: Learning | None = None
-    # Vesta's own explainer says plain names (E-248): "de lamp in de slaapkamer"; lists and
+    # Vesta's own explainer says plain names (E10.7): "de lamp in de slaapkamer"; lists and
     # screens keep the name from HA.
     names: Any = None
-    # Only for a room with its article in a question about a stand (E-499): "de eetkamer".
+    # Only for a room with its article in a question about a stand (E5.16): "de eetkamer".
     rooms: Any = None
-    # What reading the history taught (E-257): (skill, area, bucket) → (days it happened, days)
+    # What reading the history taught (E4.14): (skill, area, bucket) → (days it happened, days)
     history: dict[tuple[str, str, str], tuple[int, int]] = field(default_factory=dict)
-    # What a decision may rest on of the house knowledge, confirmed by a person (E-414): per
+    # What a decision may rest on of the house knowledge, confirmed by a person (E12.2): per
     # entity (its role) or "area:<id>" (the room's own temperature sensor), where it came
     # from – ai, behaviour, rules or person. Filled from memory by parts/understanding.py.
     known: dict[str, str] = field(default_factory=dict)
@@ -66,15 +66,15 @@ class Explainer:
 
     def _key(self, decision: Decision) -> str:
         r = decision.request
-        # Before E-363 HouseMind steered the home battery: those lines stay readable in the
-        # Logbook for as long as decisions are kept (E-18).
+        # Before E8.4 HouseMind steered the home battery: those lines stay readable in the
+        # Logbook for as long as decisions are kept (E15.7).
         if r.skill == "energy_battery" and r.facts.get("battery_mode"):
             return f"energy_battery_{r.facts['battery_mode']}"
         if r.action.endswith("turn_on") and r.facts.get("warning"):
             return "light_dim"
         if r.action.endswith("turn_on") and r.facts.get("stand") in STANDS:
-            return "light_stand"  # a stand on the lamp, in words (E-494)
-        if r.action == "climate.set_preset_mode":  # a heat pump's own "away" (E-318)
+            return "light_stand"  # a stand on the lamp, in words (E5.14)
+        if r.action == "climate.set_preset_mode":  # a heat pump's own "away" (E7.3)
             return (
                 "climate_preset_away"
                 if r.data.get("preset_mode") == "away"
@@ -105,7 +105,7 @@ class Explainer:
         return text
 
     def stand_question(self, lang: str, decision: Decision) -> tuple[str, str] | None:
-        """A stand for a whole room (E-499): "Mag ik de eetkamer op Gedimd zetten?" and its
+        """A stand for a whole room (E5.16): "Mag ik de eetkamer op Gedimd zetten?" and its
         reason as a sentence of its own. None when it is no question about a stand."""
         r = decision.request
         stand = r.facts.get("stand")
@@ -133,7 +133,7 @@ class Explainer:
         if (stand := self.stand_question(lang, decision)) is not None:
             return f"{stand[0]} {stand[1]}"
         if r.facts.get("planned_for"):
-            # A question about later, e.g. the evening before waking up (E-88).
+            # A question about later, e.g. the evening before waking up (E3.46).
             key = f"ask.planned.{r.skill}" + ("_warmth" if r.facts.get("warmth") else "")
             return self._t(
                 lang,
@@ -160,7 +160,7 @@ class Explainer:
         return self._t(lang, "ask.other", **params) if action == f"ask.{key}" else action
 
     def why_asked(self, lang: str, decision: Decision, now: datetime) -> dict[str, str]:
-        """Why she asks it, for the button Waarom? (E-349, B-228): the reason in both forms,
+        """Why she asks it, for the button Waarom? (E10.18, B-228): the reason in both forms,
         what she saw, and the question again without its reason."""
         reason = self.reason_phrase(lang, decision)
         r = decision.request
@@ -178,9 +178,9 @@ class Explainer:
     def reason_phrase(self, lang: str, decision: Decision) -> str:
         r = decision.request
         area = self._area(r.area_id, r.entity_id, lang)
-        if r.facts.get("alarm_self"):  # on by itself, with the standing yes (E-540)
+        if r.facts.get("alarm_self"):  # on by itself, with the standing yes (E9.11)
             return self._t(lang, f"reason.alarm_self_{r.facts['alarm_self']}")
-        if r.facts.get("alarm"):  # the alarm went off, or is off again (E-533, E-534)
+        if r.facts.get("alarm"):  # the alarm went off, or is off again (E9.12, E9.15)
             return self._t(lang, "reason.alarm_back" if r.facts.get("back") else "reason.alarm")
         if r.reason.startswith("emergency:"):
             what = r.reason.split(":")[1]
@@ -188,19 +188,19 @@ class Explainer:
         if r.facts.get("own_restore") and r.facts.get("why"):
             return self.energy_reason(lang, r.facts)  # energy given back (B-203)
         if r.layer.value == "restore":
-            if r.reason in ("give_back", "step_down"):  # step_down: no longer itself (E-255)
+            if r.reason in ("give_back", "step_down"):  # step_down: no longer itself (E4.25)
                 return self._t(lang, f"reason.{r.reason}")
             return self._t(lang, "reason.person")
         if r.layer.value == "person_answer":
             return self._t(lang, "reason.person")
         if r.layer.value == "test" and r.facts.get("tried") and not r.facts.get("back"):
-            return self._t(lang, "reason.stand_try")  # Proef in Brein › Apparaten (E-491)
-        if r.layer.value == "test":  # Probeer nu in Test het huis (E-476)
+            return self._t(lang, "reason.stand_try")  # Proef in Brein › Apparaten (E5.17)
+        if r.layer.value == "test":  # Probeer nu in Test het huis (E17.5)
             return self._t(lang, "reason.test_back" if r.facts.get("back") else "reason.test")
         if r.reason == "take_over":
             return self._t(lang, "reason.take_over")
         if r.reason == "lived_in":
-            return self._t(lang, "reason.lived_in")  # on vacation (E-285)
+            return self._t(lang, "reason.lived_in")  # on vacation (E9.13)
         if r.layer.value == "ai":
             return self._t(lang, "reason.ai")
         if (r.skill or "").startswith("energy_") and r.facts.get("why"):
@@ -212,7 +212,7 @@ class Explainer:
         elif r.facts.get("restored"):
             key = f"reason.{skill}_restored"
         elif r.facts.get("variant"):
-            key = f"reason.{skill}_{r.facts['variant']}"  # e.g. the room reaching its wish (E-315)
+            key = f"reason.{skill}_{r.facts['variant']}"  # e.g. the room reaching its wish (E7.1)
         elif r.facts.get("preheat"):
             key = f"reason.{skill}_preheat"
         elif r.facts.get("done"):
@@ -333,7 +333,7 @@ class Explainer:
         return text if text != f"ask.{key}" else self._t(lang, "ask.other", **params)
 
     def observations(self, lang: str, decision: Decision) -> list[str]:
-        """What HouseMind saw when it decided (E-218): the first step of its train of thought,
+        """What HouseMind saw when it decided (E11.30): the first step of its train of thought,
         from what the decision itself carries – nothing guessed afterwards."""
         r = decision.request
         facts = r.facts
@@ -368,7 +368,7 @@ class Explainer:
         mode = facts.get("mode")
         if mode in ("sleep", "away", "guests", "vacation"):
             seen.append(self._t(lang, f"mind.saw.mode_{mode}"))
-        # The part of the day its light is for, from the house's rhythm – not the clock (E-455).
+        # The part of the day its light is for, from the house's rhythm – not the clock (E3.44).
         part = facts.get("part")
         if part in PARTS and facts.get("part_how") in ("woke", "rhythm", "late"):
             word = self._t(lang, f"rhythm.now.part.{part}")
@@ -376,7 +376,7 @@ class Explainer:
         return seen
 
     def thought(self, lang: str, decision: Decision, now: datetime) -> str:
-        """One sentence: what HouseMind did, asked or left, and why (E-218)."""
+        """One sentence: what HouseMind did, asked or left, and why (E11.30)."""
         if decision.outcome is Outcome.EXECUTED:
             return self.explain(decision, 2, lang, now)[0]
         if decision.outcome is Outcome.PROPOSED:
@@ -389,7 +389,7 @@ class Explainer:
         )
 
     def energy_reason(self, lang: str, facts: dict[str, Any]) -> str:
-        """The energy plan's reason, with times and the expected saving (E-73)."""
+        """The energy plan's reason, with times and the expected saving (E8.18)."""
         params = dict(facts.get("params") or {})
         saving = params.get("saving")
         if isinstance(saving, int | float):
@@ -401,7 +401,7 @@ class Explainer:
         return text if not text.startswith("energy.why.") else self._t(lang, "reason.unknown")
 
     def why_not(self, decision: Decision | None, lang: str) -> str:
-        """Why something did *not* happen (E-93)."""
+        """Why something did *not* happen (E11.39)."""
         if decision is None:
             return self._t(lang, "gate.reason.nothing")
         if decision.outcome is Outcome.OBSERVED and not decision.reason:
@@ -412,7 +412,7 @@ class Explainer:
         code, _, detail = reason.partition(":")
         if code == "hard_limit":
             code = "hard_limit_any"
-        if code == "part_off":  # "Verlichting staat uit." (E-400)
+        if code == "part_off":  # "Verlichting staat uit." (E4.3)
             return self._t(lang, "gate.reason.part_off", part=self._t(lang, f"ui.domain.{detail}"))
         text = self._t(lang, f"gate.reason.{code}")
         return text if text != f"gate.reason.{code}" else self._t(lang, "gate.reason.nothing")

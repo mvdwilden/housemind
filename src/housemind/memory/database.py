@@ -22,8 +22,8 @@ _LOGGER = logging.getLogger(__name__)
 T = TypeVar("T")
 
 
-# table, which rows, kept for how many days (E-18, H6.3)
-KEEP_DAYS = 30  # raw events, decisions, conversations … (E-18)
+# table, which rows, kept for how many days (E15.7, H6.3)
+KEEP_DAYS = 30  # raw events, decisions, conversations … (E15.7)
 KEEP_LONGER = (
     ("proposals", "status != 'open' AND at < ?", 90),
     ("notifications", "resolved_at IS NOT NULL AND resolved_at < ?", 30),
@@ -69,7 +69,7 @@ class Database:
         return await asyncio.to_thread(self._open_sync)
 
     async def open_scratch(self, path: Path) -> None:
-        """The safe mode (E-301): the same object, now on an empty scratch file, so everything
+        """The safe mode (E13.13): the same object, now on an empty scratch file, so everything
         that holds this database keeps working while the real data stays untouched. A
         statement that fails there is skipped: the scratch must open whatever happened."""
         self.path = path
@@ -120,7 +120,7 @@ class Database:
             )
         if current == target:
             return current
-        # The copy carries the old version's number; the last two are kept (E-301).
+        # The copy carries the old version's number; the last two are kept (E13.13).
         backup = self.path.with_name(f"housemind.v{current}.bak")
         if existed:
             self._conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
@@ -285,7 +285,7 @@ class Database:
         await self._run(run)  # only this key changes in memory, the others stay
         self._settings[key] = raw
 
-    # -- retention (E-18, H6.3) ---------------------------------------------------------
+    # -- retention (E15.7, H6.3) ---------------------------------------------------------
 
     async def cleanup(self, now: datetime, keep_days: int = KEEP_DAYS) -> dict[str, int]:
         """Remove raw data older than ``keep_days``. Learned summaries are kept."""
@@ -298,8 +298,8 @@ class Database:
             "presence_history",
             "ai_log",
             "detections",
-            "part_changes",  # parts turned off and on (E-400)
-            "alarm_log",  # the alarm on, off and gone off (E-533)
+            "part_changes",  # parts turned off and on (E4.3)
+            "alarm_log",  # the alarm on, off and gone off (E9.12)
             "thumbs",  # from before they left the app (B-505): gone after the same days
         ):
             removed[table] = await self.execute(f"DELETE FROM {table} WHERE at < ?", (cutoff,))  # noqa: S608
@@ -307,7 +307,7 @@ class Database:
             "DELETE FROM energy_quarters WHERE start < ?", (cutoff,)
         )
         removed["spoken"] = await self.execute("DELETE FROM spoken WHERE at < ?", (cutoff,))
-        # What Vesta said to whom goes after 30 days like the conversations (E-300); the last
+        # What Vesta said to whom goes after 30 days like the conversations (E15.6); the last
         # line per person and topic stays, so what was told once is not told again.
         removed["vesta_said"] = await self.execute(
             "DELETE FROM vesta_said WHERE at < ? AND id NOT IN "
@@ -317,7 +317,7 @@ class Database:
         removed["day_notes"] = await self.execute(
             "DELETE FROM day_notes WHERE day < ?", (cutoff[:10],)
         )
-        # What was answered or settled is kept a little longer (the weekly report, S-01, the
+        # What was answered or settled is kept a little longer (the weekly report, E1.7, the
         # energy comparison with last year), then it goes too. The newest row always stays,
         # so a number is never given out twice.
         for table, where, days in KEEP_LONGER:
@@ -330,7 +330,7 @@ class Database:
             )
         await self._run(lambda c: c.execute("PRAGMA incremental_vacuum"))
         # A copy from before an update holds everything of then: it goes after the same 30
-        # days (QA 2, M-5); a failed update is noticed long before that (E-301).
+        # days (QA 2, M-5); a failed update is noticed long before that (E13.13).
         old_copies = [
             copy
             for copy in self.path.parent.glob("housemind.v*.bak")

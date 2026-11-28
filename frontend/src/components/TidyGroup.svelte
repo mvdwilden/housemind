@@ -23,9 +23,9 @@
 </script>
 
 <script lang="ts">
-  // Home Assistant netjes (E-351 – E-354, B-245, deel A): what is broken in Home Assistant, one
+  // Home Assistant netjes (E14.1, E14.4, E14.5, E14.6, B-245, deel A): what is broken in Home Assistant, one
   // card per cause, heavy ones first. HouseMind only looks here; every card opens the right place
-  // in Home Assistant, where the administrator decides (E-03).
+  // in Home Assistant, where the administrator decides (E1.12).
   import DeviceIcon from "./DeviceIcon.svelte";
   import AskFirst from "./AskFirst.svelte";
   import Filters from "./Filters.svelte";
@@ -59,7 +59,7 @@
     send({ type: "tidy", do: "check" });
   }
 
-  // From six cards on: the overview per kind, the filter bar and pages (B-245, B-258, E-325).
+  // From six cards on: the overview per kind, the filter bar and pages (B-245, B-258, E11.8).
   const items = $derived(tidy?.broken ?? []);
   const bar = $derived(items.length > 5);
   let chosen = $state<Chosen>({});
@@ -100,7 +100,7 @@
     marking = null;
   }
   const act = (message: Record<string, unknown>) => send({ type: "tidy", ...message });
-  // A choice about the backups is about the system, not about a thing with a name (E-397).
+  // A choice about the backups is about the system, not about a thing with a name (E14.9).
   function decidedName(d: NonNullable<TidyView["decided"]>[number]): string {
     if (d.choice === "own_backups") return t("ui.tidy.system.backup");
     if (d.key.startsWith("backup_keep_all:")) return t("ui.tidy.system.keep_all_title");
@@ -148,7 +148,7 @@
     </div>
 
     {#if tidy.system}
-      <!-- The system (B-241) first (E-451): the ring, then three tiles; HouseMind changes nothing here. -->
+      <!-- The system (B-241) first (E14.9): the ring, then three tiles; HouseMind changes nothing here. -->
       {@const sys = tidy.system}
       <!-- Only what is wrong (QA 3, schermen 26): Home Assistant shows backups and storage
            itself; a tile here is a reason to act. -->
@@ -208,7 +208,7 @@
             <p class="muted">{t("ui.tidy.system.disk_of", { used: local(sys.disk.usedText), total: local(sys.disk.totalText) })}</p>
           {/if}
           {#if sys.disk.room !== undefined}
-            <!-- The margin in backups (E-397): how many more fit, rounded down. -->
+            <!-- The margin in backups (E14.9): how many more fit, rounded down. -->
             <p class="line">{sys.disk.room > 0 ? t("ui.tidy.system.disk_room", { count: sys.disk.room }, sys.disk.room) : t("ui.tidy.system.disk_room_none")}</p>
           {/if}
           <p class="line">{t(sys.disk.state === "ok" && sys.disk.room !== undefined ? "ui.tidy.system.disk_ok_room" : `ui.tidy.system.disk_${sys.disk.state}`)}</p>
@@ -219,7 +219,7 @@
       </div>
       {/if}
       {#if sys.keepAll}
-        <!-- Home Assistant keeps every backup (E-397): its own setting, so it opens there. -->
+        <!-- Home Assistant keeps every backup (E14.9): its own setting, so it opens there. -->
         <article class="card">
           <p class="title">{t("ui.tidy.system.keep_all_title")}</p>
           <p class="line">{t("ui.tidy.system.keep_all_text")}</p>
@@ -230,7 +230,7 @@
         </article>
       {/if}
       {#if sys.loose.length}
-        <!-- Old loose backups Home Assistant does not clear itself (E-397); HouseMind never deletes. -->
+        <!-- Old loose backups Home Assistant does not clear itself (E14.9); HouseMind never deletes. -->
         <article class="card">
           <p class="title">{t("ui.tidy.system.loose_title", { count: sys.loose.length, size: size(sys.loose.reduce((n, b) => n + b.size, 0), lang) }, sys.loose.length)}</p>
           <p class="line">{t("ui.tidy.system.loose_text")}</p>
@@ -264,7 +264,7 @@
       {#each paged.items as item (item.key)}
         <article class="card" class:heavy={item.heavy}>
           {#if item.heavy}<span class="badge">{t("ui.tidy.heavy")}</span>{/if}
-          <!-- What the card is about, as its icon (E-512). -->
+          <!-- What the card is about, as its icon (E11.14). -->
           <p class="title">{#if item.entity?.icon}<span class="ic" aria-hidden="true"><DeviceIcon name={item.entity.icon} size={20} /></span>{/if}{capital(tidyTitle(item, t))}</p>
           <p class="when">{t("ui.tidy.since", { when: when(item.since) })}</p>
           {#each tidyLines(item, t) as line (line)}<p class="line">{line}</p>{/each}

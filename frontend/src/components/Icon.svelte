@@ -1,6 +1,6 @@
 <script lang="ts">
   // The line icons of the design system (24 grid, line 1.8, round ends, currentColor; H9,
-  // E-260): one per tab and for the header, and the parts of the day (E-507). Always next to a word or with an aria-label.
+  // E11.2): one per tab and for the header, and the parts of the day (E3.42). Always next to a word or with an aria-label.
   interface Props {
     name: string;
     size?: number;
@@ -20,7 +20,7 @@
     test: "M9 3h6 M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3 M7.5 15h9",
     more: "M5 12h.01 M12 12h.01 M19 12h.01",
     help: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M9.5 9.5a2.5 2.5 0 0 1 4.8 1c0 1.7-2.3 2-2.3 3.5 M12 17h.01",
-    tour: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M15.5 8.5l-2 5-5 2 2-5z", // a compass: the tour (E-506)
+    tour: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M15.5 8.5l-2 5-5 2 2-5z", // a compass: the tour (E11.4)
     settings: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z M12 2.5v3 M12 18.5v3 M2.5 12h3 M18.5 12h3 M5.3 5.3l2.1 2.1 M16.6 16.6l2.1 2.1 M5.3 18.7l2.1-2.1 M16.6 7.4l2.1-2.1",
     person: "M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6",
     search: "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M20 20l-4-4",
@@ -29,7 +29,7 @@
     chevron: "M9 6l6 6-6 6",
     export: "M12 15V3 M7 8l5-5 5 5 M5 14v6h14v-6",
     columns: "M4 5h16v14H4z M10 5v14 M15 5v14",
-    // The parts of the day on the rhythm bar (E-507): sleeping, the morning, away; at home is "home".
+    // The parts of the day on the rhythm bar (E3.42): sleeping, the morning, away; at home is "home".
     moon: "M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z",
     sunrise: "M3 19h18 M7 19a5 5 0 0 1 10 0 M12 9.5V4 M9.5 6.5 12 4l2.5 2.5 M4.9 12.9l1.4 1.4 M19.1 12.9l-1.4 1.4",
     // Straks: it gets dark, it gets light.

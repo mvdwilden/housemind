@@ -1,5 +1,5 @@
-"""The support block in the README and at the top of the changelog (E-233), from one data file:
-docs/support.yaml (E-138). Only ways with a link show; with no link and no owner the block stays
+"""The support block in the README and at the top of the changelog (E18.18), from one data file:
+docs/support.yaml (E18.18). Only ways with a link show; with no link and no owner the block stays
 empty. Run after changing the file; tests/test_support.py checks it is up to date."""
 
 from __future__ import annotations

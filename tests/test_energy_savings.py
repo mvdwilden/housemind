@@ -1,4 +1,4 @@
-"""Measuring the saving honestly (S-03) and the base load (E-77)."""
+"""Measuring the saving honestly (E1.9) and the base load (E8.17)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The AI (E-160 – E-167): provider, key, models and budget, the consent with an example of
-  // what goes out, and on Expert the log – in House settings and when setting up (E-278).
+  // The AI (E4.6, E4.10, E9.6, E10.23, E11.20, E15.8, E17.13, E18.19): provider, key, models and budget, the consent with an example of
+  // what goes out, and on Expert the log – in House settings and when setting up (E13.5).
   import type { HouseSettings } from "../lib/types";
   import type { T } from "../lib/ui";
 
@@ -18,7 +18,7 @@
   $effect(() => {
     if (settings && ai === null) ai = { ...settings.ai };
   });
-  // The AI task chosen in Home Assistant, and where it works (E-422).
+  // The AI task chosen in Home Assistant, and where it works (E12.4).
   const task = $derived(
     ai?.provider === "home_assistant" ? settings.ai.aiTasks?.find((x) => x.id === ai?.baseUrl) : undefined,
   );
@@ -56,7 +56,7 @@
             {#if task}<p class="muted">{t(`ui.settings.ai_place.${task.place}`)}</p>{/if}
             {#if task && task.place !== "local"}<p class="muted">{t("ui.settings.ai_task_limit", { count: settings.ai.aiTaskLimit ?? 100 })}</p>{/if}
             {#if task?.place === "local"}
-              <!-- Only with an AI in the house, and only after this yes (E-424). -->
+              <!-- Only with an AI in the house, and only after this yes (E12.11). -->
               <label class="check"><input type="checkbox" bind:checked={ai.images} /> {t("ui.settings.ai_images")}</label>
               <p class="muted">{t("ui.settings.ai_images_hint")}</p>
             {/if}
@@ -76,7 +76,7 @@
           {#if !settings.ai.local}<p class="muted">{t("ui.settings.ai_spent", { spent: settings.ai.spent.toFixed(2), budget: settings.ai.budget.toFixed(2) })}</p>{/if}
         {/if}
         {#if level >= 4 && ai.provider !== "home_assistant"}
-          <!-- A model per task (E-49): Vesta's sentences use the cheapest model and at most half
+          <!-- A model per task (E12.5): Vesta's sentences use the cheapest model and at most half
                the budget unless you choose otherwise here. -->
           <fieldset class="tasks">
             <legend>{t("ui.settings.ai_tasks")}</legend>

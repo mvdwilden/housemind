@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Temperaturen per ruimte (E-583): Thuis, Slapen and Weg for heating and, where the room's
+  // Temperaturen per ruimte (E7.2): Thuis, Slapen and Weg for heating and, where the room's
   // thermostats cool too, for cooling; in half degrees, as far as they can. "Pas na" says how
   // long nobody is home before Weg. Nothing changes until Bewaren: one button for everything
   // in the window. "Terug naar wat ik leer" gives the room back to what HouseMind learns.
@@ -10,7 +10,7 @@
 
   interface Props {
     temps: TempsView;
-    lang: string; // numbers as the reader writes them: 18,5° (E-583)
+    lang: string; // numbers as the reader writes them: 18,5° (E7.2)
     t: T;
     onsend: (message: Record<string, unknown>) => void;
     onclose: () => void;
@@ -19,7 +19,7 @@
 
   const modes = $derived(Object.keys(temps.values) as Mode[]);
   // A copy to change: the window's own until Bewaren (the window opens anew for another room).
-  // It opens on what the thermostats do now: cooling when they cool (E-583).
+  // It opens on what the thermostats do now: cooling when they cool (E7.2).
   let mode = $state<Mode>(
     untrack(() => (temps.now === "cool" && temps.values.cool ? "cool" : temps.values.heat ? "heat" : "cool")),
   );

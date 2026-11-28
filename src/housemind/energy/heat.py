@@ -1,7 +1,7 @@
 """Warmth that is stored, and whether storing it pays (design 36, B-268, B-269, B-274, B-279).
 
 Extra warmth bought now – a hotter boiler, a preheated house – is only worth it when that warmth
-would have cost more later, after what leaks away meanwhile (E-374, E-376). The rule needs no
+would have cost more later, after what leaks away meanwhile (E8.10, E8.11). The rule needs no
 kWh, only proportions: the price now, the price at the moment the warmth would otherwise have
 been bought, and the share that is still there by then.
 

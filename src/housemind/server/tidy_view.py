@@ -99,8 +99,8 @@ def _system(hm: HouseMind) -> dict[str, Any] | None:
         "backup": tiles["backup"],
         "database": database,
         "disk": tiles["disk"],
-        "keepAll": bool(tiles.get("keepAll")),  # Home Assistant keeps every backup (E-397)
-        "loose": tiles.get("loose") or [],  # old loose backups, the oldest first (E-397)
+        "keepAll": bool(tiles.get("keepAll")),  # Home Assistant keeps every backup (E14.9)
+        "loose": tiles.get("loose") or [],  # old loose backups, the oldest first (E14.9)
     }
 
 
@@ -193,12 +193,12 @@ def _entity(hm: HouseMind, entity_id: str) -> dict[str, Any]:
         "entityId": entity_id,
         "name": _name(hm, entity_id),
         "room": area.name if area else None,
-        "icon": _icon(hm, entity_id),  # E-512
+        "icon": _icon(hm, entity_id),  # E11.14
     }
 
 
 def _icon(hm: HouseMind, entity_id: str) -> str:
-    """What a card is about, as an icon (E-512); what left Home Assistant by its domain."""
+    """What a card is about, as an icon (E11.14); what left Home Assistant by its domain."""
     entity = hm.model.entities.get(entity_id)
     if entity is None:
         return DOMAIN_ICONS.get(entity_id.split(".", 1)[0], "device")

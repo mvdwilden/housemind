@@ -1,15 +1,15 @@
 <script lang="ts">
-  // Logboek (E-263, B-117): one timeline, the newest on top – what HouseMind did or left (with
+  // Logboek (E11.34, B-117): one timeline, the newest on top – what HouseMind did or left (with
   // Waarom? and Ongedaan maken), notifications, your conversations with Vesta, the morning
-  // briefing and the house report. Above it the same bar as in Brein (E-323): search, Filter
+  // briefing and the house report. Above it the same bar as in Brein (E11.36): search, Filter
   // (Soort, Ruimte, Onderdeel, Uitkomst), Periode – the last 2 days, today, yesterday, the last
   // 7 or 30 days or one day, as far back as the house keeps it – and Groeperen (day, room,
   // kind). How much a line shows follows the level: one sentence (2), saw · thought · did (3),
   // the trace (4). On top: today, and whether today is different (moved here from Huis).
   // Without groups one list in pages over the lines of the chosen period; above it how many,
-  // the details a line shows and Exporteren, and an overview per kind (E-325). An
+  // the details a line shows and Exporteren, and an overview per kind (E11.8). An
   // administrator also sees each question to an AI, with what was sent and what came back
-  // (E-348); Soort › AI shows only those. Above it all "Wacht op jou" (E-452): the messages the
+  // (E12.12); Soort › AI shows only those. Above it all "Wacht op jou" (E11.35): the messages the
   // number at Logboek counts, with their answers; once handled, a message is in the timeline.
   import DeviceIcon from "../components/DeviceIcon.svelte";
   import { tone } from "../lib/deviceicons";
@@ -36,10 +36,10 @@
     send: (message: Record<string, unknown>) => void;
     onnotice: (notice: Pick<Notice, "id" | "proposal">, action: string, extra?: Record<string, unknown>) => void;
     onchanged: () => void; // after Why?, Undo or an answer: the lines again
-    period: string; // the period the app asks the lines of (E-323)
+    period: string; // the period the app asks the lines of (E11.36)
     day: string;
     onperiod: (period: string, day: string) => void;
-    focus?: Why | null; // open at this notice or question: why Vesta has her colour (E-389)
+    focus?: Why | null; // open at this notice or question: why Vesta has her colour (E10.4)
     onfocused?: () => void;
   }
   let { snap, log, t, send, onnotice, onchanged, period, day, onperiod, focus = null, onfocused }: Props = $props();
@@ -64,7 +64,7 @@
     });
   });
 
-  // What waits for you (E-452): the same messages as the number at Logboek, on top; the
+  // What waits for you (E11.35): the same messages as the number at Logboek, on top; the
   // timeline has them only once they are handled.
   const waiting = $derived(snap.notifications ?? []);
   const waits = $derived(new Set(waiting.map((n) => n.id)));
@@ -77,7 +77,7 @@
       : grouped(shown, (i) => groupKey(view, i), []),
   );
 
-  // The lines as a long list (E-325). Pages are over the lines the server sent for the chosen
+  // The lines as a long list (E11.8). Pages are over the lines the server sent for the chosen
   // period; they start again at 1 with other search, filters, grouping or period – not when
   // the lines come again after Undo or an answer.
   const listDef = $derived(logList(level, t));
@@ -102,7 +102,7 @@
     return columns.filter((c) => c.value(item) !== "" && !(item.type === "notice" && c.key === "time"));
   }
 
-  // A day that differs (E-89): only what people really have; HouseMind sees "home day" itself.
+  // A day that differs (E3.43): only what people really have; HouseMind sees "home day" itself.
   const DAY_KINDS = ["home_work", "sick", "day_off", "school_holiday"];
   let choosing = $state(false);
   function note(kind: string | null): void {
@@ -118,7 +118,7 @@
     if (view === "day") return title(key);
     return key || t("ui.filter.no_room");
   }
-  // From the reason under Vesta's word (E-389, B-298): that notice in view, lit up for a
+  // From the reason under Vesta's word (E10.4, B-298): that notice in view, lit up for a
   // moment – on its page when the list has pages; Logboek from the top for "+2".
   $effect(() => {
     const want = focus;
@@ -156,7 +156,7 @@
   {@const own = cells(item)}
   {#if item.type === "done"}
     <div class="line {item.outcome}">
-      <!-- What it was about (E-511): its icon beside the cells. -->
+      <!-- What it was about (E11.14): its icon beside the cells. -->
       <div class="with-icon">{#if item.icon}<span class="dev-icon {tone(item.icon, item.pct != null)}" aria-hidden="true"><DeviceIcon name={item.icon} size={20} pct={item.pct} level={item.level} closed={item.closed} /></span>{/if}<Cells columns={own} {item} /></div>
       {#if level >= 3 && item.thought}
         <Flow kind={flowKind(item.outcome)} steps={storySteps(item, t)} />
@@ -188,7 +188,7 @@
     </div>
   {:else if item.type === "notice"}
     <Cells columns={own} {item} />
-    <!-- Answered elsewhere, by anyone (E-585): it is no longer waiting, so no buttons here. -->
+    <!-- Answered elsewhere, by anyone (E10.32): it is no longer waiting, so no buttons here. -->
     <NoticeCard notice={item} {t} handled={!item.open || !waits.has(item.id)} onaction={(action, extra) => onnotice(item, action, extra)} />
   {:else if item.type === "talk"}
     <div class="talk">
@@ -197,13 +197,13 @@
       <p class="hm"><span class="sr">{snap.vesta?.name ?? "Vesta"}: </span>{item.answer}</p>
     </div>
   {:else if item.type === "part"}
-    <!-- A part turned off or on again (E-400): who, and when. -->
+    <!-- A part turned off or on again (E4.3): who, and when. -->
     <div class="card">
       <Cells columns={own} {item} />
       <p>{item.text}</p>
     </div>
   {:else if item.type === "alarm"}
-    <!-- The alarm (E-533, E-534): one line per moment, red when it went off. -->
+    <!-- The alarm (E9.12, E9.15): one line per moment, red when it went off. -->
     <div class="card alarm {item.state}">
       <div class="with-icon"><span class="dev-icon" aria-hidden="true"><DeviceIcon name="alarm" size={20} /></span><Cells columns={own} {item} /></div>
       <p>{item.text}</p>
@@ -345,14 +345,14 @@
   .line.executed { border-left-color: var(--accent); }
   .line.proposed { border-left-color: var(--learning); }
   .line.denied, .line.failed { border-left-color: var(--important); }
-  /* A question to an AI (E-348): its own edge, and what went out and came back on a tap. */
+  /* A question to an AI (E12.12): its own edge, and what went out and came back on a tap. */
   .line.ai { border-left-color: var(--edge); }
   .line.ai.failed { border-left-color: var(--important); }
   .line.ai .badge { display: inline-block; padding: 0 7px; border-radius: 9px; border: 1px solid currentColor; color: var(--ai); font-size: calc(12px * var(--text-scale)); font-weight: 700; }
   .io summary { min-height: 40px; display: inline-flex; align-items: center; cursor: pointer; color: var(--accent); font-weight: 600; }
   .io pre { margin: 2px 0 8px; padding: 8px 10px; border-radius: 10px; background: var(--raised); font-family: var(--font-mono); font-size: calc(12px * var(--text-scale)); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 360px; overflow: auto; }
   .mono { font-family: var(--font-mono); font-size: calc(12px * var(--text-scale)); }
-  /* The same lines and details, less room (E-325, B-198). */
+  /* The same lines and details, less room (E11.8, B-198). */
   ol.compact { gap: 6px; }
   .compact .subday { margin-bottom: -2px; }
   .compact .line { padding: 0 0 0 10px; }
@@ -369,6 +369,6 @@
   .hm { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
   .plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  /* The notice Vesta's reason pointed to (E-389), lit up for a moment. */
+  /* The notice Vesta's reason pointed to (E10.4), lit up for a moment. */
   :global(li.spot) { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 12px; }
 </style>

@@ -1,4 +1,4 @@
-"""Home batteries of every kind, only watched (E-363, E-364, B-251).
+"""Home batteries of every kind, only watched (E8.4, E8.17, B-251).
 
 A house can have several home batteries – fixed or with a plug (a balcony battery) – and each is
 shown on its own: how full it is and whether it charges or discharges. HouseMind never steers
@@ -44,7 +44,7 @@ def find_batteries(
     setup: EnergySetup,
     words: dict[str, list[str]],
 ) -> list[Battery]:
-    """Every home battery in the house, each on its own (E-364)."""
+    """Every home battery in the house, each on its own (E8.17)."""
     managed = setup.manager_entities
     usable = {
         e.entity_id: e

@@ -1,4 +1,4 @@
-"""The AI of Home Assistant as a service (E-422), and more with an AI in the house (E-423).
+"""The AI of Home Assistant as a service (E12.4), and more with an AI in the house (E12.6).
 An administrator can choose the AI task that is already set up in Home Assistant: HouseMind keeps
 no key, says whether that AI works in the house or in the cloud, and – because it cannot see
 what it costs – asks a cloud AI at most so many questions a day. An AI in the house has no

@@ -3,7 +3,7 @@ import { byRoom, demoNow, demoTime, lineTime, percent, speedIndex, speedKey } fr
 
 const live = { now: "2026-10-22T17:00:00Z", speed: 20, running: true, busy: null, held: false };
 
-describe("the demo house's time (E-321)", () => {
+describe("the demo house's time (E17.3)", () => {
   it("runs on at the house's speed between pictures", () => {
     expect(demoNow(live, 1000, 4000).toISOString()).toBe("2026-10-22T17:01:00.000Z");
     expect(demoNow({ ...live, speed: 0.05 }, 1000, 21000).toISOString()).toBe("2026-10-22T17:00:01.000Z");

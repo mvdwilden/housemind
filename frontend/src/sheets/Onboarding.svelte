@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The introduction (E-40, E-117): at most four steps, about five minutes.
+  // The introduction (E13.5, E13.6): at most four steps, about five minutes.
   import { untrack } from "svelte";
   import Orb from "../lib/Orb.svelte";
   import HistoryProgress from "../components/HistoryProgress.svelte";
@@ -15,29 +15,29 @@
     t: T;
     send: (message: Record<string, unknown>) => void;
     get: (what: string) => void;
-    // Vesta tells each step (E-253): her voice, and an answer said aloud.
+    // Vesta tells each step (E10.20): her voice, and an answer said aloud.
     onread?: (key: string) => void;
     onspeak?: (step: string) => void;
     heard?: { step: string; value: number | boolean | null; heard: string | null } | null;
     listening?: boolean;
-    // Setting up (E-278): after the introduction the next step comes; there is no "Later".
+    // Setting up (E13.5): after the introduction the next step comes; there is no "Later".
     ondone?: () => void;
-    // Setting up (E-395): the wizard counts the pages and keeps this one while it shows the
+    // Setting up (E13.5): the wizard counts the pages and keeps this one while it shows the
     // house questions, so Terug comes back to the answers given.
     index?: number;
     count?: number;
     active?: boolean;
   }
   let { snap, settings, t, send, get, onread, onspeak, heard = null, listening = false, ondone, index = $bindable(0), count = $bindable(0), active = true }: Props = $props();
-  // Klaar waits while the history is read (E-396) – unless it stands still – not when setting
+  // Klaar waits while the history is read (E13.7) – unless it stands still – not when setting
   // up, where more pages come.
   const reading = $derived(!ondone && snap.history?.state === "reading" && !snap.history?.stalled);
   const name = $derived(snap.vesta?.name ?? "Vesta");
-  // After the yes to learning she reads the history (E-257): her sentence and a bar.
+  // After the yes to learning she reads the history (E4.14): her sentence and a bar.
   const history = $derived(snap.history);
 
   // Decided once: answering the house questions must not make the steps jump.
-  // Setting up always asks all four (E-278, E-395) – also after a reload once they were
+  // Setting up always asks all four (E13.5) – also after a reload once they were
   // answered, so the count stays the same and Terug shows the answers given.
   const answeredBefore = untrack(() => Boolean(ondone) && !snap.onboarding.person);
   const house = untrack(() => Boolean(ondone) || snap.onboarding.house);
@@ -45,11 +45,11 @@
   $effect(() => {
     count = steps.length;
   });
-  // What was chosen on each page (E-395): Ja and Nee choose, Volgende goes on.
+  // What was chosen on each page (E13.5): Ja and Nee choose, Volgende goes on.
   let chosen = $state<Record<string, boolean>>({});
   let pets = $state<string[]>([]);
   let hasPets = $state<boolean | null>(null);
-  // The introduction once more (E-272): the answers of now are already chosen.
+  // The introduction once more (E13.17): the answers of now are already chosen.
   const again = $derived(Boolean(snap.onboarding.again) || answeredBefore);
   const pressed = (step: string, now: boolean | null | undefined, button: boolean) =>
     step in chosen ? chosen[step] === button : again && now != null ? now === button : false;
@@ -81,7 +81,7 @@
   function next(): void {
     // Nee clears the rooms chosen before; it kept them, so pets came back after a reload.
     if (step === "pets") send({ type: "house_setting", key: "pet_areas", value: hasPets ? pets : [] });
-    // The yes to learning goes with Volgende (E-395): a tap on Ja and then Nee starts no reading.
+    // The yes to learning goes with Volgende (E13.5): a tap on Ja and then Nee starts no reading.
     if (step === "learning" && "learning" in chosen) {
       send({ type: "house_setting", key: "consent_learning", value: chosen.learning });
     }
@@ -185,7 +185,7 @@
       {#if reading}<p class="muted" role="status">{t("ui.setup.wait")}</p>{/if}
     {/if}
   {:else if step === "parts"}
-    <!-- Setting up on Expert (E-401): the same list as in Huisinstellingen. -->
+    <!-- Setting up on Expert (E13.8): the same list as in Huisinstellingen. -->
     <h3>{t("ui.parts.title")}</h3>
     <p>{t("ui.parts.wizard")}</p>
     {#if settings?.parts}
@@ -193,7 +193,7 @@
         onchange={(part, state) => { send({ type: "house_setting", key: "parts", value: { [part]: state } }); setTimeout(() => get("settings"), 300); }} />
     {/if}
   {/if}
-  <!-- The same row on every page (E-395): Terug, and Volgende once there is an answer. -->
+  <!-- The same row on every page (E13.5): Terug, and Volgende once there is an answer. -->
   <div class="nav">
     {#if index > 0}<button onclick={() => (index -= 1)}>{t("ui.setup.back")}</button>{:else}<span></span>{/if}
     {#if index >= steps.length - 1 && !ondone}

@@ -1,4 +1,4 @@
-// The house in motion (E-439, design 'Het huis in beweging'): where the brain, the rooms and
+// The house in motion (E11.31, design 'Het huis in beweging'): where the brain, the rooms and
 // their devices stand in the network, in screen pixels. Vesta in the middle with the AI ring
 // around her, the rooms as named blocks on an oval around that, each room's devices as a row
 // of small dots on its outer side. On a narrow screen the oval stands upright. Nothing may lie
@@ -34,13 +34,13 @@ export interface NetLayout {
   cy: number;
   orb: number; // her diameter
   ring: number; // the AI ring's radius
-  dot: number; // a device's radius: room for its icon on a computer (E-510)
+  dot: number; // a device's radius: room for its icon on a computer (E11.14)
   rooms: NetRoom[];
 }
 
 export const ROOM_H = 44; // a room is a 44 px target (M-21, WCAG 2.5.8)
 export const MAX_DEVICES = 8;
-export const ROOM_ICON = 18; // the room's icon in its block, on a computer (E-510)
+export const ROOM_ICON = 18; // the room's icon in its block, on a computer (E11.14)
 const GAP = 10; // the least space between two rooms
 const MARGIN = 8; // from the edge of the drawing
 const DOTS_AWAY = 20; // from the block's edge to its row of devices
@@ -55,7 +55,7 @@ const guess: Measure = (text, size) => text.length * size * 0.56;
  * 15 px, on a phone 14 px. */
 export function blockWidth(name: string, upright: boolean, most: number, scale = 1, measure: Measure = guess): number {
   const text = measure(name, (upright ? 14 : 15) * scale);
-  // On a computer the room's icon stands before its name (E-510): 18 px and a gap.
+  // On a computer the room's icon stands before its name (E11.14): 18 px and a gap.
   return Math.round(Math.min(most, Math.max(76, text + (upright ? 22 : 34 + ROOM_ICON + 6))));
 }
 
@@ -64,8 +64,8 @@ export interface Grouped<T> {
   standsFor: Map<string, string>; // a device or smaller group → the group whose dot it is in
 }
 
-/** Groups go before their devices (the administrator's wish, 14-11-2026, E-515): a group stands
- * for its devices in this room as one dot, as Apparaten en entiteiten nests them (E-312). A
+/** Groups go before their devices (the administrator's wish, 14-11-2026, E11.32): a group stands
+ * for its devices in this room as one dot, as Apparaten en entiteiten nests them (E3.28). A
  * group inside a bigger one goes with the bigger one; of two that hold the same, the radio group
  * stays. Any kind of group: lamps, switches, curtains. A group without devices in this room is
  * a dot like any other. */
@@ -171,7 +171,7 @@ export function networkLayout(rooms: NetInput[], width: number, scale = 1, measu
   // longer name there takes two lines.
   const most = upright ? Math.min(132, Math.floor(W / 2 - ring - GAP - MARGIN)) : 168;
   // Between two devices in a row; a full row is never wider than the widest block. On a
-  // computer a device is a circle with its icon (E-510), so the row is wider.
+  // computer a device is a circle with its icon (E11.14), so the row is wider.
   const spread = Math.min(upright ? 13 : 22, (most - 12) / (MAX_DEVICES - 1));
   const dot = upright ? 5 : Math.min(9, spread / 2 - 1);
   const sizes = rooms.map((room) => {

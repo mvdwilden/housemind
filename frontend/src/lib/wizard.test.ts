@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { introAnswered, introSteps, pipelineStillOpen, wizardPage, wizardTotal } from "./wizard";
 
-describe("one count over the whole wizard (E-395)", () => {
+describe("one count over the whole wizard (E13.5)", () => {
   it("counts every page: four questions on Carefree make nine, three make eight", () => {
     expect(wizardTotal(4)).toBe(9);
     expect(wizardTotal(3)).toBe(8);
@@ -17,7 +17,7 @@ describe("one count over the whole wizard (E-395)", () => {
   });
 });
 
-describe("Volgende only once a page has its answer (E-395)", () => {
+describe("Volgende only once a page has its answer (E13.5)", () => {
   const fresh = { again: false, emergencyPush: null, consentLearning: false, hasPets: null };
 
   it("the level is always chosen", () => {
@@ -42,7 +42,7 @@ describe("Volgende only once a page has its answer (E-395)", () => {
   });
 });
 
-describe("Vesta's own Assist pipeline on the last page (E-280, E-395)", () => {
+describe("Vesta's own Assist pipeline on the last page (E13.5, E13.10)", () => {
   it("asks again when the link works and there is none yet, or someone else's", () => {
     expect(pipelineStillOpen({ contact: "ok", pipeline: { state: "none" } })).toBe(true);
     expect(pipelineStillOpen({ contact: "ok", pipeline: { state: "other" } })).toBe(true);
@@ -56,7 +56,7 @@ describe("Vesta's own Assist pipeline on the last page (E-280, E-395)", () => {
   });
 });
 
-describe("the page Onderdelen, only on Expert (E-401)", () => {
+describe("the page Onderdelen, only on Expert (E13.8)", () => {
   it("comes after the introduction when setting up on Expert, and is counted", () => {
     expect(introSteps(4, true, true)).toEqual(["level", "learning", "pets", "parts"]);
     expect(wizardTotal(introSteps(4, true, true).length)).toBe(9);

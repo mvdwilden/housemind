@@ -1,4 +1,4 @@
-"""The time machine (E-99): play weeks of house life in seconds on a simulated clock.
+"""The time machine (E17.2): play weeks of house life in seconds on a simulated clock.
 
 A *routine* produces the events of one day (people waking up, wall switches, leaving,
 coming home). The time machine sorts them, moves the simulated clock to each moment and lets
@@ -103,7 +103,7 @@ def standard_routine(house: DemoHouse, tz: Any) -> Routine:
             if has(entity_id):
                 steps.append(ScenarioStep(when, entity_id, state, by=by))
 
-        # The phone's alarm: on workdays someone sets it for the time they get up (E-88).
+        # The phone's alarm: on workdays someone sets it for the time they get up (E3.46).
         alarm = wake.astimezone(UTC).isoformat() if not weekend else "unavailable"
         add(datetime.combine(day, time(0, 1), tzinfo=tz), "sensor.phone_1_next_alarm", alarm)
         add(wake + timedelta(minutes=1), "sensor.phone_1_next_alarm", "unavailable")
@@ -111,7 +111,7 @@ def standard_routine(house: DemoHouse, tz: Any) -> Routine:
         add(wake + timedelta(minutes=2), "sensor.bathroom_humidity", "84")
         add(wake + timedelta(minutes=30), "sensor.bathroom_humidity", "68")
         add(wake + timedelta(minutes=50), "sensor.bathroom_humidity", "57")
-        # Whoever switches the bedroom lamp is there: its sensor sees them (E-463).
+        # Whoever switches the bedroom lamp is there: its sensor sees them (E17.1).
         add(wake, "binary_sensor.bedroom_motion", "on")
         add(wake, "light.bedroom", "on")
         add(wake + timedelta(minutes=10), "light.bedroom", "off")

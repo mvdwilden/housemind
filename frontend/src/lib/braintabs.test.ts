@@ -5,7 +5,7 @@ import type { ReadyPart } from "./types";
 const part = (counts: Record<string, number>): ReadyPart =>
   ({ domain: "lighting", name: "Verlichting", counts, cap: null, capName: null, text: "", limit: false });
 
-describe("Brein in tabjes (E-398)", () => {
+describe("Brein in tabjes (E11.42)", () => {
   it("gives Involved three tabs and Expert also Apparaten, Ritme only with a rhythm", () => {
     expect(brainTabs(3, true)).toEqual(["readiness", "rules", "rhythm"]);
     expect(brainTabs(3, false)).toEqual(["readiness", "rules"]);
@@ -13,7 +13,7 @@ describe("Brein in tabjes (E-398)", () => {
     expect(brainTabs(4, true)).toEqual(["readiness", "rules", "rhythm", "devices"]);
   });
 
-  it("gives an administrator from Involved Wat ik weet after Ritme, in sight (E-524)", () => {
+  it("gives an administrator from Involved Wat ik weet after Ritme, in sight (E11.48)", () => {
     expect(brainTabs(3, true, true)).toEqual(["readiness", "rules", "rhythm", "knowledge"]);
     expect(brainTabs(3, false, true)).toEqual(["readiness", "rules", "knowledge"]);
     expect(brainTabs(4, true, true)).toEqual(["readiness", "rules", "rhythm", "knowledge", "devices"]);

@@ -1,4 +1,4 @@
-"""A simulated Home Assistant for the demo houses, the time machine and the tests (E-48, E-99).
+"""A simulated Home Assistant for the demo houses, the time machine and the tests (E17.1, E17.2).
 
 It implements the same protocol as the real websocket client, applies simple, realistic
 effects for each action, and lets a scenario play "people" and "wall switches".
@@ -42,7 +42,7 @@ PERSON_USER_ID = "demo-person"
 _Effect = Callable[[State, dict[str, Any]], tuple[str, dict[str, Any]]]
 
 
-# What Home Assistant reports for the colour names a stand may have (E-490), as hue and
+# What Home Assistant reports for the colour names a stand may have (E5.11), as hue and
 # saturation: a lamp told a name is in colour mode "hs" from then on.
 NAMED_HS: dict[str, tuple[float, float]] = {
     "orange": (38.8, 100.0),
@@ -137,7 +137,7 @@ def _chosen(actions: Any, trigger_id: Any) -> list[Any]:
 
 def _run_effect(domain: str, service: str, current: State | None) -> _Effect | None:
     """What an automation's step does here: as HouseMind's own actions, plus toggling, a
-    helper on or off, and a remote dimming a lamp (E-448)."""
+    helper on or off, and a remote dimming a lamp (E4.20)."""
     if service == "toggle":
         return _off if current is not None and current.state == "on" else _on
     if domain == "input_boolean" and service in ("turn_on", "turn_off"):
@@ -233,11 +233,11 @@ class FakeHomeAssistant:
         self._action_listeners: list[EventListener] = []
         self.users_list: list[HAUser] = []
         self.notifications: list[tuple[str, str, str, dict[str, Any]]] = []
-        # Questions taken off a phone (E-585): not a message anyone sees.
+        # Questions taken off a phone (E10.32): not a message anyone sees.
         self.cleared: list[tuple[str, str]] = []
         self.notify_services: set[str] = set()
         self.forecasts: dict[str, list[dict[str, Any]]] = {}  # weather entity → days (demo)
-        self.hourly: dict[str, list[dict[str, Any]]] = {}  # weather entity → hours (E-536)
+        self.hourly: dict[str, list[dict[str, Any]]] = {}  # weather entity → hours (E9.28)
         self.events: dict[str, list[dict[str, Any]]] = {}  # calendar entity → events (demo)
         self.spoken: list[tuple[str, str]] = []  # (speaker, message)
         self.sounds: list[tuple[str, Voice]] = []  # sentences made into sound for a browser
@@ -247,12 +247,12 @@ class FakeHomeAssistant:
         self.listened: list[int] = []  # how much sound it got each time
         self.agents: dict[str, str] = {}  # conversation agent → fixed answer (demo)
         self.conversed: list[tuple[str, str]] = []  # (agent, text) – what was sent along
-        # Home Assistant's own AI task (E-422): what was asked, and how it answers.
+        # Home Assistant's own AI task (E12.4): what was asked, and how it answers.
         self.ai_tasks: list[tuple[str, str, str, list[dict[str, str]]]] = []
         self.ai_task_reply: Any = lambda entity_id, task_name, instructions: None
         self.restarts = 0
         self.integrations: dict[str, str] = {}  # domain → "configured" / "discovered" (demo)
-        self.unlinked = False  # HouseMind's own link taken away (E-274)
+        self.unlinked = False  # HouseMind's own link taken away (E13.20)
         # Integrations HA knows (their files were there when it started), and the ones it will
         # know after a restart (placed since): setting one up needs it known (20.23).
         self.known_integrations: set[str] = set()
@@ -260,27 +260,27 @@ class FakeHomeAssistant:
         self.refuse_flows = False  # the flow endpoints refuse this token
         self.restarting = False  # HA is away for a restart: commands fail
         self.mqtt: dict[str, Any] = {}  # retained MQTT messages by topic (Zigbee2MQTT's groups)
-        self._following: set[str] = set()  # groups taking their lamps along right now (E-458)
+        self._following: set[str] = set()  # groups taking their lamps along right now (E3.29)
         self._settling: set[str] = set()  # groups whose state only follows their lamps
         self.multicasts: list[tuple[bool, int, list[str]]] = []  # Z-Wave multicasts sent
         self.refuse_multicast = False
-        self.pipelines: list[dict[str, Any]] = []  # Assist pipelines (E-280)
+        self.pipelines: list[dict[str, Any]] = []  # Assist pipelines (E13.10)
         self.stt: dict[str, list[str]] = {}  # speech-to-text engine → the languages it hears
         self.wake_word_ids: dict[str, list[tuple[str, str]]] = {}  # engine → (id, name)
         self.automation_configs: dict[str, dict[str, Any]] = {}
         self.script_configs: dict[str, dict[str, Any]] = {}
         self.config_entries_list: list[HAConfigEntry] = []  # integrations and their state
-        self.light_rhythm_list: list[HALightRhythm] = []  # light that follows the day (E-465)
+        self.light_rhythm_list: list[HALightRhythm] = []  # light that follows the day (E5.20)
         self.energy_validation: dict[str, Any] = {}  # what HA finds in its energy settings
         self.health: dict[str, Any] = {}  # system_health/info by domain (B-241)
         # backup/info (B-241); None: Home Assistant does not say, so no message about it.
         self.backup_list: list[dict[str, Any]] | None = None
-        self.backup_settings: dict[str, Any] | None = None  # backup/config/info (E-397)
-        # How Home Assistant is installed, as the Supervisor says (E-390, B-293); None: no
+        self.backup_settings: dict[str, Any] | None = None  # backup/config/info (E14.9)
+        # How Home Assistant is installed, as the Supervisor says (E13.3, B-293); None: no
         # Supervisor to ask, as in a demo house.
         self.install: Installation | None = None
         self.registry_writes: list[tuple[str, bool]] = []  # entities switched off or on (B-243)
-        # The recorder: every change, with who did it (E-257); tests add older ones. What the
+        # The recorder: every change, with who did it (E4.14); tests add older ones. What the
         # house started with is the state before anything was recorded.
         self.recorded: list[HistoryChange] = []
         self._baseline = {
@@ -649,14 +649,14 @@ class FakeHomeAssistant:
     async def add_automation(
         self, entity_id: str, name: str, config: dict[str, Any], enabled: bool = True
     ) -> None:
-        """An automation someone made in Home Assistant (HouseMind never makes one, E-03)."""
+        """An automation someone made in Home Assistant (HouseMind never makes one, E1.12)."""
         attrs = {"friendly_name": name, "id": config.get("id")}
         state = State(entity_id, "on" if enabled else "off", attrs, self._clock.now())
         self.automation_configs[entity_id] = dict(config)
         await self.add_entity(Entity(entity_id, f"reg-{entity_id}", name), state)
 
     async def add_script(self, entity_id: str, name: str, config: dict[str, Any]) -> None:
-        """A script someone made in Home Assistant (HouseMind never makes one, E-03)."""
+        """A script someone made in Home Assistant (HouseMind never makes one, E1.12)."""
         state = State(entity_id, "off", {"friendly_name": name}, self._clock.now())
         self.script_configs[entity_id] = dict(config)
         await self.add_entity(Entity(entity_id, f"reg-{entity_id}", name), state)
@@ -669,7 +669,7 @@ class FakeHomeAssistant:
             await listener("entity_registry_updated")
 
     async def rename_entity(self, old_entity_id: str, new_entity_id: str) -> None:
-        """Rename keeps the registry id, like Home Assistant does (E-116)."""
+        """Rename keeps the registry id, like Home Assistant does (E3.7)."""
         entity = self.model.entities.pop(old_entity_id)
         self.model.entities[new_entity_id] = replace(entity, entity_id=new_entity_id)
         state = self.states.pop(old_entity_id, None)
@@ -696,7 +696,7 @@ class FakeHomeAssistant:
         real = old is not None and old.state not in ("unavailable", "unknown")
         self.tracker.saw(context, change.source, real)
         if old is None or old.state != new.state or old.attributes != new.attributes:
-            # The logbook names the automation that did it, also a button's (E-257, E-448).
+            # The logbook names the automation that did it, also a button's (E4.14, E4.20).
             run = self.tracker.run_of(context)
             parent = context.parent_id
             cause = run or (parent.removeprefix("trigger-") if parent else None)
@@ -722,7 +722,7 @@ class FakeHomeAssistant:
     async def _groups_follow(
         self, entity_id: str, new_state: str, attrs: dict[str, Any], context: Context
     ) -> None:
-        """As Home Assistant and the radio network do (E-458): a group switched on or off takes
+        """As Home Assistant and the radio network do (E3.29): a group switched on or off takes
         its lamps along, and a group's own state follows its lamps – on while any is on."""
         if new_state not in ("on", "off") or entity_id.split(".", 1)[0] not in ("light", "switch"):
             return
@@ -772,7 +772,7 @@ class FakeHomeAssistant:
 
     async def _run_automations(self, entity_id: str, new_state: str, cause: Context) -> None:
         """Run simple automations, as Home Assistant would (demo, tests): state triggers, and
-        a switch's device trigger "turned on" or "turned off" (E-448)."""
+        a switch's device trigger "turned on" or "turned off" (E4.20)."""
         if cause.parent_id is not None or self.tracker.run_of(cause) is not None:
             return  # no chains: one automation does not start another here
         entity = self.model.entities.get(entity_id)
@@ -792,13 +792,13 @@ class FakeHomeAssistant:
 
     async def fire_event(self, event_type: str, by: Source = Source.PERSON) -> None:
         """An event in Home Assistant – an action in the phone app, a button – and the
-        automations it starts (E-448)."""
+        automations it starts (E4.20)."""
         user = PERSON_USER_ID if by is Source.PERSON else None
         context = Context(id=f"ext-{next(self._ids)}", user_id=user)
         await self._start(lambda t: t.platform == "event" and t.to == event_type, context.id)
 
     async def press(self, subtype: str, kind: str = "action") -> None:
-        """A button of a remote (a device trigger without an entity, E-448); like Home
+        """A button of a remote (a device trigger without an entity, E4.20); like Home
         Assistant, the run has no parent."""
         await self._start(
             lambda t: (

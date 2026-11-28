@@ -65,7 +65,7 @@ async def test_water_running_at_night_is_reported_and_the_valve_closes(tmp_path:
     assert ha.states["valve.water_main"].state == "closed"
     closing = [d for d in hm.status.decisions if d.request.skill == "water_leak_flow"]
     assert "terwijl niemand het gebruikt" in " ".join(hm.explain(closing[-1], 2, "nl"))
-    # Only emergencies go out at night: the message waits for the morning (E-19).
+    # Only emergencies go out at night: the message waits for the morning (E10.9).
     assert not [n for n in ha.notifications if "dichtgedraaid" in n[2]]
     assert hm.world is not None
     await clock.advance(4 * 3600)  # 06:20

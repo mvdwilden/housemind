@@ -1,7 +1,7 @@
-"""Everything that leaves the house, in one list (E-14, E-15, 20.19).
+"""Everything that leaves the house, in one list (E15.2, E15.4, 20.19).
 
 Six flows: the AI, knowledge updates, notifications on a phone, speech, forwarding a question
-to a conversation agent, and the diagnostics package; the anonymous count is gone (E-442).
+to a conversation agent, and the diagnostics package; the anonymous count is gone (E15.3).
 For each: what goes, when, what turns it off, which code sends it, and the word the privacy
 statement uses for it in every language. ``tests/test_outbound.py`` keeps the code, this list
 and the privacy statement the same: a new way out without a flow here, or a flow the
@@ -53,7 +53,7 @@ FLOWS = (
         "My preferences › About me › Notifications",
         (
             "housemind.brain.notify.NotificationRouter",
-            "housemind.runtime.HouseMind._tell_safe_mode",  # after a failed update (E-301)
+            "housemind.runtime.HouseMind._tell_safe_mode",  # after a failed update (E13.13)
         ),
         {
             "nl": "Meldingen op je telefoon",

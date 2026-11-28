@@ -200,7 +200,7 @@ class FakeWsServer:
     async def push_event(
         self, event_type: str, data: dict[str, Any], context: dict[str, Any] | None = None
     ) -> None:
-        """Any other event Home Assistant fires, such as ``automation_triggered`` (E-448)."""
+        """Any other event Home Assistant fires, such as ``automation_triggered`` (E4.20)."""
         for ws in self.sockets:
             for sub_id in self.subscriptions.get(event_type, []):
                 event = {"event_type": event_type, "data": data, "context": context or {}}

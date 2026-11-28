@@ -1,10 +1,11 @@
-"""Setting HouseMind up (E-277 – E-282, B-125). After a new installation and after the factory
+"""Setting HouseMind up (E13.4, E13.5, E13.7, E13.9, E13.10,
+B-125). After a new installation and after the factory
 settings HouseMind stands still – emergencies keep working – until an administrator chooses
 "Inrichten": the introduction, the link with Home Assistant, Vesta's name and voice with her
 own Assist pipeline, the AI, and done. It goes on when that is done and the history is read.
 
 The language of the house, and so of her pipeline, is the language Home Assistant shows the
-administrator who sets up: Dutch, English, German or French, else English (E-281)."""
+administrator who sets up: Dutch, English, German or French, else English (E13.9)."""
 
 from __future__ import annotations
 
@@ -20,17 +21,16 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 STEPS = ("intro", "link", "vesta", "ai", "finish")
-LANGUAGES = ("nl", "en", "de", "fr")
 PENDING, DONE = "pending", "done"
 READ_STALL = timedelta(
     minutes=3
-)  # Klaar waits for the reading unless it stood still this long (E-396)
+)  # Klaar waits for the reading unless it stood still this long (E13.7)
 
 
-def house_language(code: str | None) -> str:
-    """The language HA shows the administrator who sets up – one of the four, else English."""
-    base = (code or "").split("-")[0].lower()
-    return base if base in LANGUAGES else "en"
+def house_language(hm: HouseMind, code: str | None) -> str:
+    """The language HA shows the administrator who sets up, if HouseMind has a language file for
+    it – also one the administrator added in /config/housemind – else English (E13.9, E11.17)."""
+    return hm.languages.resolve(code)
 
 
 async def state(hm: HouseMind) -> str:
@@ -45,11 +45,11 @@ def reading(hm: HouseMind) -> bool:
 
 
 async def begin(hm: HouseMind, user_id: str, ha_language: str | None) -> bool:
-    """The administrator starts setting up: the house speaks their HA language (E-281), and
+    """The administrator starts setting up: the house speaks their HA language (E13.9), and
     their own introduction starts from the beginning."""
     if await state(hm) != PENDING:
         return False
-    await hm.set_house_language(house_language(ha_language))
+    await hm.set_house_language(house_language(hm, ha_language))
     await hm.db.set_setting("setup", STEPS[0])
     await start_over.intro_again(hm, user_id)
     await hm.db.set_setting("intro_again", None)  # the first introduction: nothing to show
@@ -58,7 +58,7 @@ async def begin(hm: HouseMind, user_id: str, ha_language: str | None) -> bool:
 
 
 async def goto(hm: HouseMind, step: str) -> bool:
-    """A step forward or back (E-278); kept, so a next time starts there."""
+    """A step forward or back (E13.5); kept, so a next time starts there."""
     if step not in STEPS or await state(hm) in (PENDING, DONE):
         return False
     await hm.db.set_setting("setup", step)
@@ -67,8 +67,8 @@ async def goto(hm: HouseMind, step: str) -> bool:
 
 
 async def read_wait(hm: HouseMind) -> int:
-    """How many seconds Klaar still waits for the reading (E-396): until it is done, however
-    long – it was at most three minutes (E-282). Only when the reading stood still for three
+    """How many seconds Klaar still waits for the reading (E13.7): until it is done, however
+    long – it was at most three minutes (E13.7). Only when the reading stood still for three
     minutes can Klaar, and it reads on in the background. Counts again whenever it goes on."""
     if not reading(hm):
         return 0
@@ -79,14 +79,14 @@ async def read_wait(hm: HouseMind) -> int:
 
 
 def stalled(hm: HouseMind) -> bool:
-    """The reading stands still: no step on for three minutes (E-396)."""
+    """The reading stands still: no step on for three minutes (E13.7)."""
     status = hm.history_status
     moved = status.moved_at
     return reading(hm) and moved is not None and hm.clock.now() - moved >= READ_STALL
 
 
 async def finish(hm: HouseMind) -> str:
-    """Done – after the reading, or once it stood still for three minutes (E-396); the
+    """Done – after the reading, or once it stood still for three minutes (E13.7); the
     reading then goes on and its end turns HouseMind on, and Vesta tells what it found.
     Returns "done", "reading" or "not_now"."""
     if await state(hm) in (PENDING, DONE):
@@ -100,7 +100,7 @@ async def finish(hm: HouseMind) -> str:
     return DONE
 
 
-# -- Vesta's own Assist pipeline (E-280) ----------------------------------------------------
+# -- Vesta's own Assist pipeline (E13.10) ----------------------------------------------------
 
 
 def agent(hm: HouseMind) -> str | None:
@@ -199,7 +199,7 @@ async def _settings(hm: HouseMind, me: str) -> dict[str, Any]:
 
 
 async def _wake_word(hm: HouseMind, name: str) -> tuple[str | None, str | None]:
-    """ "Hey Vesta" (E-232): a wake word HA already offers with her name in it – HouseMind
+    """ "Hey Vesta" (E10.14): a wake word HA already offers with her name in it – HouseMind
     makes none and never picks another; without one the pipeline has none of its own."""
     wanted = name.strip().lower()
     states = hm.world.states if hm.world else {}
@@ -235,6 +235,6 @@ async def make_pipeline(hm: HouseMind, adopt: bool = False) -> bool:
 
 
 async def refresh_pipeline(hm: HouseMind) -> None:
-    """Her name, the language or her voice changed: her own pipeline follows (E-280)."""
+    """Her name, the language or her voice changed: her own pipeline follows (E13.10)."""
     if await _own(hm) is not None and agent(hm) is not None:
         await make_pipeline(hm)

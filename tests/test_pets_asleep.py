@@ -1,4 +1,4 @@
-"""Pets while the house sleeps (E-90, E-529). Found in the real house: an administrator put pets
+"""Pets while the house sleeps (E3.36). Found in the real house: an administrator put pets
 in the hall downstairs, but its presence sensor sees the dog as well as a person. At night the
 hall's lamp went on for the dog – once for three and a half hours – and one morning the house
 'woke up' at 05:19 the second that sensor saw the dog. Now, in a room where pets may be, while

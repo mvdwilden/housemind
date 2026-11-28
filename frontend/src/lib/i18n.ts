@@ -1,4 +1,4 @@
-// Texts come from the language files on the server (E-24). English fallback (E-26).
+// Texts come from the language files on the server (E11.17). English fallback (E11.16).
 
 export type Texts = Record<string, string>;
 

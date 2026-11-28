@@ -1,4 +1,4 @@
-# Een kleurenschema van HouseMind (E-266, E-267); uitleg staat in diep.yaml.
+# Een kleurenschema van HouseMind (E11.23, E11.24); uitleg staat in diep.yaml.
 id: licht
 volgorde: 2
 naam: { nl: Licht, en: Light, de: Hell, fr: Clair }

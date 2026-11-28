@@ -3,22 +3,22 @@
 Explainable rules instead of a black box, fast enough for a small computer:
 
 - boiler: extra warm in the cheapest two hours or on surplus sun, only when that pays after the
-  warmth that leaks away, and only as warm as needed until the next cheap moment (E-374,
-  E-375); the legionella cycle stays, unless the boiler does it itself (E-377)
+  warmth that leaks away, and only as warm as needed until the next cheap moment (E8.11,
+  E8.11); the legionella cycle stays, unless the boiler does it itself (E8.12)
 - heat pump: preheat by the comfort band before an expensive peak, only when that pays after the
-  warmth the house loses meanwhile (E-376)
-- appliances that allow a remote start: in the cheapest two hours (E-64)
-- negative prices: shift use first, then limit what is given back (E-70)
-- peak limit: keep the quarter's power below the limit (E-71)
-- the administrator's goal (E-66): lowest cost (default), own power first, least CO₂ (own sun
+  warmth the house loses meanwhile (E8.10)
+- appliances that allow a remote start: in the cheapest two hours (E3.4)
+- negative prices: shift use first, then limit what is given back (E8.13)
+- peak limit: keep the quarter's power below the limit (E8.14)
+- the administrator's goal (E8.2): lowest cost (default), own power first, least CO₂ (own sun
   first as well: Home Assistant has no forecast of the grid's CO₂), or a mix
 
-The home battery and the car are not in it: HouseMind only watches them (E-363, B-250). A
+The home battery and the car are not in it: HouseMind only watches them (E8.4, B-250). A
 battery that steers itself is not in the expected grid either – HouseMind does not know what it
 will do.
 
 The plan is pure: the same forecast gives the same plan. Each step carries a reason key and
-values for the plain-language explanation (E-73).
+values for the plain-language explanation (E8.18).
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ class Start:
     # Storing warmth (design 36): per quarter of the slots, the degrees the boiler is expected
     # to use and to heat by itself; how fast extra warmth leaks away (share per hour); the
     # boiler's own limit; whether its temperature is known; whether learning is still young;
-    # and the parts that rest because they did not pay (E-378).
+    # and the parts that rest because they did not pay (E8.15).
     boiler_use: tuple[float, ...] = ()
     boiler_heat: tuple[float, ...] = ()
     boiler_loss: float = 0.25 / 30
@@ -123,7 +123,7 @@ NO_SUN_WEIGHT = 1.0
 
 
 def _goal_cost(goal: str, buy: list[float], sell: list[float], surplus: list[float]) -> list[float]:
-    """The weight of using a kWh in each quarter, by the goal (E-66). Lowest cost: what it costs.
+    """The weight of using a kWh in each quarter, by the goal (E8.2). Lowest cost: what it costs.
     Own power and least CO₂: own sun first, then the cheapest grid quarters. Mix: sun at half."""
     effective = _effective(buy, sell, surplus)
     if goal in ("own_power", "co2"):
@@ -170,7 +170,7 @@ def make_plan(slots: list[Slot], start: Start, settings: EnergySettings, made: d
     def at(i: int) -> datetime:
         return times[min(i, n - 1)] if i < n else times[-1] + QUARTER
 
-    # -- boiler (E-76, E-374 – E-377) ------------------------------------------------------
+    # -- boiler (E8.10, E8.11, E8.12) ------------------------------------------------------
     if start.has_boiler and start.boiler_base is not None:
         _boiler(steps, boiler_w, start, settings, buy, sell, surplus, cost, horizon_24, at)
 
@@ -181,7 +181,7 @@ def make_plan(slots: list[Slot], start: Start, settings: EnergySettings, made: d
     peak_level = max(top_quarter, ranked[len(ranked) // 2] + spread)
     peaks = _blocks([buy[i] >= peak_level and i < horizon_24 for i in range(n)])
 
-    # -- heat pump preheat (E-76, E-376) ---------------------------------------------------
+    # -- heat pump preheat (E8.10) ---------------------------------------------------
     if start.has_heat_pump and start.heat_base is not None and "heat_pump" not in start.resting:
         for a, b in peaks:
             first = max(0, a - WINDOW)
@@ -220,14 +220,14 @@ def make_plan(slots: list[Slot], start: Start, settings: EnergySettings, made: d
                 )
                 break  # one preheat per plan is enough
 
-    # -- appliances (E-64) -------------------------------------------------------------------
+    # -- appliances (E3.4) -------------------------------------------------------------------
     for entity in start.appliances_ready if "appliance" not in start.resting else ():
         window = _cheapest_window(cost, 0, min(n, 48), WINDOW)
         if window is None:
             continue
         for i in range(window, min(n, window + WINDOW)):
             extra_w[i] += APPLIANCE_W
-        # What waiting brings: the same run now or at the cheapest moment (E-379).
+        # What waiting brings: the same run now or at the cheapest moment (E8.15).
         kwh = APPLIANCE_W * WINDOW * Q_H / 1000
         saving = (sum(buy[:WINDOW]) - sum(buy[window : window + WINDOW])) / WINDOW * kwh
         steps.append(
@@ -245,7 +245,7 @@ def make_plan(slots: list[Slot], start: Start, settings: EnergySettings, made: d
 
     net = [house[i] + boiler_w[i] + extra_w[i] - solar[i] for i in range(n)]
 
-    # -- grid, peak limit (E-71) and giving back at a negative price (E-70) -------------------
+    # -- grid, peak limit (E8.14) and giving back at a negative price (E8.13) -------------------
     grid = list(net)
     limit_kw = settings.peak_limit_kw
     if limit_kw is None and start.capacity_minimum_kw is not None:
@@ -288,7 +288,7 @@ def _boiler(
     at: Any,
 ) -> None:
     """Extra warm water only when it pays after what leaks away, and only as warm as needed
-    until the next cheap moment (E-374, E-375); legionella when it is due (E-377). Without the
+    until the next cheap moment (E8.11); legionella when it is due (E8.12). Without the
     boiler's temperature nothing can be learned: then only sun to spare or a negative price
     (B-279)."""
     n = len(buy)
@@ -301,7 +301,7 @@ def _boiler(
     negative = sum(buy[window:end]) / max(1, end - window) < 0
     now_price = sum((sell if sun else buy)[window:end]) / max(1, end - window)
     if sun and settings.goal in ("own_power", "co2"):
-        now_price = 0.0  # E-66: the administrator chose own sun first, whatever it earns
+        now_price = 0.0  # E8.2: the administrator chose own sun first, whatever it earns
     elif sun and settings.goal == "mix":
         now_price /= 2
     # When the warmth would otherwise have been bought: the boiler's own heating, else its use.
@@ -327,7 +327,7 @@ def _boiler(
     allowed = pays.ok and extra >= 1.0 and "boiler" not in start.resting
     if not start.boiler_sensed:
         allowed = (sun or negative) and "boiler" not in start.resting
-    if start.legionella_due:  # always reaches 60 °C, whatever pays (E-377)
+    if start.legionella_due:  # always reaches 60 °C, whatever pays (E8.12)
         hot, why = max(60.0, base + extra if allowed else base), "legionella"
         hot = min(hot, max(cap, 60.0))
     elif allowed:

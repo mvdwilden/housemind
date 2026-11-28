@@ -1,4 +1,4 @@
-# Een kleurenschema van HouseMind (E-266, E-267). Eigen schema's maak je net zo, in
+# Een kleurenschema van HouseMind (E11.23, E11.24). Eigen schema's maak je net zo, in
 # /config/housemind/themes/ (een kopie van dit bestand met een andere id is een goed begin).
 # De App toetst elk schema op leesbaarheid voordat het in de lijst komt: tekst minstens 4,5:1
 # (bij niveau AAA 7:1) en de rand van velden en knoppen minstens 3:1. De kleuren van Vesta

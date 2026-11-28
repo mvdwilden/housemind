@@ -1,4 +1,4 @@
-"""The manual and the App's documentation say what the app does (E-119, QA 2 H-12): the
+"""The manual and the App's documentation say what the app does (E18.9, QA 2 H-12): the
 Help test checked only the Help, and the manual said three corrections while the app uses
 two. Now the numbers in the manual, the App documentation and the Help are the app's own."""
 

@@ -1,4 +1,4 @@
-"""Emergency reactions (E-80): fixed rules, active from minute one, highest priority.
+"""Emergency reactions (E9.7): fixed rules, active from minute one, highest priority.
 
 They only *ask*: every reaction is an action request that still passes the safety gate
 (hard limits stay – no lock ever opens, B-21). People-win, pause and switching limits do
@@ -56,7 +56,7 @@ _CLASS_TO_EMERGENCY = {
     "moisture": Emergency.LEAK,
 }
 
-# The three that are an alarm: everything else stops while they last (E-80).
+# The three that are an alarm: everything else stops while they last (E9.7).
 ALARMS = frozenset({Emergency.SMOKE, Emergency.CARBON_MONOXIDE, Emergency.GAS})
 SEVERITY = (Emergency.SMOKE, Emergency.GAS, Emergency.CARBON_MONOXIDE, Emergency.LEAK)
 FROST_MIN_C = 8.0
@@ -98,7 +98,7 @@ class EmergencyReactions:
         # A camera's own "smoke alarm heard" or "CO alarm heard" sensor without HA's smoke or
         # CO class (brain/cameras.py, 16.2): an emergency sensor like any other.
         self.heard: dict[str, Emergency] = {}
-        self.stands: LightLevels | None = None  # white where a lamp can show it (E-495)
+        self.stands: LightLevels | None = None  # white where a lamp can show it (E5.8)
 
     def emergency_for(self, entity_id: str) -> Emergency | None:
         entity = self.model.entities.get(entity_id)
@@ -192,7 +192,7 @@ class EmergencyReactions:
                 # door opener – so it stays as it is (QA 2, M-3).
                 if entity.domain == "light" and entity.platform != "switch_as_x":
                     # Through the group that steers it, once – one radio message for a room –
-                    # and nothing left alone (E-458); a group with a relay in it is no group.
+                    # and nothing left alone (E3.29); a group with a relay in it is no group.
                     unit = self.model.unit(entity_id)
                     if unit is not None and unit != entity_id:
                         members = self.model.groups.get(unit, ())
@@ -206,7 +206,7 @@ class EmergencyReactions:
                         continue
                     lit.add(unit)
                     entity_id = unit
-                    turn_on = kind.allowed("light.turn_on")  # full and white (E-495)
+                    turn_on = kind.allowed("light.turn_on")  # full and white (E5.8)
                     data = white(entity_id, self.stands, turn_on.values) if turn_on else {}
                     requests.append(
                         ActionRequest(
@@ -239,7 +239,7 @@ class EmergencyReactions:
     ) -> list[ActionRequest]:
         """At least 8 °C on the heating in that room (or the house, if the room is unknown):
         never lower than it is. A thermostat that is off goes to heating first, when it can
-        heat – frost does not wait for someone to switch it on (E-212, QA 2, L4)."""
+        heat – frost does not wait for someone to switch it on (E9.8, QA 2, L4)."""
         now = self._clock.now()
         out = []
         for entity_id, entity in sorted(self.model.entities.items()):

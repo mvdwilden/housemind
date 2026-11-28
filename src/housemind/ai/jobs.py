@@ -1,4 +1,4 @@
-"""The slow loop (E-414, design 50.1): AI work in a queue of its own, beside the core.
+"""The slow loop (E12.2, design 50.1): AI work in a queue of its own, beside the core.
 
 The core never waits for it. Sensor, brain, gate and action run without AI; what the core uses
 of AI is data that is already there (the house knowledge). Reading the house, explaining and

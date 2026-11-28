@@ -1,4 +1,4 @@
-"""A sensor's own LED is no lamp, and a room shows its entities per device (E-426). In the real
+"""A sensor's own LED is no lamp, and a room shows its entities per device (E3.18). In the real
 house a presence sensor's "LED" made a room "licht 35%", and it could become "a lamp on for
 hours". Now a light on a device that senses, with a word for a device's own light in its name,
 is a status light until an administrator says otherwise – everywhere. Each test fails without

@@ -1,4 +1,4 @@
-"""One yes for the calendar (20.19, E-21): without an administrator's yes HouseMind does not
+"""One yes for the calendar (20.19, E15.5): without an administrator's yes HouseMind does not
 read the calendar; a house that already runs asks the administrators once. Each test fails
 without the build."""
 

@@ -1,4 +1,5 @@
-"""Looking after HouseMind: signed knowledge bundles (E-154) and the diagnostics package (E-98)."""
+"""Looking after HouseMind: signed knowledge bundles (E-154) and the diagnostics package
+(E18.15)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Parts on and off (E-399 – E-401, B-325), from the user's side: an Expert administrator turns
+"""Parts on and off (E4.3, E13.8, B-325), from the user's side: an Expert administrator turns
 a part off in Huisinstellingen; then HouseMind does nothing with it and learns nothing from it,
 says why, and shows it in Brein and the Logboek. What it learned stays – without fading – and
 on again it goes on where it was. The emergency reactions always work. Each test fails without
@@ -130,7 +130,7 @@ async def test_what_was_learned_does_not_fade_while_a_part_is_off(tmp_path: Path
 
 
 async def test_the_emergency_reactions_work_with_every_part_off(tmp_path: Path) -> None:
-    """Smoke with everything off: the lamps still go on (E-80) – emergencies are no part."""
+    """Smoke with everything off: the lamps still go on (E9.7) – emergencies are no part."""
     hm, _clock, ha = await _home(tmp_path)
     await _person(hm, 4)
     settings = await _parts(

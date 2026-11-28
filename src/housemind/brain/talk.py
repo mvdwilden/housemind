@@ -1,4 +1,4 @@
-"""Conversation without AI (H8.2, E-131): fixed questions and commands from the language files.
+"""Conversation without AI (H8.2, E10.15): fixed questions and commands from the language files.
 
 The words live in ``talk.words.*`` (comma separated), so a new language needs no code. House
 rules are recognised by their first word ("never" …) and always read back before saving.
@@ -15,11 +15,11 @@ from housemind.i18n.catalog import Languages
 # Intents that do something; a question about them ("how does …") never does it.
 ACTIONS = {"charge", "battery", "undo", "pause", "resume", "vacation", "guests", "home_again"}
 INTENTS = (
-    "erase",  # never on a spoken command: she says where it is (E-271)
-    "vacation",  # the house modes by voice (E-286)
+    "erase",  # never on a spoken command: she says where it is (E13.17)
+    "vacation",  # the house modes by voice (E3.40)
     "guests",
     "home_again",
-    "battery",  # the home battery and the car: she explains and gives a tip (E-365)
+    "battery",  # the home battery and the car: she explains and gives a tip (E8.5)
     "charge",
     "name",
     "why_not",
@@ -141,7 +141,7 @@ def answer_word(text: str, lang: str, languages: Languages) -> str | None:
     return None
 
 
-# The parts one can pause by voice, and the Home Assistant domains of their devices (E-83).
+# The parts one can pause by voice, and the Home Assistant domains of their devices (E4.33).
 PARTS = {
     "lighting": ("light",),
     "covers": ("cover",),

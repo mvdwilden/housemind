@@ -48,7 +48,7 @@ jobs:
       - run: npm run build
 
   screens:
-    # Every screen in a real browser with axe, and the checks of group 3 (QA 2, M-26, E-46).
+    # Every screen in a real browser with axe, and the checks of group 3 (QA 2, M-26, E11.21).
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

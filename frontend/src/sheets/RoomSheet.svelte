@@ -1,5 +1,5 @@
 <script lang="ts">
-  // One room: its devices; tap one to read what HouseMind does with it, and why (E-93).
+  // One room: its devices; tap one to read what HouseMind does with it, and why (E11.39).
   import AskFirst from "../components/AskFirst.svelte";
   import DeviceIcon from "../components/DeviceIcon.svelte";
   import { tone } from "../lib/deviceicons";
@@ -16,7 +16,7 @@
   }
   let { room, t, level, onwhynot, why, send }: Props = $props();
   let opened = $state<string | null>(null);
-  // Per device (E-426): its name and type, its entities, its settings folded away.
+  // Per device (E3.18): its name and type, its entities, its settings folded away.
   let groups = $derived<DeviceGroup[]>(
     room.groups
       ? room.groups.map((g) => ({ ...g, items: g.items.map((id) => room.devices.find((d) => d.id === id)).filter((d) => d !== undefined) }))
@@ -37,7 +37,7 @@
 
 <p class="summary">{room.summary}</p>
 {#if room.temperature === null && room.role !== "outside"}
-  <!-- A room without a temperature (E-410): the answer where the question comes up. -->
+  <!-- A room without a temperature (E7.4): the answer where the question comes up. -->
   <p class="tip">{t("ui.room.no_temperature")}</p>
 {/if}
 {#if room.scenes?.length || level >= 3}
@@ -83,7 +83,7 @@
 {#snippet row(device: Device)}
   <li>
     <button class="row" aria-expanded={opened === device.id} onclick={() => explain(device.id)}>
-      <!-- Its icon instead of a dot (E-510): warm for a lamp that is on, green for the rest. -->
+      <!-- Its icon instead of a dot (E11.14): warm for a lamp that is on, green for the rest. -->
       <span class="icon {tone(device.icon ?? '', device.on && !device.kind)}"><DeviceIcon name={device.icon ?? "device"} size={20} pct={device.pct} level={device.level} closed={device.closed} /></span>
       <span class="name">{device.name}{#if device.function}<small class="fn">{device.function}{#if device.fromAi} <span class="from-ai">{t("ui.knowledge.from_ai")}</span>{/if}</small>{/if}</span>
       <span class="state">{device.state}</span>

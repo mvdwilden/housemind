@@ -145,7 +145,7 @@ async def test_a_screen_gets_only_what_changed(tmp_path: Path) -> None:
         while later["snapshot"].get("level") != 3:
             later = await snapshot()
         assert later["partial"] and "texts" not in later["snapshot"]
-        # What it weighs, not how many parts: new parts of Brein (E-524) are a few bytes each.
+        # What it weighs, not how many parts: new parts of Brein (E11.48) are a few bytes each.
         assert len(json.dumps(later["snapshot"])) < len(json.dumps(first["snapshot"])) / 2
         await ws.send_json({"type": "set_pref", "key": "language", "value": "en"})
         english = await snapshot()
@@ -182,7 +182,7 @@ async def test_a_screen_update_in_a_big_house_is_quick(tmp_path: Path) -> None:
 
 
 async def test_the_meter_keeps_what_it_measured_over_a_restart(tmp_path: Path) -> None:
-    """E-322, L8: the meter on Expert ('trigger → actie') kept its measurements in memory only.
+    """E16.1, L8: the meter on Expert ('trigger → actie') kept its measurements in memory only.
     In the real house it showed '–' for a day after an update, until HouseMind next switched
     something itself. Now the last 50 survive a restart."""
     hm, ha, clock = await _big_house(tmp_path, 1)

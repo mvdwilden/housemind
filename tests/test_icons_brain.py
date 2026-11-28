@@ -1,4 +1,4 @@
-"""Icons in Brein, the Logboek and Vesta's questions and notices (E-511, design 79, part B): a
+"""Icons in Brein, the Logboek and Vesta's questions and notices (E11.14, design 79, part B): a
 house rule shows what it is about – a device, a room, a kind of device or the house; a question,
 a decision in the trace and a thought show the device they are about, as it is; a notice the
 device in its subject; the rooms of 'Wat ik per ruimte leerde' their icons. Each test fails

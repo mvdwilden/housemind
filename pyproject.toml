@@ -1,6 +1,6 @@
 [project]
 name = "housemind"
-version = "0.4.8"
+version = "0.4.9"
 description = "HouseMind – a house that thinks for itself. A learning, explainable brain for Home Assistant."
 readme = "README.md"
 license = "LicenseRef-PolyForm-Strict-1.0.0"
@@ -46,7 +46,7 @@ markers = [
     "slow: long runs (a year in the time machine, speed); run with -m slow",
     "realha: against a real Home Assistant in a container; run with tools/real_ha.py",
     "ui: every screen in a real browser, with accessibility checks; run with -m ui",
-    "fresh_install: a new installation starts inactive (E-275), as in a real house",
+    "fresh_install: a new installation starts inactive (E13.4), as in a real house",
 ]
 
 [tool.ruff]

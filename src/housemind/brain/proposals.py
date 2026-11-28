@@ -1,13 +1,13 @@
-"""Proposals and their four answers (E-133, B-16).
+"""Proposals and their four answers (E4.13, B-16).
 
 A proposal is a gate decision with outcome *proposed*. Answers:
 - "do"     do it now (as a person's answer through the gate) – counts as approved;
 - "not_now" skip this time – counts as rejected, lightly;
 - "always" approved, strong; from level 3 it becomes a house rule (with confirmation);
 - "never"  rejected, strong; from level 3 it becomes a house rule;
-- "from_now" approved, strong, and the rule goes to Autonomous (E-460); on the card it replaces
+- "from_now" approved, strong, and the rule goes to Autonomous (E4.9); on the card it replaces
   "always", which stays for a screen that has not updated yet.
-One "no" is enough; the first answer counts (E-81).
+One "no" is enough; the first answer counts (E4.21).
 """
 
 from __future__ import annotations
@@ -25,12 +25,12 @@ PROPOSAL_LIFETIME = timedelta(minutes=15)
 # After no answer or "Not now", the same question waits a while, not just the quarter of an
 # hour a proposal stays open.
 # The same question waits longer each time nobody wanted it: 3 hours, then a day, then a week
-# (E-294).
+# (E10.31).
 ASK_AGAIN_STEPS = (timedelta(hours=3), timedelta(days=1), timedelta(days=7))
 MAX_NEW_PER_DAY = 12
 # What a "yes" carries along: the setting from before, such as a heat pump's preset before
 # its "away", to put back when someone is home again.
-KEPT_ON_YES = ("before", "stand")  # a stand stays in words after a yes (E-494)
+KEPT_ON_YES = ("before", "stand")  # a stand stays in words after a yes (E5.14)
 SAME_NIGHT = timedelta(hours=12)
 
 
@@ -39,7 +39,7 @@ class Answer(StrEnum):
     NOT_NOW = "not_now"
     ALWAYS = "always"
     NEVER = "never"
-    # E-460: from now on HouseMind does it itself; and someone did it by hand, the question open.
+    # E4.9: from now on HouseMind does it itself; and someone did it by hand, the question open.
     FROM_NOW = "from_now"
     BY_HAND = "by_hand"
 
@@ -89,7 +89,7 @@ class Proposals:
     ) -> int | None:
         """A new open proposal. ``until``: a question about later (the evening before
         waking up) stays open until then instead of a quarter of an hour. ``sleeping``: the
-        house sleeps – a question that comes back never comes back then (E-294)."""
+        house sleeps – a question that comes back never comes back then (E10.31)."""
         r = decision.request
         existing = await self.db.fetchone(
             "SELECT id FROM proposals WHERE status = 'open' AND entity_id = ? AND action = ?",
@@ -97,7 +97,7 @@ class Proposals:
         )
         if existing is not None:
             return None
-        # The same question is the same skill for the same device (E-315): "Never" or "Not now"
+        # The same question is the same skill for the same device (E7.1): "Never" or "Not now"
         # to "lower at night" says nothing about "warm in the morning" on the same thermostat.
         skill = r.skill or ""
         never = await self.db.fetchone(
@@ -106,9 +106,9 @@ class Proposals:
             (r.entity_id, r.action, skill),
         )
         if never is not None:
-            return None  # "Never like this": it does not come back (E-294)
+            return None  # "Never like this": it does not come back (E10.31)
         # The same question comes back later each time nobody wanted it, in a row: no
-        # answer or "Not now" (E-294). A "yes" in between starts the count again.
+        # answer or "Not now" (E10.31). A "yes" in between starts the count again.
         earlier = await self.db.fetchall(
             "SELECT at, status, answer FROM proposals WHERE entity_id = ? AND action = ? "
             "AND coalesce(skill, '') = ? AND at >= ? ORDER BY at DESC",
@@ -121,7 +121,7 @@ class Proposals:
             declined += 1
         last = datetime.fromisoformat(str(earlier[0]["at"])) if declined else None
         if last is not None and sleeping and decision.at - last < SAME_NIGHT:
-            # Not again in the same night (E-294). A question that only fits the night, such
+            # Not again in the same night (E10.31). A question that only fits the night, such
             # as lower heating while asleep, may come back the next night.
             return None
         if last is not None:
@@ -189,7 +189,7 @@ class Proposals:
         return [self._from_row(r) for r in rows]
 
     async def expire(self, proposal_id: int) -> None:
-        """No answer needed any more: its part went off (E-400)."""
+        """No answer needed any more: its part went off (E4.3)."""
         await self.db.execute(
             "UPDATE proposals SET status = 'expired' WHERE id = ? AND status = 'open'",
             (proposal_id,),
@@ -202,7 +202,7 @@ class Proposals:
     async def answer(
         self, proposal_id: int, answer: Answer, user_id: str | None, now: datetime
     ) -> Proposal | None:
-        """Record the first answer; later answers are ignored (E-81)."""
+        """Record the first answer; later answers are ignored (E4.21)."""
         changed = await self.db.execute(
             "UPDATE proposals SET status = 'answered', answered_at = ?, answered_by = ?, "
             "answer = ? WHERE id = ? AND status = 'open'",

@@ -1,8 +1,8 @@
-"""The device catalogue: what HouseMind knows about generic device kinds (E-54).
+"""The device catalogue: what HouseMind knows about generic device kinds (E3.1).
 
 A device kind says how to recognise an entity (HA domain, device class, features, colour
-modes), how risky it is (safety class, maximum step), who decides about its use (E-62),
-which actions with which values are allowed (allow-list, E-109), switching limits (E-120)
+modes), how risky it is (safety class, maximum step), who decides about its use (E3.4),
+which actions with which values are allowed (allow-list, E9.1), switching limits (E3.6)
 and how long "people win" after manual control (B-15).
 """
 
@@ -14,7 +14,7 @@ from typing import Any
 
 
 class SafetyClass(StrEnum):
-    """Safety classes from the design (H4, E-58), from least to most strict."""
+    """Safety classes from the design (H4, E9.2), from least to most strict."""
 
     FREE = "free"
     CAREFUL = "careful"
@@ -24,7 +24,7 @@ class SafetyClass(StrEnum):
 
 
 class Step(IntEnum):
-    """Autonomy steps (E-12). Ordered, so ``min`` gives the strictest."""
+    """Autonomy steps (E4.1). Ordered, so ``min`` gives the strictest."""
 
     OBSERVE = 0
     PROPOSE = 1
@@ -32,7 +32,7 @@ class Step(IntEnum):
 
 
 class Initiative(StrEnum):
-    """Who decides about the use of a device (E-62)."""
+    """Who decides about the use of a device (E3.4)."""
 
     HOUSE = "house"
     PERSON = "person"
@@ -88,7 +88,7 @@ class ValueText:
 @dataclass(frozen=True, slots=True)
 class ValuePair:
     """Two numbers, each in its own range: a colour as hue and saturation (``hs_color``), to
-    give a lamp back the colour it had before a dim warning (E-577)."""
+    give a lamp back the colour it had before a dim warning (E5.3)."""
 
     first: ValueRange
     second: ValueRange
@@ -111,7 +111,7 @@ class AllowedAction:
     action: str  # "domain.service"
     values: dict[str, ValueRule] = field(default_factory=dict)
     max_step: Step = Step.AUTONOMOUS
-    # A fixed emergency rule may do this itself, whatever the kind's own step (E-542: music
+    # A fixed emergency rule may do this itself, whatever the kind's own step (E9.16: music
     # quiet when the alarm goes off). Only what the catalogue marks; never loosened by a layer.
     emergency: bool = False
 
@@ -173,7 +173,7 @@ class DeviceKind:
     people_win: str = "until_situation_changes"
     people_win_max_hours: float = 4.0
     skills: tuple[str, ...] = ()
-    generic: bool = False  # the safe fallback entry for a whole domain (E-156)
+    generic: bool = False  # the safe fallback entry for a whole domain (E3.2)
     experimental: bool = False
     # Shipped with HouseMind; a kind a later layer added never wins a tie from it (QA 2).
     shipped: bool = True

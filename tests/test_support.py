@@ -1,5 +1,5 @@
-"""The support block (E-233) in the App's info page (README) and in the changelog HA shows at an
-update: a thank-you, why support helps, a button per way to support from the one list (E-138),
+"""The support block (E18.18) in the App's info page (README) and in the changelog HA shows at an
+update: a thank-you, why support helps, a button per way to support from the one list (E18.18),
 the counts and the question for a star. Only ways with a link show; until the maker fills the
 list when publishing, the block stays empty. Each test fails without it; what it checks is its
 docstring."""

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // House rules (E-87, E-103): as text ("never …") or with the builder; always read back first.
+  // House rules (E4.30, E4.31): as text ("never …") or with the builder; always read back first.
   import DeviceIcon from "../components/DeviceIcon.svelte";
   import AskFirst from "../components/AskFirst.svelte";
   import type { Room, RuleView } from "../lib/types";
@@ -47,7 +47,7 @@
   <ul>
     {#each rules as rule (rule.id)}
       <li>
-        <!-- What the rule is about (E-511): a device, a room or the house. -->
+        <!-- What the rule is about (E11.14): a device, a room or the house. -->
         {#if rule.icon}<span class="rule-icon" aria-hidden="true"><DeviceIcon name={rule.icon} size={20} /></span>{/if}
         <span class="rule-text">{rule.text}</span>
         <AskFirst text={t("ui.rules.remove")} label="{t('ui.rules.remove')}: {rule.text}" question={t("ui.rules.remove_confirm")} {t}

@@ -3,7 +3,8 @@
 Found in the real house: the solar panels' device also has a grid, a consumption and a storage
 power sensor, all "unknown", and HouseMind read the first of them as the sun. The grid was only
 there per phase, and the home battery's own power sensor was offline while the system it is
-part of gave the battery's power. The screen showed no sun, no grid and no house.
+part of gave the battery's power. The screen showed no sun, no grid and no house. The home
+battery is only read, so the house's use is right: it is never shown (E8.4).
 """
 
 from __future__ import annotations
@@ -88,15 +89,17 @@ async def started(tmp_path: Path) -> tuple[HouseMind, FakeHomeAssistant]:
     return hm, ha
 
 
-async def test_now_shows_the_sun_the_grid_the_house_and_the_battery(tmp_path: Path) -> None:
+async def test_now_shows_the_sun_the_grid_and_the_house_with_the_battery_in_it(
+    tmp_path: Path,
+) -> None:
     hm, _ = await started(tmp_path)
     view = await energy(hm, "nl", 3)
     assert view is not None
     live = view["live"]
     assert live["solar"] == 1200  # the solar power in kW, not the grid's "unknown"
     assert live["grid"] == 3340  # the three phases added up
-    assert [(b["pct"], b["watts"]) for b in live["batteries"]] == [(16, -500)]
     assert live["house"] == 3340 + 1200 + 500  # the battery gives 500 W to the house
+    assert set(live) == {"solar", "grid", "house"}  # the battery itself is not shown
     await hm.stop()
 
 
@@ -133,6 +136,7 @@ async def test_a_battery_in_the_inverter_never_shows_the_sun(tmp_path: Path) -> 
     await ha.simulate("sensor.solarbox_storage_level", "50")
     view = await energy(hm, "nl", 3)
     assert view is not None
-    batteries = {b["pct"]: b["watts"] for b in view["live"]["batteries"]}
-    assert batteries == {16: -500, 50: None}  # its own storage power, not the 1.2 kW sun
+    # Its own storage power ("unknown"), not the 1.2 kW sun: the house still gets 500 W from
+    # the one battery that measures.
+    assert view["live"]["house"] == 3340 + 1200 + 500
     await hm.stop()

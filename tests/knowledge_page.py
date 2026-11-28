@@ -1,4 +1,4 @@
-"""Wat ik weet (E-524) read the way the page groups it, for the tests: one list of rows with
+"""Wat ik weet (E11.48) read the way the page groups it, for the tests: one list of rows with
 their state; what waits, what was derived, what is confirmed or turned down, and per device."""
 
 from typing import Any
@@ -16,7 +16,7 @@ def to_confirm(page: Page) -> list[dict[str, Any]]:
 
 
 def derived(page: Page) -> list[dict[str, Any]]:
-    """What waits and was derived from behaviour, without AI (E-203)."""
+    """What waits and was derived from behaviour, without AI (E3.13)."""
     return [r for r in page["rows"] if r["state"] == "open" and r["source"] == "behaviour"]
 
 
@@ -29,7 +29,7 @@ def rejected(page: Page) -> int:
 
 
 def by_device(page: Page) -> list[dict[str, Any]]:
-    """What each entity is, waiting, per device (E-432): what one 'Klopt, alles' confirms."""
+    """What each entity is, waiting, per device (E3.21): what one 'Klopt, alles' confirms."""
     groups: dict[str, list[dict[str, Any]]] = {}
     for r in page["rows"]:
         if r["state"] == "open" and r["field"] == "function":

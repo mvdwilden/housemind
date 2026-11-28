@@ -1,4 +1,4 @@
-"""Even luchten – stale air gets a word (E-532, design 92).
+"""Even luchten – stale air gets a word (E7.6, design 92).
 
 Where someone is, CO₂ that stays at or above 1,200 ppm for a quarter of an hour gets one
 heads-up for that room: "The air in the bedroom is stuffy (1,250 ppm CO₂). Open a window or the
@@ -42,7 +42,7 @@ def co2_by_room(
         except ValueError:
             continue
         if not 350.0 <= value <= 5000.0:
-            continue  # a broken or stuck sensor (E-43)
+            continue  # a broken or stuck sensor (E16.6)
         out[area_id] = max(out.get(area_id, 0.0), value)
     return out
 

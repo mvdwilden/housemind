@@ -8,7 +8,7 @@ const scheme = (id: string, base: "dark" | "light", glow = 1): SchemeView => ({
 });
 const all = [scheme("diep", "dark"), scheme("licht", "light"), scheme("contrast", "dark"), scheme("nacht", "dark", 0.5)];
 
-describe("colour schemes per device (E-266, E-267)", () => {
+describe("colour schemes per device (E11.23, E11.24)", () => {
   it("follows the device with Diep or Licht unless the device chose one", () => {
     expect(pickScheme(all, "auto", true)?.id).toBe("diep");
     expect(pickScheme(all, "auto", false)?.id).toBe("licht");

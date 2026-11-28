@@ -1,4 +1,4 @@
-"""A question is answered once (E-585), as the administrator of the real house asked: "Elke
+"""A question is answered once (E10.32), as the administrator of the real house asked: "Elke
 vraag die wordt gesteld ... moet eenmalig beantwoord worden door een beheerder of door iemand
 anders. Als die vraag al beantwoord is, wil ik niet dat die nog een keer zichtbaar is." From
 the user's side: the phones it reached, a second answer on a screen, and the questions that

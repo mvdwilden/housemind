@@ -1,4 +1,4 @@
-"""The form of an AI's answer (E-453). The administrator's question (02-11-2026): "Als je iets
+"""The form of an AI's answer (E12.10). The administrator's question (02-11-2026): "Als je iets
 aan AI vraagt, en AI geeft iets terug aan HM, hoe weet HM nou wat er staat en hoe je het moet
 interpreteren? ... Volgens mij stuurt AI vaak iets terug waar HM er niks mee kan." In the real
 house four of thirty answers were lost: after five lookups the AI gave nothing for "Zet de

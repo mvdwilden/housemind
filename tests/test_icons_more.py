@@ -1,4 +1,4 @@
-"""Icons in Energie, the Check-up and Test het huis (E-512, design 79, part C): the parts of the
+"""Icons in Energie, the Check-up and Test het huis (E11.14, design 79, part C): the parts of the
 energy plan and whoever uses power show their device; a Check-up card the device it is about,
 also one that left Home Assistant; Test het huis the rooms to choose from and, per line, the
 device it would move – a lamp at the percentage it would get. Each test fails without the

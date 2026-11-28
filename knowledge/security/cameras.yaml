@@ -1,4 +1,4 @@
-# What camera, doorbell and recorder detections in Home Assistant mean (E-180 – E-190, design
+# What camera, doorbell and recorder detections in Home Assistant mean (E3.38, E5.5, E9.10, E9.19, E9.20, E9.21, E9.22, E9.23, E9.24, E9.25, design
 # 16.1 – 16.2). HouseMind never looks at images itself: it only reads what their integrations
 # already report – an event entity's type, a binary sensor that turns on, or a counter. No
 # brand is named in the code; integrations that name things differently are added here.
@@ -7,11 +7,11 @@
 schema: 1
 
 detections:
-  # People count as someone in that room (E-181); a recognised face is only "a person" (E-32).
+  # People count as someone in that room (E9.20); a recognised face is only "a person" (E3.30).
   person:
     event_types: [person, people, human, pedestrian, face, face_known, face_unknown, camera_person]
     words: [person, persons, people, human, face, persoon, personen, mens, gezicht, mensch, gesicht, personne, humain, visage]
-  # A recognised licence plate is only "a vehicle" (E-32).
+  # A recognised licence plate is only "a vehicle" (E3.30).
   vehicle:
     event_types: [vehicle, car, truck, motorcycle, bicycle, license_plate, licence_plate]
     words: [vehicle, car, license plate, licence plate, voertuig, auto, kenteken, fahrzeug, kennzeichen, véhicule, vehicule, voiture, plaque]
@@ -69,7 +69,7 @@ second_camera: [package, parcel, pakket, paket, colis]
 
 # How HouseMind reacts (16.4 – 16.6).
 window_minutes: 10   # at most one message per camera in this time; more detections update it
-bundle_minutes: 30   # while nobody is home all cameras are one message; a new one after this quiet (E-373)
+bundle_minutes: 30   # while nobody is home all cameras are one message; a new one after this quiet (E9.21)
 doorbell_seconds: 30 # the doorbell on a wall tablet
 light_minutes: 5     # an outside lamp a person switched on stays on this long after the last one
 event_fresh_seconds: 120  # an event older than this (Home Assistant came back) is not new

@@ -1,4 +1,4 @@
-"""Rules follow the devices (E-485 – E-488, design 72), from the user's side.
+"""Rules follow the devices (E3.8, E3.9, E3.23, E4.4, design 72), from the user's side.
 
 New curtains in a room show their rules in Brein at once, on Observe, 'Nog niet gezien'; a room
 HouseMind does not know gets what fits anywhere and one question about its kind, with the list
@@ -246,7 +246,7 @@ async def test_a_question_only_for_who_sees_the_list(tmp_path: Path) -> None:
 
 async def test_a_lamp_housemind_leaves_alone_keeps_its_rule(tmp_path: Path) -> None:
     """Found in the real house: a bedroom whose light is the residents' own switch, worked with
-    a button. HouseMind leaves that switch alone (E-448), so no new rule comes for it – but a
+    a button. HouseMind leaves that switch alone (E4.20), so no new rule comes for it – but a
     rule an administrator set there is no rule whose device went: it stays, and nothing of it
     is forgotten."""
     lamp = "light.music_lamp"

@@ -1,8 +1,8 @@
-"""Entity roles (E-55): which entities of a device matter.
+"""Entity roles (E3.11): which entities of a device matter.
 
 main        what the device does (light, cover, climate …)
 observation a useful measurement (sensor / binary_sensor with a known device class)
-health      battery, signal, connectivity, firmware updates (E-43)
+health      battery, signal, connectivity, firmware updates (E16.6)
 setting     device configuration – never touched
 noise       disabled, hidden, unknown measurements – not followed
 """
@@ -102,5 +102,5 @@ def entity_role(entity: Entity) -> EntityRole:
 
 
 def followed(role: EntityRole) -> bool:
-    """Only what matters is followed (E-55, E-158)."""
+    """Only what matters is followed (E3.11, E16.2)."""
     return role in (EntityRole.MAIN, EntityRole.OBSERVATION, EntityRole.HEALTH)

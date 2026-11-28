@@ -1,7 +1,7 @@
 # Glossary
 
 One word for one thing, everywhere: in the app, in the Help, in what Vesta says and in the
-manual (E-118). `tests/test_glossary.py` checks the texts in the language files against it.
+manual (E11.19). `tests/test_glossary.py` checks the texts in the language files against it.
 Words people *say* (the recognition lists in `talk.words`, `talk.know` and `daily_words`) may
 keep other words, so that Vesta still understands them.
 

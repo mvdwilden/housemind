@@ -1,4 +1,4 @@
-// Listening after a tap (E-225, E-226, B-83). The microphone is open only while Vesta listens:
+// Listening after a tap (E10.16, E10.17, B-83). The microphone is open only while Vesta listens:
 // at most 6 seconds, and it stops sooner once you are done talking. The sound goes as 16 kHz
 // 16-bit mono to HouseMind and straight on to HA's speech recognition; nothing is kept.
 
@@ -47,11 +47,11 @@ export interface Heard {
 export interface Listening {
   finish(): void;
   cancel(): void;
-  more(): void; // "Nog even": the time starts again (E-299)
+  more(): void; // "Nog even": the time starts again (E11.26)
   done: Promise<Heard>;
 }
 
-/** After listening (E-240): send what was said, or – when nobody spoke, or Stop – nothing:
+/** After listening (E10.17, E10.30): send what was said, or – when nobody spoke, or Stop – nothing:
  * then the conversation ends, and silence never goes to speech recognition. */
 export function afterListening(heard: Heard): "listen_end" | "listen_cancel" {
   return heard.cancelled || !heard.spoke ? "listen_cancel" : "listen_end";

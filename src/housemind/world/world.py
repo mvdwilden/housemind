@@ -30,7 +30,7 @@ LUX_NOT_ROOM = frozenset({"camera", "light", "media_player", "switch", "climate"
 ALWAYS_ON = timedelta(hours=12)
 # Movement in a room where pets may be does not wake the house between its usual bedtime and
 # half an hour before it usually wakes up – the clock's 23:00 and 06:00 while those are not
-# learned (E-529): then it is perhaps the dog. Before bedtime people are still up.
+# learned (E3.36): then it is perhaps the dog. Before bedtime people are still up.
 PET_WAKE_EARLY = timedelta(minutes=30)
 PET_WAKE_CLOCK = time(6)
 PET_BED_CLOCK = time(23)
@@ -54,23 +54,23 @@ class WorldState:
     outside_dark: bool = False
     suggest_vacation: bool = False
     # The height of the sun (degrees) and each room's light level (lux) – what learning when
-    # it is dark enough in a room looks at (E-268). None: not known.
+    # it is dark enough in a room looks at (E4.7). None: not known.
     sun: float | None = None
     lux: dict[str, float | None] = field(default_factory=dict)
-    # Since when the house is in this mode (E-315: lower only after 24 hours away).
+    # Since when the house is in this mode (E7.1: lower only after 24 hours away).
     mode_since: datetime | None = None
-    # The part of the day from the house's own rhythm (E-455): night, morning, day or evening,
+    # The part of the day from the house's own rhythm (E3.44): night, morning, day or evening,
     # since when and how HouseMind knows it; ``bedtime``: after the usual bedtime, before the
     # morning. Empty: not known (the history, a test) – then the clock decides, as before.
     part: str = ""
     part_since: datetime | None = None
     part_how: str = ""
     bedtime: bool = False
-    # Who still sleeps in each bedroom (E-482, E-483, design 71.3), and when the house woke up
+    # Who still sleeps in each bedroom (E6.1, E6.2, design 71.3), and when the house woke up
     # last – the start of its morning. Empty: not known (the history, a test).
     sleep: dict[str, SleepView] = field(default_factory=dict)
     woke: datetime | None = None
-    # The bathrooms where someone showers now (E-531): the fan goes on at once.
+    # The bathrooms where someone showers now (E3.37): the fan goes on at once.
     showers: frozenset[str] = frozenset()
 
     def occupied(self, area_id: str | None) -> bool:
@@ -94,22 +94,22 @@ class World:
     modes: HouseModeMachine = field(default_factory=HouseModeMachine)
     _living_activity: datetime | None = None
     # When a resident last came home, and how many were home at the last round: in a room where
-    # pets may be, someone who just came home is a person, not the dog (E-529).
+    # pets may be, someone who just came home is a person, not the dog (E3.36).
     _arrived: datetime | None = None
     _residents_seen: int | None = None
-    # The light sensors of each room, found once (S1, also replaying the history, E-257);
+    # The light sensors of each room, found once (S1, also replaying the history, E4.14);
     # cleared when the house changes. None: looked up each time.
     lux_cache: dict[str, list[str]] | None = field(default_factory=dict)
     _deviant_days: set[str] = field(default_factory=set)
     # Where the house is (latitude, longitude): to work out the sun when Home Assistant does
-    # not say it – as in its history, which keeps no height of the sun (E-268).
+    # not say it – as in its history, which keeps no height of the sun (E4.7).
     location: tuple[float, float] | None = None
-    # "The alarm" (brain/security.py): its state counts in the house mode (E-188).
+    # "The alarm" (brain/security.py): its state counts in the house mode (E9.10).
     alarm_entity: str | None = None
     # When each lamp in a bedroom went on, kept over a restart; a moment 'unavailable' (a radio
-    # network that reconnects) is no switching off (E-88).
+    # network that reconnects) is no switching off (E3.46).
     lamps_on_since: dict[str, datetime] = field(default_factory=dict)
-    # What a person said where the rules doubted or HouseMind derived it (B-359, E-203): a
+    # What a person said where the rules doubted or HouseMind derived it (B-359, E3.13): a
     # light that is (True) or is not (False) a device's status light, and the sensors they
     # confirmed measure light. Read from the house knowledge in memory, never waited for.
     status_leds: dict[str, bool] = field(default_factory=dict)
@@ -119,25 +119,25 @@ class World:
     status_words: tuple[str, ...] = ()
     # The lights that are a device's status light now – the rules' guess, or what a person
     # said (``index_status_leds``). No lamp: the lighting, the room's light, the bedtime check
-    # and the question about a lamp on for long leave them alone (E-426).
+    # and the question about a lamp on for long leave them alone (E3.18).
     status_led_ids: set[str] = field(default_factory=set)
-    # Every entity's function (E-427, design 51) and where it came from: "rules", "ai",
+    # Every entity's function (E3.11, design 51) and where it came from: "rules", "ai",
     # "behaviour" or "person" (a person said it, or confirmed it). Set by the understanding
     # part after every new picture of the house and every answer; the core only reads it.
     functions: dict[str, str] = field(default_factory=dict)
     function_sources: dict[str, str] = field(default_factory=dict)
     functions_open: set[str] = field(default_factory=set)  # the rules cannot tell (51.4)
-    # The part of the day from the learned rhythm (E-455, ``Rhythm.part``), set by the runtime;
+    # The part of the day from the learned rhythm (E3.44, ``Rhythm.part``), set by the runtime;
     # None: the clock. ``woke``: when the house woke up last – the start of its morning.
     part_of: Callable[..., Part] | None = None
     # The house's usual wake-up time for a day and its type (the rhythm), set by the runtime;
-    # None: not learned, or no rhythm – then the clock's (E-529).
+    # None: not learned, or no rhythm – then the clock's (E3.36).
     wake_at: Callable[[date, DayType], time | None] | None = None
-    # This evening's usual bedtime (the rhythm's ``bed_tonight``), set by the runtime (E-529).
+    # This evening's usual bedtime (the rhythm's ``bed_tonight``), set by the runtime (E3.36).
     bed_at: Callable[[datetime, DayType, DayType], datetime | None] | None = None
     woke: datetime | None = None
     _seen_mode: HouseMode | None = None
-    # Who still sleeps in each bedroom (E-483): its bed words come from every language file.
+    # Who still sleeps in each bedroom (E6.2): its bed words come from every language file.
     sleep_watch: SleepWatch = field(default_factory=SleepWatch)
 
     def __post_init__(self) -> None:
@@ -145,7 +145,7 @@ class World:
 
     def index_sleep(self) -> None:
         """Which sign each bedroom has of someone sleeping – after the zones are sorted; and
-        which humidity sensors tell a shower in a bathroom (E-531)."""
+        which humidity sensors tell a shower in a bathroom (E3.37)."""
         self.sleep_watch.index(
             self.model,
             self.occupancy.zones,
@@ -183,7 +183,7 @@ class World:
             and (self.area_roles.get(area.id) not in SLEEPING_ROLES)
         ):
             entity = self.model.entities.get(change.entity_id)
-            # The dog in the hall at five in the morning wakes no one (E-529).
+            # The dog in the hall at five in the morning wakes no one (E3.36).
             perhaps_pet = not self._pets_may_wake(now) and self.occupancy.pets_only(
                 area.id, now, self.modes.mode is HouseMode.SLEEP, self._arrived, self._indoor()
             )
@@ -212,7 +212,7 @@ class World:
                 self._living_activity = now
 
     def _pets_may_wake(self, now: datetime) -> bool:
-        """Whether movement in a room where pets may be wakes the house now (E-529): not between
+        """Whether movement in a room where pets may be wakes the house now (E3.36): not between
         the usual bedtime and half an hour before the house usually wakes up – then it is
         perhaps the dog. Before bedtime people are still up; in the morning they get up – also
         where every room downstairs has pets."""
@@ -279,7 +279,7 @@ class World:
         ]
 
     def _bedroom_awake(self, now: datetime) -> bool:
-        """A lamp on in a bedroom that says someone there is awake (E-88). Not a sensor's or a
+        """A lamp on in a bedroom that says someone there is awake (E3.46). Not a sensor's or a
         speaker's own LED, not a setting, and not a lamp that has been on for more than twelve
         hours: in the real house these kept the house from ever going to sleep."""
         awake = False
@@ -320,7 +320,7 @@ class World:
 
     def index_status_leds(self) -> None:
         """Which lights are a device's status light, again after the house or what a person
-        said changed (E-426)."""
+        said changed (E3.18)."""
         self.status_led_ids = {
             entity.entity_id
             for entity in self.model.entities.values()
@@ -367,7 +367,7 @@ class World:
         return None
 
     def outside_dark_at(self, when: datetime) -> tuple[bool, float | None]:
-        """Whether it is dark outside at another moment, and the sun's height then (E-519):
+        """Whether it is dark outside at another moment, and the sun's height then (E17.6):
         from the place of the house, else the season's guess. Not Home Assistant's sun, which
         only knows now."""
         if self.location is not None:
@@ -409,7 +409,7 @@ class World:
                 self._arrived = now  # someone came home
             self._residents_seen = residents
         # A room where pets may be counts its sensors much less while the house sleeps – not
-        # at a time of the clock: someone up late in the living room is someone (E-529).
+        # at a time of the clock: someone up late in the living room is someone (E3.36).
         asleep = self.modes.mode is HouseMode.SLEEP
         indoors = self._indoor()
         occupancy = self.occupancy.evaluate(
@@ -481,7 +481,7 @@ class World:
         self, now: datetime, local: datetime, residents: int, occupancy: dict[str, AreaOccupancy]
     ) -> None:
         # Someone sitting on the sofa (a presence sensor that stays on) is activity too: the
-        # house does not go to sleep while a living area is occupied. Not in a hall (E-520):
+        # house does not go to sleep while a living area is occupied. Not in a hall (E3.47):
         # there coming in counts (on_change), staying does not – in the real house the hall's
         # sensor said "someone" for hours on many nights, and the house never slept.
         if any(
@@ -507,7 +507,7 @@ class World:
                 alarm=alarm.state if alarm is not None else None,
             )
         )
-        # Waking up – seen by the house, or said by a person – starts the morning (E-455).
+        # Waking up – seen by the house, or said by a person – starts the morning (E3.44).
         if self._seen_mode is HouseMode.SLEEP and self.modes.mode is not HouseMode.SLEEP:
             self.woke = self.modes.since or local
         self._seen_mode = self.modes.mode
@@ -520,7 +520,7 @@ class World:
         )
 
     def part_now(self, now: datetime) -> Part | None:
-        """The part of the day from the house's rhythm (E-455) – only looking: the house mode
+        """The part of the day from the house's rhythm (E3.44) – only looking: the house mode
         stays as it is, so Vesta and the screens can ask it at any time. None: no rhythm."""
         if self.part_of is None:
             return None
@@ -532,7 +532,7 @@ class World:
         return self.part_of(local, self.modes.mode, self.modes.since, today, tomorrow, self.woke)
 
     def mark_deviant_day(self, day_iso: str) -> None:
-        """A day that differs from normal (E-89): behaviour that day is not learned as normal."""
+        """A day that differs from normal (E3.43): behaviour that day is not learned as normal."""
         self._deviant_days.add(day_iso)
 
     def unmark_deviant_day(self, day_iso: str) -> None:

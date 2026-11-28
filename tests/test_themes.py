@@ -1,7 +1,7 @@
-"""Colour schemes as files (E-266, E-267, B-113, B-114), from the user's side: the four shipped
+"""Colour schemes as files (E11.23, E11.24, B-113, B-114), from the user's side: the four shipped
 schemes pass the readability check, an own file comes in by itself without a restart, a file
 that is not readable stays out with the reason for the administrator, and Vesta has one name,
-also in Home Assistant and Assist (E-265). Each test fails without it; what it checks is its
+also in Home Assistant and Assist (E11.50). Each test fails without it; what it checks is its
 docstring."""
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ async def _house(tmp_path: Path, brain_name: str | None = None) -> tuple[HouseMi
     data = tmp_path / "data"
     folders = [ROOT / "knowledge", tmp_path / "update", own]
     hm = HouseMind(clock, house.ha, Paths(folders, data), set())
-    if brain_name is not None:  # a name given to the brain for Assist before (E-170)
+    if brain_name is not None:  # a name given to the brain for Assist before (E10.1)
         await hm.db.open()
         await hm.db.set_setting("brain_name", brain_name)
         await hm.db.close()

@@ -1,4 +1,4 @@
-"""Which temperature is the room's (E-209), and a socket that gets too hot (E-210).
+"""Which temperature is the room's (E7.4), and a socket that gets too hot (E9.26).
 
 Found in a real house: rooms showed around 30 °C. Every temperature sensor counted – the
 one inside each wall socket, a radio chip, a tablet's battery, an oven, and a presence

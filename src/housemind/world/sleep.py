@@ -1,4 +1,4 @@
-"""Who still sleeps in a bedroom (E-482, E-483, design 71.3).
+"""Who still sleeps in a bedroom (E6.1, E6.2, design 71.3).
 
 Each bedroom gets the best sign the house has, from what Home Assistant reports – no brand:
 

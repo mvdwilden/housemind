@@ -1,8 +1,8 @@
-"""The energy plan in pictures (E-346, B-222 – B-225) and Energie on "Klaar voor autonomie?"
-(E-347, B-226), asked for in the real house: "meer informatie in de grafiek qua (positieve/
+"""The energy plan in pictures (E8.20, B-222 – B-225) and Energie on "Klaar voor autonomie?"
+(E8.9, B-226), asked for in the real house: "meer informatie in de grafiek qua (positieve/
 negatieve) stroomprijzen, forecast, mogelijke acties – geen tabellen, maar grafieken", and "is
-Energie ook een domein, net zoals deze?". Since E-363 the home battery and the car are only
-shown as measured, before now (B-253). Each test fails without it; what it checks is its
+Energie ook een domein, net zoals deze?". Since E8.4 the home battery and the car are not
+shown at all, not even as measured (E11.52). Each test fails without it; what it checks is its
 docstring."""
 
 from __future__ import annotations
@@ -38,16 +38,16 @@ def _day_with_negative_prices(hm: HouseMind, ha: Any) -> None:
 
 async def test_the_day_clock_from_informed(tmp_path: Path) -> None:
     """Geïnformeerd sees the day clock under the one sentence: the coming 24 hours per quarter
-    (price, sun, what HouseMind does), the now and how full the battery is in the middle, and
-    the clock in words for who cannot see the colours. Carefree sees no energy at all; the plan
-    itself starts at Betrokken."""
+    (price, sun, what HouseMind does), the now in the middle – not how full the home battery
+    is (E8.4) – and the clock in words for who cannot see the colours. Carefree sees no energy
+    at all; the plan itself starts at Betrokken."""
     hm, _, _ = await start(tmp_path)
     one, two = await _snap(hm, 1), await _snap(hm, 2)
     assert "energy" not in one
     clock = two["energy"]["clock"]
     assert len(clock["points"]) == 96 and clock["now"].startswith("nu ")
     assert {"price", "solar", "doing"} <= set(clock["points"][0])
-    assert "battery" not in clock["points"][0] and clock["soc"] is not None
+    assert "battery" not in clock["points"][0] and "soc" not in clock
     assert clock["summary"].startswith("Goedkoopst ") and "duurst" in clock["summary"]
     assert "chart" not in two["energy"]
     await hm.stop()
@@ -55,7 +55,7 @@ async def test_the_day_clock_from_informed(tmp_path: Path) -> None:
 
 async def test_the_plan_shows_more_at_expert(tmp_path: Path) -> None:
     """Betrokken gets the plan per half hour with the timeline; Expert per quarter, with the
-    price for giving back. Before now what was measured today, with the battery and the car."""
+    price for giving back. Before now what was measured today, without the battery or the car."""
     hm, _, _ = await start(tmp_path)
     three, four = (await _snap(hm, 3))["energy"], (await _snap(hm, 4))["energy"]
     ahead = [p for p in three["chart"] if not p["past"]]
@@ -65,14 +65,15 @@ async def test_the_plan_shows_more_at_expert(tmp_path: Path) -> None:
     past = [p for p in four["chart"] if p["past"]]
     assert past and len(past) >= 2 * len([p for p in three["chart"] if p["past"]]) - 1
     assert "reserve" not in three and three["currency"] == "€"
-    assert isinstance(three["blocks"], list) and isinstance(three["managed"], list)
+    assert isinstance(three["blocks"], list) and "managed" not in three
+    assert past and all("battery" not in p and "car" not in p for p in past)
     await hm.stop()
 
 
 async def test_the_timeline_says_what_housemind_does_and_why(tmp_path: Path) -> None:
     """With negative prices HouseMind limits giving back: a stretch in the timeline (not a
     list), in the export row, with the reason and the price with its minus sign. The battery
-    has no row: HouseMind does not steer it (E-363)."""
+    has no row: HouseMind does not steer it (E8.4)."""
     hm, clock, ha = await start(tmp_path)
     assert hm.energy is not None and hm.world is not None
     hm.energy.since = clock.now() - timedelta(days=15)
@@ -123,7 +124,7 @@ async def test_energy_is_on_klaar_voor_autonomie(tmp_path: Path) -> None:
     energy = parts["energy"]
     assert energy["name"] == "Energie" and energy["text"].startswith("Ik meet nog 14 dagen")
     skills = {s["skill"]: s for s in energy["skills"]}
-    assert "energy_battery" not in skills and "energy_charging" not in skills  # E-363
+    assert "energy_battery" not in skills and "energy_charging" not in skills  # E8.4
     row = skills["energy_boiler"]
     assert row["step"] == "observe" and row["text"] == "Tijdens het meten doe ik nog niets."
     assert row["counters"][0]["key"] == "days" and row["counters"][0]["target"] == 14

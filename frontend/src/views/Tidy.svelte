@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Home Assistant netjes as a page of its own (E-449, B-363): in the menu for an administrator
+  // Home Assistant netjes as a page of its own (E14.1, B-363): in the menu for an administrator
   // on Expert, with room for its long lists – no longer a group in House settings.
   import TidyGroup from "../components/TidyGroup.svelte";
   import type { TidyView } from "../lib/types";

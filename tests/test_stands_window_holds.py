@@ -1,4 +1,4 @@
-"""While you set a lamp's standen, HouseMind keeps off it (E-516, B-442, design 83).
+"""While you set a lamp's standen, HouseMind keeps off it (E5.17, B-442, design 83).
 
 The administrator's wish (14-11-2026): trying standen, it felt as if something else took the lamp
 over. As long as the Standen window of a lamp is open, the one setting it decides: no rule, no

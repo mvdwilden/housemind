@@ -1,4 +1,4 @@
-"""Plain names for devices (E-248, B-93), from the user's side: Vesta says "de lamp in de
+"""Plain names for devices (E10.7, B-93), from the user's side: Vesta says "de lamp in de
 slaapkamer", never "Anna slaapkamer lamp 1". Each test fails without the plain names."""
 
 from __future__ import annotations
@@ -163,7 +163,7 @@ async def test_her_why_uses_plain_names_and_screens_keep_ha_names(tmp_path: Path
 
 
 def test_vesta_never_says_ids_numbers_or_technical_words() -> None:
-    """E-250: in every demo house and language, a plain name has no HA id and no number, and
+    """E10.6: in every demo house and language, a plain name has no HA id and no number, and
     her own words have no technical words such as "entiteit" or "integratie"."""
     import re
 

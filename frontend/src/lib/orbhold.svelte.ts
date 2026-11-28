@@ -1,4 +1,4 @@
-// The Orb on the screen holds each state a moment (E-217), so a change is seen.
+// The Orb on the screen holds each state a moment (E11.11), so a change is seen.
 import { untrack } from "svelte";
 import { holdOrb, type OrbShown } from "./orb";
 

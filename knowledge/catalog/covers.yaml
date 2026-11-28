@@ -62,7 +62,7 @@ kinds:
         values: {position: [0, 100]}
     min_interval_s: 60
 
-  # Garage doors, gates and motorised doors: never open; closing only as a proposal (E-31).
+  # Garage doors, gates and motorised doors: never open; closing only as a proposal (E9.3).
   - key: cover.garage_gate_door
     match: {domain: cover, device_classes: [garage, gate, door]}
     safety_class: propose_only

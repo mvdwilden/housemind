@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { answerNow, type Heard } from "./introanswer";
 
-describe("an answer said aloud in the introduction (E-253)", () => {
+describe("an answer said aloud in the introduction (E10.20)", () => {
   const level: Heard = { step: "level", value: 2, heard: "niveau twee" };
 
   it("counts once, at its own step", () => {

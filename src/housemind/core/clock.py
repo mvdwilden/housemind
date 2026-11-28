@@ -1,7 +1,7 @@
 """Time source for the whole app.
 
 Everything that needs "now" asks a :class:`Clock`. Production uses :class:`SystemClock`;
-tests and the time machine (E-99) use :class:`SimulatedClock`, which only moves when told to.
+tests and the time machine (E17.2) use :class:`SimulatedClock`, which only moves when told to.
 """
 
 from __future__ import annotations
@@ -91,7 +91,7 @@ class SimulatedClock:
 
 
 class DemoClock:
-    """The demo house's own time (E-321, B-188): it runs like a clock (Play) or stands still
+    """The demo house's own time (E17.3, B-188): it runs like a clock (Play) or stands still
     (Stop), slower or faster than the real one (1/20 … 20 times), and can jump ahead. Only a demo
     house uses it; the real house keeps :class:`SystemClock`.
 

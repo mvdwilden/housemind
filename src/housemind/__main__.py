@@ -89,7 +89,7 @@ def main(argv: list[str] | None = None) -> None:
 
     data_dir = args.data or (Path("/data") if in_app else REPO_ROOT / ".data")
     if demo:
-        # Never touches the real house's memory (E-48); each demo house keeps its own.
+        # Never touches the real house's memory (E17.1); each demo house keeps its own.
         data_dir = data_dir / "demo" / demo
     knowledge = [
         _first_existing(Path("/app/knowledge"), REPO_ROOT / "knowledge"),
@@ -99,7 +99,7 @@ def main(argv: list[str] | None = None) -> None:
     frontend = _first_existing(Path("/app/frontend"), REPO_ROOT / "frontend" / "dist")
 
     # A demo house has its own time: it plays or stands still, slower or faster, and jumps ahead
-    # (E-321, B-188); after a restart it is as it was left. The real house has the real clock.
+    # (E17.3, B-188); after a restart it is as it was left. The real house has the real clock.
     clock: Clock = load_clock(data_dir / "play.json") if demo else SystemClock()
     ha: HomeAssistant
     pets: set[str] = set()
@@ -113,7 +113,7 @@ def main(argv: list[str] | None = None) -> None:
         parser.error("no Home Assistant: run as an App, or use --demo")
 
     def connect() -> HomeAssistant:
-        """A fresh connection after the factory settings (E-274); a demo house stays itself."""
+        """A fresh connection after the factory settings (E13.20); a demo house stays itself."""
         if house is not None:
             return house.ha
         assert token is not None
@@ -157,11 +157,11 @@ async def _serve(
     await hm.start()
     tasks: list[asyncio.Task[None]] = []
     play = None
-    if house is not None:  # the demo residents follow their daily rhythm (E-48)
+    if house is not None:  # the demo residents follow their daily rhythm (E17.1)
         tz = hm.config.time_zone if hm.config else "UTC"
         sim = energy_sim(house, tz)
         if isinstance(hm.clock, DemoClock) and play_store is not None:
-            # 'Speel het huis' (E-321): only here, for a demo house.
+            # 'Speel het huis' (E17.3): only here, for a demo house.
             play = Play(house, hm.clock, hm, tz, play_store, sim)
             await play.settle()  # emergencies left open from before the restart close
             tasks.append(asyncio.create_task(play.keep(), name="demo-time"))
@@ -179,7 +179,7 @@ async def _serve(
             await web.TCPSite(runner, host, port).start()
             _LOGGER.info("HouseMind is running on port %s", port)
             await hm.restart_requested.wait()
-            # Back to the factory settings (E-274): the screens reconnect to a fresh HouseMind.
+            # Back to the factory settings (E13.20): the screens reconnect to a fresh HouseMind.
             await runner.cleanup()
             hm = await start_over(hm, connect() if connect is not None else hm.ha)
             if play is not None:

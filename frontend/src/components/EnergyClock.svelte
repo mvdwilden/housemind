@@ -1,8 +1,8 @@
 <script lang="ts">
-  // The day clock (E-346, B-223, B-253): the coming 24 hours as a clock. Outside the price per
+  // The day clock (E8.20, B-223, B-253): the coming 24 hours as a clock. Outside the price per
   // quarter (blue when negative, orange when dear), in the middle the sun, inside what HouseMind
-  // does; the now and how full the battery is in the centre (measured: HouseMind does not steer
-  // it, E-363). Touching a quarter says it in words; the sentence below says it all.
+  // does; the now in the centre. No home battery (E8.4, E11.52). Touching a quarter says it in
+  // words; the sentence below says it all.
   import { kw, price, priceBand } from "../lib/energyplan";
   import type { EnergyClock } from "../lib/types";
   import type { T } from "../lib/ui";
@@ -66,9 +66,8 @@
       <line x1={C} y1={C} x2={px} y2={py} class="hand picked" />
     {/if}
     <circle cx={C} cy={C} r="54" class="middle" />
-    <text x={C} y={C - 16} class="small">{clock.now}</text>
-    {#if clock.soc !== null}<text x={C} y={C + 10} class="big">{clock.soc}%</text>{/if}
-    {#if clock.doing}<text x={C} y={clock.soc !== null ? C + 30 : C + 6} class="small">{clock.doing}</text>{/if}
+    <text x={C} y={clock.doing ? C - 6 : C + 4} class="small">{clock.now}</text>
+    {#if clock.doing}<text x={C} y={C + 14} class="small">{clock.doing}</text>{/if}
   </svg>
   <div class="side">
     <p class="line" aria-live="polite">{line}</p>
@@ -101,8 +100,7 @@
   .hand { stroke: var(--muted); stroke-width: 1.5; }
   .hand.picked { stroke: var(--text); }
   .middle { fill: var(--surface); stroke: var(--line); }
-  .hour, .small, .big { text-anchor: middle; fill: var(--muted); font-size: 12px; }
-  .big { fill: var(--text); font-size: 26px; }
+  .hour, .small { text-anchor: middle; fill: var(--muted); font-size: 12px; }
   .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: calc(13px * var(--text-scale)); }
   .legend i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
   .summary { margin: 4px 0 0; color: var(--muted); font-size: calc(14px * var(--text-scale)); }

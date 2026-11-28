@@ -99,7 +99,7 @@ describe("part C of Home Assistant netjes (B-240 – B-242)", () => {
   });
 });
 
-describe("what Home Assistant keeps (E-397)", () => {
+describe("what Home Assistant keeps (E14.9)", () => {
   it("says how often and how many, in the reader's own day names", () => {
     expect(keepLine({ recurrence: "daily", days: [], copies: 3, keepDays: null }, t, "nl")).toBe(
       'ui.tidy.system.keep_line{"when":"ui.tidy.system.keep_when_daily","what":"ui.tidy.system.keep_copies#3{\\"count\\":3}"}',

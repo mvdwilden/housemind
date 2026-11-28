@@ -1,16 +1,16 @@
-"""Afleiden uit gedrag (E-203, design 50.2, B-358): what a device is, from what it did.
+"""Afleiden uit gedrag (E3.13, design 50.2, B-358): what a device is, from what it did.
 
 Without AI and also when AI is off, from what Home Assistant's recorder kept – read only, it
-stays in the house (E-15) –, as a suggestion with a certainty:
+stays in the house (E15.4) –, as a suggestion with a certainty:
 
 - **an appliance**: a plug or switch whose power sensor runs one to three hours at about
   2 kW, more than once, is probably a washing machine or dishwasher;
 - **with a lamp**: a switch that (almost) always goes on and off together with a lamp
-  belongs to that light – counting only real switching, never a restart (E-459);
+  belongs to that light – counting only real switching, never a restart (E3.13);
 - **light**: a sensor that goes dark at sunset, day after day, measures light.
 
 Only what the catalogue knows comes out (a switch's role, the class of a sensor), with that
-kind's own limits (E-58). The decisions stay with the core: a role nobody confirmed is watched
+kind's own limits (E9.2). The decisions stay with the core: a role nobody confirmed is watched
 and learned, never proposed or done (50.8). These are plain functions over the history; the
 slow job that reads it is ``parts/understanding.py``.
 """
@@ -108,7 +108,7 @@ def changes_of(rows: Iterable[tuple[datetime, str]], since: datetime) -> list[tu
 
 
 def flips(rows: Iterable[tuple[datetime, str]], since: datetime) -> list[tuple[datetime, str]]:
-    """A switch's real switching after ``since``: from on to off or from off to on (E-459).
+    """A switch's real switching after ``since``: from on to off or from off to on (E3.13).
     A restart of Home Assistant or of the radio – unavailable or unknown, then back to what it
     was – is no switching: at a restart every switch and lamp comes back at the same moment."""
     out: list[tuple[datetime, str]] = []

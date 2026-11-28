@@ -1,4 +1,4 @@
-// Ordering and filtering (E-258, B-106, E-276): above a long list a search field and one
+// Ordering and filtering (E11.45, B-106, E11.7): above a long list a search field and one
 // Filter button; the panel has a section per filter with boxes to tick. Within one filter "or"
 // (Woonkamer or Keuken), between filters "and" (Woonkamer and Verlichting). The number at a
 // box counts what is left with the other filters; a box with 0 stays, greyed, so nothing

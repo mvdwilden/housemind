@@ -1,6 +1,6 @@
 <script lang="ts">
   // The rooms as cards: the icon of the room (green with someone in it), its name and summary,
-  // and small what is on now – lamps with their brightness first, at most three (E-510).
+  // and small what is on now – lamps with their brightness first, at most three (E11.14).
   import type { Room } from "../lib/types";
   import type { T } from "../lib/ui";
   import DeviceIcon from "./DeviceIcon.svelte";

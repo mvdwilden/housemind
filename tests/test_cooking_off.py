@@ -1,4 +1,4 @@
-"""The hob or oven on while nobody is home (E-61, B-327): with a switch that really cuts its
+"""The hob or oven on while nobody is home (E9.5, B-327): with a switch that really cuts its
 power, HouseMind asks "Zal ik hem uitzetten?" – and only a person's yes switches it off. Never
 on, never by itself, and never a child lock or a light."""
 

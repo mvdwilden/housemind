@@ -66,7 +66,7 @@ async def test_each_level_sees_its_own_screen(tmp_path: Path) -> None:
     assert snaps[1]["line"] and snaps[1]["orb"] == "calm"
     assert {"day", "rooms", "notifications"} <= set(snaps[2]) and "proposals" not in snaps[2]
     assert {"proposals", "floors", "rules", "readiness"} <= set(snaps[3])
-    assert "readiness" in snaps[2] and "learning" not in snaps[3]  # the card (E-256)
+    assert "readiness" in snaps[2] and "learning" not in snaps[3]  # the card (E4.27)
     assert "trace" not in snaps[3]
     # No decision trail, stream of thoughts or meter (QA 3): the reaction time for Over.
     assert not {"trace", "thoughts", "meter", "steps"} & set(snaps[4]) and "reaction" in snaps[4]
@@ -85,7 +85,7 @@ async def test_language_follows_choice_then_ha_profile_then_ha_then_browser(tmp_
     v.browser_language = "en-GB"
     # HA's system language beats the browser: never the browser's language when HA has one.
     assert v.language(hm) == "nl"
-    v.ha_language = "en"  # the HA profile language (E-25) beats both
+    v.ha_language = "en"  # the HA profile language (E11.18) beats both
     assert v.language(hm) == "en"
     v.ha_language = "it"  # not available: the next choice counts
     assert v.language(hm) == "nl"
@@ -156,9 +156,9 @@ async def test_conversation_without_ai(tmp_path: Path) -> None:
         for line in hm.vesta_phrases.variants("nl", topic, False)
         for part in ("morning", "afternoon", "evening", "night")
     ]
-    assert reply["text"] in calm  # Vesta answers, in her own words (E-220)
+    assert reply["text"] in calm  # Vesta answers, in her own words (E10.1)
     reply = await hm.talk("wat is de zin van het leven", "nl", 2, "demo-user-1")
-    # Honest, in her own words, when neither the house nor the Help knows (E-247).
+    # Honest, in her own words, when neither the house nor the Help knows (E10.27).
     assert reply["text"] in hm.vesta_phrases.variants("nl", "know_unknown", False)
     reply = await hm.talk("nooit de gordijnen in de woonkamer open voor 7:00", "nl", 3, None)
     assert reply["text"].startswith("Begrijp ik het goed") and "confirm_rule" in reply
@@ -215,7 +215,7 @@ async def test_screen_flow_over_the_websocket(tmp_path: Path) -> None:
         await ws.send_json({"type": "set_level", "level": 3})
         await ws.send_json({"type": "set_pref", "key": "onboarded", "value": True})
         await ws.send_json({"type": "set_pref", "key": "theme", "value": "purple"})  # ignored
-        # Snapshots come whenever something changes (also the history reading, E-257): wait
+        # Snapshots come whenever something changes (also the history reading, E4.14): wait
         # for the one after both changes.
         snap = (await _next(ws, "snapshot"))["snapshot"]
         while snap["onboarding"]["person"]:
@@ -231,12 +231,12 @@ async def test_screen_flow_over_the_websocket(tmp_path: Path) -> None:
         assert (await _next(ws, "say"))["text"] == "De huisregel is bewaard."
         assert len(hm.rules.rules) == 1
 
-        # On Autonoom HouseMind just does it: no message on the screen (E-513).
+        # On Autonoom HouseMind just does it: no message on the screen (E4.5).
         hm.learning.steps[("light_on_entry", "hall")] = Step.AUTONOMOUS
         hall = replace(kitchen_light_on(), entity_id="light.hall", area_id="hall", data={})
         done = await hm.consider(hall)
         assert done is not None and done.executed and ha.states["light.hall"].state == "on"
-        # A try while the rule is still on Voorstellen: a toast with Why? and Undo (E-135).
+        # A try while the rule is still on Voorstellen: a toast with Why? and Undo (E11.40).
         hm.learning.steps[("light_on_entry", "kitchen")] = Step.PROPOSE
         await hm.consider(replace(kitchen_light_on(), layer=Layer.TRIAL))
         toast = await _next(ws, "toast")  # the first: none came for the hall
@@ -255,7 +255,7 @@ async def test_screen_flow_over_the_websocket(tmp_path: Path) -> None:
         settings = (await _next(ws, "data"))["data"]
         assert settings["consentLearning"] is True and settings["ai"]["status"] == "off"
 
-        # Somebody who is not an administrator cannot change house settings (E-82).
+        # Somebody who is not an administrator cannot change house settings (E2.5).
         other = await client.ws_connect("/api/ws", headers={"X-Remote-User-Id": "demo-user-2"})
         await other.send_json({"type": "hello"})
         snap = (await _next(other, "snapshot"))["snapshot"]
@@ -283,7 +283,7 @@ async def test_answer_always_asks_to_save_a_house_rule(tmp_path: Path) -> None:
         ws = await client.ws_connect("/api/ws")
         await ws.send_json({"type": "hello", "haLanguage": "nl"})
         await _next(ws, "snapshot")
-        await ws.send_json({"type": "set_level", "level": 3})  # house rules from level 3 (E-103)
+        await ws.send_json({"type": "set_level", "level": 3})  # house rules from level 3 (E4.31)
         await _next(ws, "snapshot")
         await ws.send_json({"type": "answer", "proposal": proposal.id, "answer": "always"})
         said = await _next(ws, "say")
@@ -355,7 +355,7 @@ async def test_give_back_before_removal_but_emergencies_keep_working(tmp_path: P
     hm.learning.steps[("light_on_entry", "kitchen")] = Step.AUTONOMOUS
     # An administrator's cap never blocks an emergency reaction.
     await hm.set_house_setting("admin_max_step", {"light": "observe"})
-    await hm.give_back(True)  # E-112: everything back to Observe
+    await hm.give_back(True)  # E13.19: everything back to Observe
     decision = await hm.consider(kitchen_light_on())
     assert decision is not None and decision.outcome is Outcome.OBSERVED
     await ha.simulate("binary_sensor.kitchen_smoke", "on")

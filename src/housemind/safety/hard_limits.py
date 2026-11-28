@@ -1,4 +1,4 @@
-"""Hard limits (E-31, B-26). Deliberately in code: no file, update or setting can loosen them.
+"""Hard limits (E9.3, B-26). Deliberately in code: no file, update or setting can loosen them.
 
 HouseMind never, by itself:
 - switches an alarm off,
@@ -6,9 +6,9 @@ HouseMind never, by itself:
 - opens a garage door, gate or motorised door – also not when it hides behind a switch or
   button with that role (QA H1/H2),
 - opens a water or gas valve: a valve only ever closes (QA 2, B-168),
-- makes, runs, changes or deletes automations, scripts, scenes, blueprints or helpers (E-03).
+- makes, runs, changes or deletes automations, scripts, scenes, blueprints or helpers (E1.12).
   The only thing it may do with an existing automation is switch it off after a person's yes
-  and on again (E-42, E-112) – the gate adds that it never does so by itself.
+  and on again (E3.50, E13.19) – the gate adds that it never does so by itself.
 
 Administrators may *add* entities to the list (``protected``); HouseMind then never acts on
 them at all. Nothing can remove an item.
@@ -78,7 +78,7 @@ def hard_limit_reason(
     # explicit close or lock is ever possible.
     if (opener or role in _OPENING_ROLES) and action not in ("cover.close_cover", "lock.lock"):
         return "garage_gate_door_open"
-    # A water or gas valve only ever closes (E-80, E-212; QA 2, B-168): in code, so that no
+    # A water or gas valve only ever closes (E9.7, E9.8; QA 2, B-168): in code, so that no
     # knowledge file can let HouseMind open the main tap.
     if domain == "valve" and entity is not None and entity.device_class in _MAIN_VALVE_CLASSES:
         if action in _VALVE_OPENING or (
@@ -95,7 +95,7 @@ def find_openers(
     opener_words: Iterable[str],
     roles: Mapping[str, str],
 ) -> set[str]:
-    """Everything that opens a garage door, gate or door (E-31; QA 3, gat 1), from the house
+    """Everything that opens a garage door, gate or door (E9.3; QA 3, gat 1), from the house
     itself, generic for every integration:
 
     - a cover in a garage room, of class garage, gate or door, or with a garage-door or gate

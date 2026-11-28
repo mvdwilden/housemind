@@ -33,8 +33,8 @@ areas:
   - {id: attic, floor: second}
 entities:
   # Lamps: on/off, dimmable, white tones and colour, a Zigbee2MQTT group that steers two
-  # pendants in one radio message, and an HA group over two rooms that only gathers (E-312).
-  # Every other kind of group as Home Assistant shows it (E-458): a Hue room (its lamps in
+  # pendants in one radio message, and an HA group over two rooms that only gathers (E3.28).
+  # Every other kind of group as Home Assistant shows it (E3.29): a Hue room (its lamps in
   # entity_id, with is_hue_group), a ZHA group (unique id light_zha_group_0x…, its lamps in
   # group_entities), a deCONZ group (is_deconz_group; HA lists no lamps, so it only gathers)
   # and an HA light group in one room.
@@ -92,7 +92,7 @@ entities:
   - {id: binary_sensor.office_presence, area: office, label: presence, class: occupancy, state: "off"}
   - {id: binary_sensor.bedroom_motion, area: bedroom, label: motion, class: motion, state: "off"}
   - {id: binary_sensor.bathroom_motion, area: bathroom, label: motion, class: motion, state: "off"}
-  # Every room has a sensor, so someone can be played there (E-463). In the attic it has another
+  # Every room has a sensor, so someone can be played there (E17.1). In the attic it has another
   # name: an automation below points on purpose at an attic_motion that is gone (Check-up).
   - {id: binary_sensor.utility_motion, area: utility, label: motion, class: motion, state: "off"}
   - {id: binary_sensor.garage_motion, area: garage, label: motion, class: motion, state: "off"}
@@ -136,12 +136,12 @@ entities:
   # Around the house
   - {id: binary_sensor.kitchen_fridge, area: kitchen, label: fridge_door, class: door, state: "off"}
   - {id: sensor.kitchen_oven_power, device: oven_device, area: kitchen, label: oven_power, class: power, state: "0", unit: W}
-  - {id: switch.kitchen_oven_plug, device: oven_device, area: kitchen, label: oven_plug, state: "on"}  # off only after a yes (E-61)
+  - {id: switch.kitchen_oven_plug, device: oven_device, area: kitchen, label: oven_plug, state: "on"}  # off only after a yes (E9.5)
   - {id: media_player.living_tv, area: living, label: tv, class: tv, state: "off"}
   - {id: media_player.kitchen_speaker, area: kitchen, label: speaker, class: speaker, state: "off"}
   - {id: vacuum.robot, area: living, label: vacuum, state: docked}
   - {id: lawn_mower.robot, area: garden, label: mower, state: docked}
-  # Energy (E-65): grouped in devices like Home Assistant does
+  # Energy (E8.1): grouped in devices like Home Assistant does
   - {id: sensor.grid_power, device: grid_meter, area: utility, label: power, class: power, state: "350", unit: W}
   - {id: sensor.grid_import, device: grid_meter, area: utility, label: grid_import, class: energy, state: "0", unit: kWh}
   - {id: sensor.grid_export, device: grid_meter, area: utility, label: grid_export, class: energy, state: "0", unit: kWh}
@@ -181,9 +181,9 @@ entities:
   - {id: sensor.dishwasher_power, device: dishwasher_device, area: kitchen, label: dishwasher_power, class: power, state: "0", unit: W, away_hours: 200}
   - {id: sensor.electricity_price, area: utility, label: price, class: monetary, state: "0.12", unit: EUR/kWh}
   - {id: weather.home, label: weather, state: cloudy, attrs: {temperature: 11}}
-  # The phone's next alarm (HA companion app): set on workdays (E-88)
+  # The phone's next alarm (HA companion app): set on workdays (E3.46)
   - {id: sensor.phone_1_next_alarm, device: phone_1, label: next_alarm, class: timestamp, state: unavailable}
-  # Home Assistant netjes (E-351): a few things that are broken, to look at in the demo. An
+  # Home Assistant netjes (E14.1): a few things that are broken, to look at in the demo. An
   # integration that does not start, a whole device that is away, a duplicate and an entity its
   # integration no longer gives (away_hours: since when Home Assistant says it is away).
   - {id: sensor.garden_wind, device: weather_station, area: garden, label: wind, state: unavailable, integration: demo-weather, away_hours: 3}
@@ -194,19 +194,19 @@ entities:
   - {id: sensor.garage_door_openings_2, area: garage, label: door_openings, state: unavailable, integration: demo-zigbee, away_hours: 30}
   - {id: switch.old_freezer, area: garage, label: freezer_plug, state: unavailable, restored: true, integration: demo-plugs, away_hours: 50}
   - {id: sensor.driveway_gate_openings, area: driveway, label: door_openings, state: unavailable, integration: demo-zigbee, away_hours: 5}
-  # An old meter whose integration still runs but gives no value for days (E-370).
+  # An old meter whose integration still runs but gives no value for days (E14.5).
   - {id: sensor.old_meter_reading_1, device: old_meter, area: utility, label: old_meter_reading, state: unknown, integration: demo-oldmeter, away_hours: 240}
   - {id: sensor.old_meter_reading_2, device: old_meter, area: utility, label: old_meter_reading, state: unknown, integration: demo-oldmeter, away_hours: 240}
   - {id: sensor.old_meter_reading_3, device: old_meter, area: utility, label: old_meter_reading, state: unknown, integration: demo-oldmeter, away_hours: 240}
   - {id: switch.old_dryer, area: utility, label: dryer_plug, state: unavailable, restored: true, integration: demo-plugs, away_hours: 50}
-  # A group of the integration that lets light follow the day (E-465): its own switch.
+  # A group of the integration that lets light follow the day (E5.20): its own switch.
   - {id: switch.adaptive_lighting_office, label: day_rhythm_group, state: "on", platform: adaptive_lighting, integration: demo-day-rhythm, attrs: {manual_control: []}}
 persons:
   - {id: person.resident_1, state: home}
   - {id: person.resident_2, state: home}
   - {id: person.resident_3, state: home}
   - {id: person.resident_4, state: home}
-# An automation someone made in Home Assistant earlier (E-41, E-42).
+# An automation someone made in Home Assistant earlier (E3.49, E3.50).
 automations:
   - id: automation.hall_light
     label: hall_light_motion
@@ -214,7 +214,7 @@ automations:
       id: "demo-1"
       triggers: [{trigger: state, entity_id: binary_sensor.hall_motion, to: "on"}]
       actions: [{action: light.turn_on, target: {entity_id: light.hall}}]
-  # One that points to a motion sensor and a lamp that are gone (E-352).
+  # One that points to a motion sensor and a lamp that are gone (E14.4).
   - id: automation.attic_light_night
     label: attic_night_light
     config:
@@ -245,8 +245,8 @@ automations:
       id: "demo-5"
       triggers: [{trigger: time, at: "17:00:00"}]
       actions: [{action: notify.notify, data: {message: lights}}]
-# The integrations as Home Assistant set them up (E-352): one does not start.
-# The settings of that group, as Home Assistant's form gives them (E-465).
+# The integrations as Home Assistant set them up (E14.4): one does not start.
+# The settings of that group, as Home Assistant's form gives them (E5.20).
 light_rhythms:
   - id: demo-day-rhythm
     title: day_rhythm_group
@@ -266,12 +266,12 @@ integrations:
   - {id: demo-plugs, domain: plugs, title: plugs, state: loaded}
   - {id: demo-oldmeter, domain: old_meter, title: old_meter, state: loaded}
   - {id: demo-day-rhythm, domain: adaptive_lighting, title: day_rhythm_group, state: loaded}
-# What Home Assistant itself finds in these energy settings (energy/validate, E-371): a device
+# What Home Assistant itself finds in these energy settings (energy/validate, E14.8): a device
 # meter in watt where energy is wanted.
 energy_validation:
   energy_sources: [[], [], []]
   device_consumption: [[{type: entity_unexpected_unit_energy, affected_entities: [[sensor.washer_power, W]]}], []]
-# Home Assistant's energy settings for this house (E-65).
+# Home Assistant's energy settings for this house (E8.1).
 energy:
   energy_sources:
     - type: grid
@@ -284,7 +284,7 @@ energy:
     - {stat_consumption: sensor.dishwasher_power}
 # Home Assistant's system health and backups (B-241): the newest backup with Home Assistant in
 # it is 9 days old; a newer one of one app does not count. Home Assistant keeps the last 3; with
-# backups of 2 GB about 5 more fit, and two old loose backups are a card (E-397).
+# backups of 2 GB about 5 more fit, and two old loose backups are a card (E14.9).
 system_health:
   homeassistant: {info: {version: "2026.10.0", installation_type: Home Assistant OS}}
   hassio: {info: {host_os: Home Assistant OS 18.3, supervisor_version: supervisor-2026.10.3, disk_total: 32.0 GB, disk_used: 20.8 GB}}

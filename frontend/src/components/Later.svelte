@@ -3,7 +3,7 @@
   // house goes to sleep, getting up, it gets light – on a line of time, and per moment what
   // HouseMind will then do with what it may: do it, ask first, only watch, or not and why.
   // Worked out quietly by the server (brain/later.py): nothing is switched. The step is a word
-  // in a chip, never only a colour (E-46).
+  // in a chip, never only a colour (E11.21).
   import type { Later } from "../lib/types";
   import type { T } from "../lib/ui";
   import Icon from "./Icon.svelte";

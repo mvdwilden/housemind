@@ -1,8 +1,8 @@
-"""Je huis begrijpen, deel 2 (E-203, E-207, E-414, design 50.2, B-358 – B-361), from the user's
+"""Je huis begrijpen, deel 2 (E3.13, E3.21, E12.2, design 50.2, B-358 – B-361), from the user's
 side: what HouseMind derives from behaviour without AI, where the rules doubt and an
 administrator decides, Vesta's one question a day on Geïnformeerd, and Waarom? saying where
 the knowledge came from. The administrator's choices hold: AI never takes the real decisions
-and the core never waits for it or for reading the history (E-414); what nobody confirmed is
+and the core never waits for it or for reading the history (E12.2); what nobody confirmed is
 watched and learned, never proposed or done (50.8). Each test fails without the build; what
 it checks is its docstring."""
 
@@ -49,7 +49,7 @@ async def _start(
     tmp_path: Path, level: int = 3, setup: Any = None
 ) -> tuple[HouseMind, SimulatedClock, FakeHomeAssistant]:
     """The family home with its administrator; ``setup`` adds to the house before the start.
-    Learning is allowed: reading the history waits for that yes (E-257)."""
+    Learning is allowed: reading the history waits for that yes (E4.14)."""
     clock = SimulatedClock(START.astimezone(UTC))
     house = load_demo_house("family_home", clock, "nl")
     ha = house.ha
@@ -117,7 +117,7 @@ async def test_a_plug_that_runs_two_hours_at_two_kilowatt_is_derived_without_ai(
     Once a day, beside the core, HouseMind derives that it is probably a washing machine or
     dishwasher: under Afgeleid, "afgeleid uit gedrag", with how sure and why. It knows the plug
     as an appliance's start at once, but never switches it on its own before a Klopt; and once
-    AI is on, the AI is not asked about it – it only gets what is left (E-201)."""
+    AI is on, the AI is not asked about it – it only gets what is left (E3.12)."""
 
     async def setup(ha: FakeHomeAssistant, clock: SimulatedClock) -> None:
         await _plug(ha, clock)
@@ -301,7 +301,7 @@ async def test_a_door_on_a_relay_and_a_light_on_a_presence_sensor_are_asked_and_
     it. A contact of the plain class "opening" in the kitchen may be the dishwasher's: the
     rules count it, unsure; Klopt niet takes it out. The same in the hall is not asked. A light
     on the bedroom's presence sensor, named LED: the rules call it a status light, unsure;
-    until an answer that guess holds and the lighting leaves it alone (E-426). Klopt keeps
+    until an answer that guess holds and the lighting leaves it alone (E3.18). Klopt keeps
     it so."""
 
     async def setup(ha: FakeHomeAssistant, clock: SimulatedClock) -> None:
@@ -483,7 +483,7 @@ async def test_no_question_for_residents_for_the_page_s_levels_or_without_anythi
 async def test_reading_the_history_never_slows_the_light_in_the_hall(tmp_path: Path) -> None:
     """Deriving from behaviour reads the history beside the core: with a recorder that never
     answers – and the AI's question about switches waiting for it – someone walks into the
-    dark hall and the light command still goes out within half a second (E-85, E-414)."""
+    dark hall and the light command still goes out within half a second (E12.2, E16.1)."""
     hm, clock, ha = await _start(tmp_path, setup=_plug)
     assert hm.learning is not None
     reading = asyncio.Event()

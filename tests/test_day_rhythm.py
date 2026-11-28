@@ -1,4 +1,5 @@
-"""The day's rhythm of the light (E-465 – E-470, design 68). The administrator's wish: "Mijn huis
+"""The day's rhythm of the light (E5.9, E5.20, E5.21, E5.23, E5.26, E5.27,
+design 68). The administrator's wish: "Mijn huis
 is gewend om warmere kleuren te gebruiken in de avond en wat wittere, lichtere kleuren overdag …
 ik wil dat je het gedrag van Adaptive Lighting overneemt, dus dat je ziet hoe Adaptive Lighting
 is geconfigureerd." From the user's side: what a lamp does in a demo house, with the group's
@@ -108,7 +109,7 @@ async def _rows(hm: HouseMind, entity_id: str = "%") -> int:
     return int(found["n"])
 
 
-# -- the curve (E-466) -----------------------------------------------------------------------
+# -- the curve (E5.21) -----------------------------------------------------------------------
 
 
 def test_the_day_is_the_suns_day() -> None:
@@ -239,7 +240,7 @@ def test_a_fixed_sunset_and_an_offset_move_its_day() -> None:
     assert brightness(fixed, *AMSTERDAM, datetime(2026, 11, 7, 19, 0, tzinfo=ZONE), ZONE) > 5
 
 
-# -- while the integration does it (E-468) ---------------------------------------------------
+# -- while the integration does it (E5.23) ---------------------------------------------------
 
 
 async def test_below_autonomous_it_only_says_on_and_keeps_its_hands_off(tmp_path: Path) -> None:
@@ -276,7 +277,7 @@ async def test_a_group_someone_put_off_is_left_alone(tmp_path: Path) -> None:
     await hm.stop()
 
 
-# -- taking over (E-468) -----------------------------------------------------------------------
+# -- taking over (E5.23) -----------------------------------------------------------------------
 
 
 async def test_on_autonomous_housemind_takes_over_without_asking(tmp_path: Path) -> None:
@@ -337,7 +338,7 @@ async def test_a_lamp_that_burns_follows_the_evening_quietly(tmp_path: Path) -> 
     await hm.stop()
 
 
-# -- the hand goes first (E-467) ---------------------------------------------------------------
+# -- the hand goes first (E5.9) ---------------------------------------------------------------
 
 
 async def _lit(tmp_path: Path, start: datetime = EVENING) -> tuple[HouseMind, SimulatedClock, Any]:
@@ -357,7 +358,7 @@ async def _rounds(hm: HouseMind, clock: SimulatedClock, minutes: int = 12) -> No
 
 
 async def test_a_choice_by_hand_stays_half_an_hour(tmp_path: Path) -> None:
-    """Set brighter in the app: the rounds leave it for half an hour (E-584); after that the
+    """Set brighter in the app: the rounds leave it for half an hour (E4.17); after that the
     lamp is on the day's rhythm again."""
     hm, clock, ha = await _lit(tmp_path, start=datetime(2026, 11, 7, 16, 0, tzinfo=ZONE))
     await ha.simulate(LAMP, "on", {"brightness": 200, "color_temp_kelvin": 4000}, by=Source.PERSON)
@@ -449,7 +450,7 @@ async def test_choosing_often_moves_the_rhythm_there(tmp_path: Path) -> None:
     await hm.stop()
 
 
-# -- giving back (E-468) -----------------------------------------------------------------------
+# -- giving back (E5.23) -----------------------------------------------------------------------
 
 
 async def test_back_from_autonomous_it_goes_on_again_and_says_so(tmp_path: Path) -> None:
@@ -497,7 +498,7 @@ async def test_after_a_restart_it_still_knows(tmp_path: Path) -> None:
     await again.stop()
 
 
-# -- a house without that integration (E-471) --------------------------------------------------
+# -- a house without that integration (E5.24) --------------------------------------------------
 
 
 async def _without(tmp_path: Path, start: datetime) -> tuple[HouseMind, SimulatedClock, Any]:
@@ -526,7 +527,7 @@ async def test_without_it_a_lamp_goes_on_as_the_day_is(tmp_path: Path) -> None:
     hm, _clock, ha = await _without(tmp_path, AFTERNOON)
     await _come_in(ha)
     state, pct, warm = _lamp(ha, GROUP)
-    assert state == "on" and pct == 60  # Helder by day, Normaal in the evening (E-494)
+    assert state == "on" and pct == 60  # Helder by day, Normaal in the evening (E5.14)
     assert 3800 < warm <= 4000
     await hm.stop()
     hm, _clock, ha = await _without(tmp_path / "evening", EVENING)
@@ -608,11 +609,11 @@ async def test_without_it_expert_sees_that_it_follows_the_day(tmp_path: Path) ->
     parts = await readiness(hm, "nl", 4, True)
     rows = [s for p in parts for s in p.get("skills", [])]
     row = next(r for r in rows if r["skill"] == "light_on_entry" and r["area"] == "living")
-    assert "loopt mee met de dag: van Normaal tot Helder, 2700–4000 K" in row["whenDetail"]  # E-494
+    assert "loopt mee met de dag: van Normaal tot Helder, 2700–4000 K" in row["whenDetail"]  # E5.14
     await hm.stop()
 
 
-# -- the lamps without a rhythm (E-469) ------------------------------------------------------
+# -- the lamps without a rhythm (E5.26) ------------------------------------------------------
 
 
 async def test_an_evening_is_no_average_of_the_white_hours(tmp_path: Path) -> None:
@@ -646,7 +647,7 @@ async def test_an_evening_is_no_average_of_the_white_hours(tmp_path: Path) -> No
     await db.close()
 
 
-# -- on the screen (E-470) ---------------------------------------------------------------------
+# -- on the screen (E5.27) ---------------------------------------------------------------------
 
 
 async def test_the_card_says_what_really_happens(tmp_path: Path) -> None:

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Pause the whole house or one domain (E-83). Emergencies keep working.
+  // Pause the whole house or one domain (E4.33). Emergencies keep working.
   import type { Snapshot } from "../lib/types";
   import type { T } from "../lib/ui";
 
@@ -15,7 +15,7 @@
   {/each}
 </div>
 <div class="options">
-  <!-- Each with when it ends (E-405): "1 uur · tot 22:00", "Tot morgen · tot 06:00". -->
+  <!-- Each with when it ends (E4.33): "1 uur · tot 22:00", "Tot morgen · tot 06:00". -->
   <button onclick={() => onpause(60, domain)}>{t("pause.one_hour")}{#if snap.paused.hour}{" "}<span class="until">· {t("pause.until_at", { at: snap.paused.hour })}</span>{/if}</button>
   <!-- Longer than an hour only for an administrator (QA 3, gat 3); the server holds to it too. -->
   {#if snap.user.isAdmin}

@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_app_config_is_safe() -> None:
     config = yaml.safe_load((ROOT / "ha_app_stable" / "config.yaml").read_text(encoding="utf-8"))
     assert config["ingress"] is True
-    assert "ports" not in config  # no open ports (E-86)
+    assert "ports" not in config  # no open ports (E15.9)
     assert config.get("host_network") is not True
     assert config.get("full_access") is not True
     assert config["arch"] == ["amd64", "aarch64"]
@@ -43,7 +43,7 @@ def test_local_app_folder(tmp_path: Path) -> None:
     assert (out / "integration" / "custom_components" / "housemind" / "manifest.json").exists()
     assert "COPY integration/ /app/integration/" in (out / "Dockerfile").read_text()
     assert "COPY integration/ /app/integration/" in (ROOT / "Dockerfile").read_text()
-    # The change list travels along: Expert reads every change in "what is new" (E-150).
+    # The change list travels along: Expert reads every change in "what is new" (E18.6).
     assert "COPY CHANGELOG.md /app/CHANGELOG.md" in (out / "Dockerfile").read_text()
     assert (out / "CHANGELOG.md").exists()
     assert "COPY ha_app_stable/CHANGELOG.md /app/CHANGELOG.md" in (ROOT / "Dockerfile").read_text()
@@ -70,7 +70,7 @@ def test_supervisor_token_also_from_the_container_environment(tmp_path: Path) ->
 
 
 def test_the_app_has_its_icon_and_logo() -> None:
-    """E-166: the Orb is the logo; HA shows icon.png (1:1) and logo.png (wide) in the store."""
+    """E18.19: the Orb is the logo; HA shows icon.png (1:1) and logo.png (wide) in the store."""
     import struct
 
     def size(path: Path) -> tuple[int, int]:

@@ -1,4 +1,4 @@
-"""The wall tablet (E-134, E-22, E-25): its room first, the calmest level at home, HA's language,
+"""The wall tablet (E2.7, E11.6, E11.18): its room first, the calmest level at home, HA's language,
 awake when someone is there, dark at night, no personal or house settings."""
 
 from __future__ import annotations
@@ -59,8 +59,8 @@ async def test_the_wall_tablet_is_a_calm_shared_screen(tmp_path: Path) -> None:
         snap = await _snapshot(ws)
         tablet = snap["tablet"]
         assert tablet["area"] == "living" and tablet["awake"] is False
-        assert snap["level"] == 2  # the calmest of who is home, not the user's own 3 (E-22)
-        assert snap["language"] == "de"  # HA's language, not a person's (E-25)
+        assert snap["level"] == 2  # the calmest of who is home, not the user's own 3 (E2.7)
+        assert snap["language"] == "de"  # HA's language, not a person's (E11.18)
         assert snap["user"]["isAdmin"] is False and snap["prefs"]["theme"] == "auto"
         assert tablet["weather"] == "12 °C, sonnig"
         assert {s["name"] for s in tablet["scenes"]} >= {"Film", "Gemütlich"}

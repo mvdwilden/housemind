@@ -6,8 +6,8 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any
 
-# The bounds the screen keeps the administrator's numbers in (E-66); a settings file gets the
-# same (QA 2, M-2). The home battery and the car have none: HouseMind does not steer them (E-363).
+# The bounds the screen keeps the administrator's numbers in (E8.2); a settings file gets the
+# same (QA 2, M-2). The home battery and the car have none: HouseMind does not steer them (E8.4).
 BOUNDS: dict[str, tuple[float, float]] = {}
 CHOICES: dict[str, tuple[Any, ...]] = {
     "goal": ("cost", "own_power", "co2", "mix"),
@@ -17,8 +17,8 @@ CHOICES: dict[str, tuple[Any, ...]] = {
 
 @dataclass(slots=True)
 class EnergySettings:
-    """Chosen by an administrator (E-66); sensible defaults. A value an earlier version saved
-    for the home battery or the car is skipped when read (E-363)."""
+    """Chosen by an administrator (E8.2); sensible defaults. A value an earlier version saved
+    for the home battery or the car is skipped when read (E8.4)."""
 
     goal: str = "cost"  # cost | own_power | co2 | mix
     peak_limit_kw: float | None = None

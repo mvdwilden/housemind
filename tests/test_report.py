@@ -1,4 +1,4 @@
-"""The weekly house report (E-91, B-33): per level, on each person's day, once a week."""
+"""The weekly house report (E11.41, B-33): per level, on each person's day, once a week."""
 
 from __future__ import annotations
 

@@ -1,5 +1,12 @@
-# Wat is nieuw, per versie (E-150): één zin voor Geïnformeerd, een korte lijst voor Betrokken
+# Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.9":
+  one: "Energie toont alleen nog de zon, het net en het huis."
+  list:
+    - "Op Energie staan de thuisbatterij en de auto niet meer: niet in de stroom van nu, niet bij Vandaag, niet in de dagklok en niet in de grafiek. HouseMind stuurt ze niet, en het Energie-dashboard van Home Assistant toont ze al."
+    - "HouseMind rekent wel verder met wat Home Assistant van de batterij en de auto meet, zodat het verbruik van het huis klopt."
+    - "Bij Over HouseMind › Goed om te weten heet het kopje boven de licentie nu ‘Licentie’."
+    - "Heb je zelf een taalbestand toegevoegd, dan kan HouseMind die taal bij het inrichten ook als taal van het huis kiezen."
 "0.4.8":
   one: "De duimpjes zijn uit HouseMind."
   list:

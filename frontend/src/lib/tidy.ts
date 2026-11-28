@@ -1,4 +1,4 @@
-// The lines under a card of Home Assistant netjes (E-352 – E-354, B-245): what is wrong, what
+// The lines under a card of Home Assistant netjes (E14.4, E14.5, E14.6, B-245): what is wrong, what
 // depends on it, and whether HouseMind itself uses it.
 import type { TidyItem, TidyKeep } from "./types";
 import type { T } from "./ui";
@@ -84,7 +84,7 @@ export function unusedLine(item: TidyItem, t: T): string {
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
-/** 'Home Assistant maakt elke dag een back-up en bewaart de laatste 3.' (E-397) */
+/** 'Home Assistant maakt elke dag een back-up en bewaart de laatste 3.' (E14.9) */
 export function keepLine(keep: TidyKeep, t: T, lang: string): string {
   if (keep.recurrence === "never") return t("ui.tidy.system.keep_never");
   const names = DAYS.filter((d) => keep.days.includes(d)).map((d) =>

@@ -57,7 +57,7 @@ async def test_sitting_in_the_dark_is_one_situation_until_someone_comes_in_again
 ) -> None:
     """Found in the real house: someone sitting an evening in the dark counted as "not like
     that" every five minutes, per lamp – a thousand a day. Now it is one situation; leaving
-    (for more than two minutes, E-268) and coming back is the next one."""
+    (for more than two minutes, E4.7) and coming back is the next one."""
     hm, clock, ha = await _home(tmp_path)
     await ha.simulate(LIVING, "on")
     await _wait(hm, clock, 60 * 60)

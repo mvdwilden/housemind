@@ -37,7 +37,7 @@ def test_giving_back_is_limited_at_a_negative_price() -> None:
     plan = make_plan(slots(prices, solar=sun), start, EnergySettings(), T0)
     limit = [s for s in plan.steps if s.device == "export"]
     assert limit and limit[0].value == 0.0 and limit[0].start == T0 + timedelta(hours=12)
-    # The home battery and the car are never in the plan (E-363).
+    # The home battery and the car are never in the plan (E8.4).
     assert {s.device for s in plan.steps} <= {"boiler", "heat_pump", "appliance", "export"}
 
 
@@ -123,7 +123,7 @@ async def test_plan_waits_for_the_baseline_then_acts_through_the_gate(tmp_path: 
     energy_rows = await hm.db.fetchall(
         "SELECT * FROM decisions WHERE source_layer = 'planner' AND trace LIKE '%energy_%'"
     )
-    assert energy_rows == []  # … but the first two weeks HouseMind only measures (S-03)
+    assert energy_rows == []  # … but the first two weeks HouseMind only measures (E1.9)
 
     # Two weeks later, with the energy skills trusted.
     hm.energy.since = clock.now() - timedelta(days=15)
@@ -157,7 +157,7 @@ NET_METERING = [0.10] * 6 + [0.30] * 18 + [0.10] * 6 + [0.30] * 6
 
 
 def test_the_goal_decides_between_the_cheap_night_and_own_sun() -> None:
-    """E-66: the administrator's energy goal (found by the manual: the choice did nothing)."""
+    """E8.2: the administrator's energy goal (found by the manual: the choice did nothing)."""
 
     def boiler(goal: str) -> list[int]:
         start = Start(boiler_c=50.0, boiler_base=50.0, has_boiler=True)

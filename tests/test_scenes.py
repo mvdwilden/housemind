@@ -1,4 +1,4 @@
-"""Scenes per house (E-106): a start set per room role, people's own moments, by tap or voice."""
+"""Scenes per house (E5.10): a start set per room role, people's own moments, by tap or voice."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ async def test_the_start_set_follows_the_room_and_its_lights(tmp_path: Path) -> 
     movie = next(s for s in hm.scenes("living") if s.key == "movie")
     assert movie.steps["light.living_reading"] == ("light.turn_on", {"brightness_pct": 10})
     assert movie.steps["cover.living_curtain"] == ("cover.close_cover", {})
-    # Only window coverings: never a garage door (E-31).
+    # Only window coverings: never a garage door (E9.3).
     assert all("garage" not in e for s in hm.scenes("living") for e in s.steps)
     await hm.stop()
 

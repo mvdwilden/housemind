@@ -1,4 +1,4 @@
-"""'Mijn gegevens' (E-300, 20.17): what HouseMind keeps about one person, as a file, and
+"""'Mijn gegevens' (E15.6, 20.17): what HouseMind keeps about one person, as a file, and
 'Vergeet mij'. Each test fails without the build."""
 
 from __future__ import annotations

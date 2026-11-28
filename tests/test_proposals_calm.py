@@ -65,7 +65,7 @@ async def test_one_question_for_the_lamps_of_a_room_and_none_for_the_garden(
 
 
 async def test_no_answer_means_not_asked_again_for_a_while(tmp_path: Path) -> None:
-    # In the afternoon: since E-290 (20-10-2026) there are no questions in quiet hours, and
+    # In the afternoon: since E10.39 (20-10-2026) there are no questions in quiet hours, and
     # 20:00 plus five hours would be one o'clock at night.
     hm, clock, ha = await start(tmp_path, EVENING.replace(hour=14))
     await ha.simulate("binary_sensor.living_presence", "on")

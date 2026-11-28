@@ -1,4 +1,4 @@
-"""The lamps outside in the evening (E-446). The administrator's wish (01-11-2026): "Het
+"""The lamps outside in the evening (E5.6). The administrator's wish (01-11-2026): "Het
 belangrijkste is dat HM de controle overneemt bij autonoom; dus je mag leren van de
 automatiseringen, en als ze uit staan, mag je best de beste instelling kiezen. Als voorbeeld
 mogen de buitenverlichting best aan na zonsondergang en als er niemand thuis; dit vanwege de
@@ -73,7 +73,7 @@ async def _garden(
     """The family house in Amsterdam, with its garden lamp; the house in this mode."""
     hm, clock, ha = await _house(tmp_path, start=start, located=True)
     assert hm.world is not None and hm.learning is not None and hm.gate is not None
-    hm.activated, hm.gate.state.inactive = True, False  # past the introduction (E-275)
+    hm.activated, hm.gate.state.inactive = True, False  # past the introduction (E13.4)
     hm.world.modes.set_manual(mode, clock.now())
     hm.learning.steps[(EVENING, "garden")] = step
     return hm, clock, ha
@@ -168,7 +168,7 @@ async def test_an_automation_that_does_this_teaches_its_light_and_time_and_can_b
     assert "‘Garden light in the evening’" in row["steer"]["text"]
     assert "uiterlijk om 23:45" in row["when"]
     await hm.set_admin_step(f"{EVENING}@garden", "autonomous", "demo-user-1")
-    assert ha.states["automation.garden_light"].state == "off"  # the step is the yes (E-42)
+    assert ha.states["automation.garden_light"].state == "off"  # the step is the yes (E3.50)
     await hm.stop()
 
 

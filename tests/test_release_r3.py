@@ -1,12 +1,12 @@
-"""Release test R3 – daily life (E-144, fase 3): three weeks in the time machine.
+"""Release test R3 – daily life (E18.4, fase 3): three weeks in the time machine.
 
 The family house lives its standard rhythm (with the phone's alarm on workdays). The resident
 (level Involved) answers what HouseMind asks, mostly yes. After three weeks:
-- the rhythm of the house is learned (bedtime and wake-up time on workdays, E-88);
-- HouseMind asked the evening before and then woke the house slowly (E-88);
-- a house report was made every week and reached the resident (E-91);
-- corrections stay below one a day per domain (S-01);
-- every text people can see is real language, never a raw key (S-02).
+- the rhythm of the house is learned (bedtime and wake-up time on workdays, E3.46);
+- HouseMind asked the evening before and then woke the house slowly (E3.46);
+- a house report was made every week and reached the resident (E11.41);
+- corrections stay below one a day per domain (E1.7);
+- every text people can see is real language, never a raw key (E1.8).
 """
 
 from __future__ import annotations
@@ -87,7 +87,7 @@ async def test_r3_three_weeks_of_daily_life(tmp_path: Path) -> None:
             texts.append(rhythm.get("note") or "")
             texts += list((snap.get("report") or {}).get("lines") or [])
 
-    # The rhythm of the house (E-88).
+    # The rhythm of the house (E3.46).
     wake = hm.rhythm.usual("wake", DayType.WORKDAY)
     bed = hm.rhythm.usual("bed", DayType.WORKDAY)
     assert wake is not None and time(6, 20) <= wake <= time(7, 40), wake
@@ -114,18 +114,18 @@ async def test_r3_three_weeks_of_daily_life(tmp_path: Path) -> None:
         r["at"] for r in rows if not in_window(datetime.fromisoformat(r["at"]))
     ]
 
-    # A house report every week, and it reached the resident (E-91).
+    # A house report every week, and it reached the resident (E11.41).
     reports = await hm.db.fetchall("SELECT week FROM reports")
     assert len(reports) >= WEEKS - 1
     assert any(n[1] == "Huisverslag van deze week" for n in house.ha.notifications), (
         "report not sent"
     )
 
-    # S-01: fewer than one correction a day per domain.
+    # E1.7: fewer than one correction a day per domain.
     per_domain = await hm.corrections_per_domain(7)
     assert all(n / 7 < 1 for n in per_domain.values()), per_domain
 
-    # S-02: real language everywhere people look.
+    # E1.8: real language everywhere people look.
     for row in await hm.db.fetchall("SELECT text_key, params FROM notifications"):
         import json
 

@@ -1,9 +1,9 @@
 <script lang="ts">
-  // One notification as a card: its kind as colour, shape and word (E-46), the text, and its
-  // answers while it is open. On Huis when it asks for attention, and in Logboek (E-263).
+  // One notification as a card: its kind as colour, shape and word (E11.21), the text, and its
+  // answers while it is open. On Huis when it asks for attention, and in Logboek (E11.34).
   // "Later" asks how long – 1, 4 or 8 hours or tomorrow 08:00 – and "Niet meer tonen" switches
   // this kind of message off for this person, after a yes; for the cameras a choice per line.
-  // In Logboek a message this person no longer wants says so, with "Weer tonen" (E-372).
+  // In Logboek a message this person no longer wants says so, with "Weer tonen" (E10.40).
   import DeviceIcon from "./DeviceIcon.svelte";
   import Glyph from "./Glyph.svelte";
   import { ORB_LOOKS } from "../lib/orb";
@@ -17,7 +17,7 @@
     handled?: boolean; // in Logboek: it was answered or put away
   }
   let { notice, t, onaction, handled = false }: Props = $props();
-  // Kind → state look, so every kind has a colour, a shape and a word (E-46).
+  // Kind → state look, so every kind has a colour, a shape and a word (E11.21).
   const LOOK = { emergency: ORB_LOOKS.emergency, important: ORB_LOOKS.attention, info: ORB_LOOKS.calm, learning: ORB_LOOKS.learning };
   const look = $derived(LOOK[notice.kind]);
   const LATER = ["1h", "4h", "8h", "morning"];
@@ -29,7 +29,7 @@
     if (notice.labels?.[action]) return notice.labels[action];
     return action === "snooze" || action === "dismiss" ? t(`ui.notifications.${action}`) : t(`notify.answer.${action}`);
   }
-  // Ik kijk ernaar · Later · Niet meer tonen, in that order everywhere (E-403).
+  // Ik kijk ernaar · Later · Niet meer tonen, in that order everywhere (E10.41).
   const shown = $derived([...notice.actions.filter((a) => a === "dismiss"), ...notice.actions.filter((a) => a !== "dismiss")]);
   function tap(action: string): void {
     if (action === "snooze") open = open === "later" ? null : "later";
@@ -51,7 +51,7 @@
     {#if notice.hidden === "muted"}<span class="pill">{t("ui.notice.not_shown")}</span>{/if}
     {#if notice.hidden === "later" && notice.laterUntil}<span class="pill">{t("ui.notice.later_until", { at: notice.laterUntil })}</span>{/if}
   </p>
-  <!-- The device it is about, beside the words (E-511); Vesta's shape stays in the line above. -->
+  <!-- The device it is about, beside the words (E11.14); Vesta's shape stays in the line above. -->
   <p class="text">{#if notice.icon}<span class="dev-icon" class:alarm={notice.kind === "emergency"} aria-hidden="true"><DeviceIcon name={notice.icon} size={18} pct={notice.pct} level={notice.level} closed={notice.closed} /></span>{/if}{notice.text}</p>
   {#if notice.actions.length || mute.length}
     <div class="actions">

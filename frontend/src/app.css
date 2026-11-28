@@ -21,9 +21,9 @@
   --learning: #f3b65b;
   --vesta-glow: 1; /* how strong Vesta's glow is; a colour scheme may soften it */
   --alert: #6e2a0c; /* a banner that something is wrong (no connection); same in every theme */
-  --rhythm-sleep: #8592e0; /* the rhythm bar: sleeping and away, as in the manual (E-507) */
+  --rhythm-sleep: #8592e0; /* the rhythm bar: sleeping and away, as in the manual (E3.42) */
   --rhythm-away: #2d3a62;
-  --ai: #9c8cff; /* the AI's own violet, everywhere something comes from AI (E-524) */
+  --ai: #9c8cff; /* the AI's own violet, everywhere something comes from AI (E11.48) */
   --on-alert: #ffffff;
   --font-display: "Sora", "Figtree", system-ui, sans-serif;
   --font-body: "Figtree", system-ui, sans-serif;
@@ -91,12 +91,12 @@
 :root { --text-scale: 1; }
 html.large-text { --text-scale: 1.125; }
 
-/* The Orb's colours as real colours, so a change can flow instead of jump (E-217). */
+/* The Orb's colours as real colours, so a change can flow instead of jump (E11.11). */
 @property --orb-color { syntax: "<color>"; inherits: true; initial-value: #5ed4c4; }
 @property --orb-deep { syntax: "<color>"; inherits: true; initial-value: #145e61; }
 @property --orb-glow { syntax: "<color>"; inherits: true; initial-value: rgba(94, 212, 196, 0.45); }
 
-/* Less motion: HouseMind follows the device's own setting, everywhere (E-46, E-319). */
+/* Less motion: HouseMind follows the device's own setting, everywhere (E11.21, E11.22). */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;
@@ -123,6 +123,6 @@ button.link { align-self: flex-start; border: none; background: none; color: var
 button:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input, select { font: inherit; }
 
-/* "van AI" (E-524): one small label in the AI's violet, wherever something comes from AI – in
+/* "van AI" (E11.48): one small label in the AI's violet, wherever something comes from AI – in
    Wat ik weet, a room, Klaar voor autonomie? – as in the network. */
 .from-ai { display: inline-block; padding: 0 7px; border: 1px solid currentColor; border-radius: 999px; color: var(--ai); font-size: calc(12px * var(--text-scale)); font-weight: 600; line-height: 1.5; white-space: nowrap; vertical-align: 1px; }

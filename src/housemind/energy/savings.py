@@ -1,4 +1,4 @@
-"""Measuring the saving honestly (S-03, E-101) and the base load (E-77).
+"""Measuring the saving honestly (E1.2, E1.9) and the base load (E8.17).
 
 The first two weeks HouseMind only measures. From those days it learns two simple things:
 

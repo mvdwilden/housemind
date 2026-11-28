@@ -1,4 +1,5 @@
-"""Home Assistant tidy (E-351 – E-360, B-235 – B-244): the rounds that look at what is broken
+"""Home Assistant tidy (E14.1, E14.4, E14.5, E14.6, E14.7, E14.9, E14.10, E14.11, E14.12,
+B-235 – B-244): the rounds that look at what is broken
 in Home Assistant. A round runs every hour and on 'Nu nakijken', never on the way from a sensor
 to an action, and only 10 minutes after Home Assistant (or HouseMind) started. It reads the
 registries, states, automations and scripts HouseMind already has, plus the integrations.
@@ -9,7 +10,7 @@ gate, never deleting, always back (B-243, setting ``tidy_off``). 'Bewust uit' (`
 and the choices 'Laat zo' and 'Geen dubbele' (``tidy_choices``) keep a finding quiet (B-239,
 B-244).
 
-Part D (E-361, B-246): only administrators hear about it. Important at once: a backup 7 days
+Part D (E14.2, B-246): only administrators hear about it. Important at once: a backup 7 days
 old (or none), a disk 95 % full, an integration that has not started for an hour while
 something depends on it. Information in the day's bundle: at most one line a day about the
 heaviest new thing (``tidy_told``), the first time one line with how many there are. What is
@@ -21,7 +22,7 @@ of Home Assistant, its operating system or the Supervisor, a look at 30 minutes,
 hours. Settings: ``tidy_db`` (nightly sizes), ``tidy_busy``, ``tidy_versions``, ``tidy_before``
 (what worked, each hour) and ``tidy_update``.
 
-Part E (E-397, B-314): backups and a full disk. The margin counts in backups that still fit,
+Part E (E14.9, B-314): backups and a full disk. The margin counts in backups that still fit,
 the backup tile says what Home Assistant keeps (``backup/config/info``, never its password),
 and old loose backups Home Assistant does not clear itself are one card. HouseMind makes and
 deletes no backups.
@@ -73,13 +74,13 @@ OFF_ENTITY = frozenset({"duplicate", "not_provided", "not_provided_group"})
 NIGHT_AT = time(3, 30)  # the night round: the system, and the database's size (B-241)
 BACKUP_KEY = "backup:home_assistant"  # 'Ik maak back-ups buiten Home Assistant' (B-244)
 KEEP_ALL_KEY = "backup_keep_all:home_assistant"  # 'Laat zo': Home Assistant keeps them all
-LOOSE_KEY = "backup_loose:local"  # 'Bewust houden': the loose backups there are now (E-397)
+LOOSE_KEY = "backup_loose:local"  # 'Bewust houden': the loose backups there are now (E14.9)
 DOWN_TELLS = timedelta(hours=1)  # an integration that does not start: important after this
 VIEW = (("view", "notify.answer.view"),)  # 'Bekijken' opens Home Assistant netjes (B-245)
 
 
 class TidyPart(Part):
-    """Home Assistant tidy (E-351 – E-354): the rounds and what they found."""
+    """Home Assistant tidy (E14.1, E14.4, E14.5, E14.6): the rounds and what they found."""
 
     if TYPE_CHECKING:  # what this part uses of HouseMind (it is mixed into HouseMind)
         clock: Clock
@@ -160,7 +161,7 @@ class TidyPart(Part):
         self.tidy_system = None  # the three tiles, from the last night or 'Nu nakijken'
         self.tidy_update = None  # the last update and what changed (B-242)
         self._tidy_backups = None
-        self._tidy_backup_config = None  # only the schedule and what it keeps (E-397)
+        self._tidy_backup_config = None  # only the schedule and what it keeps (E14.9)
         self._tidy_health = {}
         self._tidy_counts = Counter()  # state changes per entity since the night (B-241)
         self._tidy_counts_since = self.clock.now()
@@ -185,7 +186,7 @@ class TidyPart(Part):
     async def _tidy_beside(self, snapshot: WorldState) -> None:
         """The quarter-hour look reads Home Assistant – the integrations, the recorder's
         history, the system – and that can take long in a big house: it runs beside the core,
-        which never waits for it (E-85). One at a time: a look still waiting for Home
+        which never waits for it (E16.1). One at a time: a look still waiting for Home
         Assistant is not joined by a second."""
         if self._tidy_looking is not None and not self._tidy_looking.done():
             return
@@ -283,7 +284,7 @@ class TidyPart(Part):
         )
         await self._tidy_tell(now)
 
-    # -- part D: who hears about it (E-361, B-246) -------------------------------------------
+    # -- part D: who hears about it (E14.2, B-246) -------------------------------------------
 
     async def _tidy_tell(self, now: datetime) -> None:
         """Only administrators; important at once, the rest one line a day in the bundle."""
@@ -303,7 +304,7 @@ class TidyPart(Part):
         if disk.get("state") == "full":
             current.add("tidy:disk")
             params: dict[str, Any]
-            if _short(disk, tidy_system.ROOM_IMPORTANT):  # the next backup may not fit (E-397)
+            if _short(disk, tidy_system.ROOM_IMPORTANT):  # the next backup may not fit (E14.9)
                 key = "notify.tidy.disk_room"
                 params = {
                     "free": _size(disk["free"], self.languages),
@@ -526,7 +527,7 @@ class TidyPart(Part):
         self, states: dict[str, State], now: datetime, broken: list[tidy.Finding]
     ) -> list[tidy.Finding]:
         """Automations that have not run for a long time (B-240). Not the ones with a question
-        at Bestaande automatiseringen or switched off there (E-42), not what HouseMind switched
+        at Bestaande automatiseringen or switched off there (E3.50), not what HouseMind switched
         off here, and not one that is already a card for pointing to what is gone."""
         skip = {e for e, s in self.automations.status.items() if s in _ASKED}
         skip |= {t for t, x in self._tidy_off.items() if x.get("status") == "off"}
@@ -553,7 +554,7 @@ class TidyPart(Part):
         return [f for f in found if f.key not in self._tidy_choices]
 
     def _tidy_words(self, entity_id: str, name: str) -> str:
-        """Its name, labels and categories (E-345): where a season shows."""
+        """Its name, labels and categories (E3.14): where a season shows."""
         words = [name]
         entity = self.model.entities.get(entity_id)
         if entity is not None:
@@ -610,13 +611,13 @@ class TidyPart(Part):
         backup = tidy_system.backup_tile(backups, now, BACKUP_KEY in self._tidy_choices)
         keep = tidy_system.retention(self._tidy_backup_config)
         if keep is not None:
-            backup["keep"] = keep  # 'Home Assistant … bewaart de laatste 3' (E-397)
+            backup["keep"] = keep  # 'Home Assistant … bewaart de laatste 3' (E14.9)
         disk = tidy_system.disk_tile(self._tidy_health, tidy_system.backup_size(backups))
         old = tidy_system.loose(backups, now)
         if old and disk.get("state") in ("filling", "full"):
             disk["looseBytes"] = sum(b["size"] for b in old)  # what the old loose ones take
         if disk.get("state") != "unknown" and (together := tidy_system.on_device(backups)):
-            disk["backups"] = together  # all backups on this device, for the ring (E-451)
+            disk["backups"] = together  # all backups on this device, for the ring (E14.9)
         kept = (self._tidy_choices.get(LOOSE_KEY) or {}).get("ids") or []
         self.tidy_system = {
             "at": now.isoformat(),
@@ -629,7 +630,7 @@ class TidyPart(Part):
         }
 
     async def _tidy_kept_gone(self) -> None:
-        """A backup kept on purpose that is no longer there leaves the choice (E-397); with none
+        """A backup kept on purpose that is no longer there leaves the choice (E14.9); with none
         left the choice goes."""
         choice = self._tidy_choices.get(LOOSE_KEY)
         if choice is None or self._tidy_backups is None:
@@ -867,7 +868,7 @@ class TidyPart(Part):
         return {"ok": ok}
 
     async def tidy_all_on(self, user_id: str | None, reason: str = "undo") -> list[str]:
-        """'Alles terugzetten', one by one; gives what could not go back on (E-112, E-274)."""
+        """'Alles terugzetten', one by one; gives what could not go back on (E13.19, E13.20)."""
         await self._tidy_load()
         failed = []
         for target, entry in list(self._tidy_off.items()):
@@ -1009,7 +1010,7 @@ class TidyPart(Part):
         return True
 
     async def tidy_read_in(self, key: str, value: Any) -> bool:
-        """The choices and 'Bewust uit' from a settings file (B-244, E-296): only what is whole,
+        """The choices and 'Bewust uit' from a settings file (B-244, E13.21): only what is whole,
         and what this house already chose stays. What HouseMind switched off never travels."""
         await self._tidy_load()
         if not isinstance(value, dict):
@@ -1097,7 +1098,7 @@ class TidyPart(Part):
                     str(config_id) if config_id else None,
                 )
             )
-        # A group of the day's rhythm that names a lamp that is not there (E-470).
+        # A group of the day's rhythm that names a lamp that is not there (E5.27).
         book = self._hm.daylight
         for entry_id in book.missing:
             rhythm = book.rhythms[entry_id]
@@ -1112,7 +1113,7 @@ class TidyPart(Part):
         return found
 
 
-_ASKED = frozenset({Status.OFFERED, Status.TURNED_OFF})  # E-42 already asks about these
+_ASKED = frozenset({Status.OFFERED, Status.TURNED_OFF})  # E3.50 already asks about these
 
 
 def _moment(value: Any) -> datetime | None:
@@ -1129,7 +1130,7 @@ def _pct(tile: dict[str, Any]) -> str:
 
 
 def _short(disk: dict[str, Any], fits: int) -> bool:
-    """Fewer backups fit than this (E-397): the reason the disk tile looks the way it does."""
+    """Fewer backups fit than this (E14.9): the reason the disk tile looks the way it does."""
     return disk.get("room") is not None and float(disk["free"]) < fits * float(disk["backup"])
 
 

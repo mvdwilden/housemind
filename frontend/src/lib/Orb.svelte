@@ -11,7 +11,7 @@
     speaking?: boolean; // Vesta's voice is playing: the glow moves with it (17.8)
     voice?: number; // how loud her voice is now (0 – 1): she grows and glows with it
     listening?: boolean; // the microphone is open: a ring beats around the Orb (17.8)
-    decorative?: boolean; // only to see, no button: the network's Vesta beside the header's (E-439)
+    decorative?: boolean; // only to see, no button: the network's Vesta beside the header's (E11.31)
   }
 
   let { state, level, size = 180, label, ontap, onhold, speaking = false, listening = false, voice = 0, decorative = false }: Props = $props();
@@ -98,7 +98,7 @@
     cursor: pointer;
     border-radius: 50%;
     touch-action: manipulation;
-    /* The colours flow into each other (E-217); registered in app.css so they can. */
+    /* The colours flow into each other (E11.11); registered in app.css so they can. */
     transition:
       --orb-color 1.5s ease,
       --orb-deep 1.5s ease,

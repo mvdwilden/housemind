@@ -1,4 +1,4 @@
-"""Home Assistant netjes, deel E (E-397, B-314): backups and a full disk. The margin counts in
+"""Home Assistant netjes, deel E (E14.9, B-314): backups and a full disk. The margin counts in
 backups that still fit, the backup tile says what Home Assistant keeps, and old loose backups
 Home Assistant does not clear itself are one card with 'Bewust houden'. HouseMind makes and
 deletes no backups, and never keeps the password of Home Assistant's backups. Each test fails
@@ -235,7 +235,7 @@ async def test_the_next_backup_may_not_fit_is_important(tmp_path: Path) -> None:
 
 
 def test_housemind_never_makes_or_deletes_a_backup() -> None:
-    """Only ``backup/info`` and ``backup/config/info`` are read (E-03, E-359)."""
+    """Only ``backup/info`` and ``backup/config/info`` are read (E1.12, E14.11)."""
     src = ROOT / "src" / "housemind"
     commands = set()
     for path in src.rglob("*.py"):
@@ -246,7 +246,7 @@ def test_housemind_never_makes_or_deletes_a_backup() -> None:
 
 
 def test_what_all_backups_take_on_this_device_is_a_part_of_the_disk_ring() -> None:
-    """The disk ring (E-451) shows what all backups take on this device; one that is only
+    """The disk ring (E14.9) shows what all backups take on this device; one that is only
     somewhere else, such as the cloud, takes no room here."""
     backups = [
         {"agents": {"hassio.local": {"size": 2_000}}},

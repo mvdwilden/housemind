@@ -1,4 +1,4 @@
-"""HouseMind against a real Home Assistant (E-142, H12.1): run by ``tools/real_ha.py``.
+"""HouseMind against a real Home Assistant (E13.16, H12.1): run by ``tools/real_ha.py``.
 
 Without a real Home Assistant (the environment variables below) these tests are skipped. They
 check what the simulated house cannot: the real websocket API, the real registries, what HA
@@ -98,7 +98,7 @@ async def test_house_mind_on_a_real_home_assistant(tmp_path: Path) -> None:
     # The self-check finds everything it uses.
     assert hm.self_check["broken_actions"] == [], hm.self_check
 
-    # Existing automations are read (E-41), never changed.
+    # Existing automations are read (E3.49), never changed.
     assert hm.automations.status, "the test automation was not seen"
 
     # HouseMind's own command comes back as HouseMind; a person's as a person.
@@ -157,7 +157,7 @@ async def test_house_mind_on_a_real_home_assistant(tmp_path: Path) -> None:
     await hm.tick()
 
     # Last, so all of the above was checked on this version too: is it on the tested list
-    # (E-155)? A beta is the coming month: until it is listed, HouseMind is careful there.
+    # (E13.16)? A beta is the coming month: until it is listed, HouseMind is careful there.
     status = hm.compatibility.status(VERSION)
     if re.search(r"(b|dev)\d*$", VERSION):
         assert status in ("tested", "newer"), (VERSION, status)
@@ -206,7 +206,7 @@ async def test_house_mind_finishes_its_own_link_in_a_real_home_assistant(tmp_pat
         await _until(lambda: hm.bridge_state_word() == "ok", 90, "HA to call HouseMind")
         status = await hm.integration_status()
         assert status["contact"] == "ok" and not status["linking"]
-        assert await start_over.remove_link(hm)  # and away again (E-112, E-274)
+        assert await start_over.remove_link(hm)  # and away again (E13.19, E13.20)
         assert await ha.integration_setup("housemind") != "configured"
     finally:
         await runner.cleanup()

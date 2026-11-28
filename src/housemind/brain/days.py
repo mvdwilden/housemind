@@ -1,7 +1,7 @@
-"""Days that differ from normal (E-89): working from home, ill, a day off, school holidays.
+"""Days that differ from normal (E3.43): working from home, ill, a day off, school holidays.
 
 HouseMind hears it (someone says so), reads it (an all-day event in a Home Assistant calendar –
-the title stays in the house, E-15) or sees it (on a workday nobody left at the usual time).
+the title stays in the house, E15.4) or sees it (on a workday nobody left at the usual time).
 That day it behaves as on such a day – learning files it under "days like today" – without
 changing what it learned as normal.
 """

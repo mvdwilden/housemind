@@ -1,5 +1,5 @@
 <script lang="ts" generics="I">
-  // Finding things in a long list (E-258, E-276, B-123), like Home Assistant's own tables:
+  // Finding things in a long list (E11.7, E11.45, B-123), like Home Assistant's own tables:
   // one bar with a search field, the Filter button – with how many filters are on – and,
   // where a list can be grouped, "Groeperen". Filter opens a panel under the bar with a
   // section per filter and boxes to tick, each with what is left; a long section has its own
@@ -23,7 +23,7 @@
     t: T;
     group?: string; // the chosen grouping, with its choices
     groups?: { value: string; label: string }[];
-    // A period next to Groeperen, the same look (Logboek, E-323); "day" adds a date field.
+    // A period next to Groeperen, the same look (Logboek, E11.36); "day" adds a date field.
     period?: string;
     periods?: { value: string; label: string }[];
     periodLabel?: string;

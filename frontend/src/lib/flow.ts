@@ -1,4 +1,4 @@
-// One decision as a stream (E-434, design 52): saw → thought → did. A line that flows is done,
+// One decision as a stream (E11.12, design 52): saw → thought → did. A line that flows is done,
 // dots that wait are for you to decide, a line that stops was not done – with the reason.
 import type { T } from "./ui";
 
@@ -23,7 +23,7 @@ export function flowKind(outcome: string): FlowKind {
   return outcome === "executed" ? "done" : outcome === "proposed" ? "wait" : "stop";
 }
 
-/** Betrokken and up, in the Logboek (E-437): what it saw, what it thought, and how it ended. */
+/** Betrokken and up, in the Logboek (E11.12): what it saw, what it thought, and how it ended. */
 export function storySteps(item: Decided, t: T): FlowStep[] {
   const steps: FlowStep[] = [];
   if (item.saw?.length) steps.push({ label: t("ui.mind.saw"), text: item.saw.join(" · ") });
@@ -35,7 +35,7 @@ export function storySteps(item: Decided, t: T): FlowStep[] {
   return steps;
 }
 
-/** Geïnformeerd, on Huis (E-436): cause → effect; null when the line has no such pair. */
+/** Geïnformeerd, on Huis (E11.30): cause → effect; null when the line has no such pair. */
 export function causeEffect(item: Decided, t: T): FlowStep[] | null {
   if (!item.cause || !item.effect) return null;
   const kind = flowKind(item.outcome);

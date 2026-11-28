@@ -1,4 +1,4 @@
-# The hand of the resident (E-448): an automation that only starts when a person presses a
+# The hand of the resident (E4.20): an automation that only starts when a person presses a
 # button or flips a switch, and only switches or dims lamps and switches, is no other system.
 # Its lamps are not only watched, HouseMind never asks to switch it off, and what it does counts
 # as a person (people win). These are Home Assistant's own words, not a house's; a house may add

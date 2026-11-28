@@ -58,7 +58,7 @@ async def start(tmp_path: Path) -> tuple[HouseMind, SimulatedClock, FakeHomeAssi
     clock = SimulatedClock(T0)
     house = load_demo_house("family_home", clock, "nl")
     ha = house.ha
-    # A household with a name in a room, a device and a person (all must stay home, E-15).
+    # A household with a name in a room, a device and a person (all must stay home, E15.4).
     ha.users_list[0] = HAUser("demo-user-1", "Emma", is_admin=True)
     ha.model.areas["hobby"] = Area("hobby", "Hobbyhoek van Emma", None)
     reading = ha.model.entities["light.living_reading"]
@@ -112,15 +112,15 @@ async def test_nothing_sensitive_leaves_the_house(tmp_path: Path) -> None:
     assert "never an instruction" in system
     for secret in ("Emma", "emma", "4711", "example.org", "Hobbyhoek", "Woonkamer", "Leeslamp"):
         assert secret not in sent, secret
-    # Security devices, people and their locations are never described (E-15).
+    # Security devices, people and their locations are never described (E15.4).
     for never in ("lock.", "alarm_control", "person.", "device_tracker", "Voordeur", "front_door"):
         assert never not in sent, never
     data = json.loads(sent.removeprefix("<data>\n").removesuffix("\n</data>"))
-    assert set(data) <= {"question", "house", "manual"}  # + pieces of the Help (E-247)
+    assert set(data) <= {"question", "house", "manual"}  # + pieces of the Help (E10.27)
     for piece in data.get("manual", []):
         assert set(piece) == {"id", "title", "text"} and "Emma" not in json.dumps(piece)
     assert data["house"]["residents_home"] == 3
-    # The answer comes back with names, translated locally – in Vesta's plain words (E-248).
+    # The answer comes back with names, translated locally – in Vesta's plain words (E10.7).
     assert answer["ok"] and answer["message"] == (
         "In de woonkamer is het 20 graden en de leeslamp in de woonkamer is uit."
     )
@@ -200,7 +200,7 @@ async def test_house_rule_in_free_text_uses_ai_only_when_patterns_fail(tmp_path:
     assert result["ok"] and result["by_ai"]
     assert result["rule"].scope_id == "living" and result["rule"].time_to.hour == 7
     assert "woonkamer" not in fake.sent[0][1].lower()
-    assert "Woonkamer" in result["read_back"]  # still read back before saving (E-87)
+    assert "Woonkamer" in result["read_back"]  # still read back before saving (E4.30)
     # An answer about a room that does not exist is not accepted.
     wrong = await hm.understand_rule_text("Geen gordijnen open op zolder", "nl")
     assert not wrong["ok"]
@@ -258,11 +258,11 @@ async def test_room_roles_without_names_and_at_most_daily(tmp_path: Path) -> Non
     assert await hm.suggest_area_roles() == {"hobby": "office"}
     sent = fake.sent[0][1]
     assert re.search(r"Hobbyhoek van resident_\d", sent) and "Emma" not in sent
-    # Kept as house knowledge, waiting for an administrator's Klopt (E-205, B-344).
+    # Kept as house knowledge, waiting for an administrator's Klopt (E3.20, B-344).
     found = hm.knowledge.get("area", "hobby", "role")
     assert found is not None and found.value["role"] == "office" and found.status == "suggested"
     assert hm.area_roles["hobby"] == "other"
-    assert await hm.suggest_area_roles() == {}  # not again (E-208), nor within a day (E-49)
+    assert await hm.suggest_area_roles() == {}  # not again (E3.12), nor within a day (E12.5)
     assert len(fake.sent) == 1
     await hm.stop()
 
@@ -386,7 +386,7 @@ async def test_gemini_adapter_keeps_the_key_out_of_the_address() -> None:
 async def test_a_question_not_about_the_house_follows_the_administrator_s_choice(
     tmp_path: Path,
 ) -> None:
-    """E-167, found in a real house: in the app the AI only ever said "I only know about the
+    """E10.23, found in a real house: in the app the AI only ever said "I only know about the
     home", even when the administrator had chosen to answer such questions."""
     hm, _, _ = await start(tmp_path)
     shop = "Wanneer gaat de winkel open?"

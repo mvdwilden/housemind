@@ -1,4 +1,4 @@
-"""Speaking by itself, the morning briefing and the bedtime check (E-19, E-22, E-107, B-32)."""
+"""Speaking by itself, the morning briefing and the bedtime check (E2.7, E10.9, E10.11, B-32)."""
 
 from __future__ import annotations
 
@@ -109,7 +109,7 @@ async def test_the_morning_briefing_is_spoken_once_where_someone_is(tmp_path: Pa
 async def test_nobody_on_carefree_at_home_or_nothing_is_said(tmp_path: Path) -> None:
     hm, clock, ha = await start(local(19, 6, 55), tmp_path, levels=(2, 1, 3))
     await wake_up(hm, clock, ha)
-    assert ha.spoken == []  # the calmest level at home decides (E-22)
+    assert ha.spoken == []  # the calmest level at home decides (E2.7)
     await hm.stop()
 
 
@@ -222,7 +222,7 @@ async def test_an_ai_never_gets_a_calendar_title_or_a_lock(
     await ha.simulate("lock.front_door", "unlocked")
     await ha.simulate("light.bedroom", "on", by=Source.PHYSICAL)
     # The check before bed is important: Vesta says it in HouseMind's own words, so it does
-    # not go to the AI at all – nor does the lock in it (E-222).
+    # not go to the AI at all – nor does the lock in it (E10.8).
     assert not [m for m in sent if m["kind"] == "bedtime_found"]
     assert not any("slot" in json.dumps(m) for m in sent)
     await hm.stop()

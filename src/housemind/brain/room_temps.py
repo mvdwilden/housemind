@@ -1,4 +1,4 @@
-"""Temperaturen per ruimte (E-583): Thuis, Slapen and Weg for heating and for cooling, and how
+"""Temperaturen per ruimte (E7.2): Thuis, Slapen and Weg for heating and for cooling, and how
 long nobody is home before Weg, as an administrator set them in Brein › Apparaten. They belong
 to the room, so that all thermostats of a room get the same. What a room has of its own goes
 before what HouseMind learned and the start values; without it nothing changes."""
@@ -12,7 +12,7 @@ from typing import Any
 SETTING = "room_temperatures"
 STEP = 0.5  # every slider goes in halves: 16.0, 16.5, 17.0 (the administrator's wish)
 # "Pas na": how long nobody is home before Weg, in hours. A day is what HouseMind did before,
-# so it is where the slider starts; on vacation Weg comes at once (E-315).
+# so it is where the slider starts; on vacation Weg comes at once (E7.1).
 AFTER_HOURS = (0.0, 0.5, 1.0, 2.0, 4.0, 8.0, 12.0, 24.0)
 START_AFTER = 24.0
 HEAT_LIMITS = (5.0, 30.0)

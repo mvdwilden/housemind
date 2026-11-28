@@ -1,9 +1,9 @@
 <script lang="ts">
-  // Help is the manual (E-506, the administrator's wish of 12-11-2026): the Help button opens
-  // the manual that ships with the app (E-238) at once – the same formatted page as online
-  // (E-324), its own page in a frame with its own contents – with "Vraag het Vesta" above it
-  // (E-253). The tour has its own button beside Help (E-249); the short questions per level are
-  // no longer shown, Vesta still knows them (E-246). Groter/Kleiner switches between this
+  // Help is the manual (E11.4, the administrator's wish of 12-11-2026): the Help button opens
+  // the manual that ships with the app (E18.8) at once – the same formatted page as online
+  // (E18.8), its own page in a frame with its own contents – with "Vraag het Vesta" above it
+  // (E10.20). The tour has its own button beside Help (E11.5); the short questions per level are
+  // no longer shown, Vesta still knows them (E10.26). Groter/Kleiner switches between this
   // window and the whole screen, a new window opens it on its own; on a phone the manual has
   // the whole screen already. Lees meer under Vesta's answer goes straight to its part; an
   // older one to a Help question goes to the part help-links.yaml names for it.
@@ -20,12 +20,12 @@
     manual?: { available: boolean; links: Record<string, string> };
     lang: string;
     theme?: string | null; // "light" or "dark" as the app shows it; null: the device decides
-    large?: boolean; // the app's large text (E-46)
+    large?: boolean; // the app's large text (E11.21)
     name: string;
     focus?: HelpFocus | null;
-    big?: boolean; // Groter: the whole screen (E-324)
+    big?: boolean; // Groter: the whole screen (E18.8)
     onclose?: () => void; // Escape inside the manual
-    onask?: (text: string) => void; // "Vraag het Vesta" (E-253)
+    onask?: (text: string) => void; // "Vraag het Vesta" (E10.20)
     onlisten?: () => void; // ask her aloud, when this device can listen
   }
   let { t, manual, lang, theme = null, large = false, name, focus = null, big = $bindable(false), onclose, onask, onlisten }: Props = $props();
@@ -114,7 +114,7 @@
     {/if}
   </div>
   {#if manual?.available}
-    <!-- The manual that ships with the app (knowledge/manual), as its own page (E-324). -->
+    <!-- The manual that ships with the app (knowledge/manual), as its own page (E18.8). -->
     <iframe bind:this={frame} title={t("ui.manual.title")} src={page + (part ? `#${part}` : "")} onload={toPart}></iframe>
   {:else}
     <p class="none">{t("ui.manual.none")}</p>
@@ -122,7 +122,7 @@
 </div>
 
 <style>
-  /* The manual fills the window, and the whole screen where the window has it (E-324). */
+  /* The manual fills the window, and the whole screen where the window has it (E18.8). */
   .reader { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
   .top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .ask { flex: 1 1 280px; display: flex; gap: 8px; align-items: center; border: 1px solid var(--edge); border-radius: 26px; padding: 4px 4px 4px 18px; background: var(--raised); }

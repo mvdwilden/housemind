@@ -1,4 +1,4 @@
-"""A presence sensor that sees nobody is believed at once (E-425): a room was still "Iemand
+"""A presence sensor that sees nobody is believed at once (E3.32): a room was still "Iemand
 aanwezig" after its sensor saw nobody, because a lamp switched off on the way out and the motion
 from before added up to someone. Each test fails without the fix."""
 

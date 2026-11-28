@@ -1,4 +1,4 @@
-"""What the brain thought, per level (E-217), from the user's side: what each level sees on
+"""What the brain thought, per level (E11.11), from the user's side: what each level sees on
 its screen. Fails without the change: the screen showed nothing below level 4."""
 
 from __future__ import annotations

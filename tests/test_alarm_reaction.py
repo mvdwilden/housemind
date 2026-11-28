@@ -1,4 +1,5 @@
-"""What the house does when the alarm goes off, or at a fire (E-542 – E-546), from the side of
+"""What the house does when the alarm goes off, or at a fire (E9.9, E9.14, E9.16, E9.17, E9.18),
+from the side of
 the people at home. The administrator's choice (23-11-2026): "jouw voorstel alarmreactie mag je
 gewoon volledig bouwen" – music quiet and the warning again, red signal lamps, the wall
 tablet's red screen, buttons on the phone and once more after two minutes, and at a fire the

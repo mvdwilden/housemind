@@ -1,9 +1,9 @@
 <script lang="ts">
-  // The Vesta window (E-236, E-237, B-85): a tap on the Orb opens it. A big Orb, her words as
+  // The Vesta window (E10.16, E10.17, B-85): a tap on the Orb opens it. A big Orb, her words as
   // a subtitle, the conversation; while she listens: the beating ring, "Ik luister…", a meter
   // that moves with your voice, six seconds running down, and Klaar and Stop. The same window
   // on every level, for talking and for typing; her yes or no questions are answered here too
-  // (E-241).
+  // (E10.15).
   import Orb from "../lib/Orb.svelte";
   import { trap } from "../lib/focus";
   import { meter } from "../lib/listen";
@@ -31,13 +31,13 @@
     onmore: (more: import("../lib/vesta").VestaMore) => void;
     aloud: boolean; // her voice on this device
     onaloud: (on: boolean) => void;
-    houseMode?: string; // the one-tap buttons Vacation and Guests, or Home (E-286)
+    houseMode?: string; // the one-tap buttons Vacation and Guests, or Home (E3.40)
     onmode?: (mode: string) => void;
-    listenMs?: number; // the person's time to talk (E-299)
+    listenMs?: number; // the person's time to talk (E11.26)
     onmoretime?: () => void; // "Nog even": the time starts again
-    onchoice?: (choice: VestaChoice) => void; // one of her choices (E-349)
-    ai?: boolean; // an AI is on: you may also answer her question in your own words (E-349)
-    ontalk?: () => void; // a tap on her in the window: she listens (E-464)
+    onchoice?: (choice: VestaChoice) => void; // one of her choices (E10.18)
+    ai?: boolean; // an AI is on: you may also answer her question in your own words (E10.18)
+    ontalk?: () => void; // a tap on her in the window: she listens (E10.30)
     canlisten?: boolean; // this device can listen
   }
   let { vesta, orb, level, name, speaking, t, onclose, onfinish, oncancel, onretry, ontype, ontyping, onanswer, onask, onopen, ondecline, onmore, aloud, onaloud, houseMode = "home", onmode, listenMs = 6000, onmoretime, onchoice, ai = false, ontalk, canlisten = false }: Props = $props();
@@ -45,11 +45,11 @@
 
   // The words on the buttons under her question: the same as in the notification list.
   function word(action: string): string {
-    if (action === "why") return t("ui.vesta.why_ask"); // Waarom? under a proposal (E-349)
-    if (action.startsWith("later_")) return t(`ui.notice.later.${action.slice(6)}`); // how long (E-381)
+    if (action === "why") return t("ui.vesta.why_ask"); // Waarom? under a proposal (E10.18)
+    if (action.startsWith("later_")) return t(`ui.notice.later.${action.slice(6)}`); // how long (E10.41)
     const kind = vesta.ask?.kind;
     if (kind === "proposal") return t(`notify.answer.${action}`);
-    if (action === "later") return t("notify.answer.later"); // "Nog niet" (E-460)
+    if (action === "later") return t("notify.answer.later"); // "Nog niet" (E4.9)
     if (kind === "automation" || kind === "restore" || kind === "vacation" || kind === "rule_suggest") {
       return t(`ui.${action}`);
     }
@@ -65,7 +65,7 @@
   $effect(() => {
     if (vesta.typed && vesta.phase !== "listening" && field && document.activeElement !== field) field.focus();
   });
-  // A tap on her (E-464): she listens; a device that cannot listen goes to the typing field.
+  // A tap on her (E10.30): she listens; a device that cannot listen goes to the typing field.
   function tapped(): void {
     if (canlisten) ontalk?.();
     else field?.focus();
@@ -99,9 +99,9 @@
   const shown = $derived(
     (vesta.phase === "thinking" || vesta.phase === "hearing") && orb !== "emergency" ? "thinking" : orb,
   );
-  // What she does now, in words next to her name (E-269): the same as her Orb shows.
+  // What she does now, in words next to her name (E10.4): the same as her Orb shows.
   const doingWords = $derived(t(`ui.vesta.now.${doing(shown, vesta.phase, speaking)}`));
-  // Her own buttons are always there, also while she listens (E-464).
+  // Her own buttons are always there, also while she listens (E10.30).
   const hers = $derived(Boolean(vesta.ask || vesta.offer || vesta.confirm || (vesta.choices && onchoice)));
 </script>
 
@@ -121,7 +121,7 @@
     <button class="close" aria-label={t("ui.close")} onclick={onclose}>
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
     </button>
-    <!-- Her voice off or on for this device, in one tap (E-253). -->
+    <!-- Her voice off or on for this device, in one tap (E10.20). -->
     <button class="speaker" aria-pressed={!aloud} aria-label={aloud ? t("ui.vesta.mute") : t("ui.vesta.unmute")} title={aloud ? t("ui.vesta.mute") : t("ui.vesta.unmute")} onclick={() => onaloud(!aloud)}>
       {#if aloud}
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" /></svg>
@@ -134,7 +134,7 @@
     </div>
     <p class="name">{name} <span class="doing">· {doingWords}</span></p>
     {#if last}
-      <!-- An AI's answer as it is written grows here; her answer replaces it (E-159). -->
+      <!-- An AI's answer as it is written grows here; her answer replaces it (E10.19). -->
       <p class="subtitle" class:partial={last.partial} aria-live={last.partial ? "off" : "polite"}>{last.text}</p>
       {#if last.ai}<p class="via">{t("ui.vesta.via_ai")}</p>{/if}
       {#if last.more}
@@ -162,7 +162,7 @@
       </div>
     {/if}
     {#if vesta.choices && onchoice}
-      <!-- Her choices (E-349): after a tap without an AI, or the AI asking back. -->
+      <!-- Her choices (E10.18): after a tap without an AI, or the AI asking back. -->
       <div class="modes" role="group" aria-label={t("ui.vesta.choices")}>
         {#each vesta.choices as choice (choice.id)}
           <button class="mode" onclick={() => onchoice?.(choice)}>{choice.text}</button>
@@ -195,7 +195,7 @@
       <p class="status" role="status">{t("orb.thinking")}</p>
     {/if}
     {#if !speaking && vesta.phase === "idle" && canlisten && !vesta.noMic}
-      <!-- She listens after a tap (E-464): this tells how. -->
+      <!-- She listens after a tap (E10.30): this tells how. -->
       <p class="hint again">{t("orb.tap_hint")}</p>
     {/if}
     {#if onmode && vesta.phase !== "listening" && !vesta.ask && !vesta.offer && !vesta.confirm}
@@ -238,9 +238,9 @@
       <p class="hint">{t("ui.mic.short")}</p>
     {/if}
     <!-- Typing is always there, also while she listens: a tap in the field stops her listening,
-         and the window stays open while you are at it (E-264: no separate talk bar any more). -->
+         and the window stays open while you are at it (E10.15: no separate talk bar any more). -->
     <!-- While she asks, her buttons are enough without an AI; with an AI you may also answer
-         in your own words (E-349). -->
+         in your own words (E10.18). -->
     {#if (!vesta.confirm && !vesta.ask && !vesta.offer) || ai}
       <form class="type" onsubmit={type}>
         <label class="sr" for="vesta-type">{t("ui.vesta.type")}</label>

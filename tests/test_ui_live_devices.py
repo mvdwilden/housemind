@@ -1,5 +1,5 @@
 # ruff: noqa: E501 – the checks in the page are small JavaScript functions
-"""What you do, you see at once (E-472, E-473), in a real browser, from the user's side. The
+"""What you do, you see at once (E11.49, E17.3), in a real browser, from the user's side. The
 administrator's wishes (11-11-2026): "als ik de demo laat lopen, dan kan ik niet op de knoppen
 drukken" and "ik zet een bewegingssensor aan, en dan zie ik geen verandering in apparaten
 lijst". In the demo house's panel the buttons under 'Zelf spelen' work while the house plays,

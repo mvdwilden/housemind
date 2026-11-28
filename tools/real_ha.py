@@ -1,4 +1,4 @@
-"""Test HouseMind against a real Home Assistant in a container (E-142, H12.1 "Echt HA").
+"""Test HouseMind against a real Home Assistant in a container (E13.16, H12.1 "Echt HA").
 
     uv run python tools/real_ha.py stable      # also: beta, or a version such as 2026.4
 

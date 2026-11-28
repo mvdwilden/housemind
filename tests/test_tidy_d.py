@@ -1,4 +1,4 @@
-"""Home Assistant netjes, deel D (E-361, E-362, B-245 – B-247): who hears about it. Only
+"""Home Assistant netjes, deel D (E14.1, E14.2, B-245 – B-247): who hears about it. Only
 administrators; important at once with 'Bekijken', the rest one line a day in the bundle, the
 first time one line with how many there are; what is solved goes by itself; Vesta answers
 'Is er iets stuk in Home Assistant?' without an AI. Each test fails without the build."""
@@ -61,7 +61,7 @@ async def test_an_old_backup_at_once_and_one_line_with_how_many(tmp_path: Path) 
     text = hm.languages.text("nl", backup["text_key"], **backup["params"])
     assert "9 dagen geen nieuwe back-up" in text
     overview = rows["tidy:overview"]  # not one message per thing that was already there
-    # The findings and the card of old loose backups (E-397); the old backup is important.
+    # The findings and the card of old loose backups (E14.9); the old backup is important.
     assert overview["kind"] == "info" and overview["params"]["count"] == len(hm.tidy_findings) + 1
     assert len(rows) == 2
     await _tick(hm, clock, 3600)  # the next round the same day: nothing new
@@ -131,7 +131,7 @@ async def test_bekijken_opens_the_page_and_the_meter_shows_the_round(tmp_path: P
     row = await hm.db.fetchone("SELECT * FROM notifications WHERE id = ?", (notice["id"],))
     card = views.notice_item(hm, "nl", dict(row), True, ADMIN)
     assert card is not None and card["actions"] == ["view", "snooze", "dismiss"]
-    assert card["mute"]  # 'Niet meer tonen' too (E-372)
+    assert card["mute"]  # 'Niet meer tonen' too (E10.40)
     assert views.notice_item(hm, "nl", dict(row), False, "demo-user-2") is None  # admins only
     async with TestClient(TestServer(create_app(hm, tmp_path, ingress_only=False))) as client:
         ws = await client.ws_connect("/api/ws", headers={"X-Remote-User-Id": ADMIN})

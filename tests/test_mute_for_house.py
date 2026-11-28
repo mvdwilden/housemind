@@ -1,4 +1,4 @@
-"""Niet meer tonen is the house's choice (E-412), from the user's side. The administrator's
+"""Niet meer tonen is the house's choice (E10.42), from the user's side. The administrator's
 wish: the Expert who runs HouseMind decides which messages nobody needs any more; the other
 residents, surely those on a lower level, need not bother with it – the choice holds for them
 too. Before, each person had a list of their own in Mijn voorkeuren. Each test fails without

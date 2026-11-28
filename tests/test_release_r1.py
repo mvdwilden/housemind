@@ -1,7 +1,7 @@
-"""R1 release test (E-144, design H12 test 2): S-01, S-02 and S-04 in every demo house.
+"""R1 release test (E18.4, design H12 test 2): E1.7, E1.8 and E1.10 in every demo house.
 
 Each demo house lives four weeks in the time machine. One resident follows the daily routine
-and answers proposals the way someone with that routine would (mostly "Do it"). S-03 (saving
+and answers proposals the way someone with that routine would (mostly "Do it"). E1.9 (saving
 energy) belongs to R2 Energy and is tested there.
 """
 
@@ -132,10 +132,10 @@ async def test_r1_four_weeks_meet_s01_and_s02(key: str, tmp_path: Path) -> None:
     hm = run.hm
     assert hm.learning is not None and hm.explainer is not None
 
-    # S-04: within 24 hours the first proposals from start knowledge (E-160).
+    # E1.10: within 24 hours the first proposals from start knowledge (E4.10).
     assert run.proposals_day1 > 0
 
-    # S-01: after four weeks every core domain of the house is autonomous, with fewer than
+    # E1.7: after four weeks every core domain of the house is autonomous, with fewer than
     # one correction a week per domain – counted by HouseMind itself.
     domains_present = {
         d for d, ha in CORE.items() if any(e.domain == ha for e in hm.model.entities.values())
@@ -150,19 +150,19 @@ async def test_r1_four_weeks_meet_s01_and_s02(key: str, tmp_path: Path) -> None:
     corrections = await hm.corrections_per_domain(7)
     assert all(corrections.get(d, 0) < 1 for d in domains_present), corrections
 
-    # S-02 (a): every action has a plain explanation in one tap, without AI.
+    # E1.8 (a): every action has a plain explanation in one tap, without AI.
     assert run.executed, "HouseMind should have acted during four weeks"
     for decision in run.executed:
         lines = hm.explainer.explain(decision, 2, "nl", hm.clock.now())
         assert lines and lines[0].startswith("Ik heb"), lines
         assert not RAW_KEY.search(" ".join(lines)), lines
-    # S-02 (c): never acting silently – every call to Home Assistant is in the log.
+    # E1.8 (c): never acting silently – every call to Home Assistant is in the log.
     ha: Any = hm.ha
     logged = await hm.db.fetchone(
         "SELECT count(*) AS n FROM decisions WHERE outcome IN ('executed', 'failed')"
     )
     assert logged is not None and int(logged["n"]) == len(ha.calls)
-    # S-02 (d): honest about doubt – level 4 shows how sure HouseMind is.
+    # E1.8 (d): honest about doubt – level 4 shows how sure HouseMind is.
     learned = [
         d for d in run.executed if d.request.skill and d.request.layer is not Layer.EMERGENCY
     ]

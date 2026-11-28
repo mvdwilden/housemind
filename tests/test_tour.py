@@ -1,4 +1,4 @@
-"""Vesta from start to finish (E-249, E-253, B-97, B-98), from the user's side: the tour is
+"""Vesta from start to finish (E10.20, E11.5, B-97, B-98), from the user's side: the tour is
 remembered per person, her voice tells the tour and the introduction, and an answer in the
 introduction may be said aloud. Each test fails without it; what it checks is its docstring."""
 

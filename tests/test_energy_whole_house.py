@@ -1,6 +1,6 @@
 """An energy device without a room in Home Assistant learns its step for the whole house
-(E-343): it is never held on Observe only because it has no room. The inverter's export limit
-stands for every device HouseMind still steers (E-363)."""
+(E8.8): it is never held on Observe only because it has no room. The inverter's export limit
+stands for every device HouseMind still steers (E8.4)."""
 
 from __future__ import annotations
 

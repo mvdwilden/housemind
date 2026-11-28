@@ -1,4 +1,4 @@
-"""Saving the settings as a file and reading them back in (E-296, E-274, 20.18). Each test
+"""Saving the settings as a file and reading them back in (E13.20, E13.21, 20.18). Each test
 fails without the build."""
 
 from __future__ import annotations

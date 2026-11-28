@@ -1,4 +1,4 @@
-"""Every entity's function, part C: HouseMind acts on it everywhere (E-430, E-431, design
+"""Every entity's function, part C: HouseMind acts on it everywhere (E3.16, E3.17, design
 51.6). A setting or a status is never switched by HouseMind or on an AI's request; what a person
 says an entity is holds for the climate, a room's temperature, the doors and windows and who is
 where. Each test fails without the build; what it checks is its docstring."""

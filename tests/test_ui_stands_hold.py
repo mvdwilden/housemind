@@ -1,4 +1,4 @@
-"""The Standen window holds its lamp, in a real browser (E-516, B-442, design 83).
+"""The Standen window holds its lamp, in a real browser (E5.17, B-442, design 83).
 
 Opening the Standen of a lamp: no tick box that writes the standen over all lamps of the same
 type; HouseMind keeps off the lamp while the window is open, a Proef stays on it for minutes, the

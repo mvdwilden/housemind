@@ -1,4 +1,4 @@
-// Time to talk and to read (E-299, 20.20): one choice per person – Normaal, Langer or Lang –
+// Time to talk and to read (E11.26, 20.20): one choice per person – Normaal, Langer or Lang –
 // that goes with them to every device. "Lang" keeps short messages until you tap them away.
 
 export type TimingChoice = "normal" | "longer" | "long";
@@ -7,9 +7,9 @@ export interface Timing {
   listenMs: number; // Vesta listens this long (silence ends it sooner)
   noticeMs: number | null; // a short message; null: until it is tapped away
   savedMs: number | null; // a longer message told after an action, with Oké
-  briefMs: number | null; // "Bewaard" as plain text in the header (E-174): 2 seconds
+  briefMs: number | null; // "Bewaard" as plain text in the header (E11.25): 2 seconds
   typedCloseMs: number; // her window after a typed answer
-  answerCloseMs: number; // her window after a spoken answer (E-464)
+  answerCloseMs: number; // her window after a spoken answer (E10.30)
 }
 
 export const TIMINGS: Record<TimingChoice, Timing> = {

@@ -1,4 +1,4 @@
-"""Build the website (E-146, E-149) from docs/site-src/content.yaml into docs/ for GitHub Pages.
+"""Build the website (E18.12, E18.16) from docs/site-src/content.yaml into docs/ for GitHub Pages.
 
 One page per language (English at the root), each with a simple and a technical view. Level
 names and hints come from knowledge/languages, so the site says exactly what the app says.
@@ -35,7 +35,7 @@ def level_texts(code: str) -> list[tuple[str, str]]:
 
 
 def statement(code: str) -> tuple[str, str]:
-    """The privacy statement (E-165), from the same language file as the App's. Where it speaks
+    """The privacy statement (E15.8), from the same language file as the App's. Where it speaks
     of her, the site uses her default name: a house may give her another one."""
     raw = yaml.safe_load((ROOT / "knowledge" / "languages" / f"{code}.yaml").read_text())
     voice = yaml.safe_load((ROOT / "knowledge" / "vesta" / f"{code}.yaml").read_text())

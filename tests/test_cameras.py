@@ -1,4 +1,5 @@
-"""Cameras (E-180 – E-187, E-189, E-190; design 16.1 – 16.5, 16.7 – 16.9): what a detection
+"""Cameras (E3.38, E5.5, E9.19, E9.20, E9.21, E9.22, E9.23, E9.24, E9.25; design 16.1 – 16.5,
+16.7 – 16.9): what a detection
 means, a message with an image only when everyone is away or in an alarm situation, the
 doorbell on the wall tablet. Each test fails without the function; what it checks is its
 docstring."""
@@ -73,7 +74,7 @@ def camera_pushes(ha: FakeHomeAssistant, prefix: str = "camera:") -> list[Any]:
 
 
 async def test_every_camera_and_what_it_reports(tmp_path: Path) -> None:
-    """E-180: event entities, binary sensors and the camera that goes with them – from the
+    """E9.19: event entities, binary sensors and the camera that goes with them – from the
     knowledge file, not per brand: the driveway's person and vehicle sensors, the garden's
     smart detections, the doorbell, the hall's motion and glass breaking."""
     hm, _, _ = await start(tmp_path)
@@ -90,7 +91,7 @@ async def test_every_camera_and_what_it_reports(tmp_path: Path) -> None:
     assert sources["binary_sensor.front_door_package"].kind == "package"
     assert sources["binary_sensor.hall_camera_motion"].kind == "motion"
     assert sources["binary_sensor.hall_glass_break"].kind == "glass"
-    assert "binary_sensor.hall_smoke" not in sources  # HA's own smoke sensor stays with E-80
+    assert "binary_sensor.hall_smoke" not in sources  # HA's own smoke sensor stays with E9.7
     await hm.stop()
 
 
@@ -104,7 +105,7 @@ def _model(*entities: Entity, device: str = "Babykamer") -> HouseModel:
 
 
 def test_who_it_is_never_counts_and_the_device_name_does_not_decide() -> None:
-    """E-32, 16.1: a recognised face is "a person", a plate "a vehicle"; NFC, a fingerprint
+    """E3.30, 16.1: a recognised face is "a person", a plate "a vehicle"; NFC, a fingerprint
     and talking are nothing. A camera in the "Babykamer" does not make every detection a
     crying baby: only the entity's own name counts."""
     person = Entity(
@@ -157,14 +158,14 @@ def test_an_old_event_or_one_coming_back_is_no_new_detection() -> None:
 async def test_someone_on_the_driveway_while_away_gets_one_message_with_the_image(
     tmp_path: Path,
 ) -> None:
-    """E-182, E-186, 16.4: everyone away – an important message with the camera's image path,
+    """E9.21, E9.23, 16.4: everyone away – an important message with the camera's image path,
     to Informed and up but not Carefree; a second detection within ten minutes updates the
     same message ("2 keer"), it does not send one more."""
     hm, clock, ha = await start(tmp_path, {1: 2, 2: 1})
     await everyone_away(hm, clock, ha)
     await blink(ha, "binary_sensor.driveway_person")
     pushes = camera_pushes(ha)
-    assert [p[0] for p in pushes] == ["notify.mobile_app_phone_1"]  # not Carefree (E-190)
+    assert [p[0] for p in pushes] == ["notify.mobile_app_phone_1"]  # not Carefree (E9.25)
     _service, _title, message, data = pushes[0]
     assert data["image"] == "/api/camera_proxy/camera.driveway"
     assert data["url"] == "entityId:camera.driveway"
@@ -180,7 +181,7 @@ async def test_someone_on_the_driveway_while_away_gets_one_message_with_the_imag
 
 
 async def test_at_home_or_asleep_a_person_is_presence_not_a_message(tmp_path: Path) -> None:
-    """E-181, E-182: at home a person on camera counts as someone in that room (inside also a
+    """E9.20, E9.21: at home a person on camera counts as someone in that room (inside also a
     camera's own motion); asleep there is no message for a detection either."""
     hm, clock, ha = await start(tmp_path)
     assert hm.world is not None
@@ -196,7 +197,7 @@ async def test_at_home_or_asleep_a_person_is_presence_not_a_message(tmp_path: Pa
 
 
 async def test_an_animal_is_nothing_at_all(tmp_path: Path) -> None:
-    """E-90, E-182: a cat in the garden while everyone is away – no message, no one in the
+    """E3.36, E9.21: a cat in the garden while everyone is away – no message, no one in the
     garden, nothing kept."""
     hm, clock, ha = await start(tmp_path)
     await everyone_away(hm, clock, ha)
@@ -209,7 +210,7 @@ async def test_an_animal_is_nothing_at_all(tmp_path: Path) -> None:
 
 
 async def test_a_package_is_information_and_a_line_in_the_day_summary(tmp_path: Path) -> None:
-    """E-182, E-190: a package gives an information message (it waits for the day's bundle,
+    """E9.21, E9.25: a package gives an information message (it waits for the day's bundle,
     no push now) and on Informed the day summary says "Pakket bezorgd om 14:02"."""
     hm, clock, ha = await start(tmp_path)
     await clock.advance(120)
@@ -247,7 +248,7 @@ async def test_glass_breaking_inside_comes_at_night_with_the_image(tmp_path: Pat
 async def test_outside_in_the_dark_a_person_switches_the_lamp_not_an_animal(
     tmp_path: Path,
 ) -> None:
-    """E-183: the lamp on the driveway is asked for only for a person in the dark – not for
+    """E5.5: the lamp on the driveway is asked for only for a person in the dark – not for
     an animal or a car, and not in daylight. It passes the gate like every action."""
     hm, clock, ha = await start(tmp_path, at=EVENING)
     hm.world.states["sun.sun"] = State(
@@ -282,7 +283,7 @@ async def test_optional_sounds_only_after_a_choice(tmp_path: Path) -> None:
 
 
 async def test_the_doorbell_shows_on_the_wall_tablet_for_thirty_seconds(tmp_path: Path) -> None:
-    """E-187, B-66: the doorbell's camera on every wall tablet, 30 seconds, the live image
+    """E9.24, B-66: the doorbell's camera on every wall tablet, 30 seconds, the live image
     straight from Home Assistant with the camera's own key; at home no phone message."""
     hm, clock, ha = await start(tmp_path)
     assert hm.world is not None
@@ -325,7 +326,7 @@ async def test_the_doorbell_while_away_is_a_message_with_the_image(tmp_path: Pat
 
 
 async def test_expert_sees_per_camera_what_is_followed(tmp_path: Path) -> None:
-    """E-190: on the Devices page, per camera which detections HouseMind follows, and per
+    """E9.25: on the Devices page, per camera which detections HouseMind follows, and per
     detecting entity what it counts as."""
     hm, _, _ = await start(tmp_path)
     rows = {r["id"]: r for r in views.devices(hm, "nl")}
@@ -338,7 +339,7 @@ async def test_expert_sees_per_camera_what_is_followed(tmp_path: Path) -> None:
 async def test_a_detection_is_kept_as_a_kind_a_room_and_a_time_for_30_days(
     tmp_path: Path,
 ) -> None:
-    """E-189, E-18, 16.8: only the kind, the room, the camera and the time; never an image
+    """E9.19, E15.7, 16.8: only the kind, the room, the camera and the time; never an image
     path; gone after 30 days. The diagnostics count them per kind – numbers only (16.9)."""
     hm, clock, ha = await start(tmp_path)
     await everyone_away(hm, clock, ha)

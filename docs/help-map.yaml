@@ -1,4 +1,4 @@
-# Every help topic and what in HouseMind it is about (E-119, release check 5).
+# Every help topic and what in HouseMind it is about (E18.9, release check 5).
 # tests/test_help_map.py checks, for every topic in every language:
 #   about  – what the topic explains exists: a Python name (module.Class.method) or a file
 #            of the app (frontend/…). Removing or renaming it makes the test fail.

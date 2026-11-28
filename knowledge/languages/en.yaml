@@ -1,4 +1,4 @@
-# English is the base language (E-26). Keys are stable; texts may change.
+# English is the base language (E11.16). Keys are stable; texts may change.
 app:
   name: HouseMind
 format:
@@ -24,7 +24,7 @@ orb:
   attention: Attention
   paused: Paused
   sleeping: Good night
-  secured: "Secured"  # the alarm is on (E-539)
+  secured: "Secured"  # the alarm is on (E10.3)
   secured_short: "secured"
   emergency: Emergency
   tap_hint: Tap me to ask something
@@ -32,7 +32,7 @@ ui:
   news:
     title: "What is new in version {version}"
     read: "Read"
-  # Setting up (E-277 – E-282).
+  # Setting up (E13.4, E13.5, E13.7, E13.9, E13.10).
   setup:
     labels_used:
       one: "I also used 1 label from Home Assistant as a hint."
@@ -71,7 +71,7 @@ ui:
       other: "There is already a pipeline ‘{other}’ with HouseMind's agent. May I take it over and keep it up to date?"
       adopt: "Yes, take it over"
       own: "No, make one of her own"
-  # Starting again (E-271 – E-275).
+  # Starting again (E13.4, E13.17, E13.18, E13.20).
     house:
       title: "About the house"
       phoneless: "Do people live here without their own phone in Home Assistant, such as children?"
@@ -181,7 +181,7 @@ ui:
       text: "You now see more than before. Do you want to see what's new?"
   manual:
     title: "Full manual"
-    larger: "Larger" # the whole screen (E-324)
+    larger: "Larger" # the whole screen (E18.8)
     smaller: "Smaller"
     apart: "New window"
     none: "The manual is not available in this language yet."
@@ -210,7 +210,7 @@ ui:
       samsung: "Tap the padlock in the address bar › Permissions › Microphone › Allow. Then reload the page."
       other: "In your browser's settings, allow the microphone for this website. Then reload the page."
   vesta:
-    # What she does now, next to her name in her window (E-269).
+    # What she does now, next to her name in her window (E10.4).
     now:
       inactive: "not active yet"
       calm: "calm"
@@ -219,7 +219,7 @@ ui:
       attention: "attention"
       paused: "paused"
       sleeping: "night rest"
-      secured: "secured"  # E-539
+      secured: "secured"  # E10.3
       emergency: "emergency"
       listening: "listening"
       speaking: "speaking"
@@ -244,21 +244,21 @@ ui:
       vacation: "Vacation"
       guests: "Guests"
     more_time: "A moment more"
-    why_ask: "Why?" # a button under her question: why she asks (E-349)
-    choices: "Choices" # the group of her choices, for a screen reader (E-349)
-    choice: # the choices after a tap without an AI (E-349)
+    why_ask: "Why?" # a button under her question: why she asks (E10.18)
+    choices: "Choices" # the group of her choices, for a screen reader (E10.18)
+    choice: # the choices after a tap without an AI (E10.18)
       status: "How is the house?"
       todo: "Is there anything I need to do?"
       pause: "Pause…"
       help: "Help"
-  gate_step:  # the gate's six steps (E-438)
+  gate_step:  # the gate's six steps (E11.37, E11.42)
     1_valid: "Valid"
     2_allowed: "Allowed"
     3_now: "Now"
     4_step: "Step"
     5_sensible: "Sensible"
     6_done: "Done"
-  flow:  # one decision as a stream (E-434, design 52)
+  flow:  # one decision as a stream (E11.12, design 52)
     ring:
       one: "Today I did something once"
       other: "Today I did something {count} times"
@@ -321,7 +321,7 @@ ui:
     doorbell: "Someone is at the door"
     doorbell_close: "Close"
     doorbell_no_image: "No image from the camera"
-    alarm:  # the red screen while it goes on (E-544)
+    alarm:  # the red screen while it goes on (E9.17)
       burglary: "The alarm is going off"
       burglary_advice: "See what is going on. Switch the alarm off with your code when all is well."
       smoke: "Smoke"
@@ -358,7 +358,7 @@ ui:
     change: "Today different?"
     normal: "Normal day"
   energy:
-    measuring_day: "Day {day} of {of}"  # the first weeks (E-408)
+    measuring_day: "Day {day} of {of}"  # the first weeks (E8.6)
     per_kwh: "{price}/kWh"
     price_range: "Price per kWh: from {low} ({low_at}) to {high} ({high_at})."
     basis:
@@ -377,7 +377,7 @@ ui:
       "2": day after tomorrow
     plan: Plan for the coming hours
     steps_measuring: "What I would do – while measuring I don't do anything yet"
-    clock: # the day clock and the plan in one chart (E-346)
+    clock: # the day clock and the plan in one chart (E8.20)
       title: "The next 24 hours"
       hint: "Point at a quarter on the clock."
       now: "now {time}"
@@ -406,22 +406,15 @@ ui:
       hint: "Move over the chart or tap it."
       solar: "sun {kw}"
       house: "house {kw}"
-      charging: "battery charging {kw}"
-      discharging: "battery supplying {kw}"
       from_grid: "from the grid {kw}"
       to_grid: "to the grid {kw}"
-      car: "car charging {kw}"
     legend:
       price: price
       solar: sun
       house: use
-      battery: battery
-      car: car
       boiler: boiler
       grid: grid
-      from_battery: "from battery"
       from_grid: "from the grid"
-      to_battery: "into battery"
       to_grid: "to the grid"
       negative: "negative price"
       expensive: "expensive"
@@ -453,21 +446,11 @@ ui:
       from_grid: "From the grid"
       to_grid: "To the grid"
       house: "House"
-      battery: "Home battery"
-      car: "Car"
-      charging: "charging {kw}"
-      discharging: "supplying {kw}"
-      idle: "waiting"
-      car_charging: "charging {kw}"
-      only_shown: "HouseMind does not steer the home battery or the car; you do that in Home Assistant."
     today:
       title: "Today"
       solar_kwh: "Produced"
       import_kwh: "From the grid"
       export_kwh: "To the grid"
-      battery_in_kwh: "Into the battery"
-      battery_out_kwh: "From the battery"
-      car_kwh: "Into the car"
     measured: "measured"
     tips: "Tips"
     costs:
@@ -529,17 +512,17 @@ ui:
     cards: Cards
     plan: Floor plan
     network: Network
-  network: # Home › Rooms › Network: the house in motion (E-439)
+  network: # Home › Rooms › Network: the house in motion (E11.31)
     legend: "What the lines mean"
     flows: "flowing now"
     waits: "waiting for you"
     ai: "AI lane, apart from the core"
     asking: "Waiting for you"  # the question still open, under the network
-    group:  # the pointer on a group's dot in the network (E-515)
+    group:  # the pointer on a group's dot in the network (E11.32)
       one: "{device} – group of 1 device: {state}"
       other: "{device} – group of {count} devices: {state}"
   sheet:
-    orb: "What my colours say"  # Vesta's colours explained (E-404)
+    orb: "What my colours say"  # Vesta's colours explained (E11.11)
     preferences: My preferences
     pause: Pause
     help: Help
@@ -547,7 +530,7 @@ ui:
     about: About HouseMind
     room: Room
     readiness: "Ready for autonomy?"
-    tidy: "Home Assistant check-up"  # opened by Bekijken below Expert (E-449)
+    tidy: "Home Assistant check-up"  # opened by Bekijken below Expert (E14.1)
   day:
     did: "Today I adjusted {what}."
     camera:
@@ -564,7 +547,7 @@ ui:
       one: the heating once
       other: "the heating {count} times"
   room:
-    no_temperature: "Nothing measures the temperature here. Put a small air sensor here, then you see it here and HouseMind heats better."  # a room without a temperature (E-410)
+    no_temperature: "Nothing measures the temperature here. Put a small air sensor here, then you see it here and HouseMind heats better."  # a room without a temperature (E7.4)
     tap_hint: "Tap a device to see what HouseMind does with it, and why."
     status_led: "status LED"
     no_device: "No device"
@@ -586,7 +569,7 @@ ui:
     covers_closed: curtains closed
     lights_on: Lights on
     no_devices: There are no devices here that HouseMind operates.
-  function:  # what an entity is, in a word (E-427, design 51)
+  function:  # what an entity is, in a word (E3.11, design 51)
     lamp: "lamp"
     cover: "curtain or shutter"
     room_climate: "the room's thermostat"
@@ -717,7 +700,7 @@ ui:
     already_answered: Someone already answered this.
   notifications:
     snooze: Later
-    dismiss: "I'll look into it"  # the same words everywhere (E-403); closes while its cause stays
+    dismiss: "I'll look into it"  # the same words everywhere (E10.41); closes while its cause stays
     seen: "I'll look into it"
     mute: "Don't show again"
     kind:
@@ -725,7 +708,7 @@ ui:
       important: Important
       info: For your information
       learning: Question
-  parts:  # one list of parts, Uit to Autonoom (E-399 – E-401)
+  parts:  # one list of parts, Uit to Autonoom (E4.3, E13.8)
     title: "Parts"
     hint: "Per part how far HouseMind may go. Off: then HouseMind does nothing with it, no proposals and no notifications, and does not learn from it. What it learned stays; switch it on again and it carries on where it was. Emergency reactions always work."
     involved: "Switching off a core part is possible on Expert. The experimental parts you can switch on and off here."
@@ -737,7 +720,7 @@ ui:
     log_on: "{part} switched on again by {who}: I carry on where I was."
     someone: "an administrator"
     wizard: "Choose per part how far HouseMind may go. You can also do this later, in House settings."
-  orb_legend:  # a tap on her word (E-404, B-330)
+  orb_legend:  # a tap on her word (E11.11, B-330)
     open: "What do my colours mean?"
     intro: "Each state has its own colour, shape and word. So you never have to go by colour alone."
     now: "now"
@@ -747,10 +730,10 @@ ui:
     attention: "Something needs attention: an important notification, the connection with Home Assistant is gone, or a sensor outside hears an alarm."
     paused: "HouseMind is paused. Emergency reactions keep working."
     sleeping: "The house is asleep. HouseMind is quiet, except in an emergency."
-    secured: "The alarm is on. At night it stays Good night, with 'secured' added."  # E-539
+    secured: "The alarm is on. At night it stays Good night, with 'secured' added."  # E10.3
     emergency: "Smoke, CO, gas or a leak. HouseMind does the emergency reactions."
     first: "When more is going on, Emergency always goes first, then Attention and Paused."
-  you_get:  # what this person gets, in Mijn voorkeuren (E-407)
+  you_get:  # what this person gets, in Mijn voorkeuren (E10.35)
     title: "What you get"
     emergency_always: "In an emergency: always, also on your phone and in your quiet hours."
     emergency_phone: "In an emergency or danger: a message on your phone."
@@ -761,14 +744,14 @@ ui:
     overview: "The day's overview at {at}."
     quiet: "Quiet from {start} to {end}: only emergencies then."
   brain:
-    tabs: "Parts of Brain"  # the row of tabs in Brein (E-398, B-315)
+    tabs: "Parts of Brain"  # the row of tabs in Brein (E11.42, B-315)
     tab:
       readiness: "Ready for autonomy?"
       rules: "House rules"
       rhythm: "Rhythm"
-      knowledge: "What I know"  # Wat ik weet (E-524)
+      knowledge: "What I know"  # Wat ik weet (E11.48)
       devices: "Devices"
-    more: "More"  # three tabs under one button (E-503)
+    more: "More"  # three tabs under one button (E11.42)
     rhythm: "Rhythm of the house"
     trace: Decision trace
     thoughts: Thought stream
@@ -811,7 +794,7 @@ ui:
       horn: "car horn"
       siren: "siren"
       motion: "motion"
-  # Lamp levels (E-490 – E-496, design 73)
+  # Lamp levels (E5.8, E5.11, E5.12, E5.13, E5.14, E5.17, E5.25, design 73)
   stands:
     button: "Levels"
     adjust: "Adjust"
@@ -914,7 +897,7 @@ ui:
         automation: "An automation"
         other: "Something else"
         housemind: "HouseMind"
-  temps:  # Temperaturen per ruimte (E-583)
+  temps:  # Temperaturen per ruimte (E7.2)
     button: "Temperatures"
     title: "Temperatures · {room}"
     room_note: "Applies to the whole room."
@@ -983,7 +966,7 @@ ui:
       why_rooms: "over several rooms"
       why_other: "group {names} switches them already"
       also: "Also in other rooms: {names}"
-  tidy:  # Check-up (E-351, B-245)
+  tidy:  # Check-up (E14.1, B-245)
     title: "Home Assistant check-up"
     intro: "HouseMind checks every hour whether something is broken in Home Assistant. It never deletes anything and never changes what you made."
     count:
@@ -1112,7 +1095,7 @@ ui:
     system:
       all_well: "Backups, database and disk are fine."
       title: "System"
-      ring:  # the system as a ring (E-451)
+      ring:  # the system as a ring (E14.9)
         title: "Disk and backup"
         hint: "Point at a part of the ring."
         full: "full"
@@ -1286,12 +1269,12 @@ ui:
       unreadable: Stays on. I could not read what this automation does.
       stays: Stays on. This automation also does things I do not do. I leave its devices alone.
       hand: Stays on. This is a button or switch of yours. What it does counts as your own hand.
-      signal: "Stays on. This is a signal, like a colour for the alarm or the doorbell. It holds nothing back; I only leave the lamp alone while it lasts."  # E-461
-      along: "Stays on until I do the rules of these lamps well enough. Then I'll ask whether it may go off too."  # E-461
+      signal: "Stays on. This is a signal, like a colour for the alarm or the doorbell. It holds nothing back; I only leave the lamp alone while it lasts."  # E3.52
+      along: "Stays on until I do the rules of these lamps well enough. Then I'll ask whether it may go off too."  # E3.52
       kept: You chose to keep this one on.
       ready: I can do this myself now. May I turn this automation off?
       learning: Stays on. I am still learning to do this myself.
-  knowledge:  # What HouseMind knows of your home (E-207, B-343)
+  knowledge:  # What HouseMind knows of your home (E3.21, B-343)
     title: "What HouseMind knows of your home"
     note: "What HouseMind does not recognise itself, it first works out from what devices do, without AI. With AI on, AI helps with what is left: what each entity is, rooms, switches, automations and where the rules are not sure. AI gets no names of people for this, and no names you gave. Only kinds, the make and model of a device, what the integration itself calls an entity, and the name of a room without names of people. What HouseMind thinks stays here until you say whether it is right. Afterwards too, you can always change it again."
     recognised:
@@ -1302,7 +1285,7 @@ ui:
     "yes": "That's right"
     "no": "Not right"
     choose_role: "Choose the kind of room"
-    none_of_these: "None of these"  # E-486
+    none_of_these: "None of these"  # E3.23
     room_unknown: "Kind unknown"
     room_unknown_note: "HouseMind does not recognise the kind from the name. Choose one, or None of these. Until then this room gets the rules that fit anywhere, such as closing the curtains when it gets dark."
     kind:
@@ -1313,7 +1296,7 @@ ui:
       opening: "Door or window"
       status_led: "Light"
       function: "What it is"
-      one_door: "Small room with one door"  # E-504
+      one_door: "Small room with one door"  # E3.26
     room_note: "The kind of a room decides what HouseMind does there. That is why it only counts after That's right."
     switch_note: "I watch it and learn from it as {what}. Only after That's right do I suggest something or do it myself."
     switch_note_other: "Not a lamp: I treat it as an ordinary switch."
@@ -1323,7 +1306,7 @@ ui:
     choose_switch: "Choose what it switches"
     ai_off: "With AI, HouseMind can also understand rooms, switches and automations it does not recognise itself."
     look: "Look now"
-    # What I know in Brain (E-524, E-525)
+    # What I know in Brain (E3.22, E11.48)
     tiles: "What the list shows"
     tile:
       open: "To confirm"
@@ -1410,7 +1393,7 @@ ui:
       opening_no: "not a door or window of the house"
       status_led_yes: "a device's status light, not a real lamp"
       status_led_no: "a real lamp"
-      one_door_yes: "yes: you go in and shut the door behind you, as with a toilet"  # E-504
+      one_door_yes: "yes: you go in and shut the door behind you, as with a toilet"  # E3.26
       one_door_no: "no"
     why:
       appliance: "Ran {runs} times for about {hours} hours at about {kw} kW. That is probably a washing machine or dishwasher."
@@ -1420,18 +1403,18 @@ ui:
       opening_yes: "This contact is in the kitchen or utility room and could also belong to an appliance, such as a dishwasher. The rules take it for a door or window."
       opening_no: "This contact is on a device that also switches something. That is why the rules do not take it for a door or window."
       status_led_yes: "This light is on a device that sees movement or listens. The rules take it for a status light."
-      one_door_yes: "Nothing here sees people, but there is one door, and it is a toilet or bathroom. If it is a small room with one door, I see from the door whether someone is in: shut after going in is someone in, open and shut again is gone."  # E-504
+      one_door_yes: "Nothing here sees people, but there is one door, and it is a toilet or bathroom. If it is a small room with one door, I see from the door whether someone is in: shut after going in is someone in, open and shut again is gone."  # E3.26
     is:  # in Vesta's question (B-360)
       light: "a lamp"
       cooking_off: "the power switch of a cooking appliance"
       appliance_start: "the start button of an appliance"
   ready:
-    rules:  # how a step works, above Klaar voor autonomie? (E-406)
+    rules:  # how a step works, above Klaar voor autonomie? (E11.43)
       title: "How a step works"
       propose: "Observe → Propose: seen {count} times, right {pct} times out of 100, and at least {days} days."
       autonomous: "Propose → Autonomous: seen {proof} times, right {proof_pct} times out of 100 and at least {proof_days} days gives one question, and one yes is enough. Or {count} answers, yes {pct} times out of 100, and at least {days} days."
       back: "A step back: when someone undoes something {count} times within {days} days, or says no {count} times."
-    column: # what a row of Automatiseringen at Klaar voor autonomie? says (E-501)
+    column: # what a row of Automatiseringen at Klaar voor autonomie? says (E11.43)
       rooms_ready: "Rooms ready"
     corrections: "Times someone stepped in per week, the last 4 weeks: {weeks}."
     title: "Ready for autonomy?"
@@ -1459,14 +1442,14 @@ ui:
         one: "1 answer"
         other: "{count} answers"
     nothing: "I haven't seen anything here yet."
-    energy: # Energie on the card (E-347)
+    energy: # Energie on the card (E8.9)
       measuring:
         one: "I'm measuring how your house uses energy for 1 more day; then I start with Observe."
         other: "I'm measuring how your house uses energy for {count} more days; then I start with Observe."
       wait: "While measuring I don't do anything yet."
     start_soon: "This is general knowledge: shortly after installing, I'll suggest it. Once I see it go well often enough, I ask once whether I may do it myself."
-    not_seen: "Not seen yet: this has not happened here. As soon as it does, I watch."  # E-485: the room has the device, the situation never came
-    not_seen_ask: "Not seen yet: this has not happened here. The first time, I ask."  # E-485, start knowledge (E-160)
+    not_seen: "Not seen yet: this has not happened here. As soon as it does, I watch."  # E3.8: the room has the device, the situation never came
+    not_seen_ask: "Not seen yet: this has not happened here. The first time, I ask."  # E3.8, start knowledge (E4.10)
     start: "This is general knowledge: I suggest it right away. If you say yes often enough, I do it myself."
     start_doubt: "This is general knowledge, but here you often do it differently: {score}% the way I would. From 40% I'll suggest it again."
     observe_ready: "Ready: I'll suggest this soon."
@@ -1501,8 +1484,8 @@ ui:
       done: "Saved."
       not_done: "That is not possible."
       text: "You set this to {step} yourself. If someone puts it back twice in a week or says no twice, I go a step back here."
-    watching: "Only watching"  # an automation or another system steers it (E-460)
-    proof:  # proof and one yes (E-460)
+    watching: "Only watching"  # an automation or another system steers it (E4.9)
+    proof:  # proof and one yes (E4.9)
       asked: "This went well often enough. In Waiting for you I ask whether I may do it myself from now on."
       waits: "This went well often enough. Once everything of that automation is this far, I ask whether I may take it over."
       needs: "{needs} more, then I ask whether I may do it myself from now on."
@@ -1513,21 +1496,21 @@ ui:
       never: "You said I should not do this myself. I keep asking first."
       cannot: "I cannot take that automation over, so I only watch."
       other_system: "Another system steers this. I only watch."
-      no_sensor: "There is no motion or presence sensor here, so I can't see whether someone is still there. A door or a switch only says that someone was. So I leave putting the light out to you; I only watch."  # E-462
-      no_sensor_own: "You set this to {step} yourself, and that stays saved. But there is no motion or presence sensor here, so I can't see whether someone is still there: the light could go out while someone is still sitting there. So I only watch. As soon as there is such a sensor, I do it the way you chose."  # your own step stays saved (E-462)
-      no_sensor_box: "There is no motion or presence sensor here, but there is one door. Is this a small room with one door, such as a toilet? Say That's right under Brain › What I know; then I see from the door whether someone is in. Until then I only watch."  # a toilet or bathroom with only its door (E-504)
+      no_sensor: "There is no motion or presence sensor here, so I can't see whether someone is still there. A door or a switch only says that someone was. So I leave putting the light out to you; I only watch."  # E4.18
+      no_sensor_own: "You set this to {step} yourself, and that stays saved. But there is no motion or presence sensor here, so I can't see whether someone is still there: the light could go out while someone is still sitting there. So I only watch. As soon as there is such a sensor, I do it the way you chose."  # your own step stays saved (E4.18)
+      no_sensor_box: "There is no motion or presence sensor here, but there is one door. Is this a small room with one door, such as a toilet? Say That's right under Brain › What I know; then I see from the door whether someone is in. Until then I only watch."  # a toilet or bathroom with only its door (E3.26)
       no_sensor_box_own: "You set this to {step} yourself, and that stays saved. There is no motion or presence sensor here, but there is one door. Is this a small room with one door, such as a toilet? Say That's right under Brain › What I know; then I see from the door whether someone is in, and do it the way you chose."
-      by_door: "I see from the door whether someone is in: shut after going in is someone in, open and shut again is gone. When the door stays open, I do nothing."  # E-505
+      by_door: "I see from the door whether someone is in: shut after going in is someone in, open and shut again is gone. When the door stays open, I do nothing."  # E3.27
     steer:
       "on": "The automation ‘{name}’ steers this now. As long as it is on, I only watch."
       on_many: "The automations {names} steer this now. As long as they are on, I only watch."
-      partly: "Some of the lamps here stay with {names}. I leave those alone; I do the rest myself."  # a lamp stays with it, not the room (E-461)
+      partly: "Some of the lamps here stay with {names}. I leave those alone; I do the rest myself."  # a lamp stays with it, not the room (E3.52)
       taken: "I switched ‘{name}’ off; I do this myself now."
       ask_off: "Shall I switch ‘{name}’ off and do it myself?"
       along: "Then I also set to Autonomous: {what}."
       stops: "Then this stops too: {what}."
-      with: "Then {names} go off too: they steer the same devices."  # E-538
-      held: "{names} steers the same devices and I cannot take it over. So ‘{name}’ stays on too."  # E-538
+      with: "Then {names} go off too: they steer the same devices."  # E3.51
+      held: "{names} steers the same devices and I cannot take it over. So ‘{name}’ stays on too."  # E3.51
       other:
         one: "one other action, such as a message"
         other: "{count} other actions, such as a message"
@@ -1551,14 +1534,14 @@ ui:
       days: "{n} so far · {target} needed"
       answers: "{n} received · {target} needed"
       corrections: "put back or no this week: {n} · a step back at {target}"
-    overview_hint: "Tap a part: you see what it still needs, and only that part in the list below."  # the parts as tiles (E-454)
+    overview_hint: "Tap a part: you see what it still needs, and only that part in the list below."  # the parts as tiles (E11.7)
     parts: "Parts"
-    none_yet: "Nothing yet"  # a tile of a part without a skill yet (E-454)
+    none_yet: "Nothing yet"  # a tile of a part without a skill yet (E11.7)
     n_rooms:
       one: "1 room"
       other: "{count} rooms"
-    whole_house: "Whole house" # where an energy skill is learned (E-347)
-    n_skills: # Energie counts skills for the whole house (E-347)
+    whole_house: "Whole house" # where an energy skill is learned (E8.9)
+    n_skills: # Energie counts skills for the whole house (E8.9)
       one: "1 skill"
       other: "{count} skills"
     tab:
@@ -1567,7 +1550,7 @@ ui:
     search: "Search a room or skill"
     search_automation: "Search an automation"
     filter_ready: "Ready for the next step"
-    # A calmer Brain (E-501 – E-503)
+    # A calmer Brain (E11.42, E11.43, E11.44)
     filter_waits: "Waits for something"
     quick_ready: "Ready"
     quick: "Quick filters"
@@ -1581,8 +1564,8 @@ ui:
       ready: "Ready for the next step"
       unseen: "Not seen yet"
     more: "More"
-  list: # long lists (E-325)
-    vesta: "What {name} calls it"  # a column on Expert (E-411)
+  list: # long lists (E11.8)
+    vesta: "What {name} calls it"  # a column on Expert (E10.7)
     labels: "Labels"
     categories: "Categories"
     unknown: "Unknown"
@@ -1663,7 +1646,7 @@ ui:
       button: "Button"
       other: "Something else"
     step:
-      "off": "Off"  # a part that is off (E-399)
+      "off": "Off"  # a part that is off (E4.3)
       autonomous: "Autonomous"
       propose: "Propose"
       observe: "Observe"
@@ -1698,7 +1681,7 @@ ui:
     check_ok: "passed"
     check_stop: "stopped here"
     check_none: "not reached"
-    waiting: "Waiting for you"  # on top of Logboek: what the number at Logboek counts (E-452)
+    waiting: "Waiting for you"  # on top of Logboek: what the number at Logboek counts (E11.35)
     time: "Time"
     text: "Text"
     filter: "What to show"
@@ -1748,7 +1731,7 @@ ui:
       unusual: "Something unusual as a question"
       suggest_rules: "Suggesting house rules"
       image: "Describing a camera image"
-    alarm:  # the alarm in the Logboek (E-533, E-534)
+    alarm:  # the alarm in the Logboek (E9.12, E9.15)
       armed: "The alarm ({name}) was switched on: {mode}."
       mode:
         away: "away"
@@ -1852,12 +1835,12 @@ ui:
       baby_note: "A crying baby: only with your consent (care and wellbeing). Then whoever is home gets a message."
       open_covers: "Open when the burglar alarm goes off"
       open_covers_note: "When the alarm goes off, all lights go on and only these curtains, blinds and shades open. Shutters and anything in the garage are never listed: a garage door can look like a shutter. By default nothing opens."
-      self: "Switch the alarm on by itself"  # E-540
+      self: "Switch the alarm on by itself"  # E9.11
       self_note: "HouseMind then switches the alarm on itself and says so at once. Only when nobody is really there, or at night when nothing is open. HouseMind never switches it off."
       self_away: "When everyone has left (away)"
       self_night: "When the house goes to sleep (night)"
       self_code: "This alarm wants a code to switch on. Then it stays a question."
-      signal: "Signal lamps at a burglar alarm"  # E-543
+      signal: "Signal lamps at a burglar alarm"  # E9.14
       signal_note: "These lamps flash red when the alarm goes off. Preferably choose lamps you can see from outside, such as in the hall. If a lamp can flash by itself, it does; otherwise HouseMind flashes it calmly, for at most three minutes. Do not choose a lamp that one of your own automations already flashes."
       suggested: "suggestion"
       fire_covers: "Open at a fire"
@@ -1876,7 +1859,7 @@ ui:
       upkeep_hint: "Updates, colour schemes, link with Home Assistant"
       restart: "Start again"
       restart_hint: "Introduction again, learn again, factory settings, removing"
-      restart_hint_expert: "An earlier day, introduction again, learn again, factory settings, removing"  # E-523
+      restart_hint_expert: "An earlier day, introduction again, learn again, factory settings, removing"  # E11.45
     themes:
       title: "Colour schemes"
       text: "Every colour scheme is a file. Put your own in /config/housemind/themes/, with the file editor or Samba. Within a minute they are in the list, if they are easy to read. Everyone chooses a scheme per device, under My preferences."
@@ -1989,7 +1972,7 @@ ui:
       ollama: Ollama (local)
       openai_compatible: Other (OpenAI-compatible)
       home_assistant: "The AI of Home Assistant"
-    to_brain: "What you look at and correct is in Brain:"  # E-523
+    to_brain: "What you look at and correct is in Brain:"  # E11.45
     to_readiness: "How far HouseMind is, with the automations"
     thresholds:
       title: "Thresholds"
@@ -2005,7 +1988,7 @@ ui:
       confirm: "Go back to what I had learned on {day}? What I learned after it goes."
       done: "Put back."
       failed: "That did not work. Nothing changed."
-    vesta_window: "{name} opens her window with a question by herself, for everyone in the house"  # for the whole house (E-450)
+    vesta_window: "{name} opens her window with a question by herself, for everyone in the house"  # for the whole house (E10.29)
     vesta_window_hint: "Off: her question no longer pops up for anyone and waits in Logbook. Tap {name} or Ask {name} and she still asks it."
     lived_in:
       label: "Make the house look lived in when we are on vacation"
@@ -2062,7 +2045,7 @@ ui:
       emergency: "If something serious happens, like smoke, I want to warn you at once, also on your phone. Is that all right? You can say yes or no."
       learning: "I learn from what you do yourself in the house, so that I can do it for you later. May I? Say yes or no."
       pets: "Are there pets in the house? Then I'll keep that in mind when I see movement. Say yes or no."
-      parts: "Choose per part how far I may go. Off means I do nothing with it. You can also do this later in House settings."  # read aloud on the page Onderdelen (E-401)
+      parts: "Choose per part how far I may go. Off means I do nothing with it. You can also do this later in House settings."  # read aloud on the page Onderdelen (E13.8)
     title: Welcome
     step: "{n} of {total}"
     welcome: Choose your level
@@ -2080,7 +2063,7 @@ ui:
   about_text: A house that thinks for itself – calm, explainable and safe.
   about_privacy: "Everything stays in your house. Something only goes out when an administrator says yes to it, or for a message on your phone."
   about_disclaimer: "HouseMind helps with safety, but does not replace a certified smoke detector, CO detector or alarm system. You use HouseMind at your own risk."
-  about_facts:  # Over HouseMind, Goed om te weten (E-413): only what is true
+  about_facts:  # Over HouseMind, Goed om te weten (E11.51): only what is true
     reaction: "From sensor to action: usually {ms} ms, at most {max} ms (the last 50 times)."
     reaction_none: "From sensor to action: nothing measured yet. It counts once HouseMind switches something itself."
     title: "Good to know"
@@ -2094,7 +2077,7 @@ ui:
     offline_label: "Without internet"
     offline: "Works without internet and without AI. No account and no ads."
     languages_label: "Languages"
-    open_label: "Open source"
+    open_label: "License"
     open: "© 2026 the makers of HouseMind. PolyForm Strict 1.0.0: you may install and use it, for free; not change it or pass it on. Without warranty. HouseMind also uses open-source parts made by others; their licences are in the licence files that come with the app."
     apart_label: "Separate from Home Assistant"
     apart: "A separate app for Home Assistant, not made by the makers of Home Assistant."
@@ -2108,7 +2091,7 @@ ui:
       ask: "Allowed: ask first"
       not: "Not: {why}"
   my_data:
-    keep:  # how long HouseMind keeps what (E-409)
+    keep:  # how long HouseMind keeps what (E15.6)
       title: "How long HouseMind keeps what"
       week: "{days} days: notifications for information; then they leave the list."
       month: "{days} days: what happened in the house and what HouseMind did and why, conversations as text, questions to the AI, handled notifications and what cameras reported (kind, room, time)."
@@ -2137,7 +2120,7 @@ ui:
     forget: "Forget me"
     forget_confirm: "Forget what HouseMind keeps about you: your preferences, consents, conversations and notifications for you. Your answers and house rules stay for the house, without your name. Then you start again with a short introduction. Go on?"
     forgotten: "Forgotten. Next time you get to know each other again."
-  cooking_not_off: "Switching it off did not work. Switch it off with its own app or in Home Assistant."  # E-61, B-327
+  cooking_not_off: "Switching it off did not work. Switch it off with its own app or in Home Assistant."  # E9.5, B-327
   notice:
     emergency_stays: "An emergency message stays while the emergency lasts."
     later_title: "When should a message like this come again?"
@@ -2159,7 +2142,7 @@ ui:
     muted_none: "No messages are switched off."
     muted_hint: "What an administrator switched off with ‘Don't show again’. It counts for everyone at home; emergencies always come."
 steps:
-  "off": "Off"  # a part that is off (E-399)
+  "off": "Off"  # a part that is off (E4.3)
   observe: Observe
   propose: Propose
   autonomous: Autonomous
@@ -2169,12 +2152,12 @@ gate:
     hard_limit: "I never do this myself."
     not_allowed: This device does not allow this.
     paused: "I am paused."
-    part_off: "{part} is switched off."  # a part that is off (E-400)
+    part_off: "{part} is switched off."  # a part that is off (E4.3)
     alarm: "There is an alarm (smoke, CO or gas): I switch nothing else now."
     people_win: Someone operated this device by hand.
-    in_test: "An administrator is testing this device now in Test the house."  # Doe het echt runs on it (E-518)
-    signal: "A signal is using this lamp now, like the colour of the alarm or the doorbell."  # E-461
-    setting_stands: "An administrator is setting this lamp's levels now. Until that window is closed, I leave it alone."  # E-516
+    in_test: "An administrator is testing this device now in Test the house."  # Doe het echt runs on it (E17.5)
+    signal: "A signal is using this lamp now, like the colour of the alarm or the doorbell."  # E3.52
+    setting_stands: "An administrator is setting this lamp's levels now. Until that window is closed, I leave it alone."  # E5.17
     other_system: Another system or an automation controls this device. I only watch it.
     automation: 'The automation "{name}" controls this device. I leave it alone and learn from it.'
     rate_limit: This device was changed only a moment ago.
@@ -2194,8 +2177,8 @@ gate:
     raining: "It is raining, or I do not know the weather."
     device_did_not_respond: The device did not respond.
     unknown_device_kind: I do not know this kind of device yet; I only watch it.
-    ai_unconfirmed: "So far only AI said what this device is. I watch it and learn from it, and only do something with it once an administrator says it is right."  # E-201, 50.8
-    behaviour_unconfirmed: "I worked out what this device is from what it did. I watch it and learn from it, and only do something with it once an administrator says it is right."  # E-203, 50.8
+    ai_unconfirmed: "So far only AI said what this device is. I watch it and learn from it, and only do something with it once an administrator says it is right."  # E3.12, 50.8
+    behaviour_unconfirmed: "I worked out what this device is from what it did. I watch it and learn from it, and only do something with it once an administrator says it is right."  # E3.13, 50.8
     hard_limit_any: "I never do this myself."
     observed: I am still watching and do not do this myself yet.
     proposed: I suggested it instead of doing it.
@@ -2207,9 +2190,9 @@ tabs:
   brain: Brain
   house_rules: House rules
   devices: Devices and entities
-  tidy: "Check-up"  # its own page for an administrator on Expert (E-449)
-  test: "Test the house"  # Test het huis, for an administrator on Expert (E-474)
-tabs_short: # on a phone, under the icon (E-260)
+  tidy: "Check-up"  # its own page for an administrator on Expert (E14.1)
+  test: "Test the house"  # Test het huis, for an administrator on Expert (E17.4)
+tabs_short: # on a phone, under the icon (E11.2)
   home: "Home"
   logbook: "Logbook"
   energy: "Energy"
@@ -2227,7 +2210,7 @@ pause:
     resumed: "{what} on again, by {who}"
   one_hour: For 1 hour
   until_tomorrow: Until tomorrow
-  until_at: "until {at}"  # when a pause ends (E-405)
+  until_at: "until {at}"  # when a pause ends (E4.33)
   until_resumed: Until I resume
   resume: Resume now
   emergency_note: Emergency reactions keep working.
@@ -2237,7 +2220,7 @@ pause:
 status:
   inactive: "Not active until the introduction is done"
   ha_lost: "No connection to Home Assistant for a moment. I do nothing new until it is back."
-  why: # why she has her colour, in the line under her word (E-389)
+  why: # why she has her colour, in the line under her word (E10.4)
     learned: "I'm learning from your answer."
   people_home:
     one: "{count} person home"
@@ -2247,7 +2230,7 @@ status:
     one: "{count} room active"
     other: "{count} rooms active"
 say:
-  alarm_again: "The alarm is going off in the {where}. Check that everything is all right."  # E-542
+  alarm_again: "The alarm is going off in the {where}. Check that everything is all right."  # E9.16
   alarm_again_house: "The alarm is going off. Check that everything is all right."
   smoke_again: "Smoke in the {area}. Get out of the house."
   smoke_again_house: "Smoke in the house. Get out of the house."
@@ -2257,7 +2240,7 @@ say:
   attention: "Attention: {what}"
   learning: "I have a question for you: {what}"
   sleeping: "The house is asleep. I am keeping an eye on everything."
-  secured: "The alarm is on. I am keeping an eye on the house."  # E-539
+  secured: "The alarm is on. I am keeping an eye on the house."  # E10.3
   calm: Everything is calm. I am keeping an eye on the house.
   paused: I am paused. Emergency reactions keep working.
   emergency: "Emergency: {what}. Get outside if needed."
@@ -2267,8 +2250,8 @@ emergency:
   gas: gas
   leak: a leak
   frost: frost
-# Words that reveal an area's role (E-105). Comma separated; any language file may add words.
-# Which appliance a name speaks of, for its icon (E-509): behind a plug or a switch, a
+# Words that reveal an area's role (E3.23). Comma separated; any language file may add words.
+# Which appliance a name speaks of, for its icon (E11.15): behind a plug or a switch, a
 # device's own measurements, a pet. Plain words, no brands.
 device_kinds:
   dishwasher: "dishwasher"
@@ -2304,7 +2287,7 @@ area_roles:
   utility: "utility, laundry, boiler, technical, basement, cellar, storage, closet, walk-in, pantry, cupboard"
   garage: "garage, carport, shed"
   outside: "garden, yard, terrace, patio, balcony, driveway, outside, porch, deck, lawn, street"
-# Words that reveal an energy device's role (H10, E-65). Comma separated; matched at the start
+# Words that reveal an energy device's role (H10, E8.1). Comma separated; matched at the start
 # of a word in entity and device names; every language file may add words.
 energy_words:
   home_battery: "home battery, battery storage, storage, house battery"
@@ -2343,7 +2326,7 @@ mind:
     mode_away: "nobody home"
     mode_guests: "guests"
     mode_vacation: "holiday"
-    part: "{part} in your rhythm"  # the part of the day from the rhythm (E-455)
+    part: "{part} in your rhythm"  # the part of the day from the rhythm (E3.44)
 explain:
   did: "I {action}"
   because: "because {reason}"
@@ -2361,7 +2344,7 @@ explain:
   confidence: "I am {value} % sure."
   checks_ok: "All {count} checks passed."
   checks_stop: "Stopped at the check: {step}."
-  known:  # where what a decision rests on came from; AI never the decider (E-414, B-361)
+  known:  # where what a decision rests on came from; AI never the decider (E12.2, B-361)
     ai: "According to what HouseMind knows of your home (from AI, confirmed by you)."
     behaviour: "According to what HouseMind knows of your home (derived from behaviour, confirmed by you)."
     rules: "According to what HouseMind knows of your home (confirmed by you)."
@@ -2404,9 +2387,9 @@ action:
   water_heater_set_temperature: "set {device} to {temperature}"
   other: "changed {device}"
 reason:
-  test: "an administrator tried it in Test the house"  # Try it now (E-476)
+  test: "an administrator tried it in Test the house"  # Try it now (E17.5)
   test_back: "the test was over"
-  stand_try: "an administrator tried the levels of the lamp"  # E-491
+  stand_try: "an administrator tried the levels of the lamp"  # E5.17
   light_on_person_outside: "it is dark and a camera saw someone at {area}"
   light_outside_evening: "it is getting dark"
   light_outside_evening_away: "it is getting dark; also now that nobody is home, so the house looks lived in"
@@ -2437,7 +2420,7 @@ reason:
   light_off_leave_restored: "someone came back into {area}"
   night_light: "it is night and someone is in {area}"
   covers_close_dark: "it is getting dark"
-  light_off_sleep: "the house is going to sleep"  # Welterusten (E-517)
+  light_off_sleep: "the house is going to sleep"  # Welterusten (E3.48)
   covers_close_sleep: "the house is going to sleep and they are still open"
   covers_open_morning: "it is morning"
   covers_open_wake: "you are out of bed, nobody sleeps here any more and it is light"
@@ -2460,9 +2443,9 @@ reason:
   setback_sleep_own: "everyone is asleep; this is your temperature for Sleep"
   window_open_setback: "a window is open in {area}"
   emergency: "of an emergency: {what}"
-  alarm: "the alarm went off"  # E-533
-  alarm_back: "the alarm was switched off: this is how it was just before it went off"  # E-534
-  alarm_self_away: "everyone has left, and you asked me to switch the alarm on then"  # E-540
+  alarm: "the alarm went off"  # E9.12
+  alarm_back: "the alarm was switched off: this is how it was just before it went off"  # E9.15
+  alarm_self_away: "everyone has left, and you asked me to switch the alarm on then"  # E9.11
   alarm_self_night: "the house is asleep, and you asked me to switch the alarm on then"
   person: "you asked me to"
   ai: "you asked me a question"
@@ -2502,7 +2485,7 @@ rules:
   readback_never: "I will never {action} {scope} {when}."
   readback_always: "I will always {action} {scope} {when}."
   readback_limit: "I will never heat warmer than {value} °C {scope} {when}."
-  days: # the days a rule holds on (E-420)
+  days: # the days a rule holds on (E12.20)
     weekend: "at the weekend"
     weekdays: "on weekdays"
     some: "on {days}"
@@ -2510,10 +2493,10 @@ rules:
   skill_never: "Never do: {skill} in the {area}."
   not_understood: "I did not understand this rule. Try for example: never open the curtains in the living room before 7:00."
 notify:
-  already_answered: "This question was already answered."  # once is enough (E-585)
+  already_answered: "This question was already answered."  # once is enough (E10.32)
   paused_by_someone: "I am paused until {until}, by someone who is not an administrator. The Logbook says who. Emergency reactions keep working."
-  label_lamp: "‘{device}’ has the label {label} in Home Assistant. Is it a lamp? Then I will get to know it as a lamp." # a label as a hint (E-345)
-  knowledge:  # Vesta's one question a day on Informed, with That's right and Not right (E-207, B-360)
+  label_lamp: "‘{device}’ has the label {label} in Home Assistant. Is it a lamp? Then I will get to know it as a lamp." # a label as a hint (E3.14)
+  knowledge:  # Vesta's one question a day on Informed, with That's right and Not right (E3.21, B-360)
     switch: "Is {device} {what}?"
     room: "What kind of room is {area}? I think: {what}. Is that right?"
     measures: "Does {name} measure the light?"
@@ -2521,7 +2504,7 @@ notify:
     opening_yes: "Is {name} a door or window of the house?"
     opening_no: "I think {name} belongs to an appliance and is not a door or window of the house. Is that right?"
     status_led: "Is {name} the status light of a device, and not a real lamp?"
-    one_door: "Is {area} a small room with one door, which you go into and shut the door behind you, such as a toilet?"  # E-504
+    one_door: "Is {area} a small room with one door, which you go into and shut the door behind you, such as a toilet?"  # E3.26
     function: "I think {name} is: {what}. Is that right?"
   label_system:
     one: "The device with the label {label} doesn't look like a house device. Shall I leave it alone? What I already know as a lamp, curtain, climate, alarm or energy stays as it is."
@@ -2554,11 +2537,11 @@ notify:
     day: "No movement has been seen for six hours in the home of {name}, while {name} is home. Maybe give a call?"
   house:
     cooking_away: "{device} is on while nobody is home. Switch it off with its own app or in Home Assistant."
-    cooking_away_off: "{device} is on while nobody is home. Shall I switch it off?"  # with a power switch (E-61, B-327)
+    cooking_away_off: "{device} is on while nobody is home. Shall I switch it off?"  # with a power switch (E9.5, B-327)
     fridge_open: "The door of {device} has been open for a few minutes."
     appliance_done: "{device} is ready."
-  rule_suggest: "A suggested house rule: {rule} Why: {why} Shall I make it?"  # a house rule the AI suggests (E-417)
-  unusual:  # something unusual as a question (E-416)
+  rule_suggest: "A suggested house rule: {rule} Why: {why} Shall I make it?"  # a house rule the AI suggests (E12.16)
+  unusual:  # something unusual as a question (E12.15)
     light_on: "{device} has been on for {hours} hours, and nobody has been there for a while. Shall I switch it off?"
     ai: "{text}"
   maintenance:
@@ -2567,18 +2550,18 @@ notify:
     offline: "{device} has not answered for a day. Check its power or connection."
     offline_safety: "{device} no longer answers. It is a safety sensor: please look at it soon."
     filter: "The filter of {device} needs replacing soon."
-    boiler_cold: "{device} has not heated the water for more than a day: it is {value}°, while it is set to {target}°. Check the device or its app for a fault, or whether the power is off."  # E-526
-    air_stuffy: "The air {where} is stuffy ({value} ppm CO₂). Open a window or the door for a while."  # E-532
-    water_night: "Last night water ran away every hour, also when nobody used any: about {litres} litres between 1 and 5 o'clock. Perhaps a tap is dripping or the toilet keeps running."  # E-535
-    rain_soon:  # E-536
+    boiler_cold: "{device} has not heated the water for more than a day: it is {value}°, while it is set to {target}°. Check the device or its app for a fault, or whether the power is off."  # E7.7
+    air_stuffy: "The air {where} is stuffy ({value} ppm CO₂). Open a window or the door for a while."  # E7.6
+    water_night: "Last night water ran away every hour, also when nobody used any: about {litres} litres between 1 and 5 o'clock. Perhaps a tap is dripping or the toilet keeps running."  # E9.27
+    rain_soon:  # E9.28
       one: "It will rain within the hour, and {open} is open."
       other: "It will rain within the hour, and {open} are open."
-    rain_now:  # E-536
+    rain_now:  # E9.28
       one: "It is raining, and {open} is open."
       other: "It is raining, and {open} are open."
-    problem: "{device} reports a fault ({value}). Check the device or its app to see what is wrong."  # E-537
-    problem_danger: "{device} reports a dangerous fault ({value}), such as overheating or overload. Look at it as soon as possible and unplug it if needed."  # E-537
-  tidy:  # Check-up, only for administrators (E-361, B-246)
+    problem: "{device} reports a fault ({value}). Check the device or its app to see what is wrong."  # E9.29
+    problem_danger: "{device} reports a dangerous fault ({value}), such as overheating or overload. Look at it as soon as possible and unplug it if needed."  # E9.29
+  tidy:  # Check-up, only for administrators (E14.2, B-246)
     backup_old: "There has been no new backup of Home Assistant for {count} days. Without a backup you lose your settings when something breaks."
     backup_none: "I see no backup of Home Assistant. Without a backup you lose your settings when something breaks."
     disk_full: "Home Assistant's disk is {pct} full. Clear something up, or Home Assistant may get stuck."
@@ -2635,7 +2618,7 @@ notify:
   heard_smoke: "A camera hears a smoke alarm in {area}.{done} Go outside if needed and call the emergency number if there is a fire."
   heard_carbon_monoxide: "A camera hears a carbon monoxide alarm in {area}.{done} Let fresh air in and go outside if needed."
   emergency_sensor_lost: "{name} stopped responding after an alarm. Check that all is well; I am carrying on as usual."
-  link:  # buttons that open something (E-545)
+  link:  # buttons that open something (E9.18)
     camera: "View the camera"
     alarm: "Go to the alarm"
     call: "Call {number}"
@@ -2647,7 +2630,7 @@ notify:
     water_valve: " I am closing the water valve."
     frost_heat: " The heating there is set to at least 8 °C."
     alarm_covers: " I am opening the window coverings."
-    fire_covers: " I am opening the shutters and curtains you chose, so you can get out."  # E-546
+    fire_covers: " I am opening the shutters and curtains you chose, so you can get out."  # E9.9
     air_off: " I am switching the air conditioning off, so the smoke is not blown around."
     locked: " Note: {names} is locked."
   todo:
@@ -2655,7 +2638,7 @@ notify:
     water_valve: " Close the main water valve if you can."
   # Cameras and the alarm (16.2 – 16.6)
   camera:
-    seen: "On the image: {text}"  # what an AI in the house saw (E-424)
+    seen: "On the image: {text}"  # what an AI in the house saw (E12.11)
     seen_line: "on the image: {text}"
     person:
       one: "Someone at {where}, at {at}. Nobody is home."
@@ -2705,14 +2688,14 @@ notify:
       all: "every camera message while nobody is home"
   alarm:
     triggered: "The alarm is going off ({name}).{done} Check that everything is all right and call the emergency number if there is danger."
-    test: "Test: this is the message when the alarm ({name}) goes off. Then all lights go on full, I say it on every speaker, and everyone gets this as an emergency message."  # E-541
-    self_away: "Everyone has left. I switched the alarm ({name}) on: {mode}."  # E-540
+    test: "Test: this is the message when the alarm ({name}) goes off. Then all lights go on full, I say it on every speaker, and everyone gets this as an emergency message."  # E17.7
+    self_away: "Everyone has left. I switched the alarm ({name}) on: {mode}."  # E9.11
     self_night: "The house is asleep. I switched the alarm ({name}) on: {mode}."
     self_offer_away: "The last {count} times you said yes when I asked to switch the alarm ({name}) on because everyone had left. May I do that myself from now on? I will tell you at once, and I never switch it off."
     self_offer_night: "The last {count} times you said yes when I asked to switch the alarm ({name}) on because the house went to sleep. May I do that myself from now on? I will tell you at once, and I never switch it off."
     self_back_away: "I no longer switch the alarm ({name}) on myself when everyone has left: twice someone switched it off within ten minutes. I will ask again."
     self_back_night: "I no longer switch the alarm ({name}) on myself when the house goes to sleep: twice someone switched it off within ten minutes. I will ask again."
-    was_off: "The alarm ({name}) went off at {at}, and was switched off {after} later. Check that everything is all right."  # E-539
+    was_off: "The alarm ({name}) went off at {at}, and was switched off {after} later. Check that everything is all right."  # E10.3
     arm_away: "Everyone has left and the alarm ({name}) is off. Shall I set it to away?"
     arm_away_code: "Everyone has left and the alarm ({name}) is off. Tap here to switch it on in Home Assistant; it asks for your code there."
     arm_night: "The house is going to sleep and the alarm ({name}) is off. Shall I set it to night?"
@@ -2734,19 +2717,19 @@ notify:
   ai_budget_warn: "80% of this month's AI budget has been used."
   ai_budget_empty: "This month's AI budget is used up. I carry on with my own rules."
   proposal: "{question}"
-  proof_rule: "May I do this myself from now on: {what}? I watched for {days} days and it went well {pct}% of the time. If someone puts it back twice in a week, I ask again."  # E-460
+  proof_rule: "May I do this myself from now on: {what}? I watched for {days} days and it went well {pct}% of the time. If someone puts it back twice in a week, I ask again."  # E4.9
   proof_automation:
     one: "May I do this myself from now on: {what}? I watched for {days} days and would almost always have done the same. {names} then goes off. {stops}If someone puts it back twice in a week, I ask again and it goes back on."
     other: "May I do this myself from now on: {what}? I watched for {days} days and would almost always have done the same. {names} then go off. {stops}If someone puts it back twice in a week, I ask again and they go back on."
   proof_stops: "This stops too: {what}. "
   automation_take_over: 'I can now do what the automation "{name}" does myself. May I turn it off? Nothing is deleted, and you can always undo this.'
   answer:
-    from_now: "Myself from now on"  # E-460
+    from_now: "Myself from now on"  # E4.9
     from_now_yes: "Yes, from now on"
     later: "Not yet"
     not_ever: "Never"
     view: "View"  # opens Check-up (B-245)
-    choose: "Choose"  # opens the kinds of room (E-486)
+    choose: "Choose"  # opens the kinds of room (E3.23)
     plan_yes: "Yes, please"
     plan_no: "No, thanks"
     do: Do it
@@ -2759,7 +2742,7 @@ notify:
     keep_on: "No, keep it on"
   calendar_consent: "May I read the calendar in Home Assistant? It is for the waste reminder, the calendar in the morning briefing and days that are different. What is in it stays in the house. Until you say yes, I do not read it."
   care_consent: "May I watch for unusual quiet in the house while you are home? Then {contact} gets one message when nothing moves for a long time. I do nothing else. You can take it back in My data."
-  room_kind: "I don't know what kind of room {area} is. Will you choose it? Until then, it gets the rules that fit anywhere."  # E-486
+  room_kind: "I don't know what kind of room {area} is. Will you choose it? Until then, it gets the rules that fit anywhere."  # E3.23
   energy_rest:
     boiler: "Extra hot water brought less than it cost over the last three weeks. I stop doing it and will carefully try again in four weeks."
     heat_pump: "Preheating brought less than it cost over the last three weeks. I stop doing it and will carefully try again in four weeks."
@@ -2776,7 +2759,7 @@ ask:
       tomorrow: tomorrow
       this_morning: this morning
   question: "Shall I {action}? {Reason}"
-  question_short: "Shall I {action}?" # the question again, after Waarom? (E-349)
+  question_short: "Shall I {action}?" # the question again, after Waarom? (E10.18)
   or: "or" # her choices in one sentence: "doe het, nu niet of nooit zo"
   light_turn_on: "turn on {device}"
   light_turn_off: "turn off {device}"
@@ -2797,7 +2780,7 @@ ask:
   other: "change {device}"
   light_dim: "dim {device}"
   light_stand: "set {device} to {stand}"
-  stand_room: "Shall I set {area} to {stand}?"  # one question for a room (E-499)
+  stand_room: "Shall I set {area} to {stand}?"  # one question for a room (E5.16)
   stand_reason:
     bedtime_dim: "In {minutes} minutes you usually go to bed, around {at}."
   cover_set_cover_position: "move {device}"
@@ -2808,8 +2791,6 @@ ask:
   automation_turn_on: "turn the automation \"{device}\" back on"
 energy:
   ui:
-    managed_charger: "Another system steers the car's charging. I only watch."
-    managed_battery: "Another system steers the home battery. I only watch."
     other_set: "Someone else changed {device} after I had set it. I leave it as it is."
     measuring:
       one: "I am measuring for 1 more day how your house uses energy."
@@ -2862,7 +2843,7 @@ energy:
     info_only: "I no longer steer the home battery or the car, so I put back what I had set myself"
   tip:
     cheap_car: "Charging the car is cheapest between {start} and {end}, on average {price} per kWh."
-    sun_spare: "Between {start} and {end} there is sun to spare: a good moment for the washing machine or the car."
+    sun_spare: "Between {start} and {end} there is sun to spare: a good moment for the washing machine."
     negative: "Between {start} and {end} electricity is negative, down to {price} per kWh."
     battery_grid_dear: "The home battery is charging from the grid now, at {price} per kWh."
     battery_export_negative: "The home battery is feeding back at a negative price now ({price} per kWh)."
@@ -2936,7 +2917,7 @@ talk:
     numbers: "one, two, three, four"
     "yes": "yes, yeah, yep, right, sure, ok, okay, fine"
     "no": "no, nope, cancel, stop, don't"
-    # A notice she mentions, without an AI (E-381): her three answers in other words.
+    # A notice she mentions, without an AI (E10.41): her three answers in other words.
     seen: "i'll look into it, i'll look, i'll check, i'll have a look, seen, on it"
     snooze: "later, not now, another time"
     mute: "ignore it, ignore, never mind, don't bother, not again, doesn't matter"
@@ -2946,7 +2927,7 @@ talk:
     full: "full, completely full"
     status: "status, how are you, how is it going, what is up, what are you doing, all good"
     why: "why"
-    command: "turn, switch, put, set, open, close, dim, make" # a command, never a question about a state (E-349)
+    command: "turn, switch, put, set, open, close, dim, make" # a command, never a question about a state (E10.18)
     why_not: "why not, why didn't you, why did you not, why don't you, why wasn't, why isn't"
     not: "not, isn't, didn't, doesn't, wasn't, won't, aren't, don't"
     undo: "undo, put it back, put that back, set it back, set that back, turn it back, turn that back, revert, change it back"
@@ -2978,7 +2959,7 @@ talk:
   resumed: "I am back."
   rule_confirm: "Did I get this right: {rule}?"
   rule_saved: "The house rule is saved."
-  rule_change_confirm: "Then it becomes: {rule} Shall I change the rule like this?" # a house rule in your own words (E-420)
+  rule_change_confirm: "Then it becomes: {rule} Shall I change the rule like this?" # a house rule in your own words (E12.20)
   rule_changed: "The house rule is changed."
   rule_cancelled: "Okay, not saved."
   rule_conflict: "Note: this clashes with another house rule. I will replace that one if you say yes."
@@ -3031,7 +3012,7 @@ skills:
   wake_light: waking up slowly with light
   wake_warmth: warm when you get up
   bedtime_dim: a calm evening before bed
-  light_off_sleep: "lights off at bedtime"  # Welterusten (E-517)
+  light_off_sleep: "lights off at bedtime"  # Welterusten (E3.48)
   covers_close_sleep: "curtains closed at bedtime"
   ventilate_humidity: ventilating when humid
   ventilate_co2: ventilating when stuffy
@@ -3053,7 +3034,7 @@ skills:
   setback_away: saving when everyone is away for long
   setback_sleep: lower heating at night
   window_open_setback: lower heating with an open window
-  in_room: "{skill} in the {area}"  # a rule, in the question of E-460
+  in_room: "{skill} in the {area}"  # a rule, in the question of E4.9
   learned_now: "{skill} in the {area} – I can do this myself now"
   learned_propose: "{skill} in the {area} – I will suggest it from now on"
   stepped_auto: "{skill} in the {area} – I no longer do this myself. {why} I will suggest it again."
@@ -3063,11 +3044,11 @@ skills:
   stepped_why_rejected: "Twice this week someone said no."
   stepped_why_mixed: "This week someone put it back and someone said no."
   stepped_why_mostly_no: "Mostly someone said no."
-# When do I do what (E-385 – E-387): per skill in a room one sentence, per step its own words –
+# When do I do what (E4.28, E4.29): per skill in a room one sentence, per step its own words –
 # do: Autonomous 'I turn on …', ask: Propose 'I ask whether …', would: Observe 'I would …'.
 # brain/when.py fills the places and adds a house rule, a fixed limit or what is not known yet,
 # and a full stop.
-# Lamp levels (E-490 – E-496, design 73): how the brain names them.
+# Lamp levels (E5.8, E5.11, E5.12, E5.13, E5.14, E5.17, E5.25, design 73): how the brain names them.
 stands:
   stand:
     dim: Dimmed
@@ -3118,7 +3099,7 @@ when:
     do: "I set {lamps} to {stand}, {before} before bedtime{time}"
     ask: "I ask whether I may set {lamps} to {stand}, {before} before bedtime{time}"
     would: "I would set {lamps} to {stand}, {before} before bedtime{time}"
-  light_off_sleep:  # Welterusten (E-517)
+  light_off_sleep:  # Welterusten (E3.48)
     do: "I turn {lamps} off when the house goes to sleep{time}"
     ask: "I ask whether I may turn {lamps} off when the house goes to sleep{time}"
     would: "I would turn {lamps} off when the house goes to sleep{time}"
@@ -3216,7 +3197,7 @@ when:
   levels: ": {list}"
   day_rhythm: ": on the day's rhythm, up to {high}% by day, {low}% in the evening"
   level: "{parts} on {stand}"
-  level_free: "{parts} {stand}"  # between two standen, or softer (E-494)
+  level_free: "{parts} {stand}"  # between two standen, or softer (E5.14)
   part:
     night: "at night"
     morning: "in the morning"
@@ -3564,9 +3545,9 @@ help:
     a25: "Yes, for the whole house. An administrator turns it off in House settings, in the group {name}. Then her question no longer pops up for anyone and waits in Logbook. Tap {name} or ‘Ask {name}’ and she still asks it. There is no own choice per person any more."
     q26: "What do I see under Network?"
     a26: "On Expert, Home › Rooms opens with ‘Network’. {name} stands in the middle, with her word under her; around her are the rooms, with their devices as small dots. When HouseMind does something, a line flows for twenty seconds from the room through {name} to the device: ‘flowing now’. Under it stays what it did last, with the time and ‘Why?’. When HouseMind asks something, a dotted line stays for as long as the question is open: ‘waiting for you’. Under it are the question and ‘Do it’ and ‘Not now’. When AI is on, you see a dotted ring around {name}: the AI thinks along, but never decides. Point at a dot to see which device it is; a group, as in Devices, is one dot for all its devices."
-    q27: "How do I test HouseMind in my own house?"  # Test het huis (E-474)
+    q27: "How do I test HouseMind in my own house?"  # Test het huis (E17.4)
     a27: "As an administrator on Expert, tap the flask at the top right, ‘Test the house’; on a phone it is the tab ‘Test’. Choose a room, and under ‘Play it out’ what happens, such as someone coming in in the dark, or the evening. HouseMind then shows what it would do, and per line how that goes for real: do it itself, ask first, only watch, or not and why. Nothing is switched yet. With ‘Do it for real’ HouseMind really does it in your house: the lamp goes on, the curtain closes, and the line flows in the network. After a minute it puts everything back, unless you choose ‘Keep it’; with ‘Put back’ it goes at once. If a house rule says no, an automation steers the device, or it cannot go back, the test does not do it, and the reason is shown. Evening brings the light of that evening: in November it is dark. With ‘Walk around yourself’ a part is on Autonomous for a while with the real sensors, and you walk through the room yourself. Under ‘What just happened’ you see what HouseMind decided, which check said no, and how fast it was. What you test does not count for learning. If it says someone operated the device by hand, someone just did that themselves; a moment off the network does not count."
-    q28: "How do I set the levels of a lamp?"  # Standen voor lampen (E-490)
+    q28: "How do I set the levels of a lamp?"  # Standen voor lampen (E5.11)
     a28: "Every lamp dims differently: 40% is still bright on one lamp and dusk on another. That is why every lamp has four levels: Dimmed, Normal, Bright and Full. As an administrator on Expert, open the Devices and entities tab in Brain, and tap ‘Levels’ at a lamp. Move each level to the percentage that feels right on that lamp, and choose its colour: it follows the day's rhythm, or you fix it from warm to white. With ‘Try’ the lamp itself goes to that level; ‘Show all four’ goes through them. While the window is open, HouseMind leaves the lamp alone. With ‘Done’ or when you close the window, it is back as it was. Tap ‘Save’: that is only for this lamp. With ‘Try a level’ at a room you see whether all lamps there match. HouseMind then speaks in levels: ‘Shall I set the dining room to Dimmed?’"
 daily_words:
   grid_meter: "import, imported, delivered, consumption, consumed, electricity meter, energy meter, smart meter, grid"  # what a grid meter is called (Check-up, B-267)
@@ -3574,11 +3555,11 @@ daily_words:
   season: "christmas, xmas, new year, easter, halloween, holiday, vacation, summer, winter"  # an automation for a season waits a year (Check-up, B-240)
   not_a_name: "upstairs, downstairs, up, down, back, front, big, small, old, new, east, west, north, south, first, second, third, attic, basement, landing, closet, walk, master, suite, studio, hobby, play, work, storage, shed, porch, driveway, garden, terrace, balcony, music, hall, other, mobile, room, area"  # words in room names that are no name (QA 2, B-174)
   cooking: "oven, hob, cooktop, stove, microwave"
-  power_switch: "power, on/off, plug, socket, outlet, mains"  # a switch that cuts power (E-61, B-327)
+  power_switch: "power, on/off, plug, socket, outlet, mains"  # a switch that cuts power (E9.5, B-327)
   not_power_switch: "lock, child, light, lamp, remote"  # never a child lock or a light
   fridge: "fridge, refrigerator, freezer"
   appliance: "washing machine, washer, dryer, dishwasher"
-  tv: "tv, television"  # a media player without a type that is a TV (E-63)
+  tv: "tv, television"  # a media player without a type that is a TV (E3.5)
   filter: "filter"
   waste: "waste, bin, bins, garbage, trash, recycling, rubbish, compost"
   alarm: "next alarm, alarm clock"
@@ -3590,13 +3571,13 @@ daily_words:
   garage_door: "garage door, roller door, gate, garage"
   opener: "garage door, roller door, gate, gate opener, barrier, door opener, door release, door strike"
   status_light: "led, status, indicator, status light"
-  entrance: "driveway, drive, front door, entrance, entry, carport, front yard, front garden, porch, gate"  # an outside place at the entrance: light when coming home (E-447)
+  entrance: "driveway, drive, front door, entrance, entry, carport, front yard, front garden, porch, gate"  # an outside place at the entrance: light when coming home (E5.7)
   water_temperature: "water, tank, boiler, leaving, flow, return, hot water, dhw"
   outside: "outdoor, outside"
   house_words: "house, home, light, lamp, heating, temperature, thermostat, window, door, curtain, blind, shutter, power, energy, battery, solar, charging, charger, alarm, lock, ventilation, room, boiler, heat pump, housemind"
 rhythm:
   intro: "This is how the house usually lives. I learn it from when the house sleeps, is empty and is home again."
-  # The part of the day now, from the house's rhythm (E-455).
+  # The part of the day now, from the house's rhythm (E3.44).
   now:
     line: "Now: {part}, since {time}."
     part:
@@ -3726,7 +3707,7 @@ briefing:
     one: "In the calendar: an appointment at {time}."
     other: "{count} things in the calendar today; the first at {time}."
   attention: "Note: {items}."
-  air_night: "Last night the CO₂ {where} rose to {value} ppm. Tonight, leave a window or the door ajar."  # E-532
+  air_night: "Last night the CO₂ {where} rose to {value} ppm. Tonight, leave a window or the door ajar."  # E7.6
   agenda:
     one: "In the calendar: {title} at {time}."
     other: "{count} things in the calendar today; the first at {time}: {title}."
@@ -3815,7 +3796,7 @@ report:
 tablet:
   weather: "{temp} °C, {condition}"
 integration:
-  # "Besparing" in HA while HouseMind still measures (E-234).
+  # "Besparing" in HA while HouseMind still measures (E8.7).
   measuring:
     one: "Measuring, 1 more day"
     other: "Measuring, {count} more days"
@@ -3850,8 +3831,8 @@ safe:
   what: "What you can do"
   backup: "Put back the previous version of HouseMind with a Home Assistant backup (Settings › System › Backups)."
   share: "Or share the diagnostics package, so we can see what went wrong."
-# 'Speel het huis' (E-321): only in a demo house.
-test:  # Test the house (E-474 – E-481, design 70)
+# 'Speel het huis' (E17.3): only in a demo house.
+test:  # Test the house (E17.4, E17.5, E17.8, E17.9, E17.10, E17.11, E17.12, design 70)
   open: "Test the house"
   close: "Close"
   intro: "Your real house. What you test here does not count for learning."
@@ -3886,7 +3867,7 @@ test:  # Test the house (E-474 – E-481, design 70)
     day: "Day"
     evening: "Evening"
     night: "Night"
-    alarm: "The alarm goes off"  # E-541
+    alarm: "The alarm goes off"  # E17.7
     smoke: "Smoke"
     co: "Carbon monoxide"
     gas: "Gas"
@@ -3897,15 +3878,15 @@ test:  # Test the house (E-474 – E-481, design 70)
     house:
       one: "1 lamp elsewhere in the house also goes on fully."
       other: "{count} lamps elsewhere in the house also go on fully."
-  alarm_test:  # the alarm in Test het huis (E-541)
+  alarm_test:  # the alarm in Test het huis (E17.7)
     speak: "I say it out loud on every speaker, and again every half minute. Music and TV go quiet."
-    tablet: "The wall tablet shows a red screen, with a camera's image."  # E-544
+    tablet: "The wall tablet shows a red screen, with a camera's image."  # E9.17
     notify: "Everyone gets an emergency message at once, with a camera's image."
     itself: "In a test I never switch the alarm itself on or off."
     speak_here: "In the test I say it here, calmly. Not in other rooms."
     said: "I said it here."
     sent: "You got the message, as a test. Nobody else."
-  arm:  # would HouseMind switch the alarm on (E-541)
+  arm:  # would HouseMind switch the alarm on (E17.7)
     which: "The alarm: there are several, so I first ask which one is the alarm."
     is_on: "The alarm ({name}) is already on."
     no_mode: "The alarm ({name}) has no such mode. I do not ask anything."
@@ -3920,12 +3901,12 @@ test:  # Test the house (E-474 – E-481, design 70)
     none: "Nothing happened here lately."
     check: "{step} said no: {why}"
     test: "test"
-  try:  # Try it now (E-476)
+  try:  # Try it now (E17.5)
     keep: "Keep it"
     back: "Put back"
     gone: "I would no longer do that now. Look again at what I would do."
     no_way_back: "I cannot put this back, so I do not try it for real."
-  play:  # Play it out (E-518)
+  play:  # Play it out (E17.5)
     title: "Play it out"
     note: "Choose what happens. You first see what I would do; with Do it for real it really happens in the house."
     button: "Do it for real"
@@ -3935,30 +3916,30 @@ test:  # Test the house (E-474 – E-481, design 70)
     skip: "Not in the test: {why}"
     skip_same: "Not in the test either."
     emergency: "I do not really carry out an emergency reaction in a test."
-    alarm_house: "In the test only this room."  # E-541
+    alarm_house: "In the test only this room."  # E17.7
     alarm_say: "This room has no speaker."
     alarm_notify: "In the test only you get the message, as a test."
     alarm_itself: "Never in a test."
     alarm_tablet: "You do not see the red screen in the test."
     arm: "In a test I do not really switch the alarm on."
-    implied: "Comes with the part of the day you chose."  # a part of the day brings its light (E-519)
+    implied: "Comes with the part of the day you chose."  # a part of the day brings its light (E17.6)
     state:
       done: "Done."
       back: "Done, and back as it was."
       kept: "Done, and it stays like this."
       left: "Done; someone changed it afterwards, so it stays that way."
       skipped: "Not done: {why}"
-      note: "Done."  # E-541
-  real:  # how a line goes for real (E-518)
+      note: "Done."  # E17.7
+  real:  # how a line goes for real (E17.5)
     auto: "On Autonomous: I really do this too."
     ask: "On Propose: for real I ask first."
     watch: "On Observe: for real I only watch."
     hand: "Someone just did this by hand: for real I wait a while."
     not: "Not for real: {why}"
     emergency: "In a real emergency I do this at once."
-    alarm: "When the alarm really goes off, I do this at once."  # E-541
+    alarm: "When the alarm really goes off, I do this at once."  # E17.7
     arm: "This is how it goes for real."
-  quarter:  # Walk around yourself, the test quarter (E-477)
+  quarter:  # Walk around yourself, the test quarter (E17.8)
     title: "Walk around yourself"
     note: "A part is on Autonomous for a while. You really walk through the room; I react to the real sensors, not to what you chose above. Afterwards the step goes back, and so does what I did."
     minutes: "{count} min"

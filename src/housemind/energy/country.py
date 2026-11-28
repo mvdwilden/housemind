@@ -1,4 +1,4 @@
-"""Country energy rules as data (E-69): VAT, energy tax, net metering, capacity tariff …"""
+"""Country energy rules as data (E8.3): VAT, energy tax, net metering, capacity tariff …"""
 
 from __future__ import annotations
 

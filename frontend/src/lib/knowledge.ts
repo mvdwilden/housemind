@@ -1,4 +1,4 @@
-// Wat ik weet in Brein (E-524, E-525, B-448, B-449): what HouseMind knows of the house, per
+// Wat ik weet in Brein (E3.22, E11.48, B-448, B-449): what HouseMind knows of the house, per
 // state, per room and folded per device, and the three buttons of each line.
 import type { KnowledgeRow } from "./types";
 
@@ -27,7 +27,7 @@ export function shown(rows: KnowledgeRow[], tile: KnowledgeState | null, query: 
 }
 
 /** What "Iets anders…" offers: another kind of room, another function, another sensor, or
- * what a switch drives (E-580). */
+ * what a switch drives (E3.19). */
 export type Choice = "role" | "function" | "sensor" | "switch" | null;
 export function choiceOf(row: KnowledgeRow): Choice {
   if (row.kind === "area" && row.field === "role") return "role";
@@ -37,11 +37,11 @@ export function choiceOf(row: KnowledgeRow): Choice {
   return null;
 }
 
-/** The buttons of a line, per state (E-525): Klopt, Klopt niet, Iets anders… while it waits;
+/** The buttons of a line, per state (E3.22): Klopt, Klopt niet, Iets anders… while it waits;
  * Iets anders…, Klopt toch niet and Terug naar te bevestigen when confirmed; Klopt toch wel,
  * Iets anders… and Terug naar te bevestigen after Klopt niet. A person's own choice cannot be
  * "toch niet": they choose again, or take it back. A room HouseMind does not know has only its
- * list (E-486). */
+ * list (E3.23). */
 export type Act = "yes" | "no" | "other" | "back";
 export function acts(row: KnowledgeRow): Act[] {
   const other: Act[] = choiceOf(row) ? ["other"] : [];
@@ -61,7 +61,7 @@ export function actKey(act: Act, state: KnowledgeState): string {
 export interface DeviceFold {
   id: string; // "device:<id>"
   name: string;
-  model: string; // its type (E-432)
+  model: string; // its type (E3.21)
   rows: KnowledgeRow[];
   summary: { what: string; count: number }[];
 }

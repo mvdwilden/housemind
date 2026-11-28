@@ -1,4 +1,4 @@
-"""'Speel het huis' (E-321, chapter 25): play the demo house and see what HouseMind does.
+"""'Speel het huis' (E17.3, chapter 25): play the demo house and see what HouseMind does.
 
 Only a demo house has one: ``__main__`` makes a :class:`Play` and gives it to the server, which
 ignores every play message without it (B-187). Everything goes through the simulated Home
@@ -90,7 +90,7 @@ def load_clock(store: Path) -> DemoClock:
 
 class Locked(Exception):
     """The house plays: a story or a jump waits for Stop (B-188). What you set yourself goes
-    along at once while it plays (E-473)."""
+    along at once while it plays (E17.3)."""
 
 
 class Busy(Exception):
@@ -619,7 +619,7 @@ class Play:
     async def control(self, data: dict[str, Any]) -> None:
         """One tap on a control. Raises :class:`Busy` while a jump or story goes on, and
         :class:`Locked` for a story or jump while the house plays: those wait for Stop (B-188).
-        What you set yourself goes along at once, also while it plays (E-473)."""
+        What you set yourself goes along at once, also while it plays (E17.3)."""
         do = data.get("do")
         if do == "speed":
             value = data.get("value")

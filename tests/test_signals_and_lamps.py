@@ -1,4 +1,4 @@
-"""What holds a room, and what does not (E-461).
+"""What holds a room, and what does not (E3.52).
 
 A signal – the colour of the alarm, the blink of the doorbell – does not light a room: it holds
 nothing, teaches nothing and stays on, and HouseMind keeps off the lamp while it lasts. An

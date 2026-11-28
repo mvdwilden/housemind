@@ -1,4 +1,4 @@
-"""The page that looks after Home Assistant is called Check-up (E-457, B-372), in every
+"""The page that looks after Home Assistant is called Check-up (E14.1, B-372), in every
 language. The administrator's wish (04-11-2026): "Kan je eerst een paar voorstellen doen om
 'Home Assistant Netjes' te hernoemen? (…) En als ik er 1 kies, dan graag hernoemen (ook in
 alle talen)". The choice: Check-up. What a person reads – the menu, the tab on a phone, the

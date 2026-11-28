@@ -1,4 +1,5 @@
-"""Home Assistant netjes, deel C (E-356 – E-358, B-240 – B-242): automations that have not run
+"""Home Assistant netjes, deel C (E14.7, E14.9, E14.10,
+B-240 – B-242): automations that have not run
 for a long time, the system (backup, database, disk) and what changed after an update."""
 
 from __future__ import annotations
@@ -45,7 +46,7 @@ def test_an_automation_that_has_not_run_for_long() -> None:
             _auto("Oude regel", ran=None, seen=120),  # never ran, seen 120 days
             _auto("Kerstverlichting aan", ran=287),  # a season waits a year
             _auto("Zomertijd rolluik", ran=400),
-            _auto("Alle lichten uit", on=False, ran=256),  # off and not run: E-356 as chosen
+            _auto("Alle lichten uit", on=False, ran=256),  # off and not run: E14.7 as chosen
             _auto("Nieuwe uit", on=False, ran=20),
         ],
         NOW,

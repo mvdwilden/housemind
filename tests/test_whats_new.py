@@ -1,4 +1,4 @@
-"""QA 2, group 5 – what is new per level (E-150, M-36) and languages that no person checked
+"""QA 2, group 5 – what is new per level (E18.6, M-36) and languages that no person checked
 yet (B-38, M-39). Each test fails without its fix; what it checks is its docstring."""
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ async def test_what_is_new_shows_as_much_as_the_level_once(tmp_path: Path) -> No
     sentence on Informed, and a short list on Involved and Expert. Read is read; someone who
     starts with this version sees none. Expert used to get every change of the version too,
     in English: for 0.1.0 that was over two hundred lines. The full list stays in Home
-    Assistant's app store (E-44)."""
+    Assistant's app store (E13.11)."""
     hm, _ha = await _house(tmp_path)
     for level in (1, 2, 3, 4):
         await _person(hm, f"user-{level}", level, {"onboarded": True})
@@ -74,8 +74,8 @@ async def test_german_and_french_carry_no_mark_any_more(tmp_path: Path) -> None:
 
 
 def test_every_version_says_what_is_new_in_four_languages() -> None:
-    """Each version that goes into the house has its own number (E-440) and its What is new in
-    Dutch, English, German and French: one sentence and a short list (E-150)."""
+    """Each version that goes into the house has its own number (E18.5) and its What is new in
+    Dutch, English, German and French: one sentence and a short list (E18.6)."""
     for lang in ("nl", "en", "de", "fr"):
         news = yaml.safe_load((ROOT / "knowledge" / "news" / f"{lang}.yaml").read_text("utf-8"))
         entry = news.get(__version__)

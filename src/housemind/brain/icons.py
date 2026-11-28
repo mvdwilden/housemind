@@ -1,11 +1,11 @@
-"""The icon of a device or a room (E-508, E-509, design 79): one key from HouseMind's own set,
+"""The icon of a device or a room (E11.14, E11.15, design 79): one key from HouseMind's own set,
 chosen in one place, from what HouseMind already knows – nothing is guessed and nobody is asked.
 
 In this order (B-435): the icon a person chose in Home Assistant, when the set has a drawing for
-it (``ha``); what the device does – its function (E-427), and behind a plug or a switch the
+it (``ha``); what the device does – its function (E3.11), and behind a plug or a switch the
 appliance its name speaks of, in every loaded language, without brands (``function``); what
 Home Assistant says of its kind, the device class (``class``); its domain (``domain``). What is
-left gets the neutral ``device`` (``none``). A room gets the icon of its role (E-105).
+left gets the neutral ``device`` (``none``). A room gets the icon of its role (E3.23).
 
 The screen adds what the icon shows of the state: a lamp's brightness, a cover that is closed,
 a lock that is open (``with_state``).
@@ -66,7 +66,7 @@ HA_ICONS = {
     "flower": "outside", "home": "home", "coat-rack": "hall", "hanger": "hall",
 }  # fmt: skip
 
-# Step 2: what the device does (E-427), as an icon; the class makes it finer where it can.
+# Step 2: what the device does (E3.11), as an icon; the class makes it finer where it can.
 FUNCTION_ICONS = {
     "lamp": "lamp", "cover": "curtains", "room_climate": "thermostat", "fan": "fan",
     "player": "speaker", "lock": "lock", "air_temperature": "thermometer",
@@ -132,7 +132,7 @@ DOMAIN_ICONS = {
     "sensor": "sensor",
 }  # fmt: skip
 
-# A room's role (E-105) as an icon.
+# A room's role (E3.23) as an icon.
 ROLE_ICONS = {
     "child_bedroom": "child", "guest_room": "bed", "bedroom": "bed", "bathroom": "bath",
     "toilet": "toilet", "kitchen": "kitchen", "dining": "dining", "living": "sofa",
@@ -200,7 +200,7 @@ class Icons:
         return None
 
     def of(self, entity: Entity, function: str | None, device_name: str | None = None) -> Choice:
-        """The icon of one entity (E-509)."""
+        """The icon of one entity (E11.15)."""
         key = (
             entity.entity_id,
             entity.name,

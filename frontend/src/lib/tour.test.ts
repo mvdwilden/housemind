@@ -3,7 +3,7 @@ import { MAX_STEPS, placeTip, tourDue, toured, tourFor } from "./tour";
 
 const keys = (steps: { key: string }[]) => steps.map((s) => s.key);
 
-describe("the tour (E-249)", () => {
+describe("the tour (E11.5)", () => {
   it("level 1: Vesta, Vraag, Pauze, Mijn voorkeuren and Help, between welcome and done", () => {
     expect(keys(tourFor(1, false, []))).toEqual(["welcome", "vesta", "ask", "pause", "prefs", "help", "done"]);
     expect(keys(tourFor(1, true, []))).toEqual(["welcome", "vesta", "ask", "pause", "prefs", "help", "settings", "done"]);

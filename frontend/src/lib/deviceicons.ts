@@ -1,4 +1,4 @@
-// The set of device and room icons (E-508, B-434, design 79): a 24 grid, line 1.8, round ends,
+// The set of device and room icons (E11.14, B-434, design 79): a 24 grid, line 1.8, round ends,
 // currentColor – the same style as Icon.svelte. The keys are the ones the server chooses
 // (src/housemind/brain/icons.py ICONS); the drawings are those of the mockup.
 
@@ -97,7 +97,7 @@ export function shutterPath(closed: number): string {
 /** The number in a lamp: only from 28 px, smaller the number goes beside it. */
 export const NUMBER_FROM = 28;
 
-/** The colour of an icon (E-508): a lamp that is on is warm, something else that is on green,
+/** The colour of an icon (E11.14): a lamp that is on is warm, something else that is on green,
  * an alarm red, the rest muted. */
 export function tone(icon: string, on: boolean, alarm = false): "lamp" | "on" | "alarm" | "" {
   if (alarm) return "alarm";
@@ -114,14 +114,14 @@ export const DOMAIN_ICONS: Record<string, string> = {
   sensor: "sensor", weather: "sun", sun: "sun",
 };
 
-/** The icon of a part on "Klaar voor autonomie?" and of its rules and automations (E-511). */
+/** The icon of a part on "Klaar voor autonomie?" and of its rules and automations (E11.14). */
 export const PART_ICONS: Record<string, string> = {
   lighting: "lamp", covers: "curtains", climate: "thermostat", air: "air", media: "tv",
   cleaning: "vacuum", garden: "outside", water: "water", security: "alarm", messages: "phone",
   energy: "energy", other: "device",
 };
 
-/** The icons of the rooms by their id, from the rooms the snapshot has (E-511). */
+/** The icons of the rooms by their id, from the rooms the snapshot has (E11.14). */
 export function roomIcons(rooms: { id: string; icon?: string }[] | undefined): Record<string, string> {
   return Object.fromEntries((rooms ?? []).map((r) => [r.id, r.icon ?? "room"]));
 }

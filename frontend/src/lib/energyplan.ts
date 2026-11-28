@@ -1,7 +1,7 @@
-// The energy plan in pictures (E-346, B-223 – B-225, B-253): what the day clock and the plan
+// The energy plan in pictures (E8.20, B-223 – B-225, B-253): what the day clock and the plan
 // draw – price bands, the stretches with a negative price, power in and out, the line when
-// touched. The home battery and the car only before now, as measured (E-363). Showing only:
-// nothing here changes the house.
+// touched. Never the home battery or the car (E8.4, E11.52). Showing only: nothing here
+// changes the house.
 
 import type { EnergyBlock, EnergyPoint } from "./types";
 import type { T } from "./ui";
@@ -32,22 +32,19 @@ export function negativeRuns(points: { price: number | null }[]): [number, numbe
   return out;
 }
 
-export type Flow = "solar" | "from_battery" | "from_grid" | "house" | "to_battery" | "boiler" | "car" | "to_grid";
+export type Flow = "solar" | "from_grid" | "house" | "boiler" | "to_grid";
 
-/** What comes in (above the line) and what goes out (below it), in watts; the two add up.
- * The battery and the car are only there before now (measured); after now they are 0. */
+/** What comes in (above the line) and what goes out (below it), in watts. No home battery or
+ * car (E8.4): while a battery gives to the house, less comes in than goes out. */
 export function flows(p: EnergyPoint): { up: [Flow, number][]; down: [Flow, number][] } {
   return {
     up: [
       ["solar", p.solar],
-      ["from_battery", Math.max(-p.battery, 0)],
       ["from_grid", Math.max(p.grid, 0)],
     ],
     down: [
       ["house", p.house],
-      ["to_battery", Math.max(p.battery, 0)],
       ["boiler", p.boiler],
-      ["car", p.car],
       ["to_grid", Math.max(-p.grid, 0)],
     ],
   };
@@ -61,7 +58,7 @@ export function kw(watts: number, t: T): string {
   return `${(Math.round(Math.abs(watts) / 100) / 10).toFixed(1).replace(".", t("format.decimal"))} kW`;
 }
 
-/** A price per kWh as the server shows it (E-304): with its sign, three decimals where two say too little. */
+/** A price per kWh as the server shows it (E8.19): with its sign, three decimals where two say too little. */
 export function price(value: number, currency: string, t: T): string {
   let digits = Math.abs(value).toFixed(3);
   if (digits.endsWith("0")) digits = digits.slice(0, -1);
@@ -78,9 +75,6 @@ export function readout(p: EnergyPoint, currency: string, t: T, expert = false):
   }
   parts.push(t("ui.energy.readout.solar", { kw: kw(p.solar, t) }));
   parts.push(t("ui.energy.readout.house", { kw: kw(p.house, t) }));
-  if (p.past && p.battery > 50) parts.push(t("ui.energy.readout.charging", { kw: kw(p.battery, t) }));
-  else if (p.past && p.battery < -50) parts.push(t("ui.energy.readout.discharging", { kw: kw(p.battery, t) }));
-  if (p.past && p.car > 50) parts.push(t("ui.energy.readout.car", { kw: kw(p.car, t) }));
   if (p.grid > 50) parts.push(t("ui.energy.readout.from_grid", { kw: kw(p.grid, t) }));
   else if (p.grid < -50) parts.push(t("ui.energy.readout.to_grid", { kw: kw(p.grid, t) }));
   return parts.join(" · ");

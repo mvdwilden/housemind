@@ -1,4 +1,4 @@
-# What a price entity itself says about what is in its price (E-304, B-153). HouseMind only uses
+# What a price entity itself says about what is in its price (E8.19, B-153). HouseMind only uses
 # what the integration states – never a guess from how high the prices are. Technical data:
 # attribute keys and the words integrations use in their names; never shown in the app.
 schema: 1

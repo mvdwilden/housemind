@@ -1,4 +1,4 @@
-"""The demo houses (E-48, B-41): invented houses in the app's language, never the real one."""
+"""The demo houses (E17.1, B-41): invented houses in the app's language, never the real one."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from housemind.ha.translate import parse_light_rhythm
 
 # The three houses the App options offer (the administrator's wish, 20-10-2026): simple (twelve
 # devices), average (almost forty) and extended (every kind of device HouseMind knows). Every room
-# has a movement or presence sensor, so someone can be played there (E-463).
+# has a movement or presence sensor, so someone can be played there (E17.1).
 SHOWN_HOUSES = ("simple", "average", "extended")
 # The houses the tests are built on; they stay as they are.
 TEST_HOUSES = ("apartment", "family_home", "energy_home")
@@ -80,7 +80,7 @@ def load_demo_house(key: str, clock: Clock, language: str = "en") -> DemoHouse:
         if "unit" in e:
             attrs["unit_of_measurement"] = e["unit"]
         if e.get("restored"):
-            attrs["restored"] = True  # a place its integration no longer fills (E-352)
+            attrs["restored"] = True  # a place its integration no longer fills (E14.4)
         model.entities[entity_id] = Entity(
             entity_id=entity_id,
             registry_id=f"demo-{entity_id}",
@@ -89,13 +89,13 @@ def load_demo_house(key: str, clock: Clock, language: str = "en") -> DemoHouse:
             area_id=area,
             device_class=e.get("class"),
             unit=e.get("unit"),
-            platform=e.get("platform", "demo"),  # "mqtt" for a Zigbee2MQTT group (E-312)
+            platform=e.get("platform", "demo"),  # "mqtt" for a Zigbee2MQTT group (E3.28)
             capabilities=capabilities,
             unique_id=e.get("unique_id"),
             config_entry_id=e.get("integration"),
-            original_name=name,  # what the integration calls it: no person named it (E-429)
+            original_name=name,  # what the integration calls it: no person named it (E12.9)
         )
-        # Since when Home Assistant says it is like this (Home Assistant netjes, E-352).
+        # Since when Home Assistant says it is like this (Home Assistant netjes, E14.4).
         changed = now - timedelta(hours=float(e["away_hours"])) if "away_hours" in e else now
         states[entity_id] = State(entity_id, str(e["state"]), attrs, changed)
     users: list[HAUser] = []
@@ -112,7 +112,7 @@ def load_demo_house(key: str, clock: Clock, language: str = "en") -> DemoHouse:
         states[p["id"]] = State(p["id"], p["state"], attrs, now)
     automations: dict[str, dict[str, Any]] = {}
     for a in raw.get("automations", []):
-        # Made by someone in Home Assistant earlier – HouseMind never makes one (E-03).
+        # Made by someone in Home Assistant earlier – HouseMind never makes one (E1.12).
         name = words[a["label"]]
         model.entities[a["id"]] = Entity(a["id"], f"demo-{a['id']}", name, platform="automation")
         attrs = {"friendly_name": name, "id": a["config"]["id"]}
@@ -129,7 +129,7 @@ def load_demo_house(key: str, clock: Clock, language: str = "en") -> DemoHouse:
     ha = FakeHomeAssistant(clock, model, states, config, energy=raw.get("energy"))
     ha.users_list = users
     ha.automation_configs = automations
-    ha.energy_validation = dict(raw.get("energy_validation") or {})  # E-371
+    ha.energy_validation = dict(raw.get("energy_validation") or {})  # E14.8
     ha.health = dict(raw.get("system_health") or {})  # B-241
     if "backups" in raw:  # a house that says nothing about backups: unknown, no message
         ha.backup_list = [
@@ -143,7 +143,7 @@ def load_demo_house(key: str, clock: Clock, language: str = "en") -> DemoHouse:
             }
             for n, b in enumerate(raw["backups"])
         ]
-    if "backup_settings" in raw:  # what Home Assistant keeps (E-397)
+    if "backup_settings" in raw:  # what Home Assistant keeps (E14.9)
         ha.backup_settings = dict(raw["backup_settings"])
     ha.light_rhythm_list = [
         parse_light_rhythm(r["id"], words[r["title"]], dict(r["options"]))

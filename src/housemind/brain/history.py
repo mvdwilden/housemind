@@ -1,7 +1,7 @@
-"""Learning from the history in Home Assistant (E-257, B-101).
+"""Learning from the history in Home Assistant (E4.14, B-101).
 
 Home Assistant's recorder keeps what happened, usually ten days. HouseMind reads those days
-once – after the yes to learning, read only and local, never to an AI (E-15) – and plays them
+once – after the yes to learning, read only and local, never to an AI (E15.4) – and plays them
 again through a quiet copy of its brain: its own world (who is where, from the sensors, filled
 from the start as in 15.3), the same skills and the same counting, on a played clock. It
 switches nothing, asks nothing and says nothing. What it learns is taken over marked as
@@ -42,7 +42,7 @@ WINDOW = timedelta(hours=6)  # read a quarter of a day at a time, small enough f
 CHUNK = 60  # entities per question to Home Assistant
 REPEAT_AFTER = timedelta(minutes=5)  # the same request again, as live
 UNDO_WITHIN = timedelta(minutes=10)
-# "Goed na" (E-268): what an automation switches in one room within a minute – a group and its
+# "Goed na" (E4.7): what an automation switches in one room within a minute – a group and its
 # lamps – is one thing it did; only what a skill could do counts.
 SAME_ACTION = timedelta(minutes=1)
 COPYABLE = frozenset({"light", "cover", "climate", "fan"})
@@ -161,8 +161,8 @@ class Replay:
         self.world.occupancy.index()
         self.world.lux_cache = {}  # the house does not change while replaying
         self.world.status_leds = hm.world.status_leds  # what a person said (B-359)
-        self.world.status_led_ids = hm.world.status_led_ids  # and the rules' guess (E-426)
-        self.world.functions = hm.world.functions  # every entity's function (E-427)
+        self.world.status_led_ids = hm.world.status_led_ids  # and the rules' guess (E3.18)
+        self.world.functions = hm.world.functions  # every entity's function (E3.11)
         self.world.function_sources = hm.world.function_sources
         self.world.light_sensors = hm.world.light_sensors
         learning = _ReplayLearning(hm.db, start, set(), answers_only=set(hm.learning.answers_only))
@@ -191,8 +191,8 @@ class Replay:
         self._clock = start
         self._steps = 0
         self.changes = 0
-        self._hands = hm.automations.hands()  # a button is a person (E-448)
-        self._signals = hm.automations.signals()  # a signal teaches nothing (E-461)
+        self._hands = hm.automations.hands()  # a button is a person (E4.20)
+        self._signals = hm.automations.signals()  # a signal teaches nothing (E3.52)
 
     # -- the played brain -----------------------------------------------------------------
 
@@ -224,7 +224,7 @@ class Replay:
         hand = self._hands.get(change.cause or "")
         if change.source is Source.AUTOMATION and hand is not None:
             # A button or switch did it, through an automation: the hand of the resident
-            # (E-448) – a person, not that automation's doing.
+            # (E4.20) – a person, not that automation's doing.
             change = replace(change, source=hand, cause=None)
         elif change.source is Source.AUTOMATION and change.cause in self._signals:
             change = replace(change, source=Source.SIGNAL, cause=None)
@@ -255,7 +255,7 @@ class Replay:
         snapshot = self.world.snapshot(now)
         left_room = self.hm._left_room(moved, snapshot)
         self._automation(change, old, now, left_room)
-        # Learned through its group, or left alone: nothing of its own, as live (E-458).
+        # Learned through its group, or left alone: nothing of its own, as live (E3.29).
         area = self.hm.model.area_of(eid) if self.hm._counts(eid) else None
         results = self.learning.observe(
             moved,
@@ -273,7 +273,7 @@ class Replay:
         self, change: HistoryChange, old: State, now: datetime, left_room: bool
     ) -> None:
         """How often an automation acted, was put back, and what HouseMind would have done –
-        per time and room, not per lamp (E-268)."""
+        per time and room, not per lamp (E4.7)."""
         assert self.hm.gate is not None
         eid = change.entity_id
         area = self.hm.model.area_of(eid)
@@ -380,7 +380,7 @@ class Replay:
 
     def _evidence(self) -> dict[tuple[str, str, str], tuple[int, int]]:
         """Per skill × room × kind of day × half hour: on how many of those days it happened
-        ("9 of the 10 workdays around 18:30", E-162)."""
+        ("9 of the 10 workdays around 18:30", E4.6)."""
         days: dict[str, int] = defaultdict(int)
         day = self.start.astimezone(self.world.tz).date()
         last = self.end.astimezone(self.world.tz).date()
@@ -399,7 +399,7 @@ class Replay:
 
 @dataclass
 class HistoryStatus:
-    """What the screens show while and after reading (E-257)."""
+    """What the screens show while and after reading (E4.14)."""
 
     state: str = "idle"  # idle, reading, done, off, failed
     progress: float = 0.0
@@ -407,7 +407,7 @@ class HistoryStatus:
     available: float | None = None  # days Home Assistant keeps
     read_at: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
-    moved_at: datetime | None = None  # when the reading last went on (E-396)
+    moved_at: datetime | None = None  # when the reading last went on (E13.7)
 
     def view(self) -> dict[str, Any]:
         return {
@@ -463,7 +463,7 @@ async def _window(hm: HouseMind) -> tuple[datetime, datetime, float] | None:
 
 
 async def run(hm: HouseMind) -> HistoryResult | None:
-    """Read the history once and take over what it taught (E-257)."""
+    """Read the history once and take over what it taught (E4.14)."""
     assert hm.learning is not None
     status = hm.history_status
     if not hm.learning_allowed or await hm.setting("history_learning") is False:
@@ -487,14 +487,14 @@ async def run(hm: HouseMind) -> HistoryResult | None:
     def progress(done: float) -> None:
         now = hm.clock.now()
         if done > status.progress:
-            status.moved_at = now  # Klaar counts its three minutes again (E-396)
+            status.moved_at = now  # Klaar counts its three minutes again (E13.7)
         status.progress = done
         if now - told[0] >= PROGRESS_TOLD:
             told[0] = now  # the screens see the bar move, and Klaar wait on
             hm._beside(hm._notify(), "history-progress")
 
     result = await Replay(hm, start, end, progress).run()
-    awake = SKILL_DOMAINS - set(hm.parts_off)  # a part that is off keeps what it had (E-400)
+    awake = SKILL_DOMAINS - set(hm.parts_off)  # a part that is off keeps what it had (E4.3)
     skills = {s for s, p in hm.skill_params.items() if p.get("domain") in awake}
     await hm.learning.forget_history()
     hm.learning.absorb(result.learning, result.days, skills)

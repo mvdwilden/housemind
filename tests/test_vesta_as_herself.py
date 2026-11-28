@@ -51,7 +51,7 @@ async def _settled(check: Any, wait: float = 3) -> None:
     raise AssertionError("not handled")
 
 
-# -- she speaks as herself (E-299, E-170, E-25, 20.21) ---------------------------------------
+# -- she speaks as herself (E10.1, E11.18, E11.26, 20.21) ---------------------------------------
 
 
 def _strings(node: Any, path: str = "") -> list[tuple[str, str]]:
@@ -122,7 +122,7 @@ async def test_a_push_message_carries_her_name_in_the_persons_ha_language(
     await hm.stop()
 
 
-# -- time to talk and to read (E-299, 20.20) -------------------------------------------------
+# -- time to talk and to read (E11.26, 20.20) -------------------------------------------------
 
 
 async def test_the_time_to_talk_and_read_is_one_choice_that_goes_with_the_person(
@@ -157,7 +157,7 @@ async def test_the_time_to_talk_and_read_is_one_choice_that_goes_with_the_person
 
 def test_a_column_already_there_counts_as_added_and_other_errors_still_fail() -> None:
     """Migration 18 adds a column; over a schema that already has it (an older version number
-    on a newer file) that is no failure, anything else still is (E-301)."""
+    on a newer file) that is no failure, anything else still is (E13.13)."""
     import sqlite3
 
     import pytest

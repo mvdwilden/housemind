@@ -1,6 +1,6 @@
 #!/bin/sh
 # Run slow tests in a container with about the processor and memory of a Raspberry Pi 4 /
-# HA Green (B-40, E-157): a quarter of one processor core and 1 GB of memory.
+# HA Green (B-40, E16.1): a quarter of one processor core and 1 GB of memory.
 #   tools/pi_like.sh tests/test_speed.py
 # The same command runs on GitHub (see .github/workflows/full-test.yml).
 set -eu

@@ -3,10 +3,10 @@
 Runs only on request: ``uv run pytest -m ui -s tests/test_ui.py`` (needs ``uv run playwright
 install chromium`` once, and ``npm ci`` in frontend/ for axe-core). For each level 1–4, a phone,
 a tablet and a computer, light and dark (Licht and Diep, the device's own), and the colour schemes
-Hoog contrast and Nacht (E-266, chosen on the device), it opens each tab and sheet, then
-- checks it with axe against WCAG 2.2 AA (E-46): no serious or critical problem;
-- measures a tap (the button answers) ≤ 0.1 s and a change of screen ≤ 0.3 s (E-157);
-and on a phone with a four times slower processor, the first screen within 2 s (E-157).
+Hoog contrast and Nacht (E11.23, chosen on the device), it opens each tab and sheet, then
+- checks it with axe against WCAG 2.2 AA (E11.21): no serious or critical problem;
+- measures a tap (the button answers) ≤ 0.1 s and a change of screen ≤ 0.3 s (E16.1);
+and on a phone with a four times slower processor, the first screen within 2 s (E16.1).
 Screenshots go to dist/ui/ (B-39 makes the help pictures from the same run later).
 """
 
@@ -41,7 +41,7 @@ TAP_MS, SWITCH_MS, FIRST_SCREEN_MS = 100.0, 300.0, 2000.0
 # The very first sheet in a fresh browser is slower: the browser still compiles its code
 # (measured: 247 ms once, then about 30 ms, on every level and scheme). It has its own norm.
 COLD_TAP_MS = 500.0
-TABS = ("home", "logbook", "energy", "brain")  # at most four, never "More" (E-260)
+TABS = ("home", "logbook", "energy", "brain")  # at most four, never "More" (E11.2)
 SEEN = '{"onboarded": true, "tour": [1, 2, 3, 4]}'
 TOP = """() => new Promise((done) => {
   for (const el of document.querySelectorAll("*")) if (el.scrollTop) el.scrollTop = 0;
@@ -186,7 +186,7 @@ async def test_every_screen_on_every_level(house: tuple[str, HouseMind]) -> None
                         )
                         timings.append({"screen": f"{where}-{key}", "tap": tap, "switch": switch})
                         await check(key)
-                        # The filter bar above a long list (E-276): the open panel, too.
+                        # The filter bar above a long list (E11.7): the open panel, too.
                         button = page.locator(".finder button[aria-expanded]").first
                         if await button.count() and await button.is_visible():
                             await button.click()

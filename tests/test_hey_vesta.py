@@ -1,4 +1,4 @@
-""" "Hey Vesta" (E-232): HouseMind makes no wake word of its own and never picks one with another
+""" "Hey Vesta" (E10.14): HouseMind makes no wake word of its own and never picks one with another
 name. Has Home Assistant one with her name, then her own Assist pipeline gets it, after the
 administrator's yes to that pipeline. Each test fails without it; what it checks is its
 docstring."""

@@ -1,4 +1,4 @@
-// Brein in tabjes (E-398, B-315 – B-316): one part at a time instead of everything below each
+// Brein in tabjes (E11.42, B-315 – B-316): one part at a time instead of everything below each
 // other. Which tabs a level has, which one opens, and the short count on a tab.
 import type { ReadyPart, RuleView } from "./types";
 
@@ -8,7 +8,7 @@ const INVOLVED: BrainTab[] = ["readiness", "rules", "rhythm"];
 const EXPERT: BrainTab[] = ["devices"];
 
 /** The tabs in their order: Involved has three (Ritme only when there is a rhythm) and, for an
- * administrator, Wat ik weet (E-524); Expert also Apparaten. 'Wat ik nu zou doen' is gone: Straks
+ * administrator, Wat ik weet (E11.48); Expert also Apparaten. 'Wat ik nu zou doen' is gone: Straks
  * under Ritme says what HouseMind will do, Test het huis what it would do now. The decision
  * trail and the stream of thoughts went too (QA 3): the Logboek has every decision. */
 export function brainTabs(level: number, rhythm: boolean, admin = false): BrainTab[] {
@@ -27,12 +27,12 @@ export function openTab(wanted: string | null | undefined, tabs: BrainTab[]): Br
 export function tabFor(section: string): BrainTab | null {
   if (section === "readiness" || section.startsWith("ready-")) return "readiness";
   if (section === "rules") return "rules";
-  if (section === "knowledge" || section.startsWith("knowledge:")) return "knowledge"; // E-524
+  if (section === "knowledge" || section.startsWith("knowledge:")) return "knowledge"; // E11.48
   return null;
 }
 
 /** The short count on a tab: how many skills per room are on Autonomous of all, how many
- * house rules there are, and what waits in Wat ik weet (E-524). Nothing where a number says
+ * house rules there are, and what waits in Wat ik weet (E11.48). Nothing where a number says
  * little. */
 export function tabCount(tab: BrainTab, readiness: ReadyPart[] = [], rules: RuleView[] = [], waiting = 0): string {
   if (tab === "knowledge") return waiting ? String(waiting) : "";

@@ -25,7 +25,7 @@ const workday: RhythmDay = {
   moments: [],
 };
 
-describe("the rhythm bar (E-507)", () => {
+describe("the rhythm bar (E3.42)", () => {
   it("places each part on 24 hours, with an icon only where it fits", () => {
     const parts = barParts(workday, t);
     expect(parts.map((p) => [p.kind, Math.round(p.left * 10) / 10, Math.round(p.width * 10) / 10])).toEqual([

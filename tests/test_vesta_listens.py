@@ -1,4 +1,4 @@
-"""Vesta listens (E-349, chapter 32), from the user's side: an answer to her own question belongs
+"""Vesta listens (E10.18, chapter 32), from the user's side: an answer to her own question belongs
 to that question. Without an AI she is no AI: every question of hers is a choice, with buttons,
 and what is not one of her choices she says honestly – she never guesses. With an AI she is
 free and smart, with the conversation along, and does something only after your yes. Each test
@@ -148,7 +148,7 @@ async def test_a_question_in_her_window_is_answered_by_voice_and_by_its_words(
     listens after every kind, and "Ja" or the word on a button answers it."""
     hm, ha, clock = await _house(tmp_path, level=3)
     assert hm.world is not None
-    hm.activated = True  # set up: she asks things of her own accord (E-275)
+    hm.activated = True  # set up: she asks things of her own accord (E13.4)
     snapshot = hm.world.snapshot(clock.now())
     await hm._raise(
         Kind.IMPORTANT,
@@ -208,7 +208,7 @@ async def test_with_an_ai_your_own_words_go_with_her_question_to_the_stronger_mo
 ) -> None:
     """With an AI, an answer in your own words went to the AI without her question, to the
     cheapest model – or was read as a new question. Now it goes with her question and the
-    last sentences, as labels (E-15), to the stronger model; the AI's "reply" answers her
+    last sentences, as labels (E15.4), to the stronger model; the AI's "reply" answers her
     question the way its button does, through the safety gate, with "via AI" under it."""
     hm, ha, _clock = await _house(tmp_path, level=3)
     proposal = await _reading(hm)
@@ -225,7 +225,7 @@ async def test_with_an_ai_your_own_words_go_with_her_question_to_the_stronger_mo
         talk = sent["conversation"]
         assert talk["asked"]["choices"] == ["do", "not_now", "from_now", "never", "why"]
         said = json.dumps(talk, ensure_ascii=False).lower()
-        assert "woonkamer" not in said and "living_" in said, said  # labels only (E-15)
+        assert "woonkamer" not in said and "living_" in said, said  # labels only (E15.4)
         await ws.close()
     await hm.stop()
 
@@ -237,7 +237,7 @@ async def test_with_an_ai_something_to_do_is_asked_first_and_done_after_yes(
     right away with the buttons of a proposal, and it happens only after "Ja", through the
     safety gate. The AI may also ask back with choices, which become buttons."""
     hm, ha, _clock = await _house(tmp_path, level=3)
-    hm.activated, hm.gate.state.inactive = True, False  # set up: proposals may come (E-275)
+    hm.activated, hm.gate.state.inactive = True, False  # set up: proposals may come (E13.4)
     fake = FakeAI(
         [
             {"answer": "Welke bedoel je?", "choices": ["De keukenlamp", "Alle lampen"]},
@@ -294,7 +294,7 @@ async def test_through_assist_yes_answers_the_question_she_asked_there(tmp_path:
     she asks the AI's suggestion and keeps listening, "Waarom?" tells why, and "ja" answers
     that question – not a newer proposal from elsewhere."""
     hm, ha, _clock = await _house(tmp_path, level=3)
-    hm.activated, hm.gate.state.inactive = True, False  # set up: proposals may come (E-275)
+    hm.activated, hm.gate.state.inactive = True, False  # set up: proposals may come (E13.4)
     fake = FakeAI(
         [
             {

@@ -26,7 +26,7 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Awaitable, Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -40,6 +40,7 @@ from playwright.async_api import Page, async_playwright  # noqa: E402
 from housemind import __version__  # noqa: E402
 from housemind.brain import start_over  # noqa: E402
 from housemind.core.clock import SimulatedClock  # noqa: E402
+from housemind.demo.energy_sim import EnergySim  # noqa: E402
 from housemind.demo.houses import load_demo_house  # noqa: E402
 from housemind.runtime import HouseMind, Paths  # noqa: E402
 from housemind.server.web import create_app  # noqa: E402
@@ -122,7 +123,31 @@ async def huis_expert(page: Page) -> bytes:
     return await page.screenshot()
 
 
+async def energie_meten(page: Page) -> bytes:
+    """Energie in the first days: the sentence, the days measured and Nu en vandaag, with the
+    demo house's sun and use of a minute – down to the end of the flow."""
+    hm, ha = _HOUSE["hm"], _HOUSE["ha"]
+    sim = EnergySim(ha, ZoneInfo("Europe/Amsterdam"))  # the zone of AT
+    await sim.step(hm.clock.now() - timedelta(minutes=1))  # the prices
+    await sim.step(hm.clock.now())  # the sun and the use
+    await hm.tick()
+    await hm.settled()
+    await page.reload()
+    await page.wait_for_selector(".orb", timeout=15000)
+    await _tab(page, "energy")
+    card, flow = page.locator("main section.card").first, page.locator("main .flow").first
+    await flow.wait_for(timeout=10000)
+    await card.scroll_into_view_if_needed()
+    await page.evaluate(SETTLE)
+    top, end = await card.bounding_box(), await flow.bounding_box()
+    assert top is not None and end is not None
+    y = max(0.0, top["y"] - 12)
+    height = end["y"] + end["height"] + 12 - y
+    return await page.screenshot(clip={"x": 0, "y": y, "width": WIDTH, "height": height})
+
+
 _SAY: dict[str, str] = {}  # the words on the screen in the language of this round
+_HOUSE: dict[str, Any] = {}  # the house of this round, for a picture that moves it
 # Each picture and the level it is taken on: Involved, as most people use it, or Expert.
 SHOTS: dict[str, tuple[Callable[[Page], Awaitable[bytes]], int]] = {
     "logboek": (logboek, 3),
@@ -131,6 +156,7 @@ SHOTS: dict[str, tuple[Callable[[Page], Awaitable[bytes]], int]] = {
     "ruimte": (ruimte, 3),
     "voorkeuren": (voorkeuren, 3),
     "huis-expert": (huis_expert, 4),
+    "energie-meten": (energie_meten, 3),  # last: it moves the demo house's energy
 }
 
 
@@ -191,6 +217,7 @@ async def _house(data: Path, lang: str) -> tuple[HouseMind, web.AppRunner, str]:
         if row["topic"] != "activated":
             await hm._resolve(str(row["topic"]))
     await hm.db.set_setting("vesta_window", False)  # her questions wait; the screens stay clear
+    _HOUSE.update(hm=hm, ha=demo.ha)
     runner = web.AppRunner(create_app(hm, DIST, ingress_only=False, demo=True))
     await runner.setup()
     site = web.TCPSite(runner, "127.0.0.1", 0)

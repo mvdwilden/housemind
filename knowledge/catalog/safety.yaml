@@ -103,7 +103,7 @@ kinds:
     initiative: house
     max_step: observe
 
-  # The power switch of a cooking appliance (E-61, B-327): only ever off, and only after a
+  # The power switch of a cooking appliance (E9.5, B-327): only ever off, and only after a
   # person's yes to "Zal ik hem uitzetten?" – never on, never on HouseMind's own initiative.
   - key: switch.cooking_off
     match: {domain: switch, role: cooking_off}

@@ -1,4 +1,4 @@
-"""Looking lived-in while the house is on vacation (E-285, 20.16).
+"""Looking lived-in while the house is on vacation (E9.13, 20.16).
 
 Every evening in the vacation mode HouseMind makes a plan, a little different each time: the
 living room's lamps go on when it gets dark (plus 0 to 30 minutes), off around the usual
@@ -16,7 +16,7 @@ from typing import Any
 
 from housemind.world.sun import elevation
 
-DARK_SUN = 3.0  # the sun under 3°: dark enough for light, as learning starts out (E-268)
+DARK_SUN = 3.0  # the sun under 3°: dark enough for light, as learning starts out (E4.7)
 BEDTIME = time(23, 0)
 
 

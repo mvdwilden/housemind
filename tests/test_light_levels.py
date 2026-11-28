@@ -1,4 +1,5 @@
-"""Standen voor lampen (E-490 – E-496, design 73): four standen per lamp, the brain in felt
+"""Standen voor lampen (E5.8, E5.11, E5.12, E5.13, E5.14, E5.17, E5.25,
+design 73): four standen per lamp, the brain in felt
 percentages, each lamp its own brightness and colour, Proef on the lamp itself, and what the
 screen and the words show."""
 
@@ -118,7 +119,7 @@ def _device(device_id: str, make: str, model: str):  # type: ignore[no-untyped-d
     return Device(device_id, device_id, None, "demo", make, model)
 
 
-# -- the brain in standen (E-494, E-495) ----------------------------------------------------
+# -- the brain in standen (E5.8, E5.14) ----------------------------------------------------
 
 
 async def start(
@@ -127,7 +128,7 @@ async def start(
     clock = SimulatedClock(at.astimezone(UTC))
     house = load_demo_house("family_home", clock, "nl")
     if plain:
-        # A lamp in the living room that only goes on and off (E-492).
+        # A lamp in the living room that only goes on and off (E5.12).
         lamp = "light.living_plain"
         house.ha.model.entities[lamp] = Entity(
             lamp,
@@ -210,7 +211,7 @@ async def test_left_as_it_is_by_default(tmp_path: Path) -> None:
     hm, clock, ha = await calm_evening(tmp_path, plain=True)
     await ha.simulate("light.living_plain", "on")
     await until(clock, hm, local(19, 22, 16))
-    assert ha.states["light.living_plain"].state == "on"  # keep: as it is (E-492)
+    assert ha.states["light.living_plain"].state == "on"  # keep: as it is (E5.12)
     await hm.stop()
 
 
@@ -244,7 +245,7 @@ async def test_safety_lights_full_and_white(tmp_path: Path) -> None:
     await hm.tick()
     ceiling = ha.states["light.living_ceiling"]
     assert ceiling.state == "on" and pct(ha, "light.living_ceiling") == 100
-    assert ceiling.attributes.get("color_temp_kelvin") == 4000  # white (E-495)
+    assert ceiling.attributes.get("color_temp_kelvin") == 4000  # white (E5.8)
     assert pct(ha, "light.living_reading") == 100
     await hm.stop()
 
@@ -257,7 +258,7 @@ async def test_learning_a_hand_choice_on_the_felt_scale(tmp_path: Path) -> None:
     await hm.stop()
 
 
-# -- Proef (E-491) ----------------------------------------------------------------------
+# -- Proef (E5.17) ----------------------------------------------------------------------
 
 
 async def test_proef_puts_the_lamp_on_its_stand_and_back_after_a_minute(tmp_path: Path) -> None:
@@ -268,7 +269,7 @@ async def test_proef_puts_the_lamp_on_its_stand_and_back_after_a_minute(tmp_path
     assert said is None
     assert pct(ha, "light.living_ceiling") == 4
     assert ha.states["light.living_ceiling"].attributes.get("color_temp_kelvin") == 2200
-    assert hm.in_test("light.living_ceiling", clock.now())  # counts for nothing (E-479)
+    assert hm.in_test("light.living_ceiling", clock.now())  # counts for nothing (E17.10)
     # Another stand in the same minute: the way back stays the one from before the first.
     await clock.advance(30)
     await hm.levels_try("nl", ["light.living_ceiling"], 3, "demo-user-1")
@@ -350,7 +351,7 @@ async def test_a_new_lamp_of_the_same_type_takes_the_standen(tmp_path: Path) -> 
     await hm.levels_save("light.kitchen", STEEP.to_json())
     standen, source, origin = hm.light_levels.of("light.living_reading")
     assert (source, origin) == ("type", "light.kitchen") and standen.pct == STEEP.pct
-    # Saving is for this lamp only (E-493): a lamp of the same type with standen of its own
+    # Saving is for this lamp only (E5.13): a lamp of the same type with standen of its own
     # keeps them – no tick box that writes over all the others.
     own = Standen((10, 30, 50, 90), STEEP.colour)
     await hm.levels_save("light.living_reading", own.to_json())
@@ -360,7 +361,7 @@ async def test_a_new_lamp_of_the_same_type_takes_the_standen(tmp_path: Path) -> 
     await hm.stop()
 
 
-# -- one card for the room (E-499) -------------------------------------------------------
+# -- one card for the room (E5.16) -------------------------------------------------------
 
 
 async def test_the_card_asks_for_the_room_and_says_what_each_lamp_gets(tmp_path: Path) -> None:
@@ -390,7 +391,7 @@ async def test_the_card_asks_for_the_room_and_says_what_each_lamp_gets(tmp_path:
     await hm.stop()
 
 
-# -- vandaag met deze lamp (E-500) -----------------------------------------------------------
+# -- vandaag met deze lamp (E5.19) -----------------------------------------------------------
 
 
 async def test_the_lamps_day_says_what_happened_and_who_went_first(tmp_path: Path) -> None:

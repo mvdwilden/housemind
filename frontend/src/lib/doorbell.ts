@@ -1,4 +1,4 @@
-// The doorbell on a wall tablet (E-187): its camera for 30 seconds, only in kiosk mode. "Sluiten"
+// The doorbell on a wall tablet (E9.24): its camera for 30 seconds, only in kiosk mode. "Sluiten"
 // closes it for that ring; ringing again shows it again.
 import type { TabletView } from "./types";
 

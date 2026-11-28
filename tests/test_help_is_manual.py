@@ -1,4 +1,4 @@
-"""Help is the manual (E-506, B-432), from the user's side. The administrator's wish of
+"""Help is the manual (E11.4, B-432), from the user's side. The administrator's wish of
 12-11-2026: "Als je op het help-icoon klikt, ga je al meteen naar de uitgebreide handleiding
 pop-up, en ik wil dat je een nieuw icoontje maakt met rondleiding. Daarmee vervalt de oude versie
 van de help pop-up." The short questions per level are not shown any more, so every place that

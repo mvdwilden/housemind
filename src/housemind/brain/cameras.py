@@ -1,4 +1,4 @@
-"""Camera detections (E-180, E-181, E-185, E-189; design 16.1, 16.2).
+"""Camera detections (E9.19, E9.20, E9.22; design 16.1, 16.2).
 
 HouseMind never looks at images: it reads what cameras, doorbells and recorders already report
 in Home Assistant, in three forms –
@@ -12,9 +12,9 @@ Which type or word means which detection is knowledge (``knowledge/security/came
 not a brand in the code. The camera that goes with a detection is the one on the same device
 (a second camera such as a package camera only without a main one), else one in the same room.
 
-Never used: who it is – a recognised face is "a person", a licence plate "a vehicle" (E-32) –,
-access by NFC or fingerprint, talking, and every camera setting (E-189). A smoke or CO sensor
-that Home Assistant already marks as one stays with the emergency reactions (E-80).
+Never used: who it is – a recognised face is "a person", a licence plate "a vehicle" (E3.30) –,
+access by NFC or fingerprint, talking, and every camera setting (E9.19). A smoke or CO sensor
+that Home Assistant already marks as one stays with the emergency reactions (E9.7).
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ import yaml
 from housemind.core.model import Entity, HouseModel, State, StateChange
 
 # The sounds and detections HouseMind knows; what each means is in brain/security.py (16.2).
-# Device classes Home Assistant itself gives an emergency sensor: those stay with E-80.
+# Device classes Home Assistant itself gives an emergency sensor: those stay with E9.7.
 EMERGENCY_CLASSES = frozenset({"smoke", "carbon_monoxide", "co", "gas", "moisture", "cold"})
 MOTION_CLASSES = frozenset({"motion", "occupancy", "presence", "moving"})
 NOT_A_STATE = frozenset({"unavailable", "unknown", ""})
@@ -158,13 +158,13 @@ class CameraIndex:
         cameras = self._cameras_by_device()
         for entity in self.model.entities.values():
             if entity.hidden or entity.disabled or entity.entity_category:
-                continue  # settings and diagnostics are no detections (E-189)
+                continue  # settings and diagnostics are no detections (E9.19)
             on_camera = entity.device_id is not None and entity.device_id in cameras
             source = self._source(entity, on_camera)
             if source is None:
                 continue
             if source.form == "binary" and source.kind in ("smoke", "co"):
-                self.smoke[entity.entity_id] = source.kind  # the emergency reactions (E-80)
+                self.smoke[entity.entity_id] = source.kind  # the emergency reactions (E9.7)
                 continue
             self.sources[entity.entity_id] = source
 
@@ -233,7 +233,7 @@ class CameraIndex:
             return None
         if entity.domain == "binary_sensor":
             if entity.device_class in EMERGENCY_CLASSES:
-                return None  # HA marks it as an emergency sensor: E-80 has it
+                return None  # HA marks it as an emergency sensor: E9.7 has it
             kind = self.kind_of(self._label(entity))
             if kind is None and entity.device_class in MOTION_CLASSES:
                 kind = "motion"
@@ -277,7 +277,7 @@ class CameraIndex:
         here = sorted(e.entity_id for e in self.model.in_area(area.id) if usable(e))
         return here[0] if here else None
 
-    # -- what a camera follows (level 4, E-190) -------------------------------------------
+    # -- what a camera follows (level 4, E9.25) -------------------------------------------
 
     def follows(self, camera: str) -> list[tuple[str, str]]:
         """(detection, entity) pairs this camera's detections come from."""

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // What is new in this version (E-150, QA 2 M-36): the server sends only what fits the level –
+  // What is new in this version (E18.6, QA 2 M-36): the server sends only what fits the level –
   // one sentence on Informed, a short list on Involved and Expert, in the person's own language.
   // Once, until Gelezen.
   import type { News } from "../lib/types";

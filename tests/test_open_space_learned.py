@@ -1,4 +1,4 @@
-"""Zones are rooms of their own; whether two rooms share their light is learned (E-530), from
+"""Zones are rooms of their own; whether two rooms share their light is learned (E3.25), from
 the user's side. Found in the real house on 23 November: walking through the dining part of an
 open kitchen, HouseMind put the dining light on – and twenty seconds later, in the kitchen, the
 kitchen light stayed off, because a lamp in one room of an open space was light in the other.

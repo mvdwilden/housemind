@@ -1,7 +1,7 @@
 name: Full test
 
 # Phase 4 of the design (H12.1, H12.3): the long tests that do not run on every change.
-# Weekly, before every release tag, and by hand. Release check items 2–4 (E-144, E-142, E-157).
+# Weekly, before every release tag, and by hand. Release check items 2–4 (E13.16, E16.1, E18.4).
 on:
   schedule:
     - cron: "17 3 * * 1"
@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   year:
-    name: A year in the time machine (E-99, E-158)
+    name: A year in the time machine (E16.2, E17.2)
     if: github.event_name != 'workflow_dispatch' || contains(fromJSON('["all","year"]'), inputs.part)
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -31,7 +31,7 @@ jobs:
       - run: uv run pytest -m slow -s tests/test_year.py
 
   speed:
-    name: Speed like a Raspberry Pi 4 (E-157, B-40)
+    name: Speed like a Raspberry Pi 4 (E16.1, B-40)
     if: github.event_name != 'workflow_dispatch' || contains(fromJSON('["all","speed"]'), inputs.part)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -40,7 +40,7 @@ jobs:
       - run: tools/pi_like.sh tests/test_speed.py
 
   real-ha:
-    name: Real Home Assistant ${{ matrix.tag }} (E-142)
+    name: Real Home Assistant ${{ matrix.tag }} (E13.16)
     if: github.event_name != 'workflow_dispatch' || contains(fromJSON('["all","real-ha"]'), inputs.part)
     runs-on: ubuntu-latest
     timeout-minutes: 30

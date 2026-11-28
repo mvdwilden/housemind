@@ -1,4 +1,4 @@
-# Energy rules for the Netherlands (E-69). Amounts change every year: they are defaults with a
+# Energy rules for the Netherlands (E8.3). Amounts change every year: they are defaults with a
 # source and a date; an administrator can override them, and a knowledge update may replace them.
 schema: 1
 country: NL

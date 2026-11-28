@@ -3,7 +3,7 @@ import type { HistoryView } from "./history";
 
 import type { Texts } from "./i18n";
 
-/** An icon of the set and what it shows of the state now (E-508 – E-510): a lamp's brightness,
+/** An icon of the set and what it shows of the state now (E11.14, E11.15): a lamp's brightness,
  * a battery's level, how far a shutter is closed. */
 export interface IconLook {
   icon?: string;
@@ -18,18 +18,18 @@ export interface Device extends IconLook {
   domain: string;
   state: string;
   on: boolean;
-  /** A device's own light or one of its settings (E-426): no lamp, nothing HouseMind switches. */
+  /** A device's own light or one of its settings (E3.18): no lamp, nothing HouseMind switches. */
   kind?: "" | "status_led" | "setting";
-  /** What it is, in a word (E-427): "lamp", "instelling", "meet de lucht" …; and only AI said so. */
+  /** What it is, in a word (E3.11): "lamp", "instelling", "meet de lucht" …; and only AI said so. */
   function?: string;
   fromAi?: boolean;
   device?: string;
-  /** A group (E-312): its members, and whether it lives in the radio network (E-515). */
+  /** A group (E3.28): its members, and whether it lives in the radio network (E11.32). */
   members?: string[];
   radio?: boolean;
 }
 
-/** A room's entities per device (E-426), its settings last. */
+/** A room's entities per device (E3.18), its settings last. */
 export interface DeviceGroup {
   id: string;
   name: string;
@@ -49,8 +49,8 @@ export interface Room {
   name: string;
   floor: string | null;
   role: string;
-  icon?: string; // the icon of its role, or the one chosen in HA (E-510)
-  active?: (IconLook & { name: string })[]; // what is on: lamps first (E-510)
+  icon?: string; // the icon of its role, or the one chosen in HA (E11.14)
+  active?: (IconLook & { name: string })[]; // what is on: lamps first (E11.14)
   occupied: boolean;
   dark: boolean;
   lightsOn: number;
@@ -62,7 +62,7 @@ export interface Room {
   zones?: RoomZone[];
 }
 
-/** One zone of a presence sensor (E-215): someone there or not, and what follows it. */
+/** One zone of a presence sensor (E3.24): someone there or not, and what follows it. */
 export interface RoomZone {
   id: string;
   name: string;
@@ -77,7 +77,7 @@ export interface Floor {
   rooms: string[];
 }
 
-/** Why Vesta is red, orange or amber, for the line under her word (E-389). */
+/** Why Vesta is red, orange or amber, for the line under her word (E10.4). */
 export interface Why {
   text: string;
   notification: number | null;
@@ -91,8 +91,8 @@ export interface Notice extends IconLook {
   at: string;
   actions: string[];
   proposal: number | null;
-  labels?: Record<string, string>; // a button's own words, such as an alarm's name (E-311)
-  // Per person (E-372): what "Niet meer tonen" offers, whether this person put it off or
+  labels?: Record<string, string>; // a button's own words, such as an alarm's name (E9.10)
+  // Per person (E10.40): what "Niet meer tonen" offers, whether this person put it off or
   // switched it off, until when, and what of it can be shown again.
   mute?: { key: string; text: string }[];
   hidden?: "muted" | "later";
@@ -107,10 +107,10 @@ export interface ProposalView extends IconLook {
   domain: string;
   area: string;
   canRule: boolean;
-  areaId: string | null; // its path in the network while it waits (E-439)
+  areaId: string | null; // its path in the network while it waits (E11.31)
   entity: string;
   at: string;
-  lamps?: ProposalLamp[]; // a stand for a room: what each lamp gets (E-499)
+  lamps?: ProposalLamp[]; // a stand for a room: what each lamp gets (E5.16)
 }
 
 export interface ProposalLamp {
@@ -131,7 +131,7 @@ export interface ReadyCounter {
   target: number;
   text: string; // "96 situaties gezien · 20 nodig"
   met: boolean; // enough of this (never for the corrections: those count against)
-  history?: number; // how much of it came from the history (E-257)
+  history?: number; // how much of it came from the history (E4.14)
 }
 
 /** "Wat ik nu zou doen" (E-295, 20.14): per room, what HouseMind would do now. */
@@ -167,7 +167,7 @@ export interface OwnStep {
   choices: { step: string; name: string; allowed: boolean; why: string | null }[];
 }
 
-/** One skill in one room on "Klaar voor autonomie?" (E-256). */
+/** One skill in one room on "Klaar voor autonomie?" (E4.27). */
 export interface ReadySkill {
   skill: string;
   area: string;
@@ -180,23 +180,23 @@ export interface ReadySkill {
   ready: boolean;
   progress: number;
   bar: { value: number; target: number; against?: boolean; history?: number };
-  good?: number | null; // how often it went well (E-460); null: nothing judged yet
+  good?: number | null; // how often it went well (E4.9); null: nothing judged yet
   watching?: boolean; // an automation or another system steers it: HouseMind only watches
   proven?: boolean; // right often enough: one question, in Wacht op jou
-  unseen?: boolean; // a rule of a new device that has not come up yet (E-485): its own flag (E-501)
-  byDoor?: string; // a small room with one door: its door says who is in (E-505)
+  unseen?: boolean; // a rule of a new device that has not come up yet (E3.8): its own flag (E11.43)
+  byDoor?: string; // a small room with one door: its door says who is in (E3.27)
   counters: ReadyCounter[];
   text: string;
-  when?: string; // when HouseMind does it, in the words of its step, from Betrokken (E-385, E-386)
-  whenDetail?: string; // on Expert: sensors, thresholds, wait, source and how sure (E-387)
+  when?: string; // when HouseMind does it, in the words of its step, from Betrokken (E4.28)
+  whenDetail?: string; // on Expert: sensors, thresholds, wait, source and how sure (E4.29)
   numbers?: { score: number; confidence: number; hits: number; misses: number; corrections: number; since: string | null };
   own?: OwnStep; // an administrator on Expert
-  forget?: boolean; // "Vergeet dit" for an administrator (E-94)
-  steer?: { ids: string[]; text: string }; // the HA automation that steers it (E-317)
-  question?: SteerQuestion; // for an administrator: switch it off, or on again (E-317)
+  forget?: boolean; // "Vergeet dit" for an administrator (E4.16)
+  steer?: { ids: string[]; text: string }; // the HA automation that steers it (E4.25)
+  question?: SteerQuestion; // for an administrator: switch it off, or on again (E4.25)
 }
 
-/** The question in a row (E-317): "off" on Autonomous while an automation still steers it,
+/** The question in a row (E4.25): "off" on Autonomous while an automation still steers it,
  * "on" after a step back while HouseMind switched one off. After a no only the button stays. */
 export interface SteerQuestion {
   kind: "off" | "on";
@@ -214,15 +214,15 @@ export interface ReadyAutomation {
   total: number;
   rooms?: string[]; // the rooms it teaches, for the room filter
   text: string;
-  history?: string | null; // what the history says about it (E-257)
-  // The one list of automations (E-523): what it teaches, what it does (AI), and for an
-  // administrator Uitzetten or Weer aanzetten (E-42).
+  history?: string | null; // what the history says about it (E4.14)
+  // The one list of automations (E11.45): what it teaches, what it does (AI), and for an
+  // administrator Uitzetten or Weer aanzetten (E3.50).
   teaches?: string[];
   does?: DoesView | null;
   canTurnOff?: boolean;
   canTurnOn?: boolean;
-  causes?: string[]; // what starts it, for the filter (E-258)
-  labels?: string[]; // in Home Assistant (E-345)
+  causes?: string[]; // what starts it, for the filter (E11.45)
+  labels?: string[]; // in Home Assistant (E3.14)
   categories?: string[];
 }
 
@@ -230,14 +230,14 @@ export interface ReadyAutomation {
 export interface ReadyPart {
   domain: string;
   name: string;
-  off?: boolean; // the part is off: asleep, what it learned kept (E-400)
+  off?: boolean; // the part is off: asleep, what it learned kept (E4.3)
   offSince?: string | null;
   counts: Record<string, number>;
   cap: string | null;
   capName: string | null;
   text: string;
   limit: boolean;
-  corrections?: { weeks: number[]; text: string }; // per week, oldest first, from level 3 (S-01)
+  corrections?: { weeks: number[]; text: string }; // per week, oldest first, from level 3 (E1.7)
   own?: OwnStep; // an administrator from level 3 (20.10)
   skills?: ReadySkill[];
   automations?: ReadyAutomation[];
@@ -256,7 +256,7 @@ export interface RuleView extends IconLook {
 }
 
 
-/** The house in motion (E-439): the newest thing done or asked, from its room to the device. */
+/** The house in motion (E11.31): the newest thing done or asked, from its room to the device. */
 export interface LivePath {
   area: string;
   entity: string;
@@ -271,25 +271,25 @@ export interface LivePath {
 
 
 export interface Prefs {
-  brainTab?: string; // the tab open in Brein last (E-398, B-316)
+  brainTab?: string; // the tab open in Brein last (E11.42, B-316)
   amount: "less" | "normal" | "more";
   kinds: Record<"important" | "info" | "learning", boolean>;
   maxPerDay: number;
-  questionsPerDay: number; // the question budget on level 4 (E-294)
+  questionsPerDay: number; // the question budget on level 4 (E10.31)
   language: string;
   textSize: "normal" | "large";
-  timing?: "normal" | "longer" | "long"; // time to talk and to read (E-299)
+  timing?: "normal" | "longer" | "long"; // time to talk and to read (E11.26)
   theme: "auto" | "dark" | "light";
-  emergencyPush: boolean | null; // messages in danger: yes, no, or not chosen (E-20)
+  emergencyPush: boolean | null; // messages in danger: yes, no, or not chosen (E10.38)
   bundleAt: string; // the day's bundle, "HH:MM" (B-30)
-  quietFrom: string; // own quiet hours on level 4, "" = learned (E-290)
+  quietFrom: string; // own quiet hours on level 4, "" = learned (E10.39)
   quietUntil: string;
   briefing: Record<"weather" | "agenda" | "energy", boolean>;
   bedtimeCheck: boolean;
   reportDay: number;
   spokenPerDay: number;
   address: "je" | "u";
-  tour?: number[]; // the levels this person saw the tour for (E-249)
+  tour?: number[]; // the levels this person saw the tour for (E11.5)
 }
 
 export interface EnergyPoint {
@@ -297,8 +297,6 @@ export interface EnergyPoint {
   price: number | null;
   solar: number;
   house: number;
-  battery: number; // measured, before now only: + charging, − discharging (E-363, B-253)
-  car: number; // measured, before now only
   boiler: number;
   grid: number; // + from the grid, − to the grid
   past: boolean; // before now: what was measured today
@@ -307,11 +305,10 @@ export interface EnergyPoint {
   solarHigh?: number;
 }
 
-// The day clock (E-346, B-223): the coming 24 hours per quarter, with what HouseMind does.
+// The day clock (E8.20, B-223): the coming 24 hours per quarter, with what HouseMind does.
 export interface EnergyClock {
   start: number; // minutes after midnight of the first quarter
   now: string;
-  soc: number | null; // how full the battery is now, measured
   doing: string | null;
   summary: string; // the clock in words, for who cannot see the colours
   points: { at: string; price: number | null; solar: number; doing: string | null }[];
@@ -328,35 +325,33 @@ export interface EnergyBlock {
   end: string;
   why: string;
   price: string | null;
-  expected?: string | null; // what it should bring (E-379)
+  expected?: string | null; // what it should bring (E8.15)
 }
 
 export interface EnergyView {
   sentence: string;
-  more?: string; // Lees meer: the manual's part that explains the sentence (E-388)
+  more?: string; // Lees meer: the manual's part that explains the sentence (E8.6)
   has: Record<string, boolean | number>;
-  // Now and today (E-364, B-252): the battery and the car are only shown (E-363).
+  // Now and today (E8.17, B-252): the sun, the grid and the house – never a home battery or the
+  // car (E8.4, E11.52).
   live?: {
     solar: number | null;
     grid: number | null;
     house: number | null;
-    batteries: { name: string; pct: number | null; watts: number | null }[];
-    car: { plugged: boolean | null; watts: number | null; pct: number | null } | null;
   };
-  today?: Partial<Record<"import_kwh" | "export_kwh" | "solar_kwh" | "battery_in_kwh" | "battery_out_kwh" | "car_kwh", number>>;
+  today?: Partial<Record<"import_kwh" | "export_kwh" | "solar_kwh", number>>;
   chart?: EnergyPoint[];
   clock?: EnergyClock | null;
   blocks?: EnergyBlock[];
-  managed?: string[];
   currency?: string;
   steps?: { device: string; what: string; start: string; end: string; why: string; price?: string | null; expected?: string | null; calc?: string }[];
-  // What each part brought in the last four weeks; a part that did not pay rests (E-378, E-379).
+  // What each part brought in the last four weeks; a part that did not pay rests (E8.15).
   parts?: { name: string; text: string; resting: boolean; amount: number; icon?: string }[];
-  // The prices in numbers, and what is in them – only what the integration states (E-304).
+  // The prices in numbers, and what is in them – only what the integration states (E8.19).
   priceRange?: string;
   priceBasis?: string;
   tips?: string[]; // without steering, never a notification (B-254)
-  measuringDay?: { day: number; of: number } | null; // the first weeks (E-408)
+  measuringDay?: { day: number; of: number } | null; // the first weeks (E8.6)
   costs?: { today: string; month: string; exportKwh: number }; // B-255
   savings?: {
     measuring: boolean;
@@ -380,7 +375,7 @@ export interface EnergySettingsView {
   country: string;
 }
 
-/** One thing the brain thought (E-218): saw → thought → did; more per level. */
+/** One thing the brain thought (E11.30): saw → thought → did; more per level. */
 export interface MindItem extends IconLook {
   at: string;
   area: string;
@@ -392,18 +387,18 @@ export interface MindItem extends IconLook {
   did?: string;
   details?: string[];
   checks?: { name: string; state: "ok" | "stop" | "none" }[]; // the gate's checks, Expert (QA 3)
-  cause?: string; // from level 2: what it saw and what it did, for the flow (E-436)
+  cause?: string; // from level 2: what it saw and what it did, for the flow (E11.30)
   effect?: string;
 }
 
 export interface Snapshot {
   orb: string;
-  secured?: boolean; // the alarm is on (E-539)
+  secured?: boolean; // the alarm is on (E10.3)
   vesta?: { name: string; formal: boolean };
-  themes?: SchemeView[]; // the colour schemes that passed the check (E-266, E-267)
-  manual?: { available: boolean; links: Record<string, string> }; // the manual in the app (E-238)
+  themes?: SchemeView[]; // the colour schemes that passed the check (E11.23, E11.24)
+  manual?: { available: boolean; links: Record<string, string> }; // the manual in the app (E18.8)
   line: string;
-  why?: Why | null; // why Vesta has her colour, in that line instead (E-389)
+  why?: Why | null; // why Vesta has her colour, in that line instead (E10.4)
   mind?: MindItem[];
   level: number;
   language: string;
@@ -412,19 +407,19 @@ export interface Snapshot {
   levels: { level: number; key: string }[];
   user: { name: string | null; isAdmin: boolean };
   paused: { active: boolean; open: boolean; until: string | null; domains: Record<string, string | null>; hour?: string | null; morning?: string | null };
-  tests?: { id: number; room: string; part: string; until: string }[]; // a testkwartier that runs (E-477)
+  tests?: { id: number; room: string; part: string; until: string }[]; // a testkwartier that runs (E17.8)
   features: { energy: boolean; ai: string };
   version: string;
-  news?: News | null; // what is new, by level, once (E-150)
+  news?: News | null; // what is new, by level, once (E18.6)
   languageNames: Record<string, string>;
-  haOldest?: string; // the lowest Home Assistant version (Over HouseMind, E-413)
+  haOldest?: string; // the lowest Home Assistant version (Over HouseMind, E11.51)
   prefs: Prefs;
-  onboarding: { person: boolean; house: boolean; again?: boolean }; // again: with the answers of now (E-272)
-  houseMode?: string; // home, away, sleep, vacation or guests (E-286)
-  safeMode?: string | null; // after a failed update: failed or newer (E-301)
+  onboarding: { person: boolean; house: boolean; again?: boolean }; // again: with the answers of now (E13.17)
+  houseMode?: string; // home, away, sleep, vacation or guests (E3.40)
+  safeMode?: string | null; // after a failed update: failed or newer (E13.13)
   speech?: { cloud: string[]; local: boolean } | null; // where Vesta's voice goes (20.19)
-  // Not set up yet (E-277): "pending", the step the administrator is at, or "done".
-  setup?: { state: string; language: string; readWait?: number; labels?: number }; // readWait: seconds Klaar still waits (E-396); labels used as a hint (E-345)
+  // Not set up yet (E13.4): "pending", the step the administrator is at, or "done".
+  setup?: { state: string; language: string; readWait?: number; labels?: number }; // readWait: seconds Klaar still waits (E13.7); labels used as a hint (E3.14)
   activeAreas: number;
   totalAreas: number;
   day?: string;
@@ -437,22 +432,22 @@ export interface Snapshot {
   floors?: Floor[];
   rules?: RuleView[];
   readiness?: ReadyPart[];
-  readinessOther?: ReadyAutomation[]; // automations no part lists, in the same list (E-523)
-  knowledgeWaiting?: number; // what waits in Wat ik weet, an administrator from Involved (E-524)
-  youGet?: string[]; // what this person gets (E-407)
-  keepTerms?: string[]; // how long HouseMind keeps what (E-409)
-  history?: HistoryView; // reading the history (E-257)
-  rhythm?: Rhythm; // the rhythm of the house, from Involved (E-366 – E-368)
-  rhythmLine?: string; // Informed: the rhythm in one sentence on Huis (E-368)
-  dayRing?: number[]; // Ontzorgd: a dot per thing done today (E-435)
-  livePath?: LivePath | null; // from Betrokken: the newest decision as a path (E-439)
-  dayRooms?: { room: string; marks: { at: number; outcome: string }[] }[]; // levels 2 and 3 (E-436)
+  readinessOther?: ReadyAutomation[]; // automations no part lists, in the same list (E11.45)
+  knowledgeWaiting?: number; // what waits in Wat ik weet, an administrator from Involved (E11.48)
+  youGet?: string[]; // what this person gets (E10.35)
+  keepTerms?: string[]; // how long HouseMind keeps what (E15.6)
+  history?: HistoryView; // reading the history (E4.14)
+  rhythm?: Rhythm; // the rhythm of the house, from Involved (E3.41, E3.42)
+  rhythmLine?: string; // Informed: the rhythm in one sentence on Huis (E3.42)
+  dayRing?: number[]; // Ontzorgd: a dot per thing done today (E11.27)
+  livePath?: LivePath | null; // from Betrokken: the newest decision as a path (E11.31)
+  dayRooms?: { room: string; marks: { at: number; outcome: string }[] }[]; // levels 2 and 3 (E11.30)
   reaction?: { ms: number | null; maxMs: number | null }; // Expert: in Over HouseMind (QA 3)
   energy?: EnergyView | null;
-  demo?: DemoLive; // only in a demo house: the bar with the house's own time (E-321)
+  demo?: DemoLive; // only in a demo house: the bar with the house's own time (E17.3)
 }
 
-// 'Speel het huis' (E-321, chapter 25): only in a demo house.
+// 'Speel het huis' (E17.3, chapter 25): only in a demo house.
 export interface DemoLive {
   now: string; // the demo house's time when the server sent it
   speed: number; // 0.05 (twenty times slower) … 1 … 20 (twenty times faster)
@@ -490,8 +485,8 @@ export interface PlayView {
   happened: PlayLine[];
 }
 
-/** Test het huis (E-474 – E-481, design 70): what the panel shows for one room. */
-/** How a line of Speel het na goes for real (E-518): on Autonoom, Voorstellen or Observeren, held
+/** Test het huis (E17.4, E17.5, E17.8, E17.9, E17.10, E17.11, E17.12, design 70): what the panel shows for one room. */
+/** How a line of Speel het na goes for real (E17.5): on Autonoom, Voorstellen or Observeren, held
  * by a hand, steered by something else, not at all, or an emergency. */
 export type TestKind = "auto" | "ask" | "watch" | "hand" | "other" | "not" | "emergency";
 
@@ -499,25 +494,25 @@ export interface TestView {
   rooms: { id: string; name: string; icon?: string }[];
   area: string | null;
   now: string; // what the room measures now, in one line
-  // Speel het na: only what the room has (E-475); a part of the day brings its light (E-519).
+  // Speel het na: only what the room has (E17.5); a part of the day brings its light (E17.6).
   situations: { key: string; on: boolean; implied: boolean }[];
-  // Per line how it goes for real, and whether Doe het echt does it – else why not (E-518).
+  // Per line how it goes for real, and whether Doe het echt does it – else why not (E17.5).
   lines: ({ text: string; real: string; kind: TestKind; outcome: string; will: boolean; skip: string | null } & IconLook)[];
-  // Doe het echt in this room (E-518): until when, and per line done, back, kept, left or not.
+  // Doe het echt in this room (E17.5): until when, and per line done, back, kept, left or not.
   plays: { id: number; until: string; running: boolean; lines: ({ text: string; state: "done" | "back" | "kept" | "left" | "skipped" | "note"; say: string } & IconLook)[] }[];
-  // Loop zelf rond, the testkwartier (E-477): the parts this room can test for real, and the one running.
+  // Loop zelf rond, the testkwartier (E17.8): the parts this room can test for real, and the one running.
   quarter: { parts: { key: string; name: string; running: { id: number; until: string } | null }[]; minutes: number[]; standard: number };
   anyRunning: boolean;
   nothing: string | null;
   happened: { id: number; at: string; text: string; outcome: string; check: string | null; ms: number | null; test: boolean }[];
-  blocked: string | null; // an emergency now: no testing (E-480)
+  blocked: string | null; // an emergency now: no testing (E17.12)
 }
 
 export interface DeviceRow extends IconLook {
   id: string;
   name: string;
   area: string;
-  device: string; // the device it belongs to, for "Per ruimte" (E-258)
+  device: string; // the device it belongs to, for "Per ruimte" (E11.45)
   deviceId: string;
   typeKey: string;
   part: string;
@@ -529,16 +524,16 @@ export interface DeviceRow extends IconLook {
   controls: boolean;
   excluded: boolean;
   state: string;
-  detects?: string | null; // a camera: which detections HouseMind follows (E-190)
-  vesta?: string; // how Vesta says it (E-411)
-  labels?: string[]; // its labels in Home Assistant, and its device's (E-345)
+  detects?: string | null; // a camera: which detections HouseMind follows (E9.25)
+  vesta?: string; // how Vesta says it (E10.7)
+  labels?: string[]; // its labels in Home Assistant, and its device's (E3.14)
   labelHint?: string | null; // the label that gave its part
-  // A group (E-312): what kind, its members, and whether it switches them in one go.
+  // A group (E3.28): what kind, its members, and whether it switches them in one go.
   group?: { source: string; sourceName: string; radio: boolean; members: string[]; steers: boolean; why?: string };
   partOf?: { id: string; name: string }; // the group that switches this device
   areaId?: string;
-  levels?: LevelsView; // a lamp's standen (E-490 – E-496)
-  temps?: TempsView; // its room's Temperaturen (E-583)
+  levels?: LevelsView; // a lamp's standen (E5.8, E5.11, E5.12, E5.13, E5.14, E5.17, E5.25)
+  temps?: TempsView; // its room's Temperaturen (E7.2)
 }
 
 /** A lamp's standen in Brein › Apparaten (B-413). */
@@ -553,18 +548,18 @@ export interface LevelsView {
   colours: { key: string; name: string }[];
   edit: boolean;
   rhythm: { by: "ha"; name: string | null; ours?: boolean } | { by: "own"; on: boolean } | null;
-  today?: { events: LampEventView[]; since: string | null }; // vandaag met deze lamp (E-500)
-  offWait?: OffWaitView | null; // uit na … zonder beweging (E-575); null: never by itself (outside)
+  today?: { events: LampEventView[]; since: string | null }; // vandaag met deze lamp (E5.19)
+  offWait?: OffWaitView | null; // uit na … zonder beweging (E5.4); null: never by itself (outside)
 }
 
-/** How long a lamp waits once its room is empty (E-575). */
+/** How long a lamp waits once its room is empty (E5.4). */
 export interface OffWaitView {
   minutes: number | null; // its own wait; null: what the room learned counts
   room: number; // the room's learned or start wait, in minutes
   roomText: string; // "5 min", "1,5 min"
   learned: boolean;
   line: string; // the line in the lamp's row
-  sensed: boolean; // a sensor can tell nobody is there (E-462)
+  sensed: boolean; // a sensor can tell nobody is there (E4.18)
   motionOnly: boolean; // only motion: someone sitting still is not seen
   max: number;
 }
@@ -586,12 +581,12 @@ export interface AutomationView {
   teaches: string[];
   canTurnOff: boolean;
   canTurnOn: boolean;
-  history?: string | null; // what the history says about it (E-257)
-  rooms: string[]; // what the buttons above the list filter on (E-258)
+  history?: string | null; // what the history says about it (E4.14)
+  rooms: string[]; // what the buttons above the list filter on (E11.45)
   parts: string[];
   causes: string[];
   scene: boolean;
-  labels?: string[]; // in Home Assistant (E-345)
+  labels?: string[]; // in Home Assistant (E3.14)
   categories?: string[];
   labelHint?: string | null; // the category or label that gave its part
   does?: DoesView | null; // what it does in plain words, from AI (B-346)
@@ -604,7 +599,7 @@ export interface DoesView {
   takeOver: "yes" | "partly" | "no";
 }
 
-/** A scene or script in Home Assistant, only to look at (E-03, E-258). */
+/** A scene or script in Home Assistant, only to look at (E1.12, E11.45). */
 export interface SceneScriptView {
   id: string;
   name: string;
@@ -612,15 +607,15 @@ export interface SceneScriptView {
   rooms: string[];
   parts: string[];
   text: string;
-  labels?: string[]; // in Home Assistant (E-345)
+  labels?: string[]; // in Home Assistant (E3.14)
   categories?: string[];
   labelHint?: string | null;
   does?: DoesView | null; // a script, in plain words from AI (B-346)
 }
 
-/** One thing HouseMind knows of the house (E-205): a room's or a switch's role, what a sensor
- * measures (from behaviour, E-203), where the rules doubt (B-359), what an entity is (E-427),
- * with where it stands (E-524) – so that every answer can be taken back (E-525). */
+/** One thing HouseMind knows of the house (E3.20): a room's or a switch's role, what a sensor
+ * measures (from behaviour, E3.13), where the rules doubt (B-359), what an entity is (E3.11),
+ * with where it stands (E11.48) – so that every answer can be taken back (E3.22). */
 export interface KnowledgeRow {
   id: string; // "area:hobby:role"
   kind: "area" | "entity";
@@ -632,21 +627,21 @@ export interface KnowledgeRow {
   source: "ai" | "behaviour" | "rules" | "person";
   fromAI: boolean; // still only AI's: watched and learned, not proposed or done (50.8)
   note: string; // what Klopt means for it
-  state: "open" | "yes" | "no"; // Te bevestigen, Bevestigd, Klopt niet (E-524)
+  state: "open" | "yes" | "no"; // Te bevestigen, Bevestigd, Klopt niet (E11.48)
   since: string; // when it got this state
-  room: string; // its room's name, or "" (E-524)
+  room: string; // its room's name, or "" (E11.48)
   roomId: string;
-  device?: string; // the device an entity belongs to, to fold per device (E-524)
+  device?: string; // the device an entity belongs to, to fold per device (E11.48)
   deviceId?: string;
-  deviceModel?: string; // its type, beside the device's name (E-432)
-  was?: string; // what HouseMind thought itself, under a person's own answer (E-525)
+  deviceModel?: string; // its type, beside the device's name (E3.21)
+  was?: string; // what HouseMind thought itself, under a person's own answer (E3.22)
   why?: string;
   certainty?: number; // percent
   options?: { id: string; name: string }[]; // another sensor of the room (B-359)
-  unknown?: boolean; // a room HouseMind does not know (E-486): only the list, no Klopt
+  unknown?: boolean; // a room HouseMind does not know (E3.23): only the list, no Klopt
 }
 
-/** Wat ik weet in Brein (E-524), for administrators on Betrokken and Expert: Herkend (a count),
+/** Wat ik weet in Brein (E11.48), for administrators on Betrokken and Expert: Herkend (a count),
  * every finding with its state, and the scenes and scripts to read. */
 export interface HouseKnowledgeView {
   ai: boolean;
@@ -656,7 +651,7 @@ export interface HouseKnowledgeView {
   functions: { id: string; name: string }[];
   described: number;
   roles: { id: string; name: string }[];
-  switchRoles: { id: string; name: string }[]; // what a switch drives (E-580)
+  switchRoles: { id: string; name: string }[]; // what a switch drives (E3.19)
   scenes: SceneScriptView[];
 }
 
@@ -670,14 +665,14 @@ export interface VestaSettings {
   name: string;
   defaultName: string;
   language: string;
-  houseLanguage: string; // the language of the house, to change in House settings (E-320)
+  houseLanguage: string; // the language of the house, to change in House settings (E10.13)
   languages: Record<string, string>; // each language in its own words
   chosen: VestaVoice | null;
   recommended: VestaVoice | null;
   engines: { id: string; name: string; voices: { id: string; name: string }[] }[];
 }
 
-/** A colour scheme from a file (E-266, E-267): the colours by their design-system role. */
+/** A colour scheme from a file (E11.23, E11.24): the colours by their design-system role. */
 export interface SchemeView {
   id: string;
   name: string;
@@ -689,7 +684,7 @@ export interface SchemeView {
   own: boolean;
 }
 
-/** Why a colour scheme file is left out (E-267). */
+/** Why a colour scheme file is left out (E11.24). */
 export interface SchemeProblem {
   file: string;
   code: "unreadable" | "id" | "base" | "level" | "missing" | "not_a_colour" | "contrast";
@@ -714,32 +709,32 @@ export interface HouseSettings {
   givenBack: boolean;
   consentLearning: boolean;
   historyLearning?: boolean;
-  history?: HistoryView; // learning from the history (E-257)
+  history?: HistoryView; // learning from the history (E4.14)
   maxStep: Record<string, string>;
-  parts?: PartView[]; // one list, Uit to Autonoom (E-399)
+  parts?: PartView[]; // one list, Uit to Autonoom (E4.3)
   petAreas: string[];
-  newPersonLevel: number; // where a new resident begins (E-287)
+  newPersonLevel: number; // where a new resident begins (E2.6)
   residentTopLevel?: number; // the highest level for a non-administrator (QA 3)
-  phonelessResidents: boolean; // residents without a phone of their own (E-293)
+  phonelessResidents: boolean; // residents without a phone of their own (E3.31)
   departed?: { id: string; name: string }[]; // no longer in HA: to forget (QA 2, M-9)
   privateNames?: string[]; // their first names, only to leave them out at an AI (B-174)
   namesInRooms?: string[]; // names found in room names, also left out
-  livedIn?: boolean; // looking lived-in on vacation (E-285)
-  vestaWindow?: boolean; // Vesta opens her window with a question by herself, for the whole house (E-450)
+  livedIn?: boolean; // looking lived-in on vacation (E9.13)
+  vestaWindow?: boolean; // Vesta opens her window with a question by herself, for the whole house (E10.29)
   // Which alarm is "the alarm" (B-67) and the sounds that only count after a choice (16.2).
   security?: {
     alarms: { id: string; name: string; inUse: boolean }[];
     alarm: string | null;
-    auto: string | null; // the only alarm in use: taken by itself (E-311)
+    auto: string | null; // the only alarm in use: taken by itself (E9.10)
     cameras: boolean;
     sounds: string[];
     chosen: string[];
     hasAlarm: boolean;
     coverings: { id: string; name: string; area: string }[]; // may open at an alarm (B-170)
     open: string[]; // chosen by an administrator; nothing by default
-    selfArm?: { away: boolean; night: boolean }; // on by itself, the standing yes (E-540)
+    selfArm?: { away: boolean; night: boolean }; // on by itself, the standing yes (E9.11)
     selfCan?: { away: boolean; night: boolean }; // possible: that mode, no code
-    // The alarm reaction (E-543, E-546): lamps that flash red, what goes up at a fire.
+    // The alarm reaction (E9.9, E9.14): lamps that flash red, what goes up at a fire.
     signalLamps?: { id: string; name: string; area: string; suggested: boolean }[];
     signal?: string[];
     fireCovers?: { id: string; name: string; area: string }[];
@@ -767,12 +762,12 @@ export interface HouseSettings {
     spent: number;
     budgetState: string;
     budget: number;
-    taskModels?: Record<string, string>; // Expert: a model per task (E-49)
+    taskModels?: Record<string, string>; // Expert: a model per task (E12.5)
     spentByTask?: Record<string, number>;
-    // The AI tasks of Home Assistant to choose from, and where each works (E-422).
+    // The AI tasks of Home Assistant to choose from, and where each works (E12.4).
     aiTasks?: { id: string; name: string; place: "local" | "cloud" | "unknown" }[];
     aiTaskLimit?: number; // questions a day to one in the cloud
-    images?: boolean; // camera images described by the AI in the house (E-424)
+    images?: boolean; // camera images described by the AI in the house (E12.11)
   };
 }
 
@@ -790,9 +785,9 @@ export interface TabletView {
   weather: string | null;
   summary: string;
   scenes: { id: string; name: string; source: "start" | "person" }[];
-  // The doorbell (E-187): its camera straight from Home Assistant, for 30 seconds.
+  // The doorbell (E9.24): its camera straight from Home Assistant, for 30 seconds.
   doorbell?: { at: string; seconds: number; left: number; where: string; url: string | null } | null;
-  // The alarm or a fire, while it goes on (E-544): red, what, where and when; a break-in with a
+  // The alarm or a fire, while it goes on (E9.17): red, what, where and when; a break-in with a
   // camera's image and the button to the alarm, a fire without anything that distracts.
   alarm?: { kind: string; title: string; where: string; at: string; advice: string; url?: string | null; alarm?: string | null } | null;
 }
@@ -807,7 +802,7 @@ export interface IntegrationView {
   forward: string;
   name: string;
   agents: string[];
-  // Vesta's own Assist pipeline (E-280): hers, someone's with HouseMind's agent, none yet, or
+  // Vesta's own Assist pipeline (E13.10): hers, someone's with HouseMind's agent, none yet, or
   // no agent yet (the link comes first).
   pipeline?: { state: "ours" | "other" | "none" | "no_agent"; name?: string; language?: string; voice?: string };
   // Whether HA really reaches HouseMind now (20.23): ok, an old key, or nothing heard.
@@ -818,7 +813,7 @@ export interface IntegrationView {
 }
 
 
-/** "Mijn gegevens" (E-300): what HouseMind keeps about one person. */
+/** "Mijn gegevens" (E15.6): what HouseMind keeps about one person. */
 export interface MyData {
   known: boolean;
   level: number;
@@ -829,14 +824,14 @@ export interface MyData {
   rules: string[];
 }
 
-/** What is new in this version, as much as fits the level (E-150). */
+/** What is new in this version, as much as fits the level (E18.6). */
 export interface News {
   version: string;
   one?: string;
   list?: string[];
 }
 
-/** One thing in Home Assistant netjes (E-352, B-245). */
+/** One thing in Home Assistant netjes (E14.4, B-245). */
 export interface TidyItem {
   key: string;
   kind:
@@ -905,16 +900,16 @@ export interface TidySystem {
     share?: number;
     heavy?: boolean;
     free?: number;
-    backup?: number; // the size of the newest automatic backup (E-397)
+    backup?: number; // the size of the newest automatic backup (E14.9)
     room?: number; // how many more backups fit, rounded down
     looseBytes?: number; // what the old loose backups take, when the disk fills
-    backups?: number; // what all backups on this device take, for the ring (E-451)
+    backups?: number; // what all backups on this device take, for the ring (E14.9)
   };
-  keepAll: boolean; // Home Assistant keeps every automatic backup (E-397)
+  keepAll: boolean; // Home Assistant keeps every automatic backup (E14.9)
   loose: { id: string; name: string; date: string; size: number }[]; // old loose backups, oldest first
 }
 
-/** What Home Assistant does with its automatic backups (E-397): how often and how many. */
+/** What Home Assistant does with its automatic backups (E14.9): how often and how many. */
 export interface TidyKeep {
   recurrence: "daily" | "custom_days" | "never";
   days: string[]; // "mon" … "sun"
@@ -935,7 +930,7 @@ export interface TidyUpdate {
   known: boolean;
 }
 
-/** The last round of Home Assistant netjes (E-351, B-245). */
+/** The last round of Home Assistant netjes (E14.1, B-245). */
 export interface TidyView {
   checkedAt: string | null;
   startsAt: string | null;
@@ -949,7 +944,7 @@ export interface TidyView {
   marks: { target: string; name: string; how: string; start: string | null; end: string | null; until: string | null; reviewAt: string; at: string }[]; // B-239
 }
 
-/** The rhythm of the house (E-366 – E-368, chapter 35). */
+/** The rhythm of the house (E3.41, E3.42, chapter 35). */
 export interface RhythmMoment {
   key: string;
   label: string;
@@ -962,7 +957,7 @@ export interface RhythmDay {
   key: string;
   label: string;
   bar: { kind: "sleep" | "morning" | "away" | "home"; from: number; to: number }[];
-  unsure?: { from: number; to: number }[]; // not sure yet, striped over the bar (E-507)
+  unsure?: { from: number; to: number }[]; // not sure yet, striped over the bar (E3.42)
   learning?: boolean; // the bar comes from the nights so far, not from settled times
   moments: RhythmMoment[];
 }
@@ -975,10 +970,10 @@ export interface RhythmOther {
   to?: string | null;
 }
 
-/** What HouseMind learned in one room (E-415): its own sentences, and the AI's story. */
+/** What HouseMind learned in one room (E12.14): its own sentences, and the AI's story. */
 export interface RhythmHabit {
   area: string;
-  icon?: string; // the room's icon (E-511)
+  icon?: string; // the room's icon (E11.14)
   room: string;
   lines: string[];
   text: string | null; // the AI's story, only when written for exactly these sentences
@@ -986,8 +981,8 @@ export interface RhythmHabit {
 }
 
 export interface Rhythm {
-  now?: string | null; // the part of the day now, from the house's rhythm (E-455)
-  today?: string; // today's type of day and the minute now: the line "nu" on its bar (E-507)
+  now?: string | null; // the part of the day now, from the house's rhythm (E3.44)
+  today?: string; // today's type of day and the minute now: the line "nu" on its bar (E3.42)
   minute?: number;
   days: RhythmDay[];
   other: RhythmOther[];
@@ -995,13 +990,13 @@ export interface Rhythm {
   habits?: RhythmHabit[];
 }
 
-/** One temperature in the Temperaturen window (E-583) and where it comes from. */
+/** One temperature in the Temperaturen window (E7.2) and where it comes from. */
 export interface TempValue {
   value: number;
   from: "own" | "learned" | "start" | "start_away";
 }
 
-/** Temperaturen of a room (E-583): Thuis, Slapen and Weg per way of working, and "Pas na". */
+/** Temperaturen of a room (E7.2): Thuis, Slapen and Weg per way of working, and "Pas na". */
 export interface TempsView {
   area: string;
   room: string;

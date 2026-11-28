@@ -47,7 +47,7 @@ class Rig:
         return self.engine.evaluate(snap, self.house.ha.states)
 
     def run_as(self, mode: HouseMode, hours: float) -> list[ActionRequest]:
-        """As if the house were in this mode for so many hours (E-315)."""
+        """As if the house were in this mode for so many hours (E7.1)."""
         snap = self.world.snapshot(self.clock.now())
         since = snap.local - timedelta(hours=hours)
         snap = replace(snap, mode=mode, mode_since=since)
@@ -120,9 +120,9 @@ async def test_night_light_in_hall_but_no_light_in_bedroom(catalog: Catalog) -> 
     await rig.set("binary_sensor.bathroom_motion", "on")
     bathroom = _by(rig.run(), "light.bathroom")
     assert bathroom and bathroom[0].skill == "night_light"
-    assert bathroom[0].data == {"brightness_pct": 15}  # Gedimd (E-494)
-    # The hall is a pet area: motion alone while the house sleeps is perhaps the dog (E-90) –
-    # not right after someone left the bathroom, which is a person walking (E-529).
+    assert bathroom[0].data == {"brightness_pct": 15}  # Gedimd (E5.14)
+    # The hall is a pet area: motion alone while the house sleeps is perhaps the dog (E3.36) –
+    # not right after someone left the bathroom, which is a person walking (E3.36).
     await rig.clock.advance(3 * 60)
     await rig.set("binary_sensor.hall_motion", "on")
     assert not _by(rig.run(), "light.hall")
@@ -134,7 +134,7 @@ async def test_night_light_in_hall_but_no_light_in_bedroom(catalog: Catalog) -> 
 
 async def test_heating_follows_house_mode_and_open_window(catalog: Catalog) -> None:
     rig = Rig(catalog, "family_home", EVENING)
-    # Away for a few hours: the heating stays as it is – they will be back (E-315).
+    # Away for a few hours: the heating stays as it is – they will be back (E7.1).
     assert not _by(rig.run_as(HouseMode.AWAY, 23), "climate.living")
     # Away for over a day (a vacation, a business trip): lower.
     living = _by(rig.run_as(HouseMode.AWAY, 25), "climate.living")
@@ -155,7 +155,7 @@ async def test_heating_follows_house_mode_and_open_window(catalog: Catalog) -> N
 
 
 async def test_leaving_a_room_leaves_the_heating(catalog: Catalog) -> None:
-    """Someone walking out of a room is somewhere else in the house (E-315)."""
+    """Someone walking out of a room is somewhere else in the house (E7.1)."""
     rig = Rig(catalog, "family_home", EVENING - timedelta(hours=4))  # 17:00 local
     await rig.set("binary_sensor.living_presence", "on")
     rig.run()
@@ -167,7 +167,7 @@ async def test_leaving_a_room_leaves_the_heating(catalog: Catalog) -> None:
 
 async def test_the_room_itself_reaches_the_wish(catalog: Catalog) -> None:
     """A thermostat that measures warmer than the room: half a degree more at a time, at most
-    once an hour; warm enough stays; a whole degree too warm goes half a degree back (E-315)."""
+    once an hour; warm enough stays; a whole degree too warm goes half a degree back (E7.1)."""
     rig = Rig(catalog, "family_home", EVENING - timedelta(hours=3))  # 18:00 local, at home
     room = {"living": 19.5}
     rig.engine.room_air = lambda area_id, states: room.get(area_id)
@@ -195,7 +195,7 @@ async def test_the_room_itself_reaches_the_wish(catalog: Catalog) -> None:
 
 
 async def test_a_heat_pump_that_heats_and_cools(catalog: Catalog) -> None:
-    """E-318 (B-185): one setpoint for heating and cooling – the wish a person set, reached in
+    """E7.3 (B-185): one setpoint for heating and cooling – the wish a person set, reached in
     the room in both directions; a day away uses its own "away", and back home its usual mode.
     Before, a heat pump on "heat and cool" was left alone altogether."""
     rig = Rig(catalog, "family_home", EVENING - timedelta(hours=3))  # 18:00 local, at home

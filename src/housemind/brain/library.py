@@ -1,4 +1,4 @@
-"""What the Help and the manual say, for Vesta (E-246, E-238, B-94).
+"""What the Help and the manual say, for Vesta (E10.26, E18.8, B-94).
 
 At start every Help question (four languages, per level) and every part of the manual that ships
 with the app (``knowledge/manual/<language>.html``, with an id per chapter and section) becomes
@@ -7,7 +7,7 @@ with the start of long words, so "microfoon" also finds "microfoons". No search 
 stays in the house. ``help-links.yaml`` says which part of the manual tells more about each Help
 question ("Lees meer").
 
-The manual comes in two forms (E-324, B-194): the formatted one, the same page as online, with a
+The manual comes in two forms (E18.8, B-194): the formatted one, the same page as online, with a
 ``<section id>`` per chapter and a ``<div class="sub" id>`` per section; and the plain one, an
 ``<article>`` with an ``<h2 id>`` or ``<h3 id>`` per part, for a language that has no formatted
 one yet.
@@ -109,7 +109,7 @@ class Library:
 
     def place(self, piece: Piece) -> tuple[str, str] | None:
         """Where a piece is in the manual: the part's id and title. A Help question is at the
-        part ``help-links.yaml`` names for it – the Help is the manual (E-506), its short
+        part ``help-links.yaml`` names for it – the Help is the manual (E11.4), its short
         questions are not shown any more. None when the manual has no such part."""
         if piece.source == "manual":
             return piece.key.split(":", 1)[1], piece.title
@@ -177,7 +177,7 @@ class Library:
         return scored[:limit]
 
     def fits(self, question: str, language: str, piece: Piece) -> bool:
-        """Whether a hit is a real answer (E-349, B-230): a real question of at least three
+        """Whether a hit is a real answer (E10.18, B-230): a real question of at least three
         words, whose own words are in the piece – two of them when it has more, and most of
         them. One or two words ("graag", "liever niet") are never enough."""
         code = language if language in self._index else language.split("-")[0]
@@ -287,7 +287,7 @@ class _Parts(HTMLParser):
 
 
 def manual_for(source: str, name: str) -> str:
-    """The manual with the name the administrator gave her, where it says Vesta (E-239): in the
+    """The manual with the name the administrator gave her, where it says Vesta (E10.1): in the
     text and in what is read or shown from a tag (a label, a title), never in an id, a script
     or a style (their hashes are in the CSP)."""
     if not name or name == "Vesta":
@@ -322,7 +322,7 @@ def gist(text: str, sentences: int = 2, limit: int = 260) -> str:
     return out
 
 
-# A name the administrator gives her (E-239): letters in any script, digits, a space, a hyphen,
+# A name the administrator gives her (E10.1): letters in any script, digits, a space, a hyphen,
 # an apostrophe or a dot – nothing that could be markup or code (QA 3, gat 2).
 _GOOD_NAME = re.compile(r"[^\W_](?:[\w .'’-]*[^\W_.])?")
 NAME_LENGTH = 24

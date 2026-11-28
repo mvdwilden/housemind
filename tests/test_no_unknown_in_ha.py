@@ -1,4 +1,4 @@
-"""Never "Unknown" in Home Assistant (E-234): while HouseMind still measures what the house uses
+"""Never "Unknown" in Home Assistant (E8.7): while HouseMind still measures what the house uses
 without steering, "Besparing" says so, with the days left; a house without energy gets no such
 sensor. Each test fails without it; what it checks is its docstring."""
 

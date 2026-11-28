@@ -1,4 +1,4 @@
-"""Vesta listens (E-349, chapter 32, B-227, B-228): the conversation of one screen or one Assist
+"""Vesta listens (E10.18, chapter 32, B-227, B-228): the conversation of one screen or one Assist
 conversation – her open question and the last few sentences – and what an answer to her
 question means.
 
@@ -6,7 +6,7 @@ Without an AI she understands only her own choices: the words on a button, or ye
 the question has them. She never guesses: what is not one of her choices is no answer (B-228).
 With an AI the rest goes to the AI, with this conversation (B-231) and what it was about – the
 last device, room and action she asked or did – so that "en in de keuken ook" has a meaning;
-"zet dat terug" undoes what she did, with or without an AI (E-421, B-353).
+"zet dat terug" undoes what she did, with or without an AI (E12.19, B-353).
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from datetime import datetime, timedelta
 
 from housemind.brain.talk import normalise
 
-KEEP = timedelta(minutes=5)  # the conversation, after the last sentence (E-349)
+KEEP = timedelta(minutes=5)  # the conversation, after the last sentence (E10.18)
 TURNS = 6  # the last sentences an AI gets along (B-232)
 SHORT = 6  # words: a longer sentence is no choice
 DISTINCT = 4  # letters: a shorter word of a button never chooses it on its own ("het")
@@ -51,7 +51,7 @@ class Asked:
 
 @dataclass(slots=True)
 class Topic:
-    """What the conversation is about (E-421): the device, room and action she last asked
+    """What the conversation is about (E12.19): the device, room and action she last asked
     about or did, and – once done after your yes – the decision, which "zet dat terug" undoes."""
 
     entity_id: str

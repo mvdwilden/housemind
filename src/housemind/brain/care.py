@@ -1,10 +1,10 @@
 """Care and wellbeing (domain 17, experimental): unusual quiet in the house, told to a chosen
-contact – only after an explicit yes (E-21).
+contact – only after an explicit yes (E15.5).
 
 When the person it is about is home and nothing moves in the house – two hours past the usual
 wake-up time in the morning (or 10:00 without a known rhythm), or six hours during the day –
 the contact person gets one message. HouseMind does nothing else; the message disappears as
-soon as there is movement again. Pets are no people (E-90): occupancy already accounts for them.
+soon as there is movement again. Pets are no people (E3.36): occupancy already accounts for them.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ DAY_FROM, DAY_UNTIL = time(8, 0), time(22, 0)
 class CareSettings:
     person: str  # the HA person it is about
     contact: str  # the HA user who gets the message
-    consent: bool  # an explicit yes (E-21)
+    consent: bool  # an explicit yes (E15.5)
 
     @classmethod
     def from_json(cls, raw: Any) -> CareSettings | None:

@@ -1,4 +1,4 @@
-"""The house mode as a choice in HA (E-97, E-286): home, away, sleep, vacation or guests.
+"""The house mode as a choice in HA (E3.10, E3.40): home, away, sleep, vacation or guests.
 
 Choosing one is the same as the action housemind.house_mode: it holds until who is home
 changes, and vacation lasts until someone comes home.

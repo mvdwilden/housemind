@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Vesta's colours explained (E-404, B-330): a tap on her word shows the seven states – colour,
+  // Vesta's colours explained (E11.11, B-330): a tap on her word shows the seven states – colour,
   // shape and word – from the same list as the Orb itself, and which one goes first.
   import Glyph from "./Glyph.svelte";
   import { ORB_LOOKS, type OrbState } from "../lib/orb";

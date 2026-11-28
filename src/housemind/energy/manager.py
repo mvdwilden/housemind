@@ -1,4 +1,4 @@
-"""The energy manager: setup, meter, profiles and forecasts per quarter (H10.1, E-65, E-72)."""
+"""The energy manager: setup, meter, profiles and forecasts per quarter (H10.1, E8.1)."""
 
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ from housemind.world.calendar import day_type
 _LOGGER = logging.getLogger(__name__)
 
 HORIZON = timedelta(hours=36)
-# HouseMind no longer steers the home battery or the car (E-363, B-248): what it still had set
+# HouseMind no longer steers the home battery or the car (E8.4, B-248): what it still had set
 # on them goes back once, and what it learned about them is wiped (K2).
 LEGACY_SKILLS = frozenset({"energy_battery", "energy_charging"})
 LEGACY_SETTINGS = (
@@ -86,13 +86,13 @@ class EnergyManager:
     _plan_key: tuple[Any, ...] = ()
     _boiler_base: float | None = None
     # What HouseMind set itself, and what it was before (B-203): only that is ever put back –
-    # never a limit a person or the law set (E-328).
+    # never a limit a person or the law set (E8.16).
     own: Ownership | None = None
     _saved: tuple[Any, ...] = ()  # what was last written to the database
     _heat_base: float | None = None
     _legionella_at: datetime | None = None
     managers: set[str] = field(default_factory=set)
-    # What price entities say about what is in their price (E-304): from the knowledge files.
+    # What price entities say about what is in their price (E8.19): from the knowledge files.
     price_words: PriceWords = field(default_factory=PriceWords)
     # What is different per integration, for writing sparingly (integrations.yaml, K3).
     integrations: Integrations = field(default_factory=Integrations)
@@ -103,9 +103,9 @@ class EnergyManager:
     info_only: bool = False  # B-248 done: the battery and the car are only watched
     # What storing warmth costs in this house: boiler and room, learned (design 36, B-269).
     heat: HeatModel | None = None
-    # What each block should bring and brought; parts that rest (36.7, 36.8, E-378).
+    # What each block should bring and brought; parts that rest (36.7, 36.8, E8.15).
     ledger: Ledger | None = None
-    # The device meters at the start of the day, for what each used today (E-364, B-255).
+    # The device meters at the start of the day, for what each used today (E8.17, B-255).
     _day_start: dict[str, Any] = field(default_factory=dict)
 
     async def start(
@@ -171,13 +171,13 @@ class EnergyManager:
     # -- prices ---------------------------------------------------------------------------
 
     def price_basis(self, states: dict[str, State]) -> PriceBasis:
-        """What the price entity says is in its price (E-304)."""
+        """What the price entity says is in its price (E8.19)."""
         return price_basis(states.get(self.setup.price or ""), self.price_words)
 
     def _market(self, states: dict[str, State]) -> bool:
-        """A bare market price gets the country's tax and VAT added (E-69). Only what the
+        """A bare market price gets the country's tax and VAT added (E8.3). Only what the
         integration states, or what the administrator chose, counts – never a guess from how
-        high the prices are, which can take a price with VAT for a bare one (E-304)."""
+        high the prices are, which can take a price with VAT for a bare one (E8.19)."""
         if self.settings.price_mode != "auto":
             return self.settings.price_mode == "market"
         return self.price_basis(states).kind == "market"
@@ -211,7 +211,7 @@ class EnergyManager:
         return set(self.own.items) if self.own is not None else set()
 
     def watch_own(self, states: dict[str, State], now: datetime) -> list[str]:
-        """Let go of what somebody else changed in the meantime (E-328)."""
+        """Let go of what somebody else changed in the meantime (E8.16)."""
         return self.own.check(states, now) if self.own is not None else []
 
     def done(self, request: ActionRequest, before: State | None, now: datetime) -> None:
@@ -449,7 +449,7 @@ class EnergyManager:
             return avoided
         return block.expected  # an appliance: the plan's own estimate
 
-    # -- savings (S-03) and base load (E-77) -----------------------------------------------
+    # -- savings (E1.9) and base load (E8.17) -----------------------------------------------
 
     async def _close_day(self, day: str) -> None:
         """A whole day is done: compare it with what it would have cost without HouseMind."""
@@ -507,7 +507,7 @@ class EnergyManager:
         }
 
     async def insights(self, now: datetime, states: dict[str, State]) -> dict[str, Any]:
-        """Base load at night, what it costs a year, and the biggest users now (E-77)."""
+        """Base load at night, what it costs a year, and the biggest users now (E8.17)."""
         since = (now - timedelta(days=7)).isoformat()
         rows = await self.db.fetchall(
             "SELECT start, house_w, price FROM energy_quarters WHERE start >= ?", (since,)
@@ -534,7 +534,7 @@ class EnergyManager:
             "users": [{"entity": e, "watts": round(w)} for w, e in users[:5]],
         }
 
-    # -- now and today (E-364, B-252, B-255) ------------------------------------------------
+    # -- now and today (E8.17, B-252, B-255) ------------------------------------------------
 
     def _midnight(self, now: datetime) -> datetime:
         local = now.astimezone(self._tz)
@@ -584,7 +584,7 @@ class EnergyManager:
 
     async def _start_of_day(self, now: datetime, states: dict[str, State]) -> None:
         """What each device meter showed when the day began – or when HouseMind first saw it
-        today – so 'today' is the difference (E-77, B-255)."""
+        today – so 'today' is the difference (E8.17, B-255)."""
         if not self.setup.device_meters:
             return
         day = now.astimezone(self._tz).date().isoformat()
@@ -601,7 +601,7 @@ class EnergyManager:
             await self.db.set_setting(DAY_START, self._day_start)
 
     def users_today(self, states: dict[str, State]) -> list[tuple[str, float]]:
-        """The biggest users of today in kWh, from the devices in the energy settings (E-364)."""
+        """The biggest users of today in kWh, from the devices in the energy settings (E8.17)."""
         start = self._day_start.get("values") or {}
         found = []
         for entity_id in self.setup.device_meters:
@@ -663,7 +663,7 @@ class EnergyManager:
     # -- the plan and carrying it out (H10.2) ---------------------------------------------
 
     def planning(self, now: datetime) -> bool:
-        """After the baseline the plan acts; before, HouseMind only measures (S-03)."""
+        """After the baseline the plan acts; before, HouseMind only measures (E1.9)."""
         return self.since is not None and now - self.since >= BASELINE
 
     def baseline_days_left(self, now: datetime) -> int:
@@ -676,7 +676,7 @@ class EnergyManager:
         return target < min(self.settings.boiler_max_c, 60.0) - 0.4
 
     def _own_legionella(self, states: dict[str, State]) -> bool:
-        """The boiler has its own legionella programme (E-377): a mode or a control."""
+        """The boiler has its own legionella programme (E8.12): a mode or a control."""
         s = self.setup
         if s.boiler_legionella:
             return True
@@ -760,7 +760,7 @@ class EnergyManager:
         return self.plan
 
     def heat_offset(self, entity_id: str) -> float:
-        """Comfort-band shift for the heat pump while the plan preheats (E-76)."""
+        """Comfort-band shift for the heat pump while the plan preheats (E8.10)."""
         if not entity_id or entity_id != self.setup.heat_pump or self.plan is None:
             return 0.0
         now = self.clock.now()
@@ -770,12 +770,12 @@ class EnergyManager:
         return float(step.value or 0.0) if step is not None else 0.0
 
     def _block(self, skill: str, step: Step | None) -> str:
-        """What one question and one situation of learning is about (E-343): one step of the
+        """What one question and one situation of learning is about (E8.8): one step of the
         plan (its end stays the same when the plan is made again each quarter)."""
         return f"{skill}:{step.action}:{step.end.isoformat()}" if step is not None else skill
 
     def block_end(self, skill: str, now: datetime) -> datetime | None:
-        """Until when a "Do it" for this part of energy counts (E-343, B-217)."""
+        """Until when a "Do it" for this part of energy counts (E8.8, B-217)."""
         device = {
             "energy_boiler": "boiler",
             "energy_heat_pump": "heat_pump",
@@ -791,7 +791,7 @@ class EnergyManager:
         What the plan no longer needs goes back to what it was before HouseMind (B-203)."""
         area_of = _whole_house(area_of)
         if not self.planning(now):
-            # During the baseline HouseMind steers nothing (S-03, E-343).
+            # During the baseline HouseMind steers nothing (E1.9, E8.8).
             return self.give_back(states, now, "measuring", None, area_of)
         if self.plan is None:
             return []
@@ -842,7 +842,7 @@ class EnergyManager:
             if entity and self.own is not None and self.own.owns(entity):
                 out.extend(self.give_back(states, now, why, {entity}, area_of))
 
-        # Boiler (E-76): extra warm in its window, back to what it was afterwards.
+        # Boiler (E8.10): extra warm in its window, back to what it was afterwards.
         if s.boiler:
             step = steps.get("boiler")
             if step is not None and step.value:
@@ -860,7 +860,7 @@ class EnergyManager:
             else:
                 give_back(s.boiler, "boiler_back")
 
-        # Appliances that allow a remote start (E-64).
+        # Appliances that allow a remote start (E3.4).
         for appliance in s.appliances:
             step = steps.get(f"appliance:{appliance.start}")
             ready = states.get(appliance.ready)
@@ -870,8 +870,8 @@ class EnergyManager:
                 )
                 request(appliance.start, action, {}, "energy_appliance", step, "appliance_cheapest")
 
-        # Giving back at a negative price (E-70): back to exactly what it was, never to the
-        # maximum, so a lower limit set by a person or the law stays (E-328).
+        # Giving back at a negative price (E8.13): back to exactly what it was, never to the
+        # maximum, so a lower limit set by a person or the law stays (E8.16).
         if s.export_limit:
             step = steps.get("export")
             limit = states.get(s.export_limit)
@@ -892,7 +892,7 @@ class EnergyManager:
         return out
 
 
-BASELINE = timedelta(days=14)  # S-03: the first two weeks HouseMind only measures
+BASELINE = timedelta(days=14)  # E1.9: the first two weeks HouseMind only measures
 CURRENCY_SIGNS = {"EUR": "€", "GBP": "£", "USD": "$", "CHF": "CHF", "SEK": "kr", "DKK": "kr"}
 
 
@@ -926,7 +926,7 @@ _HOUSE = Area(WHOLE_HOUSE, "")
 
 
 def _whole_house(area_of: Any) -> Any:
-    """An energy device without a room learns for the whole house (E-343): never Observe
+    """An energy device without a room learns for the whole house (E8.8): never Observe
     forever only because Home Assistant has no room for it."""
     if getattr(area_of, "whole_house", False):
         return area_of

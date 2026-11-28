@@ -1,5 +1,5 @@
 """A screen that stops reading never holds up the house. Found while building the setting up
-(E-277): every change waited until each open screen had taken its new picture, so a phone whose
+(E13.4): every change waited until each open screen had taken its new picture, so a phone whose
 connection hung could hold up even an emergency. Each test fails without it; what it checks is
 its docstring."""
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The safe mode after a failed update (E-301): Vesta in grey, what is wrong and what you can
+  // The safe mode after a failed update (E13.13): Vesta in grey, what is wrong and what you can
   // do. Only the emergency reactions work; nothing else is switched, learned or kept.
   import Orb from "../lib/Orb.svelte";
   import type { T } from "../lib/ui";

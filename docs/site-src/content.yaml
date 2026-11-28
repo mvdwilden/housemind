@@ -1,6 +1,6 @@
-# The website (E-146, E-149): one source, four languages, two levels (simple and technical).
+# The website (E18.12, E18.16): one source, four languages, two levels (simple and technical).
 # tools/build_site.py turns this into docs/<lang>/index.html for GitHub Pages.
-# The maintainer's own GitHub account (B-43). Plain language (E-46); no brand names.
+# The maintainer's own GitHub account (B-43). Plain language (E11.21); no brand names.
 # Level names and their one-line hints come from knowledge/languages (the same words as in the app).
 repository: https://github.com/mvdwilden/housemind
 add_repository: https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fmvdwilden%2Fhousemind

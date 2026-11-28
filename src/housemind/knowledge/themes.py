@@ -1,4 +1,4 @@
-"""Colour schemes as files (E-266, E-267, B-113, B-114).
+"""Colour schemes as files (E11.23, E11.24, B-113, B-114).
 
 Every colour scheme is one small YAML file, like the language and knowledge files: the shipped
 ones in ``knowledge/themes/`` (they may come with a knowledge update), the administrator's own

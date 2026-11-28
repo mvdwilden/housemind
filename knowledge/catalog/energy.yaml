@@ -1,5 +1,5 @@
 # Energy devices (catalogue domains 6 and 7, H10). HouseMind recognises these by the role the
-# energy setup gives them (E-65); every action still passes the safety gate (H4).
+# energy setup gives them (E8.1); every action still passes the safety gate (H4).
 schema: 1
 kinds:
   - key: number.export_limit

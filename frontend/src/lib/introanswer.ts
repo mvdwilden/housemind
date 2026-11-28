@@ -1,4 +1,4 @@
-// A spoken answer in the introduction (E-253): the one to use now, or none.
+// A spoken answer in the introduction (E10.20): the one to use now, or none.
 
 export interface Heard {
   step: string;

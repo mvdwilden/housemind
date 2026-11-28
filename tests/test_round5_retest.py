@@ -84,7 +84,7 @@ async def test_the_orb_per_viewer_and_what_a_tap_says(tmp_path: Path) -> None:
     assert hm.orb_state(level=2) == "calm"  # amber for an hour, not for days
     await hm._raise(Kind.EMERGENCY, "device_hot:x", "notify.learned", {"what": "hot"}, snap)
     hm.world.modes.mode = HouseMode.SLEEP
-    assert hm.orb_state() == "emergency"  # also at night; red since E-284 (20-10-2026)
+    assert hm.orb_state() == "emergency"  # also at night; red since E10.2 (20-10-2026)
     await hm._resolve("device_hot:x")
     hm.status.thinking_until = clock.now() + timedelta(seconds=4)
     assert hm.orb_state() == "sleeping"  # no violet flash at night
@@ -104,7 +104,7 @@ async def test_a_chosen_pause_shows_grey_also_while_a_message_waits(tmp_path: Pa
     assert hm.orb_state() == "paused"
     assert (await say(hm, "nl")) == hm.languages.text("nl", "say.paused")
     await hm._raise(Kind.EMERGENCY, "device_hot:x", "notify.learned", {"what": "hot"}, snap)
-    assert hm.orb_state() == "emergency"  # real danger shows, also during a pause (E-284)
+    assert hm.orb_state() == "emergency"  # real danger shows, also during a pause (E10.2)
     await hm.stop()
 
 

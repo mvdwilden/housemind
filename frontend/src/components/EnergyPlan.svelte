@@ -1,9 +1,9 @@
 <script lang="ts">
-  // The plan in one chart (E-346, B-224, B-225, B-253), on one time axis: the price per point
+  // The plan in one chart (E8.20, B-224, B-225, B-253), on one time axis: the price per point
   // (blue when negative, below the line), power in above the line and out below it, and a
-  // timeline of what HouseMind does per device. Before now what was measured today, lighter,
-  // with the home battery and the car; after now they are not planned (E-363). Stretches with
-  // a negative price are light blue all the way down. Touching shows that moment in words.
+  // timeline of what HouseMind does per device. Before now what was measured today, lighter.
+  // Never the home battery or the car (E8.4, E11.52). Stretches with a negative price are
+  // light blue all the way down. Touching shows that moment in words.
   import { flows, hourTicks, negativeRuns, nowIndex, price, priceBand, readout, timelineRows, total, type Flow } from "../lib/energyplan";
   import type { EnergyBlock, EnergyPoint } from "../lib/types";
   import type { T } from "../lib/ui";
@@ -17,8 +17,8 @@
     t: T;
   }
   let { points, blocks, measuring, expert, currency, t }: Props = $props();
-  const UP: Flow[] = ["solar", "from_battery", "from_grid"];
-  const DOWN: Flow[] = ["house", "to_battery", "boiler", "car", "to_grid"];
+  const UP: Flow[] = ["solar", "from_grid"];
+  const DOWN: Flow[] = ["house", "boiler", "to_grid"];
 
   let width = $state(720);
   const L = 44;
@@ -156,12 +156,9 @@
   .band.high { fill: #ff9150; }
   .band.peak, .legend i.peak { fill: #e8590c; background: #e8590c; }
   .solar, .legend i.solar { fill: #f3b65b; background: #f3b65b; }
-  .from_battery, .legend i.from_battery { fill: #9c8cff; background: #9c8cff; }
   .from_grid, .legend i.from_grid { fill: var(--muted); background: var(--muted); opacity: 0.7; }
   .house, .legend i.house { fill: var(--text); background: var(--text); opacity: 0.45; }
-  .to_battery, .legend i.to_battery { fill: #5ed4c4; background: #5ed4c4; }
   .boiler, .legend i.boiler { fill: #ff9150; background: #ff9150; }
-  .car, .legend i.car { fill: #f06595; background: #f06595; }
   .to_grid, .legend i.to_grid { fill: #74c0fc; background: #74c0fc; }
   .margin-band, .legend i.margin { fill: #f3b65b; background: #f3b65b; opacity: 0.22; }
   .sell-line { fill: none; stroke: var(--text); stroke-width: 1.2; stroke-dasharray: 3 3; }

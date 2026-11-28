@@ -67,7 +67,7 @@ describe("Klaar voor autonomie? as one list with filters (wish from the real hou
   });
 });
 
-describe("a quiet row (E-501, E-502)", () => {
+describe("a quiet row (E11.43, E11.44)", () => {
   it("says in one flag what a rule waits for", () => {
     expect(flagOf(skill("a", "Hal", "observe", 0.5, { heldBack: true, ready: true }))).toBe("held");
     expect(flagOf(skill("a", "Hal", "observe", 0.5, { question: { kind: "off", id: "x", text: "", declined: false, button: "" } }))).toBe("question");

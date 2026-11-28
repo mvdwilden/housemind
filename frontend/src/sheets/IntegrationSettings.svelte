@@ -1,7 +1,7 @@
 <script lang="ts">
-  // HouseMind in Home Assistant (B-06, B-27, E-167 – E-169): place the small integration and
+  // HouseMind in Home Assistant (B-06, B-27, E10.23, E12.8): place the small integration and
   // restart HA once (only after a yes) – part "link", under Upkeep – and who answers other
-  // questions in Assist – part "assist", with Vesta. She has one name, also in Assist (E-265).
+  // questions in Assist – part "assist", with Vesta. She has one name, also in Assist (E11.50).
   import { INTEGRATIONS_PAGE, openInHA } from "../lib/openha";
   import type { IntegrationView } from "../lib/types";
   import type { T } from "../lib/ui";
@@ -35,7 +35,7 @@
 </script>
 
 {#if part === "pipeline"}
-  <!-- Vesta's own Assist pipeline (E-280): only after a yes; someone else's is never touched. -->
+  <!-- Vesta's own Assist pipeline (E13.10): only after a yes; someone else's is never touched. -->
   <section data-section="pipeline">
     <h3>{t("ui.setup.pipeline.title")}</h3>
     {#if !info?.pipeline}

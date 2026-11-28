@@ -29,7 +29,7 @@ const def: ListDef<Row> = {
 };
 const kindDef: FilterDef<Row> = { key: "kind", title: "Soort", values: (r) => [r.kind], label: (v) => v };
 
-describe("pages (E-325, B-196)", () => {
+describe("pages (E11.8, B-196)", () => {
   it("shows 1–20 of 45, then 21–40 and 41–45", () => {
     expect(pageOf(rows, 1, 20)).toMatchObject({ page: 1, pages: 3, from: 1, to: 20 });
     expect(pageOf(rows, 2, 20).items[0].name).toBe("Lamp 20");
@@ -41,7 +41,7 @@ describe("pages (E-325, B-196)", () => {
     expect(pageOf([], 4, 20)).toEqual({ items: [], page: 1, pages: 1, from: 0, to: 0 });
   });
 
-  it("shows all, but in a big house first a part until the rest is asked for (E-322)", () => {
+  it("shows all, but in a big house first a part until the rest is asked for (E16.1)", () => {
     const many = Array.from({ length: ALL_AT_ONCE + 7 }, (_, i) => i);
     expect(pageOf(rows, 1, 0)).toMatchObject({ pages: 1, from: 1, to: 45 });
     expect(pageOf(many, 1, 0).to).toBe(ALL_AT_ONCE);

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The system as a ring (E-451, B-365), in the style of the day clock: outside the disk in 100
+  // The system as a ring (E14.9, B-365), in the style of the day clock: outside the disk in 100
   // parts of 1 % – the database, the backups, the old loose backups, the rest and what is free –
   // with marks where HouseMind tells (85 % and 95 %); inside the days since the newest backup,
   // of 7. Touching a part says it in words; the legend says it all.

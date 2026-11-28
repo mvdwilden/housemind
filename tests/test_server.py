@@ -33,7 +33,7 @@ async def test_websocket_flow(tmp_path: Path) -> None:
         await ws.send_json({"type": "hello", "browserLanguage": "nl-NL"})
         snap = (await _next(ws, "snapshot"))["snapshot"]
         assert snap["orb"] == "calm"
-        assert snap["level"] == 1  # a new person begins Carefree unless chosen (E-287)
+        assert snap["level"] == 1  # a new person begins Carefree unless chosen (E2.6)
         assert snap["language"] == "nl"
         assert "3 mensen thuis" in snap["line"]
         assert "°C binnen" in snap["line"]

@@ -1,4 +1,4 @@
-// The tour (E-249, B-98): like the first version – one part of the screen lit up, a small card
+// The tour (E11.5, B-98): like the first version – one part of the screen lit up, a small card
 // with Vesta's explanation, Skip / Back / Next. The steps are data: what they point at
 // (data-tour="…"), from which level, and whether only for administrators. Each person sees it
 // once per level; a higher level shows only what is new; Help starts it again in full.
@@ -17,12 +17,12 @@ export const STEPS: TourStep[] = [
   { key: "vesta", target: "vesta", level: 1 },
   { key: "ask", target: "ask", level: 1, only: 1 },
   { key: "pause", target: "pause", level: 1, only: 1 },
-  { key: "talk", target: "talk", level: 2 }, // the button Vraag Vesta (E-264)
-  { key: "tabs", target: "tabs", level: 2 }, // with Logboek (E-263)
+  { key: "talk", target: "talk", level: 2 }, // the button Vraag Vesta (E10.15)
+  { key: "tabs", target: "tabs", level: 2 }, // with Logboek (E11.34)
   { key: "mind", target: "mind", level: 2 },
   { key: "rooms", target: "rooms", level: 2 },
   { key: "prefs", target: "prefs", level: 1 },
-  { key: "help", target: "help", level: 1 }, // in the header on every screen (E-260)
+  { key: "help", target: "help", level: 1 }, // in the header on every screen (E11.2)
   { key: "brain", target: "tab-brain", level: 3 }, // with the house rules (redesign step 3)
   { key: "brain_expert", target: "tab-brain", level: 4 }, // the trace and the devices
   { key: "settings", target: "settings", level: 1, admin: true },

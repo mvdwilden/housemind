@@ -1,4 +1,4 @@
-"""The height of the sun, worked out from the place of the house and the time (E-268, B-118).
+"""The height of the sun, worked out from the place of the house and the time (E4.7, B-118).
 
 Home Assistant keeps no height of the sun in its history (only the name of ``sun.sun``), so
 HouseMind works it out itself – the same live and when replaying – from the latitude and
@@ -82,7 +82,7 @@ def _top(latitude: float, longitude: float, low: datetime, high: datetime, sign:
 def horizon_and_noon(
     latitude: float, longitude: float, day: date, zone: tzinfo
 ) -> tuple[datetime, datetime, datetime, datetime]:
-    """Sunrise, solar noon, sunset and the solar midnight before them, on this local day (E-466).
+    """Sunrise, solar noon, sunset and the solar midnight before them, on this local day (E5.21).
     Where the sun does not cross the horizon that day: six hours around noon."""
     start = datetime.combine(day, time(0), zone)
     noon = _top(latitude, longitude, start, start + timedelta(hours=24), 1)

@@ -41,23 +41,23 @@ export function rowFilters(parts: ReadyPart[], t: T): FilterDef<ReadyRow>[] {
     { key: "step", title: t("ui.filter.title.step"), values: (r) => [r.step], label: (v) => t(`steps.${v}`), order: READY_STEPS, pill: true },
     // Held back by a limit counts too: it is ready, only not allowed yet.
     { key: "ready", title: t("ui.ready.filter_ready"), values: (r) => (r.ready || r.heldBack ? ["yes"] : []), label: () => t("ui.ready.filter_ready"), hideNone: true },
-    // Waits for something: an automation steers it, a question for you, or a limit (E-501).
+    // Waits for something: an automation steers it, a question for you, or a limit (E11.43).
     { key: "waits", title: t("ui.ready.filter_waits"), values: (r) => (waits(r) ? ["yes"] : []), label: () => t("ui.ready.filter_waits"), hideNone: true },
   ];
 }
 
-/** A row waits for something outside HouseMind's own learning (E-501). */
+/** A row waits for something outside HouseMind's own learning (E11.43). */
 export function waits(r: ReadySkill): boolean {
   return Boolean(r.heldBack || r.question || r.steer);
 }
 
-/** What a row waits for or is, in one short flag; "" for nothing to say (E-501, B-421). */
+/** What a row waits for or is, in one short flag; "" for nothing to say (E11.43, B-421). */
 export function flagOf(r: ReadySkill): "" | "held" | "question" | "steer" | "ready" | "unseen" {
   if (r.heldBack) return "held";
   if (r.question && !r.question.declined) return "question";
   if (r.steer) return "steer";
   if (r.ready) return "ready";
-  if (r.unseen) return "unseen"; // a new device's rule (E-485): in sight in the list too
+  if (r.unseen) return "unseen"; // a new device's rule (E3.8): in sight in the list too
   return "";
 }
 
@@ -80,17 +80,17 @@ export function detailFacts(line: string | undefined): [string, string][] {
 
 export function automationFilters(parts: ReadyPart[], t: T): FilterDef<ReadyAutoRow>[] {
   return [
-    // "other": the automations no part lists, in the same list (E-523).
+    // "other": the automations no part lists, in the same list (E11.45).
     { key: "part", title: t("ui.filter.title.part"), values: (a) => [a.part], label: (v) => parts.find((p) => p.domain === v)?.name ?? t(`ui.filter.part.${v}`), order: [...parts.map((p) => p.domain), "other"] },
     { key: "room", title: t("ui.filter.title.room"), values: (a) => a.rooms ?? [], label: (v) => v || t("ui.filter.no_room") },
-    // As they were at Huisinstellingen (E-258, E-345): what starts it, its category and labels.
+    // As they were at Huisinstellingen (E3.14, E11.45): what starts it, its category and labels.
     { key: "cause", title: t("ui.filter.title.cause"), values: (a) => (a.causes?.length ? a.causes : ["other"]), label: (v) => t(`ui.filter.cause.${v}`), order: CAUSES },
     { key: "category", title: t("ui.filter.title.category"), values: (a) => a.categories ?? [], label: (v) => v, skipNone: true },
     { key: "label", title: t("ui.filter.title.label"), values: (a) => a.labels ?? [], label: (v) => v, skipNone: true },
   ];
 }
 
-/** Every automation once, per part, and the ones no part lists under Overig (E-523). */
+/** Every automation once, per part, and the ones no part lists under Overig (E11.45). */
 export function allAutomations(parts: ReadyPart[], others: ReadyAutomation[], other: string): ReadyAutoRow[] {
   return [...readyAutomations(parts), ...others.map((a) => ({ ...a, part: "other", partName: other }))];
 }

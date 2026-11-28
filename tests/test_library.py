@@ -1,4 +1,4 @@
-"""Vesta knows the Help and the manual (E-246, E-247, E-238, B-94, B-95), from the user's
+"""Vesta knows the Help and the manual (E10.26, E10.27, E18.8, B-94, B-95), from the user's
 side: a clear hit is answered from the Help in her words with Lees meer; what the house does not
 know goes – as asked, with the best pieces of the Help – to the AI; without one she is honest
 and names the closest part. Each test fails without it; what it checks is in its docstring."""
@@ -67,7 +67,7 @@ def test_the_manual_in_the_app_is_searched_and_lees_meer_goes_there(tmp_path: Pa
 async def test_a_clear_help_question_is_answered_from_the_help(tmp_path: Path) -> None:
     """Without an AI, "Hoe praat ik terug met Vesta?" got "Dat weet ik niet". Now: the core of
     the Help answer in her words, with Lees meer to the part of the manual that tells more – the
-    Help is the manual (E-506); via Assist she says where, by that part's title."""
+    Help is the manual (E11.4); via Assist she says where, by that part's title."""
     hm, _ha, _clock = await _house(tmp_path)
     reply = await hm.talk("Hoe praat ik terug met Vesta?", "nl", 2, "demo-user-1")
     piece = next(p for p in hm.library.pieces["nl"] if p.key == "help:l2:q18")
@@ -139,7 +139,7 @@ def test_button_words_stay_button_words() -> None:
 def test_every_lees_meer_leads_to_a_part_of_the_manual() -> None:
     """help-links.yaml only names parts that exist in the manual, and only Help questions that
     exist; the manual in the app has no links to elsewhere and loads nothing from elsewhere
-    (E-238). Its own small scripts may run since it is the formatted page (E-324)."""
+    (E18.8). Its own small scripts may run since it is the formatted page (E18.8)."""
     import re
 
     import yaml
@@ -176,7 +176,7 @@ async def test_why_about_something_else_is_not_her_last_action(tmp_path: Path) -
 def test_the_manual_is_also_in_english_with_the_same_parts() -> None:
     """QA 2, H-15: the manual was only in Dutch. Now it is in English too, with the same
     parts in the same order, so Lees meer and the contents work in both – also while Dutch is
-    the formatted page and English still the plain text (E-324)."""
+    the formatted page and English still the plain text (E18.8)."""
     import re
 
     ids = {
@@ -198,7 +198,7 @@ def test_the_manual_is_also_in_english_with_the_same_parts() -> None:
 
 
 def test_vesta_reads_the_formatted_manual_by_its_parts(tmp_path: Path) -> None:
-    """The formatted manual (E-324, B-194) has a section per chapter and a div per part, with
+    """The formatted manual (E18.8, B-194) has a section per chapter and a div per part, with
     a menu, pictures and scripts around them. Every part comes back once, with its title and
     only its own text – the menu script ended up in the last part – and Vesta finds the part
     about waking up, with Lees meer to it."""
@@ -216,7 +216,7 @@ def test_vesta_reads_the_formatted_manual_by_its_parts(tmp_path: Path) -> None:
 
 
 def test_her_name_is_in_the_text_and_never_in_an_id_or_a_script() -> None:
-    """The name the administrator gave Vesta (E-239) goes in the manual's text and labels;
+    """The name the administrator gave Vesta (E10.1) goes in the manual's text and labels;
     an id stays as it is (Lees meer), and so does a script (its hash is in the CSP)."""
     source = (
         '<!doctype html><html><head><script>var vesta = "Vesta";</script></head><body>'

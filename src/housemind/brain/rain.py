@@ -1,4 +1,4 @@
-"""Rain on its way, and something open (E-536, design 94).
+"""Rain on its way, and something open (E9.28, design 94).
 
 When it rains, or will within the hour, while a window or an outside door of the house is open,
 everyone gets one important word with what is open: "It will rain within the hour, and the

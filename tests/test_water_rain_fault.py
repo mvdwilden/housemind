@@ -1,6 +1,6 @@
 """Three heads-ups from the proposal for more devices (23-11-2026), from the side of the people
-at home: water that runs away quietly in the night (E-535), rain on its way while something is
-open (E-536), and a device that reports a fault itself (E-537). Each test fails without the
+at home: water that runs away quietly in the night (E9.27), rain on its way while something is
+open (E9.28), and a device that reports a fault itself (E9.29). Each test fails without the
 change; what went wrong is in its docstring."""
 
 from __future__ import annotations

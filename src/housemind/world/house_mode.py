@@ -1,14 +1,14 @@
-"""House mode: home, away, sleep, vacation, guests (H3.1, E-52).
+"""House mode: home, away, sleep, vacation, guests (H3.1, E2.8).
 
 Rules (simple, explainable, tunable later by learning):
 - away: no resident home (phones) and no human occupancy anywhere for 10 minutes;
 - vacation: away for more than 24 hours (offered as a proposal, not forced);
 - guests: occupancy while no resident is home for more than 3 minutes – could also be
-  someone unexpected, so it is reported, and treated carefully (E-52);
+  someone unexpected, so it is reported, and treated carefully (E2.8);
 - sleep: at night, residents home, no activity in living areas for 20 minutes and the
   bedroom lights off; wake-up on activity outside bedrooms after 05:00;
 - a person may set the mode by hand; that holds until the next clear transition;
-- the alarm (E-188, 16.6): armed away is a strong sign for away – at once, without the ten
+- the alarm (E9.10, 16.6): armed away is a strong sign for away – at once, without the ten
   minutes – and armed night for sleep; while it is armed for the night the house stays
   asleep.
 """
@@ -48,15 +48,15 @@ class HouseModeMachine:
     suggest_vacation: bool = False
     guests_unconfirmed: bool = False
     _manual_residents: int | None = None
-    # Residents without a phone of their own in HA, such as children (E-293): someone inside
+    # Residents without a phone of their own in HA, such as children (E3.31): someone inside
     # while every phone is away is someone at home, not an unexpected visitor.
     phoneless: bool = False
-    # "Zijn jullie op vakantie?" was answered no: not asked again until someone is home (E-286).
+    # "Zijn jullie op vakantie?" was answered no: not asked again until someone is home (E3.40).
     vacation_declined: bool = False
 
     def set_manual(self, mode: HouseMode, now: datetime) -> None:
         """A person chose the mode; it holds until who is home changes (or 12 hours).
-        Vacation then lasts until a resident comes home (E-286)."""
+        Vacation then lasts until a resident comes home (E3.40)."""
         self.mode, self.since, self.manual = mode, now, True
         self.guests_unconfirmed = False
         self._manual_residents = None
@@ -64,7 +64,7 @@ class HouseModeMachine:
             self.suggest_vacation = False
 
     def _on_vacation(self, i: ModeInputs) -> bool:
-        """Vacation lasts until a resident comes home (E-286) – not when the last ones leave
+        """Vacation lasts until a resident comes home (E3.40) – not when the last ones leave
         after it was turned on. Someone inside while no resident is home is reported."""
         now = i.now_local
         before = self._manual_residents

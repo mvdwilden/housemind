@@ -1,4 +1,4 @@
-// Setting up as one row of pages (E-395): the introduction's questions, the house questions,
+// Setting up as one row of pages (E13.5): the introduction's questions, the house questions,
 // then the link, Vesta, the AI and Klaar – one count over all of them, and Volgende only
 // once a page has its answer.
 
@@ -19,7 +19,7 @@ export function wizardPage(at: string, introOpen: boolean, introIndex: number, i
 /** A page of the introduction has its answer: the level always (one is chosen already), the
  * others once chosen now – or, in the introduction once more, the answer of before. */
 /** The introduction pages: the level, the emergency question on Ontzorgd, learning and pets in
- * the house questions, and – setting up on Expert – the list of parts (E-401). */
+ * the house questions, and – setting up on Expert – the list of parts (E13.8). */
 export function introSteps(level: number, house: boolean, setup: boolean): string[] {
   const steps = [
     "level",
@@ -36,7 +36,7 @@ export function introAnswered(
   chosen: Record<string, boolean>,
   before: { again: boolean; emergencyPush?: boolean | null; consentLearning?: boolean | null; hasPets: boolean | null },
 ): boolean {
-  if (step === "level" || step === "parts") return true; // the parts have a default (E-401)
+  if (step === "level" || step === "parts") return true; // the parts have a default (E13.8)
   if (step === "pets") return before.hasPets !== null;
   if (step in chosen) return true;
   if (!before.again) return false;
@@ -44,7 +44,7 @@ export function introAnswered(
   return was !== null && was !== undefined;
 }
 
-/** On the last page (E-280, E-395): Vesta's own Assist pipeline is not there yet while the link
+/** On the last page (E13.5, E13.10): Vesta's own Assist pipeline is not there yet while the link
  * works – the question with its button, once more. Found in the real house: Home Assistant was
  * still restarting at Naam en stem, so the button was not there yet, and it was passed. */
 export function pipelineStillOpen(info: { contact?: string; pipeline?: { state: string } } | undefined): boolean {

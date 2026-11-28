@@ -1,4 +1,4 @@
-// Kiosk mode for a wall tablet (E-134): only HouseMind on the screen, nothing of Home
+// Kiosk mode for a wall tablet (E11.6): only HouseMind on the screen, nothing of Home
 // Assistant's menu or top bar, the screen kept on.
 //
 // HouseMind runs in Home Assistant's App panel, in a frame of the same origin. Instead of

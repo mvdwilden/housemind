@@ -1,4 +1,4 @@
-"""Over HouseMind says what is good to know (E-413), and only what is true – the
+"""Over HouseMind says what is good to know (E11.51), and only what is true – the
 administrator's wish: "GDPR, copyright and open source, the version, support for people with
 low vision and the footnotes that matter; only what is really so, nothing that is not true".
 Each test holds a line of the block against the app itself, so that a change that makes it

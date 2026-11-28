@@ -1,9 +1,9 @@
-"""Parts on and off (E-399 – E-401, B-320 – B-326): one list, per part Uit, Observeren,
+"""Parts on and off (E4.3, E13.8, B-320 – B-326): one list, per part Uit, Observeren,
 Voorstellen or Autonoom. It replaces "Hoe ver HouseMind mag gaan" and the experimental ticks.
 
 Off is asleep: HouseMind does nothing with the part – no acting, no proposals, no notices – and
 does not learn from it. What it learned stays as it was, without fading; on again, it goes on
-where it was. The emergency reactions are no part: they always work (E-80).
+where it was. The emergency reactions are no part: they always work (E9.7).
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ __all__ = [
 STATES = ("off", "observe", "propose", "autonomous")
 CORE = ("lighting", "covers", "climate", "air", "water", "energy")
 ALL = CORE + EXPERIMENTAL
-# The Home Assistant domains of the parts HouseMind always limited per domain (E-12).
+# The Home Assistant domains of the parts HouseMind always limited per domain (E4.1).
 HA_DOMAINS = {"lighting": ("light",), "covers": ("cover",), "climate": ("climate",)}
 
 
@@ -51,7 +51,7 @@ def from_before(caps: dict[str, Any], experimental: list[Any]) -> dict[str, str]
 
 def merged(current: dict[str, str], change: Any, expert: bool) -> dict[str, str]:
     """A change to the list, as far as it is allowed: known parts and states only, and off
-    for a core part only by an Expert administrator (E-399)."""
+    for a core part only by an Expert administrator (E4.3)."""
     out = {part: current.get(part, default(part)) for part in ALL}
     if not isinstance(change, dict):
         return out

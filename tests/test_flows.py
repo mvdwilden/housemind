@@ -1,4 +1,5 @@
-"""Beslissingen in beeld (E-434 – E-439, design 52), from the user's side. Part 1: from
+"""Beslissingen in beeld (E11.12, E11.27, E11.30, E11.31, E11.37, E11.42, design 52),
+from the user's side. Part 1: from
 Geïnformeerd the newest thought on Huis is a flow of cause → effect, and from Betrokken the
 Logboek tells saw → thought → did as a stream. Each test fails without the change."""
 
@@ -74,7 +75,7 @@ async def _level(hm: Any, level: int) -> dict[str, Any]:
 
 async def test_carefree_sees_the_day_ring(tmp_path: Path) -> None:
     """Ontzorgd: around Vesta a dot for each thing HouseMind did today, at its time of day –
-    nothing it only asked or left (E-435)."""
+    nothing it only asked or left (E11.27)."""
     hm = await _house(tmp_path)
     ring = (await _level(hm, 1))["dayRing"]
     done = await hm.db.fetchall("SELECT at FROM decisions WHERE outcome = 'executed'")
@@ -85,7 +86,7 @@ async def test_carefree_sees_the_day_ring(tmp_path: Path) -> None:
 
 async def test_informed_sees_today_per_room(tmp_path: Path) -> None:
     """Geïnformeerd and Betrokken: the busiest rooms of today, each with a mark per thing
-    HouseMind did, asked or left (E-436); Expert reads every decision in the Logboek."""
+    HouseMind did, asked or left (E11.30); Expert reads every decision in the Logboek."""
     hm = await _house(tmp_path)
     rooms = (await _level(hm, 2))["dayRooms"]
     assert rooms and len(rooms) <= 4
@@ -100,7 +101,7 @@ async def test_informed_sees_today_per_room(tmp_path: Path) -> None:
 async def test_the_house_in_motion(tmp_path: Path) -> None:
     """From Betrokken what HouseMind did lights up as a path from its room to the device, with
     one line. The line flows for twenty seconds after it happens; the line under it stays as
-    what it did last, all day (E-439)."""
+    what it did last, all day (E11.31)."""
     hm = await _house(tmp_path)
     assert "livePath" not in await _level(hm, 2)
     done = next(d for d in reversed(hm.status.thoughts) if d.outcome.value == "executed")
@@ -125,7 +126,7 @@ async def test_a_question_waits_as_its_own_line(tmp_path: Path) -> None:
     """A question that waits for an answer is no line that flows by: it carries its own room,
     device and time, for a dotted path for as long as it is open – also after ten minutes –
     and is gone once it is answered; the line under the network does not say it twice
-    (E-439)."""
+    (E11.31)."""
     hm = await _house(tmp_path)
     data = await _level(hm, 3)
     wait = data["proposals"][-1]

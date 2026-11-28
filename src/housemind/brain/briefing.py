@@ -1,10 +1,10 @@
-"""Morning briefing and bedtime check (E-107).
+"""Morning briefing and bedtime check (E10.11).
 
 In the morning, when the house clearly wakes up: the weather, what is in the calendar today
 and one sentence about energy – each part can be switched off per person. Before going to bed:
 "is everything closed and off?". HouseMind reports, it never locks, opens or closes for this
-(hard limits, E-31); lights left on in empty rooms go off by themselves anyway.
-Calendar titles and the weather stay in the house (E-15).
+(hard limits, E9.3); lights left on in empty rooms go off by themselves anyway.
+Calendar titles and the weather stay in the house (E15.4).
 """
 
 from __future__ import annotations
@@ -102,7 +102,7 @@ def findings(
     not_lamps: set[str] | frozenset[str] = frozenset(),
 ) -> list[tuple[str, str]]:
     """What is still open or on: doors and windows, locks, the garage door, and lights in
-    empty rooms that are not bedrooms – not a device's status light (E-426). As (kind, device
+    empty rooms that are not bedrooms – not a device's status light (E3.18). As (kind, device
     name)."""
     found: list[tuple[str, str]] = []
     lit: set[str] = set()
@@ -120,7 +120,7 @@ def findings(
             if state.state in ("open", "opening"):
                 found.append(("open", name))
         elif entity.domain == "light" and state.state == "on" and entity.entity_id not in not_lamps:
-            # A lamp by the group that steers it, once; nothing left alone (E-458).
+            # A lamp by the group that steers it, once; nothing left alone (E3.29).
             unit = model.unit(entity.entity_id)
             if unit is None or unit in lit:
                 continue

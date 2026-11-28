@@ -1,4 +1,4 @@
-"""Every entity's function, part B: the AI reads along (E-429, E-430, design 51.4). Where the
+"""Every entity's function, part B: the AI reads along (E3.16, E12.9, design 51.4). Where the
 rules cannot tell, an AI gets neutral facts and what the integration calls the entity – never a
 name a person gave. What it says makes HouseMind do less at once (a child lock is a setting,
 not a switch); a control only after Klopt. In the real house, without the integration's name,
@@ -130,7 +130,7 @@ async def test_a_control_from_ai_waits_for_klopt_before_acting(tmp_path: Path) -
     assert hm.world.functions[POWER] == "appliance_power"
     assert not counts_for_acting("appliance_power", hm.world.function_sources[POWER])
     page = views.house_knowledge(hm, "nl")
-    rows = [r for g in by_device(page) for r in g["items"]]  # per device (E-432)
+    rows = [r for g in by_device(page) for r in g["items"]]  # per device (E3.21)
     row = next(r for r in rows if r["id"] == f"entity:{POWER}:function")
     assert row["what"] == "stroom van een apparaat" and row["label"] == "Wat het is"
     assert await hm.answer_knowledge(f"entity:{POWER}:function", True)

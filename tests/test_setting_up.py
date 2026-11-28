@@ -1,4 +1,5 @@
-"""Setting HouseMind up (E-277 – E-282), asked for by the administrator of the real house: after a
+"""Setting HouseMind up (E13.4, E13.5, E13.7, E13.9, E13.10),
+asked for by the administrator of the real house: after a
 new installation and after the factory settings there is only a start screen until the
 administrator sets HouseMind up – the introduction, the link, Vesta and her own Assist pipeline
 in the language HA shows the administrator (Dutch, English, German or French, else English),
@@ -87,6 +88,25 @@ async def test_a_language_housemind_does_not_know_becomes_english(tmp_path: Path
         await ws.send_json({"type": "setup_start"})
         snap = await _snapshot(ws, lambda s: s["setup"]["state"] == "intro")
         assert snap["setup"]["language"] == "en"
+    await hm.stop()
+
+
+@pytest.mark.fresh_install
+async def test_a_language_file_the_administrator_added_is_the_house_language(
+    tmp_path: Path,
+) -> None:
+    """A language is a file, not code (E11.17): with an own Spanish file, HA in Spanish for the
+    administrator who sets up makes the house speak Spanish."""
+    hm, _, _ = await start(tmp_path, consent=False)
+    hm.languages.add("es", {"format.language_name": "Español"})
+    app = create_app(hm, tmp_path, ingress_only=False)
+    async with TestClient(TestServer(app)) as client:
+        ws = await client.ws_connect("/api/ws", headers=ADMIN)
+        await ws.send_json({"type": "hello", "haLanguage": "es-ES", "browserLanguage": "nl"})
+        await _snapshot(ws)
+        await ws.send_json({"type": "setup_start"})
+        snap = await _snapshot(ws, lambda s: s["setup"]["state"] == "intro")
+        assert snap["setup"]["language"] == "es"
     await hm.stop()
 
 
@@ -292,7 +312,7 @@ async def test_the_house_questions_come_in_step_one_and_are_not_asked_again(
 
 
 async def test_giving_everything_back_also_takes_the_link_away(tmp_path: Path) -> None:
-    """Before removing HouseMind (E-112): the automations go back on, everything to Observe,
+    """Before removing HouseMind (E13.19): the automations go back on, everything to Observe,
     and now also the link in HA – the device, the Assist agent and her own pipeline. "Toch
     weer aanzetten" takes it up again; the link can then be placed again."""
     hm, clock, ha = await start(tmp_path)
@@ -311,7 +331,7 @@ async def test_giving_everything_back_also_takes_the_link_away(tmp_path: Path) -
 async def test_setting_up_with_the_usual_choices_takes_at_most_fifteen_minutes(
     tmp_path: Path,
 ) -> None:
-    """S-04: from "Inrichten" to Klaar in at most 15 minutes. Walked through as the screens
+    """E1.10: from "Inrichten" to Klaar in at most 15 minutes. Walked through as the screens
     do, with the usual choices, half a minute to read and tap each screen or question, and
     HouseMind's own wait for the reading counted in full."""
     hm, clock, _ = await start(tmp_path, consent=False)
@@ -331,7 +351,7 @@ async def test_setting_up_with_the_usual_choices_takes_at_most_fifteen_minutes(
         ws = await _hello(client)
         await tap(ws, {"type": "setup_start"})
         await _snapshot(ws, lambda s: s["setup"]["state"] == "intro")
-        # Her own introduction, as the screen sends it (E-117: at most four questions).
+        # Her own introduction, as the screen sends it (E13.6: at most four questions).
         await tap(ws, {"type": "set_level", "level": 2})
         await tap(ws, {"type": "set_pref", "key": "emergency_push", "value": True})
         await tap(ws, {"type": "house_setting", "key": "consent_learning", "value": True})

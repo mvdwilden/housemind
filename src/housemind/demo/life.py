@@ -1,4 +1,4 @@
-"""A living demo house (E-48): the residents follow a daily rhythm in real time.
+"""A living demo house (E17.1): the residents follow a daily rhythm in real time.
 
 The same routine as the time machine, but played on the real clock, so someone trying the demo
 sees HouseMind notice, propose and act during the day.
@@ -48,7 +48,7 @@ async def live(
     held: Callable[[], bool] | None = None,
 ) -> None:
     """``held``: while it says yes, the residents stay as 'Speel het huis' left them (a long
-    time away, E-321) – their rhythm goes on without them."""
+    time away, E17.3) – their rhythm goes on without them."""
     tz = ZoneInfo(time_zone)
     routine = standard_routine(house, tz)
     rng = random.Random(seed)  # noqa: S311 - demo behaviour, not security

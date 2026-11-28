@@ -1,4 +1,4 @@
-"""Automations on the same device go off together and on together (E-538), from the side of
+"""Automations on the same device go off together and on together (E3.51), from the side of
 the administrator. The administrator's question (23-11-2026): one device is often steered by
 several automations – when HouseMind switches one off, does it switch the others off too, and
 on again when it gives them back? Each test fails without the change; what went wrong is in

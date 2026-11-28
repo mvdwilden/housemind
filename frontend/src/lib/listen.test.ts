@@ -16,7 +16,7 @@ describe("listening for speech recognition (B-83)", () => {
   });
 });
 
-describe("a conversation with Vesta (E-240)", () => {
+describe("a conversation with Vesta (E10.17, E10.30)", () => {
   it("sends what was said, and ends quietly when nobody spoke or Stop was pressed", () => {
     expect(afterListening({ cancelled: false, spoke: true })).toBe("listen_end");
     expect(afterListening({ cancelled: false, spoke: false })).toBe("listen_cancel");

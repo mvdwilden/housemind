@@ -1,12 +1,12 @@
-// What this device chose (E-266, B-113): its colour scheme and text size (less motion follows
-// the device itself, E-319). Kept in this
+// What this device chose (E11.23, B-113): its colour scheme and text size (less motion follows
+// the device itself, E11.22). Kept in this
 // browser only, so a wall tablet in the bedroom can be Nacht while a phone is Licht. A device
 // that never chose starts from the person's earlier choice (the server's preferences).
 
 const KEY = "housemind.device";
 
 export interface ListChoice {
-  rows?: number; // per page; 0 is all (E-325)
+  rows?: number; // per page; 0 is all (E11.8)
   columns?: string[]; // the details a row shows; none chosen: the list's own
   compact?: boolean;
 }
@@ -41,7 +41,7 @@ class Device {
 
 export const device = new Device();
 
-/** What this device chose for one list (E-325, B-196). */
+/** What this device chose for one list (E11.8, B-196). */
 export function listChoice(key: string): ListChoice {
   return device.choices.lists?.[key] ?? {};
 }

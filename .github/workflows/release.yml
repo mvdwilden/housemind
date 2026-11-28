@@ -1,7 +1,7 @@
 name: Release images
 
 # Builds and signs the App images for amd64 and aarch64 when a version tag is pushed
-# (E-137, E-143, B-10). Tags vX.Y.Z-beta.N go to Beta, vX.Y.Z to Stable (E-148).
+# (E13.2, E18.3, B-10). Tags vX.Y.Z-beta.N go to Beta, vX.Y.Z to Stable (E18.4).
 on:
   push:
     tags: ["v*"]

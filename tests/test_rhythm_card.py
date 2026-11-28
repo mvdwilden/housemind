@@ -1,4 +1,4 @@
-"""The rhythm of the house in pictures (E-366 – E-368, chapter 35): a day bar with getting up,
+"""The rhythm of the house in pictures (E3.41, E3.42, chapter 35): a day bar with getting up,
 the morning, away from home, the evening at home and going to bed; out of the ordinary; and
 honest about what is not known yet. Before, the card said only "Ik leer nog wanneer jullie gaan
 slapen en opstaan." or two times per type of day. Each test fails without the build."""

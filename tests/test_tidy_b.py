@@ -1,4 +1,4 @@
-"""Home Assistant netjes, deel B (E-355, E-359, E-360, B-239, B-243, B-244): 'Bewust uit', the
+"""Home Assistant netjes, deel B (E14.11, E14.12, B-239, B-243, B-244): 'Bewust uit', the
 choices, and switching off after a yes – through the safety gate, never deleting, always back."""
 
 from __future__ import annotations

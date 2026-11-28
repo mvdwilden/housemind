@@ -1,5 +1,5 @@
 <script lang="ts" generics="I">
-  // The details a row of a long list shows (E-325, B-198): the columns a person chose, as one
+  // The details a row of a long list shows (E11.8, B-198): the columns a person chose, as one
   // quiet line with a dot between them (QA 3), which wraps on a phone.
   import StepPill from "./StepPill.svelte";
   import type { Column } from "../lib/lists";

@@ -1,7 +1,7 @@
-"""Language files (E-24 t/m E-27, E-34).
+"""Language files (E11.16, E11.17, E11.18).
 
 Each language is one YAML file (``en.yaml``, ``nl.yaml`` …) with nested keys. English is the
-base language: a missing text falls back to English (E-26). Adding a language means adding a
+base language: a missing text falls back to English (E11.16). Adding a language means adding a
 file – no code changes. Plural forms use ``key.one`` / ``key.other``.
 """
 
@@ -128,7 +128,7 @@ class Languages:
         return key in self.languages.get(lang, {}) or key in self.languages.get(BASE_LANGUAGE, {})
 
     def missing_keys(self) -> dict[str, set[str]]:
-        """Keys present in English but missing in another language (E-26, shown at level 4)."""
+        """Keys present in English but missing in another language (E11.16, shown at level 4)."""
         base = set(self.languages.get(BASE_LANGUAGE, {}))
         return {
             code: base - set(texts)

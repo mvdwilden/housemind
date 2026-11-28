@@ -4,17 +4,17 @@
 - a smoke, CO, gas or leak sensor that has not answered for a day, for everyone, because safety
   depends on it – only when its whole device is silent, not one function of a device that
   answers (a camera with its smoke detection switched off); other devices are in Home
-  Assistant netjes, for the administrators (E-354); gone for 14 days, a device counts as
+  Assistant netjes, for the administrators (E14.6); gone for 14 days, a device counts as
   removed on purpose;
 - a filter that needs replacing (a sensor that counts down);
 - putting the bins out: the evening before a pickup, from a calendar or a waste sensor;
-- a boiler that has not heated for more than a day and is far below its own setting (E-526):
+- a boiler that has not heated for more than a day and is far below its own setting (E7.7):
   found in the house, a heat pump that stopped heating while nobody noticed until the shower
   was cold;
-- water that runs away quietly in the night (E-535): a water meter that counts on in every
+- water that runs away quietly in the night (E9.27): a water meter that counts on in every
   hour between one and five, a little each hour – a dripping tap or a toilet that keeps
   running. In the real house the meter stood still in those hours, but for a single toilet;
-- a device that reports a fault itself (E-537): a binary sensor of the class "problem" that
+- a device that reports a fault itself (E9.29): a binary sensor of the class "problem" that
   stays on – overheating, overcurrent or overload is important, the rest information.
 HA's own updates are counted for the house report only; HA already shows them itself.
 """
@@ -35,20 +35,20 @@ PER_DAY = 5  # new maintenance words a day, safety sensors not counted
 SAFETY_CLASSES = {"smoke", "carbon_monoxide", "gas", "moisture"}
 WATCHED_DOMAINS = {"light", "cover", "climate", "lock", "fan", "valve", "binary_sensor"}
 NO_VALUE = frozenset({"unavailable", "unknown"})
-# A boiler that does not heat (E-526, B-450). 26 hours, not 24: a boiler that heats once a day
+# A boiler that does not heat (E7.7, B-450). 26 hours, not 24: a boiler that heats once a day
 # at a fixed time never gets there, even when it starts a little later one day.
 BOILER_NOT_HEATED = timedelta(hours=26)
 BOILER_BELOW = 10.0  # degrees below its own setting (°C) …
 BOILER_BELOW_F = 18.0  # … the same in °F
 BOILER_RISE = 2.0  # this much above the lowest since: it heats (sensors step by 0.5 or 1)
-# Water in the night (E-535): a reading at 1, 2, 3, 4 and 5 o'clock; every hour at least
+# Water in the night (E9.27): a reading at 1, 2, 3, 4 and 5 o'clock; every hour at least
 # LEAK_MIN litres and at most LEAK_MAX (more is someone using water, or water that keeps running,
 # which has its own message).
 NIGHT_HOURS = (1, 2, 3, 4, 5)
 LEAK_MIN_L = 0.5
 LEAK_MAX_L = 60.0
 LITRES = {"l": 1.0, "L": 1.0, "m³": 1000.0, "m3": 1000.0, "gal": 3.785, "ft³": 28.317}
-# A device's own fault (E-537): on this long, so a blink is nothing.
+# A device's own fault (E9.29): on this long, so a blink is nothing.
 PROBLEM_AFTER = timedelta(minutes=2)
 DANGER_WORDS = (
     "overheat",
@@ -239,7 +239,7 @@ def _degrees(value: Any) -> float | None:
 
 @dataclass(slots=True)
 class BoilerWatch:
-    """Since when each boiler (``water_heater``) has not heated (E-526, B-450).
+    """Since when each boiler (``water_heater``) has not heated (E7.7, B-450).
 
     ``since`` is kept in the setting ``boiler_watch`` and only written when it changes;
     ``low``, the lowest temperature since then, is not: after a restart it counts on from the
@@ -340,7 +340,7 @@ class BoilerWatch:
         return found
 
 
-# -- water that runs away quietly in the night (E-535) ----------------------------------------
+# -- water that runs away quietly in the night (E9.27) ----------------------------------------
 
 
 def water_meters(model: HouseModel, states: dict[str, State]) -> dict[str, float]:
@@ -403,7 +403,7 @@ class WaterNight:
         return self.leaking
 
 
-# -- a device that reports a fault itself (E-537) ---------------------------------------------
+# -- a device that reports a fault itself (E9.29) ---------------------------------------------
 
 
 def problems(model: HouseModel, states: dict[str, State], now: datetime) -> list[Finding]:

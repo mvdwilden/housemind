@@ -1,14 +1,14 @@
-"""AI provider adapters (E-06). Three adapters cover the most used providers:
+"""AI provider adapters (E12.4). Three adapters cover the most used providers:
 
 - ``anthropic``          the Anthropic Messages API
 - ``gemini``             the Gemini generateContent API
 - ``openai_compatible``  OpenAI, Ollama, OpenRouter, LM Studio, Mistral, Groq … (own address,
                          key and model)
 
-All three can let the AI look things up (tool calling, E-419) and send the answer as it comes
-(streaming, E-159); ``converse`` does both, ``complete`` is one plain question. An adapter
+All three can let the AI look things up (tool calling, E12.18) and send the answer as it comes
+(streaming, E10.19); ``converse`` does both, ``complete`` is one plain question. An adapter
 never raises into the brain: every problem becomes an :class:`AIResult` with ``ok=False`` and
-a short error code. Keys never appear in errors or logs (E-86).
+a short error code. Keys never appear in errors or logs (E15.9).
 """
 
 from __future__ import annotations
@@ -37,19 +37,19 @@ PRESETS: dict[str, str] = {
     "ollama": "http://localhost:11434/v1",
 }
 
-# Sensible defaults (E-49: a cheap model for routine, a stronger one for hard questions).
+# Sensible defaults (E12.5: a cheap model for routine, a stronger one for hard questions).
 DEFAULT_MODELS: dict[str, tuple[str, str]] = {
     "anthropic": ("claude-haiku-5-5", "claude-sonnet-5-5"),
     # Aliases that follow the newest version, so the defaults do not go stale.
     "gemini": ("gemini-flash-lite-latest", "gemini-flash-latest"),
 }
 
-OnText = Callable[[str], Awaitable[None]]  # a piece of the answer, as it comes (E-159)
+OnText = Callable[[str], Awaitable[None]]  # a piece of the answer, as it comes (E10.19)
 
 
 @dataclass(frozen=True, slots=True)
 class ToolCall:
-    """The AI asks to look something up (E-419): which lookup, with what."""
+    """The AI asks to look something up (E12.18): which lookup, with what."""
 
     id: str
     name: str
@@ -70,7 +70,7 @@ class Tool:
 class Turn:
     """One turn of a conversation with an AI, the same for every provider: the question
     ("user"), the AI's words and lookups ("assistant"), or what the lookups gave ("tool") –
-    with a word of the home after it, such as "no more lookups: the answer now" (E-453)."""
+    with a word of the home after it, such as "no more lookups: the answer now" (E12.10)."""
 
     role: str
     text: str = ""
@@ -85,7 +85,7 @@ class AIResult:
     input_tokens: int = 0
     output_tokens: int = 0
     error: str | None = None
-    calls: tuple[ToolCall, ...] = ()  # the AI wants to look these up first (E-419)
+    calls: tuple[ToolCall, ...] = ()  # the AI wants to look these up first (E12.18)
 
 
 CUT_OFF = "cut_off"  # the answer ran out of room before it was whole
@@ -125,7 +125,7 @@ class Conversing(Protocol):
 
 
 def is_local(base_url: str) -> bool:
-    """Local AI (on this machine or the home network) never leaves the house (E-15)."""
+    """Local AI (on this machine or the home network) never leaves the house (E15.4)."""
     host = (urlparse(base_url).hostname or "").lower()
     if host in ("localhost", "homeassistant", "homeassistant.local") or host.endswith(".local"):
         return True
@@ -206,9 +206,9 @@ class _Stream:
 
 class _HttpProvider:
     name = "base"
-    tools = True  # every adapter here lets the AI look things up (E-419) …
-    streams = True  # … and sends the answer as it comes (E-159) …
-    forms = True  # … and can hold the AI to the form of the answer (E-453)
+    tools = True  # every adapter here lets the AI look things up (E12.18) …
+    streams = True  # … and sends the answer as it comes (E10.19) …
+    forms = True  # … and can hold the AI to the form of the answer (E12.10)
 
     def __init__(self, base_url: str, api_key: str | None) -> None:
         self.base_url = base_url.rstrip("/")
@@ -234,7 +234,7 @@ class _HttpProvider:
         form: dict[str, Any] | None = None,
     ) -> AIResult:
         """One question. ``form``: the JSON schema the answer must have, which the service
-        holds the AI to (E-453); a service that does not know it answers with an error."""
+        holds the AI to (E12.10); a service that does not know it answers with an error."""
         return await self.converse(system, (Turn("user", user),), model, max_tokens, form=form)
 
     async def converse(
@@ -481,7 +481,7 @@ class OpenAICompatibleProvider(_HttpProvider):
             if final:
                 body["tool_choice"] = "none"
         if form is not None:
-            # Strict only for a form a strict service takes: every field asked for (E-453).
+            # Strict only for a form a strict service takes: every field asked for (E12.10).
             schema = {"name": "answer", "schema": form, "strict": _all_required(form)}
             body["response_format"] = {"type": "json_schema", "json_schema": schema}
         url = f"{self.base_url}/chat/completions"
@@ -660,7 +660,7 @@ class GeminiProvider(_HttpProvider):
 
 
 class HomeAssistantAI:
-    """The AI task already set up in Home Assistant (E-422): HouseMind keeps no key, and Home
+    """The AI task already set up in Home Assistant (E12.4): HouseMind keeps no key, and Home
     Assistant asks the AI with ``ai_task.generate_data``. The same instruction and data go as
     one text. It cannot look things up nor answer word by word: Vesta gets the snapshot of now
     (design 50.5). Tokens and costs HouseMind does not see."""

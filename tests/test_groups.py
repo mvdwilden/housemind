@@ -1,4 +1,4 @@
-"""Groups have priority (E-312), the administrator's wish from the real house: a group in the
+"""Groups have priority (E3.28), the administrator's wish from the real house: a group in the
 radio network itself (Zigbee2MQTT, ZHA, Hue, deCONZ) switches its lamps in one radio message,
 much faster than HA's own groups or lamp by lamp. And Z-Wave, which has no groups in HA, sends
 devices switched together in one multicast. Each test fails without the build."""
@@ -190,7 +190,7 @@ async def test_zigbee2mqtt_members_come_from_its_own_list_when_ha_does_not_tell(
 async def test_the_gate_answers_for_the_lamps_in_a_group(tmp_path: Path) -> None:
     """A lamp in the group switched by hand, watched by another system or under a house rule
     holds the whole group back – a group command would otherwise overrule that one lamp. Met
-    rust laten (E-458, the administrator's choice of 04-11-2026): a lamp ticked by itself goes
+    rust laten (E3.29, the administrator's choice of 04-11-2026): a lamp ticked by itself goes
     along with the group that steers it; a group ticked holds all that is in it."""
     hm, _ha, clock = await _house(tmp_path, _bathroom)
     assert hm.gate is not None and hm.learning is not None
@@ -214,7 +214,7 @@ async def test_the_gate_answers_for_the_lamps_in_a_group(tmp_path: Path) -> None
     assert ask() is Outcome.DENIED
     hm.gate.state.people_win_until.clear()
     hm.gate.state.other_system.add("light.wash_2")
-    assert ask() is Outcome.EXECUTED  # one lamp of a bigger group does not hold it (E-460) …
+    assert ask() is Outcome.EXECUTED  # one lamp of a bigger group does not hold it (E4.9) …
     lamps = hm.model.groups["light.bath"]
     hm.gate.state.other_system |= set(lamps[: (len(lamps) + 1) // 2])
     assert ask() is Outcome.OBSERVED  # … at least half of them does: only watch

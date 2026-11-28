@@ -1,4 +1,4 @@
-"""A heat pump that heats and cools with one setpoint (E-318, B-185): the wish a person set,
+"""A heat pump that heats and cools with one setpoint (E7.3, B-185): the wish a person set,
 kept over a restart, what HouseMind itself changed, and the preset it had before 'away'."""
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ HEAT_COOL_ECHO = timedelta(minutes=15)
 
 
 class HeatCoolPart(Part):
-    """A heat pump that heats and cools with one setpoint (E-318, B-185): the wish a person set,"""
+    """A heat pump that heats and cools with one setpoint (E7.3, B-185): the wish a person set,"""
 
     if TYPE_CHECKING:  # what this part uses of HouseMind (it is mixed into HouseMind)
         _hc_sent: dict[str, tuple[str, Any, datetime]]
@@ -36,14 +36,14 @@ class HeatCoolPart(Part):
         world: World | None
         gate: SafetyGate | None
 
-    # -- Temperaturen per ruimte (E-583) ----------------------------------------------------
+    # -- Temperaturen per ruimte (E7.2) ----------------------------------------------------
 
     async def _load_room_temps(self) -> None:
         assert self.skills is not None
         self.skills.room_temps = room_temps.parse(await self.db.get_setting(room_temps.SETTING))
 
     def room_thermostats(self, area_id: str) -> list[Entity]:
-        """The thermostats that heat or cool this room, not left alone (E-583)."""
+        """The thermostats that heat or cool this room, not left alone (E7.2)."""
         if self.skills is None:
             return []
         rooms = self.skills.room_climates
@@ -66,7 +66,7 @@ class HeatCoolPart(Part):
 
     def room_temps_can(self, area_id: str) -> dict[str, Any]:
         """What the room's thermostats can: heat, cool, one setpoint for both, and how far the
-        sliders go for each (E-583)."""
+        sliders go for each (E7.2)."""
         states = self.world.states if self.world is not None else {}
         modes: set[str] = set()
         lows: list[float] = []
@@ -97,7 +97,7 @@ class HeatCoolPart(Part):
         }
 
     async def room_temps_save(self, area_id: str, raw: Any) -> bool:
-        """Bewaren in the Temperaturen window (E-583): the room's Thuis, Slapen and Weg for
+        """Bewaren in the Temperaturen window (E7.2): the room's Thuis, Slapen and Weg for
         what its thermostats can, and "Pas na". None: back to what HouseMind learns."""
         assert self.skills is not None
         if area_id not in self.model.areas:
@@ -163,7 +163,7 @@ class HeatCoolPart(Part):
         return bool(value == sent[1])
 
     async def _heat_cool_change(self, change: StateChange, now: datetime) -> None:
-        """What a person sets on a heat pump that heats and cools is the wish (E-318); a person
+        """What a person sets on a heat pump that heats and cools is the wish (E7.3); a person
         choosing its preset takes over from HouseMind's "away"."""
         new, old = change.new, change.old
         if new is None or change.source not in (Source.PERSON, Source.PHYSICAL):
@@ -194,7 +194,7 @@ class HeatCoolPart(Part):
 
     async def _heat_cool_done(self, decision: Decision) -> None:
         """HouseMind changed a thermostat: remember it, so its echo is no person's wish; and
-        the preset before its "away", to put back when someone is home (E-318)."""
+        the preset before its "away", to put back when someone is home (E7.3)."""
         r = decision.request
         for what in ("temperature", "preset_mode"):
             if what in r.data:

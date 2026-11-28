@@ -1,4 +1,4 @@
-// 'Speel het huis' (E-321): the demo house's own time on the screen. The server sends the time
+// 'Speel het huis' (E17.3): the demo house's own time on the screen. The server sends the time
 // with each picture; between pictures the screen lets it run on at the house's speed.
 import type { DemoLive } from "./types";
 

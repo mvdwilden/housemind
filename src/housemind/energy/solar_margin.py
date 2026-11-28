@@ -1,9 +1,9 @@
-"""How far the solar forecast was off (B-225, E-346): the margin Expert sees around the sun.
+"""How far the solar forecast was off (B-225, E8.20): the margin Expert sees around the sun.
 
 Home Assistant's solar forecast gives one number per hour, never a range. So HouseMind keeps,
 for every hour with sun of the last 14 days, what was forecast and what was measured. The margin
 is the 10th and 90th percentile of measured ÷ forecast. Without enough hours there is no margin:
-nothing is ever guessed. It stays in the App (E-15).
+nothing is ever guessed. It stays in the App (E15.4).
 """
 
 from __future__ import annotations

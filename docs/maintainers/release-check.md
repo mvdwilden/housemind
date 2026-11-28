@@ -1,4 +1,4 @@
-# Release check (E-144, design H12.3)
+# Release check (E18.4, design H12.3)
 
 Nothing goes to Beta or Stable unless items 1–5 pass; item 6 is two weeks on the Beta channel.
 Items 1, 2 and 5 run on every change (`.github/workflows/ci.yml`); items 3 and 4, the year in
@@ -8,10 +8,10 @@ the time machine and the screens run weekly and before every release tag
 | # | Check | How | Command |
 |---|---|---|---|
 | 1 | All automatic tests green | ruff, mypy, pytest, knowledge files, svelte-check, vitest | `uv run pytest` · `cd frontend && npm run check && npm test` |
-| 2 | S-01 – S-04 in every demo house | release tests R1–R4 in the time machine | part of `uv run pytest` |
-| 3 | Speed norms (E-157) | sensor → command, restart, in a Pi-like container; tap, change of screen and first screen in a browser | `tools/pi_like.sh tests/test_speed.py` · `uv run pytest -m ui -s tests/test_ui.py` |
-| 4 | Tested Home Assistant versions, also the beta (E-142) | the real Home Assistant container: start, recognition, self-check, own vs. a person's change, an emergency, a restart | `uv run python tools/real_ha.py stable` (also `beta`, `2026.4`) |
-| 5 | Help and "what's new" match the app (E-119, E-150) | every help topic linked to what it explains, with the app's own words in every language; CHANGELOG updated | `tests/test_help_map.py` (in `uv run pytest`) |
+| 2 | E1.7 – E1.10 in every demo house | release tests R1–R4 in the time machine | part of `uv run pytest` |
+| 3 | Speed norms (E16.1) | sensor → command, restart, in a Pi-like container; tap, change of screen and first screen in a browser | `tools/pi_like.sh tests/test_speed.py` · `uv run pytest -m ui -s tests/test_ui.py` |
+| 4 | Tested Home Assistant versions, also the beta (E13.16) | the real Home Assistant container: start, recognition, self-check, own vs. a person's change, an emergency, a restart | `uv run python tools/real_ha.py stable` (also `beta`, `2026.4`) |
+| 5 | Help and "what's new" match the app (E18.6, E18.9) | every help topic linked to what it explains, with the app's own words in every language; CHANGELOG updated | `tests/test_help_map.py` (in `uv run pytest`) |
 
 Also in the full test: a year in the time machine (`uv run pytest -m slow -s tests/test_year.py`),
 accessibility of every screen with axe (WCAG 2.2 AA, in `tests/test_ui.py`), and the security
@@ -20,7 +20,7 @@ secrets scan is not there yet.
 
 When a check passes on a new Home Assistant version, add its year.month to
 `knowledge/tested_ha.yaml` (or ship it in a knowledge update), so houses on that version leave
-their careful day behind (E-155).
+their careful day behind (E13.16).
 
 ## Phase 4 run – 17 October 2026
 
@@ -37,8 +37,8 @@ their careful day behind (E-155).
 
 Found and fixed in this run:
 - No reconnect after a restart or update of Home Assistant (H7.4).
-- No self-check (E-152).
-- No list of tested versions (E-142, E-155).
+- No self-check (E13.15).
+- No list of tested versions (E13.16).
 - Registry changes were not seen while running.
 - The status line asked HA for all states on every screen.
 - Weekly tips and "learned" messages piled up.

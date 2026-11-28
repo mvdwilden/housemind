@@ -1,4 +1,4 @@
-"""Something out of the ordinary, seen by the core itself (E-416, design 50.3).
+"""Something out of the ordinary, seen by the core itself (E12.15, design 50.3).
 
 A lamp that has been on for hours in a room where nobody has been for a while. The core only
 sees it – it changes nothing: Vesta asks whether it should go off, and only a person's yes
@@ -36,7 +36,7 @@ def lamps_on_long(
 ) -> list[Unusual]:
     """Lamps on for hours in a room where nobody has been for a while, the longest first. Only
     in a room whose sensors say when someone was last there: elsewhere HouseMind cannot know.
-    A device's status light (``not_lamps``, E-426) is no lamp."""
+    A device's status light (``not_lamps``, E3.18) is no lamp."""
     out = []
     for entity_id, state in states.items():
         if not entity_id.startswith("light.") or state.state != "on":

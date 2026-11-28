@@ -1,4 +1,4 @@
-"""One word for one thing (E-118, QA 2 L10): the texts people read use the words of
+"""One word for one thing (E11.19, QA 2 L10): the texts people read use the words of
 docs/glossary.md. Words people say (recognition lists) may keep others, so Vesta still
 understands them."""
 
@@ -71,7 +71,7 @@ def test_a_step_has_one_name_everywhere() -> None:
 
 
 def test_an_export_names_no_brand_of_a_program() -> None:
-    """E-325: Exporteren said "Opent in Excel" – a brand name, and HouseMind names none in
+    """E11.8: Exporteren said "Opent in Excel" – a brand name, and HouseMind names none in
     what people read. Now it says "een rekenprogramma" in every language."""
     brands = re.compile(r"\b(Excel|Numbers|LibreOffice|Google Sheets)\b")
     for lang in NOT:
@@ -128,7 +128,7 @@ COMMON_KINDS = [
 
 
 def test_every_common_kind_of_entity_has_a_name_people_read() -> None:
-    """E-325: the overview and the type column of Apparaten en entiteiten showed 'input_boolean',
+    """E11.8: the overview and the type column of Apparaten en entiteiten showed 'input_boolean',
     'event', 'number' or 'select' where the rest had a name. Now each common kind has one in
     every language."""
     for lang in NOT:

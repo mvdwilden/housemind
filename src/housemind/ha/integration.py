@@ -122,9 +122,9 @@ class IntegrationLink:
         world: World | None
 
     async def brain_name(self) -> str:
-        """Her name in Home Assistant and Assist: one name, the same as in the app (E-265,
+        """Her name in Home Assistant and Assist: one name, the same as in the app (E11.50,
         B-112) – Vesta, or the one the administrator gave her. A name chosen for the brain
-        alone (E-170) is taken over once, see ``start``."""
+        alone (E10.1) is taken over once, see ``start``."""
         language = self.config.language if self.config else "en"
         return self.vesta_name(language)
 
@@ -259,13 +259,13 @@ class IntegrationLink:
         return {"host": socket.gethostname(), "port": 8099, "secret": secret}
 
     async def bridge_state(self) -> dict[str, Any]:
-        """What the integration shows in HA (E-96, E-97)."""
+        """What the integration shows in HA (E3.10)."""
         assert self.world is not None
         snapshot = self.world.snapshot(self.clock.now())
         lang = self._language()
         paused = self.paused_until()
         health = "emergency" if self.status.emergency else "paused" if paused else "ok"
-        # Never "Unknown" in HA (E-234): while HouseMind still measures, "Besparing" says so,
+        # Never "Unknown" in HA (E8.7): while HouseMind still measures, "Besparing" says so,
         # with the days left; a house without energy gets no such sensor.
         saving, saving_text = None, None
         energy = self.energy is not None and self.energy.setup.has_any
@@ -281,7 +281,7 @@ class IntegrationLink:
             "name": await self.brain_name(),
             "orb": self.orb_state(thinking=False),  # HA's entity: no flicker at every action
             "orb_text": self.languages.text(lang, f"orb.{self.orb_state(thinking=False)}"),
-            # Why, in a few words – only what concerns the whole house (E-389, B-300): HA's
+            # Why, in a few words – only what concerns the whole house (E10.4, B-300): HA's
             # sensor is for everyone in Home Assistant.
             "reason": (await self._hm.vesta_why(lang, 4, False, None, for_ha=True) or {}).get(
                 "text"
@@ -316,8 +316,8 @@ class IntegrationLink:
     async def assist(
         self, text: str, language: str, conversation_id: str | None, user_id: str | None
     ) -> dict[str, Any]:
-        """A sentence from HA Assist (E-167). Direct commands HA handles itself; here come
-        questions about the house, house rules by voice (read back, then yes or no, E-87) and
+        """A sentence from HA Assist (E10.23). Direct commands HA handles itself; here come
+        questions about the house, house rules by voice (read back, then yes or no, E4.30) and
         everything else – forwarded only if the administrator allowed it."""
         lang = self.languages.resolve(language)
         t = self.languages.text
@@ -329,7 +329,7 @@ class IntegrationLink:
             del self._assist_pending[old]
         pending = self._assist_pending.pop(key, None)
         if pending is not None and pending[1].get("kind") in ("step", "automation"):
-            # Setting a step and the automation that steers it, by voice (E-317).
+            # Setting a step and the automation that steers it, by voice (E4.25).
             from housemind.brain import stepwish
 
             _, payload, said_lang = pending
@@ -348,11 +348,11 @@ class IntegrationLink:
             yes = set(t(rule_lang, "talk.words.yes").lower().replace(",", " ").split())
             no = set(t(rule_lang, "talk.words.no").lower().replace(",", " ").split())
             if words and words[0] in yes:
-                done = await self._hm.keep_rule(rule, user_id)  # a change replaces (E-420)
+                done = await self._hm.keep_rule(rule, user_id)  # a change replaces (E12.20)
                 return {"text": t(rule_lang, done), "continue": False}
             if words and words[0] in no:
                 return {"text": t(rule_lang, "talk.rule_cancelled"), "continue": False}
-        # Her question in this conversation first (E-349, B-234): only that one, not another.
+        # Her question in this conversation first (E10.18, B-234): only that one, not another.
         for old in [k for k, c in self._assist_talks.items() if c.current(now) is None]:
             if not self._assist_talks[old].turns:
                 del self._assist_talks[old]
@@ -363,7 +363,7 @@ class IntegrationLink:
             if mine is not None:
                 return mine
         # A short answer to her question – also on a shared speaker, where "no" always counts
-        # and "yes" only to what anyone may say yes to (E-292).
+        # and "yes" only to what anyone may say yes to (E10.21).
         said = (
             None
             if intent(text, lang, self.languages) or hers is not None
@@ -400,7 +400,7 @@ class IntegrationLink:
             return {"text": result["text"], "continue": True}
         if result.get("confirm_rule") and user_id is None:
             # A shared speaker or satellite gives no user: a house rule is made where she
-            # knows who you are (E-292).
+            # knows who you are (E10.21).
             return {"text": t(lang, "talk.rule_where"), "continue": False}
         if result.get("confirm_rule") and level >= 3:
             self._assist_pending[key] = (now, result["confirm_rule"], lang)
@@ -431,7 +431,7 @@ class IntegrationLink:
     async def _assist_answer(
         self, talking: Conversation, asked: Asked, text: str, lang: str, user_id: str | None
     ) -> dict[str, Any] | None:
-        """An answer to the question she asked in this Assist conversation (E-349, B-234):
+        """An answer to the question she asked in this Assist conversation (E10.18, B-234):
         one of her choices, said; else what she knows for sure, with her question still open;
         without an AI her choices again. None: with an AI, it goes to the AI."""
         hm = self._hm
@@ -453,7 +453,7 @@ class IntegrationLink:
                 return {"text": said, "continue": True}
             talking.answered()
             result = await self.answer(asked.proposal, Answer(action), user_id, said_no=plain_no)
-            if result.get("executed"):  # "zet dat terug" undoes it (E-421)
+            if result.get("executed"):  # "zet dat terug" undoes it (E12.19)
                 await hm.talked_about(talking, asked.proposal, result.get("decision"))
             topic = "answer_yes" if action in ("do", "always") else "answer_no"
             reply = (
@@ -477,7 +477,7 @@ class IntegrationLink:
     async def _assist_follow(
         self, talking: Conversation, result: dict[str, Any], lang: str, user_id: str | None
     ) -> dict[str, Any] | None:
-        """What comes after an answer through Assist (E-349): her question answered by the
+        """What comes after an answer through Assist (E10.18): her question answered by the
         AI's understanding, the AI asking back, or something to do – asked right away, done
         only after your yes (B-233). None: the answer as it is."""
         hm = self._hm
@@ -501,7 +501,7 @@ class IntegrationLink:
                 continue
             ask = {"kind": "proposal", "proposal": int(proposal_id), "key": f"p{proposal_id}"}
             question = await hm.vesta_ask_text(user_id, lang, ask)
-            await hm.talked_about(talking, int(proposal_id))  # E-421
+            await hm.talked_about(talking, int(proposal_id))  # E12.19
             talking.ask(
                 Asked("proposal", f"p{proposal_id}", tuple(actions), question, int(proposal_id)),
                 now,
@@ -510,7 +510,7 @@ class IntegrationLink:
         return None
 
     def forward_agents(self) -> list[str]:
-        """The conversation agents general questions may go to (E-167, QA 2 B-169): only ones
+        """The conversation agents general questions may go to (E10.23, QA 2 B-169): only ones
         that cannot control Home Assistant – HA's own agent and an AI agent with 'control' would
         be a way around the gate and the hard limits. Not HouseMind's own agent either."""
         found = []
@@ -529,7 +529,7 @@ class IntegrationLink:
         return sorted(found)
 
     async def _forward(self, text: str, lang: str, spoken: bool = True) -> str:
-        """Not about the house: only with the administrator's permission (E-167 – E-169)."""
+        """Not about the house: only with the administrator's permission (E10.23, E12.8)."""
         setting = await self.db.get_setting("assist_forward", "off")
         if setting == "ai" and self.ai.status() == "on":
             answer = await self.ai.general(text, lang)
@@ -613,14 +613,14 @@ class IntegrationLink:
             "finish": self._finish_result,
             "speech": speech,  # cloud or in the house (20.19)
             "forward": await self.db.get_setting("assist_forward", "off"),
-            "pipeline": await setting_up.pipeline_status(self._hm),  # Vesta's own (E-280)
+            "pipeline": await setting_up.pipeline_status(self._hm),  # Vesta's own (E13.10)
             "name": await self.brain_name(),
             "agents": self.forward_agents(),
         }
 
     async def place_integration(self, replace_foreign: bool = False) -> dict[str, Any]:
         """Put the small integration into HA's custom_components (after an administrator's
-        yes, B-06). HA loads it after one restart; nothing opens to the outside (E-86).
+        yes, B-06). HA loads it after one restart; nothing opens to the outside (E15.9).
         An integration HouseMind did not place itself is never replaced without a yes."""
         source, target = self._integration_source(), self._integration_target()
         if source is None or target is None:

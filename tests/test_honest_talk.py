@@ -95,7 +95,7 @@ async def test_an_answer_from_the_help_fits_the_level_of_who_asks(tmp_path: Path
 
 
 async def test_undo_counts_as_stepping_in_per_part_with_a_trend(tmp_path: Path) -> None:
-    """S-01 asks for the count of corrections per part, with its trend, on levels 3 and 4:
+    """E1.7 asks for the count of corrections per part, with its trend, on levels 3 and 4:
     nowhere shown, and Undo was not in the count (M-16). Now each part shows four weeks,
     oldest first; Undo counts an action once."""
     hm, ha, decision = await _did_something(tmp_path)
@@ -124,7 +124,7 @@ async def test_undo_counts_as_stepping_in_per_part_with_a_trend(tmp_path: Path) 
 
 async def test_she_promises_only_what_she_will_do(tmp_path: Path) -> None:
     """ "In the evening I make the house look lived in" also when an administrator switched
-    that off; "the car is charged by 6:00" while she does not charge it at all (M-17, E-365). Now
+    that off; "the car is charged by 6:00" while she does not charge it at all (M-17, E8.5). Now
     she says what really happens."""
     hm, _ha, _clock = await _start(tmp_path)
     await hm.set_house_setting("lived_in", False)
@@ -137,14 +137,14 @@ async def test_she_promises_only_what_she_will_do(tmp_path: Path) -> None:
     hm = HouseMind(clock, house.ha, Paths([ROOT / "knowledge"], tmp_path / "energy"))
     await hm.start(autorun=False)
     assert hm.energy is not None
-    # She does not charge the car (E-363, E-365): she says so, with when it is cheapest.
+    # She does not charge the car (E8.4, E8.5): she says so, with when it is cheapest.
     said = (await hm.talk("laad de auto vol voor 7:00", "nl", 3, None))["text"]
     assert said.startswith("Het laden van de auto regel ik niet.")
     await hm.stop()
 
 
 async def test_start_knowledge_needs_one_situation_and_the_card_says_so(tmp_path: Path) -> None:
-    """For start knowledge (E-160) the first situation is enough to propose, but the card
+    """For start knowledge (E4.10) the first situation is enough to propose, but the card
     said "situaties 1 gezien · 20 nodig" (L7). Now it says 1 is needed."""
     hm, _clock, _ha = await start_automations(tmp_path)
     assert hm.learning is not None and "light_on_entry" in hm.learning.start_knowledge

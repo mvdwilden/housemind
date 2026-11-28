@@ -1,11 +1,11 @@
-"""Speel het na (E-475, E-518, E-519, design 70.2, 85): a situation laid over the picture of
+"""Speel het na (E17.5, E17.6, design 70.2, 85): a situation laid over the picture of
 now, for one room.
 
 Nothing here touches the house: it makes a changed copy of the picture (``WorldState``) and of
 the states the skills read, and the test panel runs a quiet copy of the skills on it. The
-choices come from what the room has (E-474): no 'raam open' without a window sensor. A part of
+choices come from what the room has (E17.4): no 'raam open' without a window sensor. A part of
 the day brings the light of that moment today, unless Donker or Licht is chosen, and choices
-that contradict each other do not go together (E-519).
+that contradict each other do not go together (E17.6).
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from housemind.world.sleep import SleepView
 from housemind.world.world import WorldState
 
 PEOPLE = ("someone", "nobody")
-BED = ("in_bed", "out_of_bed")  # a bedroom that sees who sleeps (E-483)
+BED = ("in_bed", "out_of_bed")  # a bedroom that sees who sleeps (E6.2)
 LIGHT = ("dark", "light")
 OPENING = ("window",)
 AIR = ("humid",)
@@ -37,17 +37,17 @@ EMERGENCIES = {
     "leak": Emergency.LEAK,
     "frost": Emergency.FROST,
 }
-ALARM = "alarm"  # the alarm in use goes off (E-541): every room, when the house has one
+ALARM = "alarm"  # the alarm in use goes off (E17.7): every room, when the house has one
 # Only one of each group at a time: choosing one takes the other away.
 GROUPS: tuple[tuple[str, ...], ...] = (PEOPLE, BED, LIGHT, WARMTH, ("away", "home"), PARTS)
-# Choices that contradict each other (E-519): choosing one takes the others away, both ways.
+# Choices that contradict each other (E17.6): choosing one takes the others away, both ways.
 CONFLICTS: dict[str, tuple[str, ...]] = {
     "away": ("someone", "in_bed", "out_of_bed", "sleep"),
     "someone": ("away",),
     "in_bed": ("away",),
     "out_of_bed": ("away",),
     "sleep": ("away",),
-    # The alarm going off and an emergency are each their own test (E-541).
+    # The alarm going off and an emergency are each their own test (E17.7).
     ALARM: tuple(EMERGENCIES),
     **{key: (ALARM,) for key in EMERGENCIES},
 }
@@ -84,7 +84,7 @@ def room_of(
 ) -> Room:
     """What this room has, from Home Assistant's own classes – never from names.
     ``area_for``: the room a sensor senses – a zone of a presence sensor counts for its own
-    room, also when HA puts it in the room of the sensor (E-530: the dining room's zone on the
+    room, also when HA puts it in the room of the sensor (E3.25: the dining room's zone on the
     kitchen sensor is the dining room's, not the kitchen's)."""
     presence: list[str] = []
     openings: list[str] = []
@@ -118,7 +118,7 @@ def room_of(
 
 def available(room: Room, persons: bool, alarm: bool = False) -> list[str]:
     """The situations that can be chosen for this room, in the order of the panel. ``alarm``:
-    the house has an alarm in use – it can go off in every room (E-541)."""
+    the house has an alarm in use – it can go off in every room (E17.7)."""
     out: list[str] = []
     if room.presence:
         out += PEOPLE
@@ -167,7 +167,7 @@ def implied(
     chosen: Collection[str],
     dark_at: Callable[[datetime], tuple[bool, float | None]] | None,
 ) -> str | None:
-    """'dark' or 'light' when a chosen part of the day brings it and neither is chosen (E-519)."""
+    """'dark' or 'light' when a chosen part of the day brings it and neither is chosen (E17.6)."""
     when = moment(world, chosen)
     if when is None or dark_at is None or any(k in chosen for k in LIGHT):
         return None
@@ -196,7 +196,7 @@ def apply(
 ) -> tuple[WorldState, dict[str, State]]:
     """The picture and the states as they would be in this situation – copies; the real
     ones stay as they are. ``dark_at``: whether it is dark outside at another moment, and the
-    sun's height then – a part of the day brings its own light (E-519)."""
+    sun's height then – a part of the day brings its own light (E17.6)."""
     now = world.now
     out = dict(states)
     changes: dict[str, object] = {}
@@ -210,7 +210,7 @@ def apply(
             out[sensor] = replace(_state(states, sensor, now), state="on", last_changed=now)
     elif "nobody" in chosen or "sleep" in chosen:
         # 'Het huis slaapt' is everyone in bed: nobody up in this room any more, unless someone
-        # comes in (E-517) – also right after a lamp was put on here by hand. Just gone to bed,
+        # comes in (E3.48) – also right after a lamp was put on here by hand. Just gone to bed,
         # so the room is empty since now: what the house does then is Welterusten's, not 'nobody
         # there for a while' as well – one line per lamp. 'Niemand' is empty for a while.
         gone = now - timedelta(hours=2) if "nobody" in chosen else now
@@ -223,7 +223,7 @@ def apply(
             for_lamps=False,
             zones=tuple(replace(z, on=False) for z in info.zones),
             # Asleep is no sensor seeing an empty room: a room without one keeps its lamps
-            # from 'nobody there' (E-462); only Welterusten speaks for it (E-517).
+            # from 'nobody there' (E4.18); only Welterusten speaks for it (E3.48).
             sensed=True if "nobody" in chosen else info.sensed,
         )
         for sensor in room.presence:
@@ -285,7 +285,7 @@ def apply(
                 out[person] = replace(_state(states, person, now), state="home", last_changed=now)
     if "sleep" in chosen:
         # The house goes to sleep now – also when it already sleeps: Welterusten is about this
-        # moment (E-517).
+        # moment (E3.48).
         mode = HouseMode.SLEEP
         changes.update(
             part="night", part_since=now, part_how="pretend", bedtime=True, mode_since=now

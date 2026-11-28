@@ -1,4 +1,4 @@
-"""Every entity's function (E-427, E-428, E-432, design 51), from the user's side. A room shows,
+"""Every entity's function (E3.11, E3.12, E3.21, design 51), from the user's side. A room shows,
 per device, what each entity is: the room's thermostat, a control of the heat pump itself, a
 status LED, a setting – or not known yet. Without AI, from what Home Assistant says and the
 rules. Each test fails without the build; what it checks is its docstring."""

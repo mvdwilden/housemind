@@ -1,4 +1,4 @@
-"""A restart is no switching (E-459). The administrator (04-11-2026), about a smart plug with his
+"""A restart is no switching (E3.13). The administrator (04-11-2026), about a smart plug with his
 bed heating on it that HouseMind listed among the lamps of his bedroom: "'Bedverwarming' is
 gekoppeld aan een smartswitch stopcontact … in mijn HA is het inderdaad bedverwarming en geen
 lamp/licht."

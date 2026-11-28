@@ -1,4 +1,4 @@
-// Live connection to the HouseMind backend over a websocket (through Ingress, E-86).
+// Live connection to the HouseMind backend over a websocket (through Ingress, E15.9).
 
 import { addNotice, type Notice } from "./notices";
 import { afterListening, canListen, listen, type Listening } from "./listen";
@@ -19,7 +19,7 @@ export interface Said {
 export type { Notice };
 
 const LANGUAGE_CHECK_MS = 5000;
-const READ_MS = 2500; // her words after your answer, before her next question (E-464)
+const READ_MS = 2500; // her words after your answer, before her next question (E10.30)
 
 /** The page around HouseMind: Home Assistant itself, when HouseMind is in its Ingress frame. */
 export type Around = { document: { querySelector(selector: string): unknown } };
@@ -28,7 +28,7 @@ function aLanguage(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 && value.length <= 16 ? value : undefined;
 }
 
-/** The language Home Assistant shows on the page around HouseMind (E-25): Ingress shares HA's
+/** The language Home Assistant shows on the page around HouseMind (E11.18): Ingress shares HA's
  * origin, so its own element tells – also a profile language chosen on another device, which
  * HA keeps on the server. Nothing outside HA, or when the browser does not let us look. */
 export function shownLanguage(around: Around | null | undefined): string | undefined {
@@ -43,7 +43,7 @@ export function shownLanguage(around: Around | null | undefined): string | undef
   }
 }
 
-/** The language of the Home Assistant profile (E-25): what HA shows around HouseMind, otherwise
+/** The language of the Home Assistant profile (E11.18): what HA shows around HouseMind, otherwise
  * the language last picked in HA on this browser. */
 export function haLanguage(around: Around | null | undefined, storage: Pick<Storage, "getItem"> | undefined): string | undefined {
   const shown = shownLanguage(around);
@@ -78,22 +78,22 @@ export class Connection {
   said = $state<Said | null>(null);
   why = $state<Record<string, string>>({}); // what HouseMind does with a device, per device
   toast = $state<Toast | null>(null);
-  brief = $state<{ text: string; round: number } | null>(null); // "Bewaard" in the header (E-174)
+  brief = $state<{ text: string; round: number } | null>(null); // "Bewaard" in the header (E11.25)
   notices = $state<Notice[]>([]);
   private seq = 0;
   online = $state(false);
-  waiting = $state(false); // a question or Orb tap is on its way: the Orb thinks (E-159)
+  waiting = $state(false); // a question or Orb tap is on its way: the Orb thinks (E10.19)
   speaking = $state(false); // Vesta's voice is playing on this device
-  listening = $state(false); // the microphone is open: Vesta listens (E-225)
+  listening = $state(false); // the microphone is open: Vesta listens (E10.16)
   vesta = $state<VestaWindow>({ ...CLOSED });
   private insecureShown = false;
-  private pendingAsk: VestaAsk | null = null; // a question waiting until the person is ready (E-252)
+  private pendingAsk: VestaAsk | null = null; // a question waiting until the person is ready (E10.28)
   introHeard = $state<{ step: string; value: number | boolean | null; heard: string | null } | null>(null);
-  introListening = $state(false); // listening for an answer in the introduction (E-253)
+  introListening = $state(false); // listening for an answer in the introduction (E10.20)
   private askTimer: ReturnType<typeof setTimeout> | null = null;
-  private askFrom = 0; // her next question not before this moment: her last words first (E-464)
+  private askFrom = 0; // her next question not before this moment: her last words first (E10.30)
   private busy = false; // another screen (a sheet) is open
-  private atField = false; // in the typing field of her window (E-264)
+  private atField = false; // in the typing field of her window (E10.15)
   private watching = false;
   private micOk = canListen();
   private listenNext = false;
@@ -105,7 +105,7 @@ export class Connection {
   private ws: WebSocket | null = null;
   private retry = 1000;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
-  private returning = false; // listening for the person coming back (E-456)
+  private returning = false; // listening for the person coming back (E16.7)
   private helloLanguage: string | undefined; // HA's language as last told to the server
   private languageTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -129,13 +129,13 @@ export class Connection {
       this.online = false;
       this.retryTimer = setTimeout(() => this.connect(), this.retry);
       // Each try waits twice as long: on the screen at most ten seconds, in the background
-      // at most half a minute (E-456).
+      // at most half a minute (E16.7).
       this.retry = Math.min(this.retry * 2, document.hidden ? 30000 : 10000);
     };
   }
 
   /** Back on the screen, or the network is back: try at once, not after a wait that may have
-   * grown to half a minute in the background (E-456). */
+   * grown to half a minute in the background (E16.7). */
   private reconnectNow(): void {
     if (this.online || document.hidden || this.ws?.readyState === WebSocket.CONNECTING) return;
     this.retry = 1000;
@@ -192,12 +192,12 @@ export class Connection {
         this.said = { text: message.text as string, confirm };
         const voice = typeof message.voice === "string" ? message.voice : undefined;
         const heard = typeof message.heard === "string" ? message.heard : undefined;
-        const ask = (message.ask as VestaAsk | undefined) ?? null; // her open question (E-349)
+        const ask = (message.ask as VestaAsk | undefined) ?? null; // her open question (E10.18)
         const choices = (message.choices as VestaChoice[] | undefined) ?? null;
         const own = (voice && !confirm && tabletArea()) || confirm || message.window === true || !!ask || !!choices;
         if (own && !this.vesta.open) {
           // On a wall tablet she always speaks in the window; a yes or no question and her "why"
-          // are hers on every screen (E-252).
+          // are hers on every screen (E10.28).
           if (this.closeTimer) clearTimeout(this.closeTimer);
           this.vesta = { ...CLOSED, open: true };
         }
@@ -208,7 +208,7 @@ export class Connection {
             message.more as VestaMore | undefined, message.ai === true, ask, choices,
           );
           this.closeLater();
-          this.askAfter(voice ? 6000 : READ_MS); // a waiting question after her answer (E-252)
+          this.askAfter(voice ? 6000 : READ_MS); // a waiting question after her answer (E10.28)
         } else {
           this.notify({ kind: "said", text: message.text as string, confirm, voice, heard, ms: confirm ? null : this.timing.noticeMs });
         }
@@ -221,7 +221,7 @@ export class Connection {
         break;
       }
       case "partial":
-        // An AI's answer as it is written: it grows in her window, her answer replaces it (E-159).
+        // An AI's answer as it is written: it grows in her window, her answer replaces it (E10.19).
         this.vesta = partialTo(this.vesta, message.text as string);
         break;
       case "vesta_ask":
@@ -229,18 +229,18 @@ export class Connection {
         this.tryAsk();
         break;
       case "open":
-        // "Ja" aloud to "Zal ik het voor je openen?" (E-244).
+        // "Ja" aloud to "Zal ik het voor je openen?" (E10.25).
         this.openSetting({ sheet: message.sheet as string, section: message.section as string });
         break;
       case "choice":
-        // "Pauze" or "Help" said aloud after a tap without an AI (E-349): the app opens it.
+        // "Pauze" or "Help" said aloud after a tap without an AI (E10.18): the app opens it.
         if (message.choice === "pause" || message.choice === "help") {
           this.closeVesta();
           this.onchoose?.(message.choice);
         }
         break;
       case "intro_heard":
-        // A spoken answer in the introduction: a level, or yes or no (E-253).
+        // A spoken answer in the introduction: a level, or yes or no (E10.20).
         this.introHeard = {
           step: message.step as string,
           value: (message.value as number | boolean | null) ?? null,
@@ -277,7 +277,7 @@ export class Connection {
         this.notify({ kind: "action", text: message.text as string, action: message.id as number, undo: Boolean(message.undo), ms: this.timing.noticeMs });
         break;
       case "saved":
-        // A short confirmation ("Bewaard") is plain text in the header, not a notice (E-174);
+        // A short confirmation ("Bewaard") is plain text in the header, not a notice (E11.25);
         // the same one again starts its time again. Longer messages stay a notice with Oké.
         if (message.brief === true) this.brief = { text: message.text as string, round: (this.brief?.round ?? 0) + 1 };
         else this.notify({ kind: "saved", text: message.text as string, ms: this.timing.savedMs });
@@ -287,7 +287,7 @@ export class Connection {
           const why = message.data as { entity: string; text: string };
           this.why = { ...this.why, [why.entity]: why.text };
         } else if (message.what === "device_states") {
-          // Brein › Apparaten follows the house: only the states that changed (E-472).
+          // Brein › Apparaten follows the house: only the states that changed (E11.49).
           const now = message.data as Record<string, string>;
           const rows = this.data.devices as { id: string; state: string }[] | undefined;
           if (rows) this.data = { ...this.data, devices: rows.map((r) => (r.id in now ? { ...r, state: now[r.id] } : r)) };
@@ -302,10 +302,10 @@ export class Connection {
     if (this.ws?.readyState !== WebSocket.OPEN) return;
     this.ws.send(JSON.stringify(message));
     if (message.type === "orb_tap") {
-      // A tap opens the Vesta window: a new conversation (E-236).
+      // A tap opens the Vesta window: a new conversation (E10.16).
       if (this.closeTimer) clearTimeout(this.closeTimer);
       // Without a secure connection she cannot listen here: the first time she says why and
-      // how to fix it (also in the HA app at home), later a short line (E-237).
+      // how to fix it (also in the HA app at home), later a short line (E10.17).
       const insecure = typeof window !== "undefined" && !window.isSecureContext;
       const first = insecure && !this.insecureShown;
       if (insecure) this.insecureShown = true;
@@ -316,7 +316,7 @@ export class Connection {
     if (message.type === "talk") {
       if (this.listening || this.listenNext) this.cancelListening(); // typing instead of talking
       // Typed to her – in the talk bar or in her window – is the same conversation as spoken,
-      // in the same window, on every level (E-241).
+      // in the same window, on every level (E10.15).
       if (this.closeTimer) clearTimeout(this.closeTimer);
       this.vesta = typedTo(this.vesta, message.text as string);
     }
@@ -324,7 +324,7 @@ export class Connection {
       unlockVoice(); // still inside the tap: her voice may play from now on
       this.waiting = true;
       if (this.waitTimer) clearTimeout(this.waitTimer);
-      this.waitTimer = setTimeout(() => this.stopWaiting(), 20000); // E-159: at most 20 s
+      this.waitTimer = setTimeout(() => this.stopWaiting(), 20000); // E10.19: at most 20 s
     }
   }
 
@@ -345,7 +345,7 @@ export class Connection {
       );
     } catch (error) {
       // No permission, or this frame may not use the microphone: from now on she does not
-      // invite on this device, and the window says why and how to switch it on (E-237).
+      // invite on this device, and the window says why and how to switch it on (E10.17).
       this.micOk = false;
       this.send({ type: "mic", ok: false });
       const problem = micProblem(error, window.isSecureContext, await micPermission());
@@ -363,14 +363,14 @@ export class Connection {
     this.send({ type: next });
     if (this.vesta.open) {
       // Nobody spoke, or Stop: the conversation ends; otherwise she hears it and answers. For
-      // the next thing you tap on her again (E-464).
+      // the next thing you tap on her again (E10.30).
       const ended = next === "listen_cancel";
       this.vesta = { ...this.vesta, phase: ended ? "idle" : "hearing", level: 0 };
       if (ended) this.closeLater();
     }
   }
 
-  /** A tap on Vesta in her open window (E-464): she listens now, or once she finished speaking,
+  /** A tap on Vesta in her open window (E10.30): she listens now, or once she finished speaking,
    * and the conversation and her open question stay; a tap while she listens: done. */
   talkAgain(): void {
     if (this.listening) {
@@ -440,7 +440,7 @@ export class Connection {
   /** Lees meer: the manual or Help opens there (set by the app). */
   onread: ((more: VestaMore) => void) | null = null;
 
-  /** Lees meer under her answer: her window closes and the manual opens at that part (E-246). */
+  /** Lees meer under her answer: her window closes and the manual opens at that part (E10.26). */
   readMore(more: VestaMore): void {
     this.closeVesta();
     this.onread?.(more);
@@ -449,10 +449,10 @@ export class Connection {
   /** Where a setting is opens the screen there (set by the app). */
   onopen: ((offer: VestaOffer) => void) | null = null;
 
-  /** Pauze… or Help among her choices: the app opens it (set by the app, E-349). */
+  /** Pauze… or Help among her choices: the app opens it (set by the app, E10.18). */
   onchoose: ((what: "pause" | "help") => void) | null = null;
 
-  /** One of her choices (E-349): after a tap without an AI she tells or the app opens it; a
+  /** One of her choices (E10.18): after a tap without an AI she tells or the app opens it; a
    * choice of the AI goes back to the AI as your words. */
   choose(choice: VestaChoice): void {
     this.cancelListening();
@@ -470,7 +470,7 @@ export class Connection {
     this.send({ type: "choice", choice: choice.id });
   }
 
-  /** "Ja, open het": her window closes and that part of the screen opens (E-244). */
+  /** "Ja, open het": her window closes and that part of the screen opens (E10.25). */
   openSetting(offer?: VestaOffer): void {
     const wanted = offer ?? this.vesta.offer;
     if (!wanted) return;
@@ -504,7 +504,7 @@ export class Connection {
     this.askTimer = setTimeout(() => this.tryAsk(), ms);
   }
 
-  /** Her question, when the person is ready for it (E-252): the app in view, nothing else
+  /** Her question, when the person is ready for it (E10.28): the app in view, nothing else
    * open, not typing, her window closed or quiet. Otherwise she tries again a bit later. */
   tryAsk(): void {
     const ask = this.pendingAsk;
@@ -541,7 +541,7 @@ export class Connection {
     if (!ask) return;
     this.cancelListening();
     if (action === "why") {
-      // Waarom? (E-349): she says why she asks; her question and its buttons stay.
+      // Waarom? (E10.18): she says why she asks; her question and its buttons stay.
       this.vesta = { ...this.vesta, phase: "thinking", turns: [...this.vesta.turns, { who: "you", text: word }] };
       this.send({ type: "ask_why", key: ask.key });
       return;
@@ -551,7 +551,7 @@ export class Connection {
     else this.send({ type: "notification", id: ask.notification, action, via: "vesta" });
   }
 
-  /** In the typing field of her window (E-264): she stops listening – typing instead of
+  /** In the typing field of her window (E10.15): she stops listening – typing instead of
    * talking – and the window stays open a minute after the last key, instead of a few seconds. */
   typingToVesta(at: boolean): void {
     this.atField = at;
@@ -563,7 +563,7 @@ export class Connection {
     this.atField = false;
     if (this.vesta.ask) this.send({ type: "ask_closed", key: this.vesta.ask.key }); // stays in Notifications
     if (this.vesta.offer) this.send({ type: "offer_closed" });
-    if (this.vesta.open) this.send({ type: "vesta_closed" }); // the conversation is over (E-349)
+    if (this.vesta.open) this.send({ type: "vesta_closed" }); // the conversation is over (E10.18)
     this.cancelListening();
     if (this.closeTimer) clearTimeout(this.closeTimer);
     this.vesta = { ...CLOSED };
@@ -586,12 +586,12 @@ export class Connection {
     }, this.atField ? Math.max(ms, this.timing.typedCloseMs) : ms);
   }
 
-  /** The person's own time to talk and to read (E-299). */
+  /** The person's own time to talk and to read (E11.26). */
   get timing(): Timing {
     return timing(this.snapshot?.prefs?.timing);
   }
 
-  /** "Nog even" (E-299): the time starts again – listening, or her window staying open. */
+  /** "Nog even" (E11.26): the time starts again – listening, or her window staying open. */
   moreTime(): void {
     if (this.current && this.vesta.phase === "listening") {
       this.current.more();
@@ -616,6 +616,6 @@ export class Connection {
   }
 
   get(what: string, extra: Record<string, unknown> = {}): void {
-    this.send({ type: "get", what, ...extra }); // extra: the period of Logboek (E-323)
+    this.send({ type: "get", what, ...extra }); // extra: the period of Logboek (E11.36)
   }
 }

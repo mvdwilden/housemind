@@ -1,4 +1,4 @@
-"""Learning from the history in Home Assistant (E-257, B-101), from the user's side: HouseMind
+"""Learning from the history in Home Assistant (E4.14, B-101), from the user's side: HouseMind
 reads the days Home Assistant kept, once, after the yes to learning, and plays them again –
 switching nothing; it learns at half weight, never further than Propose, counts an automation
 for half and its own doing not at all, reads again without counting twice, and tells about

@@ -1,7 +1,7 @@
-"""The home battery and the car are only watched (E-363, B-248): what HouseMind still had set on
+"""The home battery and the car are only watched (E8.4, B-248): what HouseMind still had set on
 them goes back once after the update, and what it learned about steering them is wiped (K2).
 What it steers itself, such as the boiler, stays in the register. The Energy tab shows tips,
-costs and the biggest users without steering (E-364), and Vesta explains with a tip (E-365)."""
+costs and the biggest users without steering (E8.17), and Vesta explains with a tip (E8.5)."""
 
 from __future__ import annotations
 
@@ -119,7 +119,7 @@ async def test_a_new_house_is_info_only_from_the_start(tmp_path: Path) -> None:
     await hm.stop()
 
 
-# -- tips without steering (E-364, B-254) and Vesta (E-365) ----------------------------------
+# -- tips without steering (E8.17, B-254) and Vesta (E8.5) ----------------------------------
 
 
 def _slots(prices: list[float | None], solar: float = 0.0, house: float = 400.0) -> list[Slot]:
@@ -182,5 +182,5 @@ async def test_today_costs_and_the_biggest_users(tmp_path: Path) -> None:
     assert nothing is not None and "kostte" not in nothing["sentence"]  # nothing measured
     view = await energy(hm, "nl", 3)
     assert view is not None and view["costs"]["month"].endswith("3,25")
-    assert "tips" in view and view["live"]["batteries"]
+    assert "tips" in view and "batteries" not in view["live"]  # read, never shown (E8.4)
     await hm.stop()

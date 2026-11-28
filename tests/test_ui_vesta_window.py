@@ -1,5 +1,5 @@
 """Vesta's window with a question is one choice for the whole house, in House settings › Vesta
-for an administrator on Expert (E-450, B-364), in a real browser. The administrator's wish
+for an administrator on Expert (E10.29, B-364), in a real browser. The administrator's wish
 (02-11-2026): "de expert kan de Vesta popup uitzetten, toch? en dan geldt het voor iedereen".
 It is no longer in My preferences; on Betrokken the administrator does not see it.
 

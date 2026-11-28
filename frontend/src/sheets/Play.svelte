@@ -1,5 +1,5 @@
 <script lang="ts">
-  // 'Speel het huis' (E-321, chapter 25): only in a demo house, in a browser on a wide screen,
+  // 'Speel het huis' (E17.3, chapter 25): only in a demo house, in a browser on a wide screen,
   // as a column right of the main screen (the administrator's wish). Play lets the time run at
   // the speed of the slider and locks every change; Stop holds the time, and then you set things
   // up: free controls built from what the house has, stories and jumps (B-187 – B-191). Every

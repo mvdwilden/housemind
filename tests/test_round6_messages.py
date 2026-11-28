@@ -98,7 +98,7 @@ async def test_the_same_question_waits_longer_each_time(tmp_path: Path) -> None:
     second = await proposals.add(_decision(DAY + timedelta(hours=4)))
     assert second is not None  # 3 hours after the first time
     await hm.db.execute("UPDATE proposals SET status = 'expired' WHERE id = ?", (second,))
-    # Then a day, then a week (E-294, since 20-10-2026; it was 12 hours).
+    # Then a day, then a week (E10.31, since 20-10-2026; it was 12 hours).
     assert await proposals.add(_decision(DAY + timedelta(hours=17))) is None
     third = await proposals.add(_decision(DAY + timedelta(hours=29)))
     assert third is not None

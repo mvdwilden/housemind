@@ -1,4 +1,4 @@
-"""The lamps at the entrance when someone comes home in the dark (E-447). Found while checking
+"""The lamps at the entrance when someone comes home in the dark (E5.7). Found while checking
 the administrator's wish that HouseMind takes over on Autonomous (01-11-2026): an automation
 "driveway light on when arriving after sunset, off when leaving" taught HouseMind nothing –
 there was no skill for it – so the lamp stayed "only watching" forever. Each test fails
@@ -125,12 +125,12 @@ async def _away(
     evening: Step | None = None,
 ) -> tuple[HouseMind, SimulatedClock, Any]:
     """Everyone out; the house went to "away". ``evening``: the step of the evening light at
-    the driveway (E-446)."""
+    the driveway (E5.6)."""
     hm, clock, ha = await _house(
         tmp_path, start=start, located=True, prepare=_driveway, automations=automations
     )
     assert hm.world is not None and hm.learning is not None and hm.gate is not None
-    hm.activated, hm.gate.state.inactive = True, False  # past the introduction (E-275)
+    hm.activated, hm.gate.state.inactive = True, False  # past the introduction (E13.4)
     if step is not None:
         hm.learning.steps[(ARRIVAL, "driveway")] = step
     if evening is not None:
@@ -227,7 +227,7 @@ async def test_in_daylight_nothing_happens(tmp_path: Path) -> None:
 async def test_the_evening_light_already_on_stays_and_stays_on_when_everyone_leaves(
     tmp_path: Path,
 ) -> None:
-    """In the evening the driveway is lit already (the evening light, E-446). Coming home
+    """In the evening the driveway is lit already (the evening light, E5.6). Coming home
     changes nothing: no lamp of its own, and it does not put the evening light out after five
     minutes. Everyone leaving again keeps the evening light on, so the house looks lived in."""
     evening = datetime(2026, 11, 1, 17, 30, tzinfo=UTC)  # 18:30 in Amsterdam
@@ -280,7 +280,7 @@ async def test_the_evening_light_does_not_put_out_the_lamp_of_coming_home(tmp_pa
 
 
 async def test_a_camera_light_is_left_to_the_camera(tmp_path: Path) -> None:
-    """A camera just lit the driveway for a person in the dark (E-183). Coming home then takes
+    """A camera just lit the driveway for a person in the dark (E5.5). Coming home then takes
     nothing over: that lamp stays the camera's, and coming home puts nothing out."""
     hm, clock, ha = await _away(tmp_path)
     assert hm.learning is not None
@@ -375,7 +375,7 @@ async def test_the_automation_of_the_real_house_teaches_it_and_can_be_taken_over
     row = await _row(hm, ARRIVAL, "driveway")
     assert "‘Lichten oprit aan bij aankomst’" in row["steer"]["text"]
     await hm.set_admin_step(f"{ARRIVAL}@driveway", "autonomous", "demo-user-1")
-    assert ha.states["automation.oprit"].state == "off"  # the step is the yes (E-42)
+    assert ha.states["automation.oprit"].state == "off"  # the step is the yes (E3.50)
     await ha.simulate("person.resident_1", "home")
     assert ha.states[DRIVE].state == "on"  # now HouseMind's own
     assert _arrival(hm)[0].request.data.get("brightness_pct") == 100

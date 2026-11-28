@@ -52,7 +52,7 @@ entities:
   - {id: media_player.living_tv, area: living, label: tv, class: tv, state: "off"}
   - {id: vacuum.robot, area: living, label: vacuum, state: docked}
   - {id: binary_sensor.washer_running, area: kitchen, label: washer, class: running, state: "off"}
-  # The phone's next alarm (HA companion app): set on workdays (E-88)
+  # The phone's next alarm (HA companion app): set on workdays (E3.46)
   - {id: sensor.phone_1_next_alarm, device: phone_1, label: next_alarm, class: timestamp, state: unavailable}
 persons:
   - {id: person.resident_1, state: home}

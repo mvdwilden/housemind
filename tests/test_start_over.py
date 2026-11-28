@@ -1,4 +1,5 @@
-"""Starting again (E-271 – E-275), asked for by the administrator of the real house: learning
+"""Starting again (E13.4, E13.17, E13.18, E13.20), asked for by the administrator of the real
+house: learning
 again, the introduction again and the factory settings, and "Nog niet actief" until the
 introduction is done. From the user's side, over the same websocket the screens use. Each test
 fails without it; what it checks is its docstring."""
@@ -52,7 +53,7 @@ async def _hello(client: TestClient, headers: dict[str, str] = ADMIN) -> Any:
 
 
 async def _taken_over(hm: HouseMind, clock: Any) -> None:
-    """HouseMind took over the hall's automation (E-42), as in a real house."""
+    """HouseMind took over the hall's automation (E3.50), as in a real house."""
     assert hm.learning is not None
     hm.learning.steps[("light_on_entry", "hall")] = Step.AUTONOMOUS  # its own room (20.12)
     await clock.advance(16 * 60)
@@ -78,7 +79,7 @@ def _smoke_sensor(hm: HouseMind, ha: Any, clock: Any) -> None:
 async def test_a_new_installation_waits_until_it_is_set_up(tmp_path: Path) -> None:
     """A new installation is "Nog niet actief": Vesta grey with those words, nothing switched
     or told of its own accord – but an emergency still gets its full reaction. The introduction
-    alone does not end it (E-277): once the administrator set HouseMind up, it is on, with
+    alone does not end it (E13.4): once the administrator set HouseMind up, it is on, with
     everything on Observe."""
     hm, clock, ha = await start(tmp_path, consent=False)
     assert hm.gate is not None
@@ -88,7 +89,7 @@ async def test_a_new_installation_waits_until_it_is_set_up(tmp_path: Path) -> No
     assert decision.reason == "inactive"
     assert hm.languages.text("nl", "gate.reason.inactive").startswith("Ik ben nog niet actief")
 
-    # An emergency is never held back (E-80).
+    # An emergency is never held back (E9.7).
     before = len(ha.calls)
     _smoke_sensor(hm, ha, clock)
     await hm._refresh_model()
@@ -130,7 +131,7 @@ async def test_after_a_yes_to_learning_done_waits_for_the_history(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Said yes to learning: HouseMind reads the history while the administrator sets up, and
-    "Klaar" waits until that is done (E-282) – it never goes on halfway the reading."""
+    "Klaar" waits until that is done (E13.7) – it never goes on halfway the reading."""
     reading = asyncio.Event()
     real = history.run
 
@@ -248,7 +249,7 @@ async def test_the_factory_settings_need_the_word_and_then_start_fresh(
     monkeypatch.setattr(HouseMind, "FRESH_INACTIVE", True)  # as in a real house
     fresh = await start_over.start_over(hm, ha, autorun=False)
     assert not fresh.activated and fresh.orb_state() == "inactive"
-    assert await setting_up.state(fresh) == "pending"  # the start screen again (E-277)
+    assert await setting_up.state(fresh) == "pending"  # the start screen again (E13.4)
     assert not fresh.rules.rules and not (tmp_path / "secrets").exists()
     assert not await fresh.db.fetchall("SELECT * FROM people")
     assert not await fresh.db.fetchall("SELECT * FROM skill_counts")
@@ -284,7 +285,7 @@ async def test_the_introduction_again_keeps_the_answers(tmp_path: Path) -> None:
 
 
 async def test_the_copy_is_readable_and_keeps_no_secrets(tmp_path: Path) -> None:
-    """ "Eerst een kopie bewaren": the administrator downloads the settings file (E-296) – the
+    """ "Eerst een kopie bewaren": the administrator downloads the settings file (E13.21) – the
     house settings and house rules, never a key, a token, a conversation or a person. Others
     cannot."""
     hm, _, _ = await start(tmp_path)

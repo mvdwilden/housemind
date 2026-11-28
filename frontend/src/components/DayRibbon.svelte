@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Today per room on Huis (E-436, design 52): a ribbon of the day for the busiest rooms, with
+  // Today per room on Huis (E11.30, design 52): a ribbon of the day for the busiest rooms, with
   // a mark for each thing HouseMind did, asked or left – each kind its own shape, never colour
   // alone.
   import type { T } from "../lib/ui";

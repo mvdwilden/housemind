@@ -1,4 +1,4 @@
-"""HouseMind as a conversation agent for Assist (E-167 – E-170).
+"""HouseMind as a conversation agent for Assist (E10.1, E10.23, E12.8).
 
 With "prefer handling commands locally" on, HA does direct commands itself; HouseMind answers
 questions about the house, takes house rules by voice (read back, then yes or no) and only
@@ -36,7 +36,7 @@ async def async_setup_entry(
 
 
 class HouseMindAgent(HouseMindEntity, conversation.ConversationEntity):
-    _attr_name = None  # the device's name: HouseMind, or the brain's own name (E-170)
+    _attr_name = None  # the device's name: HouseMind, or the brain's own name (E10.1)
 
     def __init__(self, entry: HouseMindConfigEntry) -> None:
         super().__init__(entry.runtime_data.coordinator, "agent")

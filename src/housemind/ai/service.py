@@ -1,23 +1,23 @@
 """The AI service: consent, budget, privacy, logging and the few things AI may do (H3.7).
 
 What AI may do in R1
-- understand a house rule in free text when the fixed sentence patterns do not (E-87)
-- answer a free question about the house and *suggest* actions (B-17, E-110)
+- understand a house rule in free text when the fixed sentence patterns do not (E4.30)
+- answer a free question about the house and *suggest* actions (B-17, E9.1)
 - suggest the role of an area whose name HouseMind does not recognise (H5.3)
-- read the house (E-204, B-344 – B-346): the role of a room or of a switch whose purpose is
+- read the house (E12.13, B-344 – B-346): the role of a room or of a switch whose purpose is
   unknown, and what an automation or script does in plain words – always as a suggestion that
   becomes house knowledge, used for proposing and acting only after a person's Klopt (50.8);
   and its pick where the rules doubt (B-359), which counts only after Klopt
 - Vesta slimmer (design 50.4, B-351 – B-354): for a question the AI may look things up in the
-  house – read only, at most five times, each through the privacy filter (E-419); it may point
+  house – read only, at most five times, each through the privacy filter (E12.18); it may point
   at a house rule and give the changed one, which HouseMind reads back and keeps only after a
-  yes (E-420); it knows what the conversation was about (E-421); and its answer reaches the
-  window as it is written, with Vesta's own answer after 20 seconds without one (E-159)
+  yes (E12.20); it knows what the conversation was about (E12.19); and its answer reaches the
+  window as it is written, with Vesta's own answer after 20 seconds without one (E10.19)
 
-Every outgoing question passes the privacy filter, is logged (visible at level 4, E-169) and
-counts towards the monthly budget (E-49). At 100 % HouseMind simply continues on local rules.
+Every outgoing question passes the privacy filter, is logged (visible at level 4, E12.8) and
+counts towards the monthly budget (E12.5). At 100 % HouseMind simply continues on local rules.
 Each question names the form of its answer, and where the service can, the AI is held to it
-(E-453); HouseMind still checks every answer itself, and of one that was cut off it keeps
+(E12.10); HouseMind still checks every answer itself, and of one that was cut off it keeps
 what was whole.
 """
 
@@ -61,7 +61,7 @@ from housemind.safety.gate import ActionRequest, Layer
 _LOGGER = logging.getLogger(__name__)
 
 WARN_AT = 0.8
-AI_TASK_PER_DAY = 100  # questions a day to a cloud AI task of Home Assistant (E-422)
+AI_TASK_PER_DAY = 100  # questions a day to a cloud AI task of Home Assistant (E12.4)
 # A label that stands for a room, device or person (ai/privacy.py): "kitchen_1", "light_3".
 LABEL = re.compile(r"\b[a-z][a-z_]*_\d+\b")
 MAX_TOKENS = {
@@ -95,12 +95,12 @@ def _numbers(text: str) -> set[str]:
 
 
 def _failed(result: AIResult) -> str:
-    """Why there was no answer – and, for one that was cut off, what did come (E-169)."""
+    """Why there was no answer – and, for one that was cut off, what did come (E12.8)."""
     return " ".join(part for part in (result.error or "", result.text[:4000]) if part)
 
 
-# The tasks an administrator on Expert can give a model of their own (E-49, 20.19), and the
-# questions that belong to each. Reading the house is the analysis (E-204).
+# The tasks an administrator on Expert can give a model of their own (E12.5, 20.19), and the
+# questions that belong to each. Reading the house is the analysis (E12.13).
 TASKS = {
     "vesta": ("vesta", "habits", "report", "unusual"),  # words for people: the cheapest model
     "ask": ("ask", "general"),
@@ -111,7 +111,7 @@ TASK_OF = {purpose: task for task, purposes in TASKS.items() for purpose in purp
 VESTA_SHARE = 0.5  # Vesta's own sentences use at most half the monthly budget
 ANALYSIS_SHARE = 0.5  # reading the house too (design 50.6, 50.8); a local AI has no limit
 SHARES = {"vesta": VESTA_SHARE, "analysis": ANALYSIS_SHARE}
-# Background questions: not too often (E-49); an administrator's "Nu bekijken" may ask now.
+# Background questions: not too often (E12.5); an administrator's "Nu bekijken" may ask now.
 MIN_INTERVAL = {
     "roles": timedelta(hours=24),
     "switches": timedelta(hours=24),
@@ -128,7 +128,7 @@ DEFAULT_PRICES: dict[str, tuple[float, float]] = {
 UNKNOWN_PRICE = (3.0, 15.0)
 ROLES = (*ROLE_ORDER, "other")
 # What a switch may be for, in the words an AI gets; a role the catalogue adds later gets
-# its own name only (E-204, B-345).
+# its own name only (E12.13, B-345).
 SWITCH_ROLE_WORDS = {
     "light": "it powers a lamp or a light",
     "cooking_off": "the power switch of a cooking appliance (stove, oven, kettle, fryer)",
@@ -136,14 +136,14 @@ SWITCH_ROLE_WORDS = {
 }
 WHY = {"type": "string", "maxLength": 200}
 CERTAINTY = {"type": "number", "minimum": 0, "maximum": 1}
-LOOKUPS = 5  # lookups for one question at most (E-419)
+LOOKUPS = 5  # lookups for one question at most (E12.18)
 # Said to an AI that is done looking things up, or that answered without the asked form: once
-# more, plainly (E-453). An empty answer after five lookups left Vesta without one.
+# more, plainly (E12.10). An empty answer after five lookups left Vesta without one.
 NUDGE = "No more lookups now: give your answer, as one JSON object in the asked form."
 LOOKUP_TIMEOUT = 5.0  # seconds one lookup may take; then it says so and the AI goes on
-ANSWER_WAIT = 20.0  # seconds Vesta waits for an answer; then her own (E-159)
+ANSWER_WAIT = 20.0  # seconds Vesta waits for an answer; then her own (E10.19)
 # An AI that does not know lookups or answering as it comes says so with one of these: then
-# the same question once more without them (E-419).
+# the same question once more without them (E12.18).
 NOT_SUPPORTED = frozenset({"http_400", "http_404", "http_422", "http_501"})
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")  # as an AI names a rule's days
 
@@ -176,7 +176,7 @@ ASK_SCHEMA: dict[str, Any] = {
         "answer": {"type": "string", "maxLength": 1200},
         "about_house": {"type": "boolean"},
         "section": {"type": "string", "maxLength": 120},
-        # Vesta listens (E-349, B-232): which of her choices an answer means, and choices of
+        # Vesta listens (E10.18, B-232): which of her choices an answer means, and choices of
         # the AI's own when something is not clear.
         "reply": {"type": "string", "maxLength": 40},
         "choices": {
@@ -197,7 +197,7 @@ ASK_SCHEMA: dict[str, Any] = {
                 },
             },
         },
-        # A house rule in your own words (E-420): which one, and the new one.
+        # A house rule in your own words (E12.20): which one, and the new one.
         "rule_change": {
             "type": "object",
             "required": ["number", "rule"],
@@ -325,7 +325,7 @@ AUTOMATIONS_SCHEMA: dict[str, Any] = {
     },
 }
 
-# What a service that holds the AI to a form does not take (E-453): HouseMind checks it itself.
+# What a service that holds the AI to a form does not take (E12.10): HouseMind checks it itself.
 NOT_IN_FORMS = frozenset(
     {"minimum", "maximum", "minLength", "maxLength", "minItems", "maxItems", "pattern"}
 )
@@ -337,7 +337,7 @@ TEXT_FORM: dict[str, Any] = {
 
 
 def _form(schema: Any) -> Any:
-    """The form of an answer as a service holds the AI to it (E-453): every object closed – no
+    """The form of an answer as a service holds the AI to it (E12.10): every object closed – no
     field of its own –, without the limits it does not take. Only for answers of a fixed shape:
     one per label is ``_per_label``."""
     if isinstance(schema, list):
@@ -361,7 +361,7 @@ def _form(schema: Any) -> Any:
 
 def _per_label(labels: Sequence[str], answer: dict[str, Any]) -> dict[str, Any]:
     """The form of an answer per label: exactly the labels that were sent, each with its
-    answer – no label the AI makes up, none it leaves out (E-453)."""
+    answer – no label the AI makes up, none it leaves out (E12.10)."""
     form: dict[str, Any] = _form(
         {"type": "object", "properties": dict.fromkeys(labels, answer), "required": list(labels)}
     )
@@ -373,7 +373,7 @@ class AIConfig:
     enabled: bool = False
     # anthropic | gemini | openai | openrouter | ollama | openai_compatible | home_assistant
     provider: str = "anthropic"
-    base_url: str | None = None  # for home_assistant: the AI task's entity (E-422)
+    base_url: str | None = None  # for home_assistant: the AI task's entity (E12.4)
     model_routine: str | None = None
     model_strong: str | None = None
     monthly_budget: float = 5.0
@@ -383,7 +383,7 @@ class AIConfig:
     consent_by: str | None = None
     consent_for: str | None = None  # the service (provider and address) the "yes" was for
     task_models: dict[str, str] = field(default_factory=dict)  # Expert: a model per task
-    # Camera images described by an AI in the house, after an administrator's own yes (E-424).
+    # Camera images described by an AI in the house, after an administrator's own yes (E12.11).
     images: bool = False
     images_by: str | None = None
 
@@ -402,7 +402,7 @@ class AIConfig:
 
     def model_for(self, purpose: str, strong: bool = False) -> str | None:
         """The model for one question: the administrator's choice for its task, else Vesta's
-        sentences always the cheapest, the rest as asked (E-49)."""
+        sentences always the cheapest, the rest as asked (E12.5)."""
         chosen = self.task_models.get(TASK_OF.get(purpose, ""))
         if chosen:
             return chosen
@@ -412,8 +412,8 @@ class AIConfig:
 
 @dataclass(frozen=True, slots=True)
 class RuleChange:
-    """The AI points at a house rule and gives the new one (E-420); HouseMind reads it back in
-    its own words and keeps it only after a yes (E-87)."""
+    """The AI points at a house rule and gives the new one (E12.20); HouseMind reads it back in
+    its own words and keeps it only after a yes (E4.30)."""
 
     number: int  # of the house rules as the AI got them: 1 for the first
     rule: HouseRule
@@ -422,7 +422,7 @@ class RuleChange:
 
 @dataclass(frozen=True, slots=True)
 class Lookup:
-    """Something an AI may look up in the house for a question (E-419): read only. ``run``
+    """Something an AI may look up in the house for a question (E12.18): read only. ``run``
     gets the AI's arguments and gives facts with labels instead of names."""
 
     tool: Tool
@@ -435,16 +435,16 @@ class AskAnswer:
     text: str = ""
     suggestions: tuple[ActionRequest, ...] = ()
     reason: str | None = None  # why AI could not help: off, budget, error …
-    about_house: bool = True  # False: a general question, not about this home (E-167)
-    section: str = ""  # the part of the Help or manual the answer came from (E-247)
-    reply: str = ""  # the choice of her open question this answer means (E-349, B-233)
+    about_house: bool = True  # False: a general question, not about this home (E10.23)
+    section: str = ""  # the part of the Help or manual the answer came from (E10.27)
+    reply: str = ""  # the choice of her open question this answer means (E10.18, B-233)
     choices: tuple[str, ...] = ()  # the AI asks back with these, as buttons (B-232)
-    rule_change: RuleChange | None = None  # a house rule in your own words (E-420)
+    rule_change: RuleChange | None = None  # a house rule in your own words (E12.20)
 
 
 @dataclass(frozen=True, slots=True)
 class Found:
-    """What one question to read the house gave (E-204): per local id the answer, the line in
+    """What one question to read the house gave (E12.13): per local id the answer, the line in
     the AI log it came from, and why nothing came – off, budget, too_soon, bad_answer …"""
 
     answers: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -460,13 +460,13 @@ class AIService:
     config: AIConfig = field(default_factory=AIConfig)
     labels: Labels = field(default_factory=Labels)
     provider: AIProvider | None = None
-    ha: Any = None  # Home Assistant, for its own AI task (E-422)
-    # Where an AI task of Home Assistant works: "local", "cloud" or "unknown" (E-422).
+    ha: Any = None  # Home Assistant, for its own AI task (E12.4)
+    # Where an AI task of Home Assistant works: "local", "cloud" or "unknown" (E12.4).
     place: Callable[[str], str] = field(default=lambda entity_id: "unknown")
     _last_call: dict[str, datetime] = field(default_factory=dict)
-    # Questions (purpose, model) whose form the service did not take: without it (E-453).
+    # Questions (purpose, model) whose form the service did not take: without it (E12.10).
     _formless: set[tuple[str, str]] = field(default_factory=set)
-    # Answers that came too late (E-159): they finish and are logged, nobody waits for them.
+    # Answers that came too late (E10.19): they finish and are logged, nobody waits for them.
     _late: set[asyncio.Future[AskAnswer]] = field(default_factory=set)
 
     # -- configuration and consent -------------------------------------------------------
@@ -530,7 +530,7 @@ class AIService:
         if self.provider is not None:
             await self.provider.close()
 
-    # -- budget (E-49) -------------------------------------------------------------------
+    # -- budget (E12.5) -------------------------------------------------------------------
 
     def _price(self, model: str) -> tuple[float, float]:
         if self.local:
@@ -541,14 +541,14 @@ class AIService:
 
     def images_possible(self) -> bool:
         """Describing camera images can only be done by Home Assistant's AI task in the house
-        (E-424): never by an AI in the cloud."""
+        (E12.11): never by an AI in the cloud."""
         return isinstance(self.provider, HomeAssistantAI) and self.local
 
     def images_on(self) -> bool:
         return self.config.images and self.images_possible() and self.status() == "on"
 
     async def describe_image(self, camera: str, label: str, language: str) -> str | None:
-        """What a camera's image shows, in one short sentence (E-424). Only to an AI in the
+        """What a camera's image shows, in one short sentence (E12.11). Only to an AI in the
         house, and only after an administrator's own yes; HouseMind refuses it otherwise. The
         image goes as a media source of Home Assistant – it never leaves the house – and the
         log keeps no image, only which camera."""
@@ -606,7 +606,7 @@ class AIService:
         return float(row["spent"]) if row else 0.0
 
     async def spent_by_task(self, now: datetime | None = None) -> dict[str, float]:
-        """What each task cost this month (E-49): Vesta's sentences, questions, house rules,
+        """What each task cost this month (E12.5): Vesta's sentences, questions, house rules,
         analysis."""
         now = now or self.clock.now()
         start = datetime.combine(now.date().replace(day=1), time(0), tzinfo=now.tzinfo)
@@ -663,18 +663,18 @@ class AIService:
             if spent >= SHARES[task] * max(0.0, self.config.monthly_budget):
                 return "", "budget"
         if isinstance(self.provider, HomeAssistantAI) and not self.local:
-            # Costs HouseMind cannot see: a number of questions a day instead (E-422).
+            # Costs HouseMind cannot see: a number of questions a day instead (E12.4).
             if await self._asked_today(now) >= AI_TASK_PER_DAY:
                 return "", "day_limit"
         last = self._last_call.get(purpose)
         interval = MIN_INTERVAL.get(purpose)
         if interval is not None and self.local:
-            interval = interval / 4  # an AI in the house may read the house more often (E-423)
+            interval = interval / 4  # an AI in the house may read the house more often (E12.6)
         if interval is not None and last is not None and now - last < interval:
             return "", "too_soon"
         self._last_call[purpose] = now
         if isinstance(self.provider, HomeAssistantAI):
-            return self.provider.entity_id, None  # Home Assistant chooses the model (E-422)
+            return self.provider.entity_id, None  # Home Assistant chooses the model (E12.4)
         model = self.config.model_for(purpose, strong) or ""
         return model, None if model else "not_configured"
 
@@ -687,9 +687,9 @@ class AIService:
         form: dict[str, Any] | None = None,
         whole_part: bool = False,
     ) -> tuple[dict[str, Any] | None, str | None, int | None]:
-        """One question, with the line in the AI log it got (E-169). ``form``: the answer's
+        """One question, with the line in the AI log it got (E12.8). ``form``: the answer's
         form, which a service that can holds the AI to – one that does not take it gets the
-        question again without it, and from then on (E-453). ``whole_part``: of an answer
+        question again without it, and from then on (E12.10). ``whole_part``: of an answer
         that was cut off, what was whole, with the reason ``cut_off``."""
         model, reason = await self._ready(purpose, strong)
         if reason is not None or self.provider is None:
@@ -730,9 +730,9 @@ class AIService:
         partial: _Partial | None,
         strong: bool = False,
     ) -> tuple[dict[str, Any] | None, str | None]:
-        """One question in rounds (E-419, E-159): the AI may look things up first – at most
+        """One question in rounds (E10.19, E12.18): the AI may look things up first – at most
         five times, each within its time limit, all of it through the privacy filter – and its
-        answer may come as it is written. Each round is a line in the AI log (E-169). An AI
+        answer may come as it is written. Each round is a line in the AI log (E12.8). An AI
         that knows neither gets the same question once more without them."""
         model, reason = await self._ready(purpose, strong)
         if reason is not None or self.provider is None:
@@ -744,7 +744,7 @@ class AIService:
         tools = tuple(lookup.tool for lookup in lookups)
         named = {lookup.tool.name: lookup for lookup in lookups}
         used = 0
-        nudged = False  # asked once more for the answer in its form (E-453)
+        nudged = False  # asked once more for the answer in its form (E12.10)
         for _round in range(LOOKUPS + 4):  # the lookups, the answer, once more, without
             final = used >= LOOKUPS or nudged
             if final and turns[-1].role == "tool" and not turns[-1].text:
@@ -756,7 +756,7 @@ class AIService:
             told = f"{result.text} {json.dumps(asked)}".strip() if asked else result.text
             await self._log(purpose, model, sent, replace(result, text=told), system)
             if not result.ok and result.error in NOT_SUPPORTED and tools and len(turns) == 1:
-                tools = ()  # this AI cannot look things up: the snapshot of now (E-419)
+                tools = ()  # this AI cannot look things up: the snapshot of now (E12.18)
                 continue
             if not result.ok and result.error in NOT_SUPPORTED and partial is not None:
                 partial = None  # nor answer as it comes: all at once, as before
@@ -799,7 +799,7 @@ class AIService:
 
     async def _look(self, lookup: Lookup, args: dict[str, Any]) -> dict[str, Any]:
         """One lookup: read only, within its time limit; what it gives goes through the
-        privacy filter once more – names to labels, codes out (E-15)."""
+        privacy filter once more – names to labels, codes out (E15.4)."""
         try:
             found = await asyncio.wait_for(lookup.run(dict(args)), LOOKUP_TIMEOUT)
         except TimeoutError:
@@ -819,7 +819,7 @@ class AIService:
         return value
 
     def ask_now(self, task: str) -> None:
-        """An administrator asked to look now ("Nu bekijken", E-207): the questions of this
+        """An administrator asked to look now ("Nu bekijken", E3.21): the questions of this
         task may go at once, not a day after the last; the budget still holds."""
         for purpose in TASKS.get(task, ()):
             self._last_call.pop(purpose, None)
@@ -827,7 +827,7 @@ class AIService:
     async def _log(
         self, purpose: str, model: str, sent: str, result: AIResult, instruction: str | None = None
     ) -> int:
-        """One line in the AI log (E-169): the instruction – why HouseMind asks and what answer
+        """One line in the AI log (E12.8): the instruction – why HouseMind asks and what answer
         it wants –, the data it sent, and what came back or why not."""
         price_in, price_out = self._price(model)
         cost = (result.input_tokens * price_in + result.output_tokens * price_out) / 1_000_000
@@ -850,17 +850,17 @@ class AIService:
         )
 
     async def log_forward(self, agent: str, question: str, answer: str | None) -> None:
-        """A question forwarded to another conversation agent: visible on level 4 (E-169)."""
+        """A question forwarded to another conversation agent: visible on level 4 (E12.8)."""
         await self._log(
             "forward", agent, question, AIResult(ok=answer is not None, text=answer or "")
         )
 
     async def log(self, limit: int = 50) -> list[dict[str, Any]]:
-        """What was sent and received (level 4, E-169)."""
+        """What was sent and received (level 4, E12.8)."""
         rows = await self.db.fetchall("SELECT * FROM ai_log ORDER BY id DESC LIMIT ?", (limit,))
         return [dict(r) for r in rows]
 
-    # -- house rules in free text (E-87) -------------------------------------------------
+    # -- house rules in free text (E4.30) -------------------------------------------------
 
     async def parse_rule(self, text: str) -> tuple[HouseRule | None, str | None]:
         data = {
@@ -931,14 +931,14 @@ class AIService:
         question: str,
         language: str,
         house: dict[str, Any],
-        local_names: Any,  # local id -> name; Vesta gets plain names (E-248)
+        local_names: Any,  # local id -> name; Vesta gets plain names (E10.7)
         persona: dict[str, Any] | None = None,
         manual: list[dict[str, str]] | None = None,
         conversation: dict[str, Any] | None = None,
         lookups: Sequence[Lookup] = (),
         on_partial: OnText | None = None,
     ) -> AskAnswer:
-        """A question to the AI, waited for at most 20 seconds (E-159): after that Vesta
+        """A question to the AI, waited for at most 20 seconds (E10.19): after that Vesta
         answers herself, and what the AI still says is only logged. ``on_partial`` gets her
         answer as it is written, in plain names."""
         partial = _Partial(self.labels, local_names, on_partial) if on_partial else None
@@ -979,11 +979,11 @@ class AIService:
         lookups: Sequence[Lookup],
         partial: _Partial | None,
     ) -> AskAnswer:
-        """The question as asked (names as labels, E-15), the house facts and at most three
-        pieces of the Help and manual – general text, nothing of the house (E-247, B-95). With
+        """The question as asked (names as labels, E15.4), the house facts and at most three
+        pieces of the Help and manual – general text, nothing of the house (E10.27, B-95). With
         the conversation so far – her open question, the last sentences and what it was about,
-        also as labels – and to the stronger model: Vesta with an AI is free and smart (E-349,
-        B-232, E-421). An AI that can look things up gets the lookups too (E-419)."""
+        also as labels – and to the stronger model: Vesta with an AI is free and smart (E10.18,
+        B-232, E12.19). An AI that can look things up gets the lookups too (E12.18)."""
         data: dict[str, Any] = {"question": self.labels.pseudonymise(question), "house": house}
         asked = (conversation or {}).get("asked")
         if conversation:
@@ -1107,8 +1107,8 @@ class AIService:
         )
 
     def _about(self, about: Any) -> dict[str, Any]:
-        """What the conversation was about (E-421), as labels: a device only when an AI may
-        know it at all (E-15)."""
+        """What the conversation was about (E12.19), as labels: a device only when an AI may
+        know it at all (E15.4)."""
         if not isinstance(about, dict):
             return {}
         out: dict[str, Any] = {}
@@ -1123,7 +1123,7 @@ class AIService:
         return out
 
     async def general(self, question: str, language: str) -> AskAnswer:
-        """A general question from Assist (E-167, E-169): only the question goes along – no
+        """A general question from Assist (E10.23, E12.8): only the question goes along – no
         house data, names or history – and the answer can never operate anything."""
         data = {"question": self.labels.pseudonymise(question)}
         instruction = (
@@ -1144,17 +1144,17 @@ class AIService:
             return AskAnswer(ok=False, reason="bad_answer")
         return AskAnswer(ok=True, text=answer.strip(), about_house=False)
 
-    # -- Vesta's words (E-222, B-79) ----------------------------------------------------
+    # -- Vesta's words (E10.8, B-79) ----------------------------------------------------
 
     async def vesta(
         self,
         persona: dict[str, Any],
         messages: list[dict[str, Any]],
         language: str,
-        local_names: Any,  # local id -> name; Vesta gets plain names (E-248)
+        local_names: Any,  # local id -> name; Vesta gets plain names (E10.7)
     ) -> str | None:
         """Vesta's line in more human words: only the chosen messages go along, with labels
-        instead of names (E-15). The answer may not add a device, a place or a person, and
+        instead of names (E15.4). The answer may not add a device, a place or a person, and
         is short; anything else gives None – then Vesta uses her own words."""
         sent = [
             {
@@ -1188,15 +1188,15 @@ class AIService:
         restored = self.labels.restore(text.strip(), local_names)
         return None if LABEL.search(restored) or "[device]" in restored else restored
 
-    # -- learning and explaining in words (E-415, E-418, design 50.3) ----------------------
+    # -- learning and explaining in words (E12.14, design 50.3) ----------------------
 
     async def habit_words(
         self, rooms: dict[str, list[str]], language: str, local_names: Any
     ) -> dict[str, tuple[str, str]]:
-        """What HouseMind learned per room as a short story (E-415): the AI gets the sentences
+        """What HouseMind learned per room as a short story (E12.14): the AI gets the sentences
         of the core with labels for the rooms and devices, and writes. A story with a time or a
         number the sentences do not have, or with a place or device that is not in them, is not
-        used (E-162). Per room label: (the story with labels, the story in plain names)."""
+        used (E4.6). Per room label: (the story with labels, the story in plain names)."""
         sent = {
             label: [self.labels.pseudonymise(line) for line in lines]
             for label, lines in rooms.items()
@@ -1232,8 +1232,8 @@ class AIService:
     async def report_words(
         self, sentences: list[str], habits: list[str], language: str, local_names: Any
     ) -> str | None:
-        """The weekly report in plain words (E-418): the AI gets the report's sentences – and
-        the stories of the rooms where something was learned (E-415) – and writes one short
+        """The weekly report in plain words (E12.14): the AI gets the report's sentences – and
+        the stories of the rooms where something was learned (E12.14) – and writes one short
         paragraph. Every number comes from the core; a number of its own and it is not used."""
         sent = [self.labels.pseudonymise(line) for line in sentences]
         data: dict[str, Any] = {"sentences": sent}
@@ -1255,7 +1255,7 @@ class AIService:
         return self._own_words(text.strip(), " ".join(sent + habits), local_names, set())
 
     async def unusual(self, facts: dict[str, Any], language: str, local_names: Any) -> str | None:
-        """Something out of the ordinary the core saw (E-416): the AI thinks of a likely reason
+        """Something out of the ordinary the core saw (E12.15): the AI thinks of a likely reason
         and words the question. The hours are the core's and must be in it; the question stays
         whether HouseMind should switch it off."""
         instruction = (
@@ -1284,7 +1284,7 @@ class AIService:
         language: str,
         local_names: Any,
     ) -> list[tuple[HouseRule, str]]:
-        """House rules the AI proposes from what was learned (E-417): at most three, as
+        """House rules the AI proposes from what was learned (E12.16): at most three, as
         structured rules – only 'never' and a maximum temperature, never one that makes
         HouseMind act – about the rooms and devices of this house. HouseMind checks each: a
         time or a value the data does not have, or a room it does not know, and it is not
@@ -1333,7 +1333,7 @@ class AIService:
         out: list[tuple[HouseRule, str]] = []
         for item in (found if isinstance(found, list) else [])[:6]:
             if len(out) == 3:
-                break  # at most three (E-417)
+                break  # at most three (E12.16)
             if not isinstance(item, dict):
                 continue
             fields = {k: v for k, v in item.items() if k != "why"}
@@ -1365,7 +1365,7 @@ class AIService:
         restored = self.labels.restore(text, local_names)
         return None if LABEL.search(restored) or "[device]" in restored else restored
 
-    # -- reading the house (H5.3, E-204, B-344 – B-346) ------------------------------------
+    # -- reading the house (H5.3, E12.13, B-344 – B-346) ------------------------------------
 
     async def suggest_roles(self, unknown_areas: list[str], language: str = "en") -> Found:
         """Ask once a day at most which role unrecognised areas have; a person confirms. Only
@@ -1420,7 +1420,7 @@ class AIService:
     ) -> Found:
         """What switches HouseMind only watches are for (B-345): per label only the neutral
         facts of ``privacy.entity_facts`` go along – with what the integration calls it, never a
-        name a person gave (50.8, E-429). The answer is one of the catalogue's roles for a
+        name a person gave (50.8, E12.9). The answer is one of the catalogue's roles for a
         switch, or unknown."""
         sent = {
             label: facts
@@ -1478,7 +1478,7 @@ class AIService:
     async def suggest_functions(
         self, entities: dict[str, dict[str, Any]], language: str = "en"
     ) -> Found:
-        """Every entity's function where the rules cannot tell (E-429, design 51.4): per label
+        """Every entity's function where the rules cannot tell (E12.9, design 51.4): per label
         only the neutral facts of ``privacy.entity_facts`` – with what the integration calls it,
         never a name a person gave. The answer per entity: a function of the fixed list, or
         unknown when it is not in the list, not sure enough, or for a label not sent."""
@@ -1531,14 +1531,14 @@ class AIService:
             if function not in FUNCTIONS or (isinstance(sure, int | float) and sure < SURE_ENOUGH):
                 function = UNKNOWN
             out[own[label]] = {**answer, "function": function}
-        return Found(out, log_id, reason)  # cut_off: the ones that were whole (E-453)
+        return Found(out, log_id, reason)  # cut_off: the ones that were whole (E12.10)
 
     async def explain_automations(
         self, items: dict[str, dict[str, Any]], language: str = "en"
     ) -> Found:
         """What automations and scripts the rules cannot place do, in plain words (B-346):
         only their structure goes along, with labels instead of entities and without their
-        names (``privacy.plain_structure``). Only to show: AI never changes one (E-03)."""
+        names (``privacy.plain_structure``). Only to show: AI never changes one (E1.12)."""
         if not items:
             return Found()
         own = {
@@ -1664,7 +1664,7 @@ class AIService:
 
 
 class _Partial:
-    """Her answer as it is written (E-159): only the words of its "answer" so far, whole
+    """Her answer as it is written (E10.19): only the words of its "answer" so far, whole
     words, labels back to plain names – never a label that is not of this house – and quiet
     once the answer is there or the 20 seconds are over."""
 
@@ -1698,7 +1698,7 @@ _ESCAPED = {"n": " ", "r": "", "t": " ", "b": "", "f": ""}
 
 
 def partial_answer(written: str) -> str | None:
-    """The "answer" of a JSON reply that is still being written, so far (E-159)."""
+    """The "answer" of a JSON reply that is still being written, so far (E10.19)."""
     match = _ANSWER.search(written)
     if match is None:
         return None
@@ -1749,7 +1749,7 @@ def _json_object(text: str) -> dict[str, Any] | None:
 
 
 def _whole_part(text: str) -> dict[str, Any] | None:
-    """What was whole of a JSON answer that was cut off (E-453): everything up to the last
+    """What was whole of a JSON answer that was cut off (E12.10): everything up to the last
     value that was finished, closed again – so the rooms or devices it did answer count."""
     start = text.find("{")
     if start < 0:

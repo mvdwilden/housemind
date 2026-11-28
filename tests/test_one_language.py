@@ -1,4 +1,4 @@
-"""One language per sentence (E-25, E-281): found in the real house – HA shows English, so the
+"""One language per sentence (E11.18, E13.9): found in the real house – HA shows English, so the
 house speaks English, but Vesta said to a Dutch person "Dit weet ik nu ook van jullie huis:
 light when entering in the Hal boven – I will suggest it from now on." A message keeps what
 it is about and is written in the language of who reads or hears it."""

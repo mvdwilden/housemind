@@ -1,5 +1,5 @@
 # ruff: noqa: E501 – the checks in the page are small JavaScript functions
-"""A group is one dot for its devices in the network (E-515), in a real browser, from the user's
+"""A group is one dot for its devices in the network (E11.32), in a real browser, from the user's
 side. The administrator's wish (14-11-2026): "als er een groep is, zoals gedefinieerd in
 apparaten, dan wil ik dat je maar één apparaat laat zien … Ik wil ook dat je, als je met de muis
 eroverheen gaat, ziet om welk apparaat het gaat."

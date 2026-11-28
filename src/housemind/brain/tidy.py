@@ -1,4 +1,5 @@
-"""Home Assistant tidy (E-351 – E-354, B-236 – B-238): what is broken in Home Assistant, found
+"""Home Assistant tidy (E14.1, E14.4, E14.5, E14.6, B-236 – B-238): what is broken in Home
+Assistant, found
 carefully and told once per cause.
 
 The rules only: no Home Assistant and no clock of their own. A round gets the house model, the
@@ -6,7 +7,7 @@ states, the integrations (config entries), the automations, scripts and scenes, 
 itself follows and the time, and gives back the findings. ``seen`` holds since when each one
 was first seen (or since Home Assistant says it changed); a finding shows only after an hour
 (B-238), so a restart leaves nothing behind. A reference to what is gone shows at once.
-HouseMind never deletes anything here and never changes what someone made (E-03).
+HouseMind never deletes anything here and never changes what someone made (E1.12).
 """
 
 from __future__ import annotations
@@ -254,7 +255,7 @@ def find(
         )
 
     # 1b. An integration that runs but measures nothing: all its entities have had no value for
-    # a day or longer, also when HouseMind never saw one (B-266, E-370).
+    # a day or longer, also when HouseMind never saw one (B-266, E14.5).
     for entry in entries or []:
         if entry.disabled or entry.state != "loaded":
             continue
@@ -520,7 +521,7 @@ def valued_next(before: set[str], model: HouseModel, states: dict[str, State]) -
     }
 
 
-# -- the meters of the energy settings (B-265, E-369) ---------------------------------------
+# -- the meters of the energy settings (B-265, E14.8) ---------------------------------------
 
 
 @dataclass(frozen=True, slots=True)
@@ -679,7 +680,7 @@ def still_since(changes: list[tuple[datetime, str]], value: float) -> datetime |
     return first
 
 
-# -- the energy settings (B-267, E-371) -----------------------------------------------------
+# -- the energy settings (B-267, E14.8) -----------------------------------------------------
 
 
 def energy_settings(
@@ -765,7 +766,7 @@ def _grid_candidates(
     return [entity_id for _, entity_id in scored[:2]]
 
 
-# -- on purpose, and the administrator's choices (B-239, B-244, E-355, E-360) ----------------
+# -- on purpose, and the administrator's choices (B-239, B-244, E14.12) ----------------
 
 MARK_GRACE = timedelta(minutes=30)  # after a window ends, still quiet for this long
 REVIEW_AFTER = timedelta(days=90)  # then: 'Klopt dit nog?'
@@ -773,9 +774,9 @@ MARKABLE = frozenset(
     {"unavailable", "unavailable_group", "device_down", "integration_down", "integration_silent"}
 )
 # What a choice may be about: 'Laat zo' for a reference or for Home Assistant keeping all its
-# backups (E-397), 'Geen dubbele' for a duplicate, 'Laat aan' and 'Laat staan' for an
+# backups (E14.9), 'Geen dubbele' for a duplicate, 'Laat aan' and 'Laat staan' for an
 # automation that has not run for long (B-240), 'Ik maak back-ups buiten Home Assistant'
-# (B-241), and 'Bewust houden' for old loose backups (E-397).
+# (B-241), and 'Bewust houden' for old loose backups (E14.9).
 CHOICES = {
     "leave": ("missing_ref", "backup_keep_all"),
     "not_duplicate": ("duplicate",),

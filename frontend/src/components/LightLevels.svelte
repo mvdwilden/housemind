@@ -1,8 +1,8 @@
 <script lang="ts">
-  // Standen voor lampen (E-490 – E-496, B-413): per stand a brightness that feels like it on
+  // Standen voor lampen (E5.8, E5.11, E5.12, E5.13, E5.14, E5.17, E5.25, B-413): per stand a brightness that feels like it on
   // this lamp, and a colour as far as the lamp can; Proef on the lamp itself. While this window
   // is open HouseMind keeps off the lamp and a Proef stays on it; Klaar or closing the window
-  // puts it back as it was (E-516). A lamp that only goes on and off has one choice, at Gedimd.
+  // puts it back as it was (E5.17). A lamp that only goes on and off has one choice, at Gedimd.
   import DeviceIcon from "./DeviceIcon.svelte";
   import { onDestroy, onMount, untrack } from "svelte";
   import { STANDS, START, START_COLOURS, kelvinCss, tone, type StandColour } from "../lib/stands";
@@ -24,8 +24,8 @@
   let dim = $state<"keep" | "off">(first?.dim === "off" ? "off" : "keep");
   let rhythm = $state(first?.rhythm?.by === "own" ? first.rhythm.on !== false : true);
   let trying = $state<number | null>(null);
-  // Uit na … zonder beweging (E-575): its own wait, or null for what the room learned. Like
-  // everything in this window it only changes here until Bewaren (E-582).
+  // Uit na … zonder beweging (E5.4): its own wait, or null for what the room learned. Like
+  // everything in this window it only changes here until Bewaren (E5.18).
   let wait = $state<number | null>(untrack(() => lamp.levels?.offWait?.minutes ?? null));
   let waitChanged = $state(false);
   let fromStart = $state(false); // Terug naar startwaarden, until Bewaren
@@ -64,8 +64,8 @@
     return c.name ? "name" : c.kelvin !== undefined ? "kelvin" : "rhythm";
   }
 
-  // Proef: the lamp itself on this stand, with what the screen shows now (E-491). It stays so
-  // while this window is open (E-516).
+  // Proef: the lamp itself on this stand, with what the screen shows now (E5.17). It stays so
+  // while this window is open (E5.17).
   function put(i: number): void {
     trying = i;
     onsend({ do: "try", id: lamp.id, stand: i, levels: draft() });
@@ -122,7 +122,7 @@
       && JSON.stringify(colour) === JSON.stringify(START_COLOURS);
   }
 
-  // One Bewaren for the whole window (E-582): the standen – or back to where they come from –
+  // One Bewaren for the whole window (E5.18): the standen – or back to where they come from –
   // and the wait before off, if it changed.
   function save(): void {
     onsend({
@@ -151,7 +151,7 @@
   }
 
   // While this window is open HouseMind keeps off the lamp; it says so again every 20 seconds,
-  // so a screen that went away lets go by itself (E-516).
+  // so a screen that went away lets go by itself (E5.17).
   onMount(() => {
     const id = lamp.id;
     onsend({ do: "hold", id });
@@ -173,7 +173,7 @@
   <p class="sub"><span class="now-lamp" aria-hidden="true"><DeviceIcon name="lamp" size={28} pct={lamp.pct ?? null} /></span>{lamp.area}{lamp.area ? " · " : ""}{canText}{#if can !== "onoff"} · <span class="tag" class:own={levels.source === "own"} class:start={levels.source === "start"}>{sourceText}</span>{/if}</p>
 
   {#if can !== "onoff"}
-    <!-- Where the values and the colour come from, in one short block at the top (E-582). -->
+    <!-- Where the values and the colour come from, in one short block at the top (E5.18). -->
     <div class="from">
       {#if levels.rhythm?.by === "ha"}
         <p>{levels.rhythm.name && levels.rhythm.ours ? t("ui.stands.rhythm_ha_ours", { name: levels.rhythm.name })
@@ -209,7 +209,7 @@
     {#each STANDS as stand, i (stand)}
       <div class="stand" data-stand={stand}>
         <div class="head">
-          <!-- The lamp as it is in this stand, with its percentage in it (E-511). -->
+          <!-- The lamp as it is in this stand, with its percentage in it (E11.14). -->
           <span class="stand-lamp" aria-hidden="true"><DeviceIcon name="lamp" size={32} pct={pct[i]} /></span>
           <div class="what"><strong>{name(i)}</strong><span>{t(`ui.stands.what.${stand}`)}</span></div>
           <button type="button" aria-label={t("ui.stands.try_label", { stand: name(i) })} aria-pressed={trying === i} onclick={() => tryStand(i)}>{t("ui.stands.try")}</button>
@@ -354,7 +354,7 @@
   .choice input, .check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: none; }
   .choice small, .check small { display: block; color: var(--muted); font-size: calc(13px * var(--text-scale)); }
   .note { margin: 0; color: var(--muted); font-size: calc(13px * var(--text-scale)); }
-  /* Uit na … zonder beweging (E-575) */
+  /* Uit na … zonder beweging (E5.4) */
   .wait { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
   .wait h3 { margin: 0; font-size: calc(15px * var(--text-scale)); }
   .wait .wait-line { padding-left: 0; grid-template-columns: 120px minmax(0, 1fr) 96px; }
@@ -362,7 +362,7 @@
   .wait .row { align-items: center; }
   .wait .grow { flex: 1; min-width: 0; }
   .note.warn { color: var(--text); }
-  /* Vandaag met deze lamp (E-500) */
+  /* Vandaag met deze lamp (E5.19) */
   .today h3 { margin: 4px 0 8px; font-size: calc(15px * var(--text-scale)); }
   .today ol { list-style: none; margin: 0 0 6px; padding: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
   .today li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); }

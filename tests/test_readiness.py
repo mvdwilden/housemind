@@ -1,4 +1,4 @@
-"""Klaar voor autonomie? (E-256, B-100), from the user's side: per part, per skill × room and per
+"""Klaar voor autonomie? (E4.27, B-100), from the user's side: per part, per skill × room and per
 automation how far HouseMind is, what is still needed in plain words, the same thresholds as
 learning itself, more per level, and Vesta who says it. The card changes nothing. Each test
 fails without it; what it checks is its docstring."""
@@ -64,7 +64,7 @@ async def test_observe_says_what_is_still_needed(tmp_path: Path) -> None:
     sentence "Nog 4 situaties en 2 dagen, dan stel ik dit voor"."""
     hm, _clock, _ha = await start(tmp_path)
     assert hm.learning is not None
-    hm.learning.start_knowledge.discard("light_on_entry")  # not general knowledge (E-160)
+    hm.learning.start_knowledge.discard("light_on_entry")  # not general knowledge (E4.10)
     _seen(hm, "light_on_entry", "kitchen", Step.OBSERVE, days=5, hits=6)
     lighting = _part(await readiness(hm, "nl", 3, True), "lighting")
     kitchen = _skill(lighting, "licht bij binnenkomen in de keuken")
@@ -119,7 +119,7 @@ async def test_the_device_list_says_the_same_step_as_the_card(tmp_path: Path) ->
     """Found while testing the coloured step labels: an administrator put Verlichting on
     Autonoom, the card said "1 Autonoom" (the hall, which an automation taught), and
     Apparaten en entiteiten still said Observeren for every lamp. Now both say Autonoom – and
-    since every room with lamps has its rules at once (E-485), the card says so for each."""
+    since every room with lamps has its rules at once (E3.8), the card says so for each."""
     hm, _clock, _ha = await start(tmp_path)
     assert await hm.set_admin_step("lighting", "autonomous", None)
     lighting = _part(await readiness(hm, "nl", 3, True), "lighting")
@@ -149,7 +149,7 @@ async def test_each_row_has_its_skill_and_room_apart_for_the_filters(tmp_path: P
 
 
 async def test_general_knowledge_goes_by_its_own_threshold(tmp_path: Path) -> None:
-    """Found while testing: almost everything HouseMind does is general knowledge (E-160), which
+    """Found while testing: almost everything HouseMind does is general knowledge (E4.10), which
     it proposes at the first situation – unless people often did otherwise: then from 40%
     again. The card says that, not the 85% of a new habit, and the step that applies."""
     hm, clock, _ha = await start(tmp_path)
@@ -175,7 +175,7 @@ async def test_general_knowledge_goes_by_its_own_threshold(tmp_path: Path) -> No
 
 async def test_propose_counts_answers_and_low_scores_say_so(tmp_path: Path) -> None:
     """Proposing: how often it went well against 85%, the situations and days for the one
-    question (E-460), and the answers when there are any. Where people often do it differently,
+    question (E4.9), and the answers when there are any. Where people often do it differently,
     she says so – with the 85% that is needed."""
     hm, _clock, _ha = await start(tmp_path)
     _seen(hm, "light_on_entry", "hall", Step.PROPOSE, days=5, yes=3)
@@ -236,7 +236,7 @@ async def test_held_back_by_the_limit_says_so_and_only_admins_get_the_button(
 
 async def test_automations_show_how_close_a_takeover_is(tmp_path: Path) -> None:
     """Per automation: in how many of its rooms HouseMind is on Autonomous (20.12) and what is
-    missing in the nearest one; ready, it asks an administrator (E-42); one that also does
+    missing in the nearest one; ready, it asks an administrator (E3.50); one that also does
     what HouseMind does not, stays – and the card says so."""
     both = {
         **HALL_CONFIG,
@@ -309,7 +309,7 @@ async def test_more_per_level_and_in_place_of_the_learning_table(tmp_path: Path)
     assert "numbers" not in _skill(
         _part(await readiness(hm, "nl", 3, True), "lighting"), "licht bij binnenkomen in de keuken"
     )
-    await hm.set_house_setting("new_person_level", 2)  # new people begin Carefree (E-287)
+    await hm.set_house_setting("new_person_level", 2)  # new people begin Carefree (E2.6)
     viewer = await views.load_viewer(hm, "demo-user-1", None, trusted_local=False)
     snapshot = await views.snapshot(hm, viewer)
     assert "readiness" in snapshot and "learning" not in snapshot
@@ -347,7 +347,7 @@ async def test_vesta_says_how_far_and_offers_the_card(tmp_path: Path) -> None:
 
 async def test_the_counts_on_the_card_are_the_counts_of_learning(tmp_path: Path) -> None:
     """The card computes nothing of its own: the situations it shows are the plain count that
-    decides the step (E-56)."""
+    decides the step (E4.8)."""
     hm, _clock, _ha = await start(tmp_path)
     _seen(hm, "light_on_entry", "kitchen", Step.OBSERVE, days=5, hits=3)
     assert hm.learning is not None

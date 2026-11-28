@@ -1,4 +1,5 @@
-"""Leren en stappen kort and Wat ik weet in Brein, in a real browser (E-523 – E-525, design 88).
+"""Leren en stappen kort and Wat ik weet in Brein, in a real browser (E3.22, E11.45, E11.48,
+design 88).
 An administrator on Expert in the family home, with a room AI called a bedroom and two things of
 one device confirmed: Brein has the tab Wat ik weet with what waits on it, "van AI" in the AI's
 violet; the four tiles show
@@ -49,7 +50,7 @@ SECTIONS = """() => [...document.querySelectorAll(".sheet section[data-section]"
 WIDTHS = """() => [...document.querySelectorAll("[role=dialog] .acts button")]
   .map((b) => Math.round(b.getBoundingClientRect().width))"""
 WIDE = """() => document.documentElement.scrollWidth <= window.innerWidth"""
-# "van AI" in the AI's violet, the same as in the network (E-524): its colour and --ai's.
+# "van AI" in the AI's violet, the same as in the network (E11.48): its colour and --ai's.
 VIOLET = """() => {
   const probe = document.createElement("span");
   probe.style.color = "var(--ai)";

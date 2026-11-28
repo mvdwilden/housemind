@@ -1,8 +1,8 @@
 <script lang="ts">
-  // Personal preferences (E-128): what you can set grows with your level. Three groups (E-265,
+  // Personal preferences (E10.34): what you can set grows with your level. Three groups (E11.50,
   // B-112): about me (the same on every device), this device (only here: colour scheme, text
-  // size, voice, wall tablet; less motion follows the device itself, E-319) and help. Help and the House settings themselves have one
-  // place: the header (E-260).
+  // size, voice, wall tablet; less motion follows the device itself, E11.22) and help. Help and the House settings themselves have one
+  // place: the header (E11.2).
   import SettingsGroups, { type SettingsGroup } from "../components/SettingsGroups.svelte";
   import { device } from "../lib/device.svelte";
   import { kioskWanted, setKioskWanted } from "../lib/kiosk";
@@ -18,15 +18,15 @@
     t: T;
     send: (message: Record<string, unknown>) => void;
     onabout: () => void;
-    focus?: string | null; // a part to open, when Vesta offered it (E-244)
-    myData?: MyData; // "Mijn gegevens" (E-300), when asked for
+    focus?: string | null; // a part to open, when Vesta offered it (E10.25)
+    myData?: MyData; // "Mijn gegevens" (E15.6), when asked for
   }
   let { snap, t, send, onabout, focus = null, myData }: Props = $props();
   let forgetting = $state(false);
   const p = $derived(snap.prefs);
   const set = (key: string, value: unknown) => send({ type: "set_pref", key, value });
   const languages = $derived(["auto", ...Object.keys(snap.languageNames)]);
-  // This device: its own choice, else where the person was (E-266).
+  // This device: its own choice, else where the person was (E11.23).
   const scheme = $derived(device.choices.scheme ?? startScheme(p.theme));
   const textSize = $derived(device.choices.textSize ?? p.textSize);
   const dark = $derived((snap.themes ?? []).find((s) => s.id === "diep"));
@@ -72,7 +72,7 @@
         </div>
       </section>
 
-      <!-- Time to talk and to read (E-299): goes with you to every device. -->
+      <!-- Time to talk and to read (E11.26): goes with you to every device. -->
       <section data-section="timing">
         <h3>{t("ui.prefs.timing")}</h3>
         <div class="seg" role="group" aria-label={t("ui.prefs.timing")}>
@@ -104,14 +104,14 @@
       <section data-section="notifications">
         <h3>{t("ui.prefs.notifications")}</h3>
         {#if snap.youGet?.length}
-          <!-- What you get, from your own level and choices (E-407, B-333). -->
+          <!-- What you get, from your own level and choices (E10.35, B-333). -->
           <div class="card">
             <p class="card-title">{t("ui.you_get.title")}</p>
             <ul class="plain">{#each snap.youGet as line (line)}<li>{line}</li>{/each}</ul>
           </div>
         {/if}
         {#if snap.level === 1}
-          <!-- Messages in danger (E-20, E-289, E-291): yes is emergencies and safety; not chosen is emergencies only. -->
+          <!-- Messages in danger (E10.37, E10.38): yes is emergencies and safety; not chosen is emergencies only. -->
           <p id="danger-label">{t("ui.prefs.danger")}</p>
           <div class="seg" role="group" aria-labelledby="danger-label">
             {#each [true, false] as yes (yes)}
@@ -180,7 +180,7 @@
           <p class="muted">{t("ui.prefs.daily_hint")}</p>
         </section>
       {/if}
-      <!-- Mijn gegevens (E-300): what HouseMind keeps about you, as a file, or forget it. -->
+      <!-- Mijn gegevens (E15.6): what HouseMind keeps about you, as a file, or forget it. -->
       <section data-section="my_data">
         <h3>{t("ui.my_data.title")}</h3>
         <p class="muted">{t("ui.my_data.note")}</p>
@@ -204,7 +204,7 @@
           <button onclick={() => send({ type: "get", what: "my_data" })}>{t("ui.my_data.show")}</button>
         {/if}
         {#if snap.keepTerms?.length}
-          <!-- How long HouseMind keeps what, short to long (E-409, B-335). -->
+          <!-- How long HouseMind keeps what, short to long (E15.6, B-335). -->
           <details class="keep">
             <summary>{t("ui.my_data.keep.title")}</summary>
             <ul class="plain">{#each snap.keepTerms as line (line)}<li>{line}</li>{/each}</ul>
@@ -222,7 +222,7 @@
         {/if}
       </section>
     {:else if key === "device"}
-      <!-- Colour schemes (E-266, E-267): the files that passed the check, for this device only. -->
+      <!-- Colour schemes (E11.23, E11.24): the files that passed the check, for this device only. -->
       <section data-section="scheme">
         <h3>{t("ui.prefs.scheme")}</h3>
         <div class="schemes" role="group" aria-label={t("ui.prefs.scheme")}>

@@ -1,4 +1,4 @@
-"""Undo (E-92): put a device back the way it was before HouseMind changed it."""
+"""Undo (E4.22): put a device back the way it was before HouseMind changed it."""
 
 from __future__ import annotations
 

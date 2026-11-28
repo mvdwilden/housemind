@@ -1,4 +1,4 @@
-"""Simple, plausible energy physics for a demo house (E-48, E-99).
+"""Simple, plausible energy physics for a demo house (E17.1, E17.2).
 
 Not a precise model – just enough for HouseMind to see a believable day: the sun by season and
 clouds, the house's own use over the day, a house that holds its warmth (a heat pump that
@@ -86,7 +86,7 @@ class EnergySim:
     last: datetime | None = None
     washer_until: datetime | None = None
     # Without HouseMind's energy plan a person starts the washing machine as soon as it is
-    # ready (the fair comparison in R2, E-380).
+    # ready (the fair comparison in R2, E17.14).
     person_starts: bool = False
     _calls_seen: int = 0  # the commands already looked at: one press starts one wash
     boiler_c: float = 49.0
@@ -94,7 +94,7 @@ class EnergySim:
     car_soc: float = 55.0
     battery_soc: float = 64.0
     car_home: bool = True
-    # What 'Speel het huis' set (E-321, B-191): it stays until 'Gewoon' (None).
+    # What 'Speel het huis' set (E17.3, B-191): it stays until 'Gewoon' (None).
     weather: str | None = None  # the weather's condition: sunny, cloudy, rainy …
     outdoor: float | None = None  # °C outside
     sky: float | None = None  # sun on the panels: 1.0 = clear … 0.15 = heavy clouds

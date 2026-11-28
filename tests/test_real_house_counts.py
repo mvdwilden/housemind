@@ -1,4 +1,4 @@
-"""Counting what really happens (E-268, B-118), from the user's side – found in the real house:
+"""Counting what really happens (E4.7, B-118), from the user's side – found in the real house:
 light when coming in was 2% right in an open kitchen and dining room, the curtains closing in
 the evening 0%, and "goed na" of the automations about 13%. The house did nothing odd;
 HouseMind measured wrongly. Each test fails without the change; what it checks is its
@@ -241,7 +241,7 @@ def _open_kitchen(ha: Any) -> None:
 async def test_a_lamp_in_the_open_kitchen_lights_the_dining_room(tmp_path: Path) -> None:
     """The zone "Eetkamer" of the kitchen sensor also sees people at the kitchen island; the
     kitchen lamp is light enough there and the dining table lamp stays off. That counted as
-    "not like that". Rooms that share one presence sensor are rooms of their own (E-530); while
+    "not like that". Rooms that share one presence sensor are rooms of their own (E3.25); while
     the light of the one is on, the other left dark teaches whether that light does there."""
     hm, clock, ha = await _house(tmp_path, prepare=_open_kitchen)
     await ha.simulate(KITCHEN_LAMP, "on", by=Source.PERSON)
@@ -293,7 +293,7 @@ async def test_walking_through_a_room_where_people_mostly_pass_is_no_coming_in(
     seconds, there and back a minute later, without light; at dinner they stay and switch
     the table lamp on. What counts is the time someone is really there. Walking through
     counted as "not like that", and it taught that the evening there is no reason for light.
-    Now such a room waits 10 seconds in one go (it was 30, E-443): a short visit counts for
+    Now such a room waits 10 seconds in one go (it was 30, E5.1): a short visit counts for
     nothing, someone who stays gets light expected, and switching it on yourself within those
     seconds counts as right."""
     zone, lamp = "binary_sensor.k_dining", "light.dining"

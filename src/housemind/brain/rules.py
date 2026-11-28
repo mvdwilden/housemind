@@ -1,4 +1,4 @@
-"""House rules (E-87, E-103, E-104, H3.8).
+"""House rules (E4.30, E4.31, E4.32, H3.8).
 
 A house rule is always structured, however it was entered (text, voice, builder, an
 "always"/"never" answer). Without AI, text and speech use fixed sentence patterns from the
@@ -10,9 +10,9 @@ Effects
           the catalogue's maximum step or the hard limits)
 - limit   a value limit, e.g. never warmer than 21 °C
 
-Order (E-104): safety and hard limits → house rules → learned behaviour.
+Order (E4.32): safety and hard limits → house rules → learned behaviour.
 
-A rule may hold only on some days of the week ("in het weekend", E-420); they are kept with its
+A rule may hold only on some days of the week ("in het weekend", E12.20); they are kept with its
 other conditions, so it needs no new column.
 """
 
@@ -55,7 +55,7 @@ class HouseRule:
     modes: tuple[str, ...] = ()
     id: int | None = None
     source_text: str | None = None
-    days: tuple[int, ...] = ()  # weekdays it holds on, Monday 0; none: every day (E-420)
+    days: tuple[int, ...] = ()  # weekdays it holds on, Monday 0; none: every day (E12.20)
 
     def in_window(self, local: datetime) -> bool:
         if self.days and local.weekday() not in self.days:
@@ -126,7 +126,7 @@ class RuleBook:
         return None
 
     def conflicts(self, new: HouseRule) -> list[HouseRule]:
-        """Existing rules with the opposite effect on the same scope and action (E-104)."""
+        """Existing rules with the opposite effect on the same scope and action (E4.32)."""
         opposite = {"never": "always", "always": "never"}
         found = []
         for rule in self.rules:
@@ -207,7 +207,7 @@ def _words(languages: Languages, lang: str, key: str) -> list[str]:
 
 
 def parse_rule(text: str, lang: str, languages: Languages, model: HouseModel) -> HouseRule | None:
-    """Understand a house rule from fixed patterns (E-87), e.g.
+    """Understand a house rule from fixed patterns (E4.30), e.g.
 
     nl: "nooit de gordijnen in de woonkamer open voor 7:00", "nooit warmer dan 21 graden"
     en: "never open the curtains in the living room before 7:00", "never warmer than 21 degrees"
@@ -290,7 +290,7 @@ def rule_text(rule: HouseRule, lang: str, languages: Languages, model: HouseMode
 
 
 def read_back(rule: HouseRule, lang: str, languages: Languages, model: HouseModel) -> str:
-    """The rule in plain language, for the yes/no confirmation (E-87)."""
+    """The rule in plain language, for the yes/no confirmation (E4.30)."""
     if rule.scope_type == "entity":
         entity = model.entities.get(rule.scope_id)
         scope = entity.name if entity else rule.scope_id
@@ -327,7 +327,7 @@ def read_back(rule: HouseRule, lang: str, languages: Languages, model: HouseMode
 
 
 def _days(days: tuple[int, ...], lang: str, languages: Languages) -> str:
-    """The days a rule holds on, in words (E-420): "in het weekend", "op werkdagen", or the
+    """The days a rule holds on, in words (E12.20): "in het weekend", "op werkdagen", or the
     days by name; nothing when it holds every day."""
     found = tuple(sorted(set(days)))
     if not found or found == tuple(range(7)):

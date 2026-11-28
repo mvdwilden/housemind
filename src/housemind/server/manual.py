@@ -1,4 +1,4 @@
-"""The manual in the app as its own page (E-324, B-192): the formatted manual, the same page as
+"""The manual in the app as its own page (E18.8, B-192): the formatted manual, the same page as
 online, without internet. The app shows it in an iframe in Help; the server only adds what this
 house and this screen need – Vesta's name, the theme, large text, the app's own fonts, Escape –
 and a CSP that lets the page's own scripts run and nothing else. A language that has only the
@@ -14,7 +14,7 @@ from pathlib import Path
 
 from housemind.brain.library import formatted, manual_for, manual_parts
 
-LARGE = 1.125  # the app's --text-scale for large text (E-46); the manual sizes in px, so zoom
+LARGE = 1.125  # the app's --text-scale for large text (E11.21); the manual sizes in px, so zoom
 # Escape in the manual closes the window in the app: the key stays in the iframe otherwise.
 ESCAPE = (
     'addEventListener("keydown",function(e){if(e.key==="Escape"&&parent!==window)'

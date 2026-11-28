@@ -1,4 +1,4 @@
-"""On Supervised HouseMind simply goes on (E-390, B-293 – B-295). Home Assistant no longer
+"""On Supervised HouseMind simply goes on (E13.3, B-293 – B-295). Home Assistant no longer
 supports Supervised since 2025.12, but such a house still works, and so do Apps. HouseMind asks
 the Supervisor how Home Assistant is installed and whether it calls it supported and healthy;
 on Supervised, or when it is not supported or not healthy, the administrators get one calm
@@ -99,7 +99,7 @@ async def a_day_later(hm: HouseMind, clock: SimulatedClock) -> None:
 async def test_on_supervised_the_administrators_hear_calmly_that_housemind_goes_on(
     tmp_path: Path,
 ) -> None:
-    """E-390: on Supervised an administrator sees one calm message (Info): Home Assistant no
+    """E13.3: on Supervised an administrator sees one calm message (Info): Home Assistant no
     longer supports it since 2025.12, HouseMind simply goes on, and a backup moves it to Home
     Assistant OS. It is in Logboek too. A resident does not see it."""
     hm, _, _ = await start(tmp_path, SUPERVISED)
@@ -120,7 +120,7 @@ async def test_on_supervised_the_administrators_hear_calmly_that_housemind_goes_
 
 
 async def test_the_message_is_in_each_administrators_own_language(tmp_path: Path) -> None:
-    """E-390: the same message in Dutch, English, German and French – each with 2025.12, that
+    """E13.3: the same message in Dutch, English, German and French – each with 2025.12, that
     HouseMind goes on, and Home Assistant OS; never a code."""
     hm, _, _ = await start(tmp_path, SUPERVISED)
     goes_on = {
@@ -141,7 +141,7 @@ async def test_the_message_is_in_each_administrators_own_language(tmp_path: Path
 
 
 async def test_home_assistant_os_supported_and_healthy_says_nothing(tmp_path: Path) -> None:
-    """E-390: on Home Assistant OS that the Supervisor calls supported and healthy, there is no
+    """E13.3: on Home Assistant OS that the Supervisor calls supported and healthy, there is no
     message – as in the real house."""
     hm, clock, _ = await start(tmp_path, HAOS)
     await a_day_later(hm, clock)
@@ -151,7 +151,7 @@ async def test_home_assistant_os_supported_and_healthy_says_nothing(tmp_path: Pa
 
 
 async def test_not_healthy_points_to_repairs_and_goes_away_by_itself(tmp_path: Path) -> None:
-    """E-390, K1: Home Assistant OS that the Supervisor calls not healthy – the message says so
+    """E13.3, K1: Home Assistant OS that the Supervisor calls not healthy – the message says so
     and where to look in Home Assistant. A day later it is healthy again: HouseMind reads it
     again and the message goes away by itself."""
     hm, clock, ha = await start(tmp_path, Installation("os", "Home Assistant OS 16.2", True, False))
@@ -167,7 +167,7 @@ async def test_not_healthy_points_to_repairs_and_goes_away_by_itself(tmp_path: P
 
 
 async def test_not_supported_says_where_to_see_why(tmp_path: Path) -> None:
-    """E-390: Home Assistant OS that the Supervisor calls not supported – the message says so,
+    """E13.3: Home Assistant OS that the Supervisor calls not supported – the message says so,
     and where to see why."""
     hm, _, _ = await start(tmp_path, Installation("os", "Home Assistant OS 16.2", False, True))
     [message] = await shown(hm, ADMIN, "en")
@@ -179,7 +179,7 @@ async def test_not_supported_says_where_to_see_why(tmp_path: Path) -> None:
 
 
 async def test_more_at_once_is_one_message_supervised_first(tmp_path: Path) -> None:
-    """E-390, K2: Supervised, not supported and not healthy at once – one message, the one about
+    """E13.3, K2: Supervised, not supported and not healthy at once – one message, the one about
     Supervised. Still one after a day."""
     install = Installation("supervised", "Debian GNU/Linux 12 (bookworm)", False, False)
     hm, clock, _ = await start(tmp_path, install)
@@ -191,7 +191,7 @@ async def test_more_at_once_is_one_message_supervised_first(tmp_path: Path) -> N
 
 
 async def test_without_an_answer_from_the_supervisor_nothing_is_said(tmp_path: Path) -> None:
-    """E-390: no Supervisor to ask (a demo house), or no answer – HouseMind does not guess and
+    """E13.3: no Supervisor to ask (a demo house), or no answer – HouseMind does not guess and
     says nothing; it goes on as always. A message already there stays until a clear answer."""
     hm, clock, ha = await start(tmp_path, None)
     assert await install_messages(hm) == []
@@ -206,7 +206,7 @@ async def test_without_an_answer_from_the_supervisor_nothing_is_said(tmp_path: P
 
 
 async def test_the_diagnostics_package_names_the_kind_but_not_the_host(tmp_path: Path) -> None:
-    """E-390 with E-15: the diagnostics package says Supervised, not supported, healthy – and
+    """E13.3 with E15.4: the diagnostics package says Supervised, not supported, healthy – and
     nothing about the operating system or the host."""
     hm, _, _ = await start(tmp_path, SUPERVISED)
     package = await hm.diagnostics()

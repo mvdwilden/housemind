@@ -1,5 +1,12 @@
-# Was ist neu, pro Version (E-150): ein Satz für Informiert, eine kurze Liste für Beteiligt und
+# Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.9":
+  one: "Energie zeigt nur noch die Sonne, das Netz und das Haus."
+  list:
+    - "Energie zeigt den Heimspeicher und das Auto nicht mehr: nicht im Fluss von jetzt, nicht bei Heute, nicht in der Tagesuhr und nicht im Diagramm. HouseMind steuert sie nicht, und das Energie-Dashboard von Home Assistant zeigt sie schon."
+    - "HouseMind rechnet weiter mit dem, was Home Assistant vom Speicher und vom Auto misst, damit der Verbrauch des Hauses stimmt."
+    - "Unter Über HouseMind › Gut zu wissen heißt die Überschrift über der Lizenz jetzt ‚Lizenz‘."
+    - "Hast du selbst eine Sprachdatei hinzugefügt, kann HouseMind diese Sprache beim Einrichten auch als Sprache des Hauses wählen."
 "0.4.8":
   one: "Die Daumen sind aus HouseMind verschwunden."
   list:

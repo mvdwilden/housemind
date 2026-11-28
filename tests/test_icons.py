@@ -1,4 +1,4 @@
-"""An icon per device and per room (E-508 – E-510, design 79). The administrator (12-11-2026):
+"""An icon per device and per room (E11.14, E11.15, design 79). The administrator (12-11-2026):
 "Overal een icoontje per soort apparaat" – a lamp, a dimmed lamp with its percentage, a home
 battery, solar panels, an oven, a fridge, a plug, a person, a pet, an alarm, smoke, a doorbell, a
 camera, motion, media, a vacuum cleaner, curtains, heating … – chosen by HouseMind from what it

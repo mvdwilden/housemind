@@ -60,15 +60,15 @@
 
   const snap = $derived(conn.snapshot);
   const level = $derived(snap?.level ?? 1);
-  // Not set up yet (E-277): only the start screen and the steps, on every level.
+  // Not set up yet (E13.4): only the start screen and the steps, on every level.
   const setupPending = $derived(Boolean(snap?.setup && snap.setup.state !== "done"));
   const t = $derived(translator(snap));
-  // Each state stays a moment, so a tap shows violet long enough to be seen (E-217).
+  // Each state stays a moment, so a tap shows violet long enough to be seen (E11.11).
   const held = new HeldOrb();
   $effect(() => held.want(shownOrb(snap?.orb ?? "calm", conn.waiting)));
   const orb = $derived(held.state);
   const look = $derived(orbLook(orb, level));
-  // Asleep while the alarm is on (E-539): "Welterusten · beveiligd".
+  // Asleep while the alarm is on (E10.3): "Welterusten · beveiligd".
   const secured = $derived(Boolean(snap?.secured) && look.state === "sleeping" && !conn.listening);
   const word = $derived(snap ? t(conn.listening ? "orb.listening" : look.textKey) + (secured ? ` · ${t("orb.secured_short")}` : "") : "");
   const tabs = $derived(tabsFor(level, snap?.features.energy ?? false, snap?.user.isAdmin ?? false));
@@ -76,7 +76,7 @@
   const openNotices = $derived(snap?.notifications?.length ?? 0);
   const liveRoom = $derived(room ? (snap?.rooms?.find((r) => r.id === room?.id) ?? room) : null);
 
-  // A demo house (E-321): the bar with the house's own time, running on between pictures.
+  // A demo house (E17.3): the bar with the house's own time, running on between pictures.
   const demo = $derived(snap?.demo ?? null);
   let demoAt = $state(Date.now());
   let demoTick = $state(Date.now());
@@ -116,7 +116,7 @@
     open("help");
   }
 
-  // Test het huis (E-474, B-388): for an administrator on Expert. On a wide screen in a browser
+  // Test het huis (E17.4, B-388): for an administrator on Expert. On a wide screen in a browser
   // it is a column right of the main screen, like Speel het huis (it takes that column's place
   // while open), opened with a small round button at the top right (the administrator's wish,
   // 14-11-2026); elsewhere – a phone, a narrower window, the Home Assistant app – it is a page of
@@ -152,9 +152,9 @@
     return () => clearTimeout(timer);
   });
 
-  // What this device shows (E-46, E-266): its colour scheme from the files that passed the
+  // What this device shows (E11.21, E11.23): its colour scheme from the files that passed the
   // check (or the device's own light or dark) and text size. A device that never chose starts
-  // from the person's earlier choice. Less motion follows only the device itself (E-319).
+  // from the person's earlier choice. Less motion follows only the device itself (E11.22).
   if (typeof document !== "undefined") restoreScheme(document.documentElement);
   let prefersDark = $state(typeof matchMedia === "undefined" || matchMedia("(prefers-color-scheme: dark)").matches);
   if (typeof matchMedia !== "undefined") {
@@ -178,7 +178,7 @@
     }
     largeText = (device.choices.textSize ?? prefs.textSize) === "large";
     root.classList.toggle("large-text", largeText);
-    shownTheme = scheme ? scheme.base : null; // the manual follows it (E-324)
+    shownTheme = scheme ? scheme.base : null; // the manual follows it (E18.8)
     root.lang = snap?.language ?? "en";
   });
 
@@ -192,8 +192,8 @@
     scroller?.scrollTo({ top: 0 });
   });
 
-  // "Ja, open het": the screen where a setting is, at that part, lit up for a moment (E-244).
-  // Settings are in groups (E-265): the sheet opens the group of that part first.
+  // "Ja, open het": the screen where a setting is, at that part, lit up for a moment (E10.25).
+  // Settings are in groups (E11.50): the sheet opens the group of that part first.
   let focusSection = $state<string | null>(null);
   conn.onopen = (offer) => {
     if (offer.sheet === "readiness") return showReadiness(offer.section);
@@ -219,18 +219,18 @@
     }, tries === 12 ? 350 : 150);
   }
 
-  // "Klaar voor autonomie?" (E-256): in Brein from level 3, else as a sheet – lit up for a moment.
+  // "Klaar voor autonomie?" (E4.27): in Brein from level 3, else as a sheet – lit up for a moment.
   function showReadiness(section = "readiness"): void {
     if (tabs.includes("brain")) {
       sheet = "none";
       activeTab = "brain";
-      brainTab = tabFor(section) ?? brainTab; // its own tab in Brein (E-398, B-316)
-      brainFocus = section; // a line inside the tab, such as a room in Wat ik weet (E-524)
+      brainTab = tabFor(section) ?? brainTab; // its own tab in Brein (E11.42, B-316)
+      brainFocus = section; // a line inside the tab, such as a room in Wat ik weet (E11.48)
     } else open("readiness");
     spot(section.split(":")[0]);
   }
 
-  // Home Assistant netjes (E-449, B-363): a page of its own in the menu for an administrator on
+  // Home Assistant netjes (E14.1, B-363): a page of its own in the menu for an administrator on
   // Expert; on the other levels 'Bekijken' on one of its messages opens it as a sheet.
   function showTidy(): void {
     if (tabs.includes("tidy")) {
@@ -239,7 +239,7 @@
     } else open("tidy");
   }
 
-  // Brein in tabs (E-398, B-316): the tab this person had open last, also on another device.
+  // Brein in tabs (E11.42, B-316): the tab this person had open last, also on another device.
   let brainTab = $state<string | null>(null);
   let brainFocus = $state<string | null>(null);
   $effect(() => {
@@ -250,9 +250,9 @@
     conn.send({ type: "set_pref", key: "brain_tab", value: tab });
   }
 
-  // Lees meer under Vesta's answer: the manual at that part (E-246); Help is the manual (E-506).
+  // Lees meer under Vesta's answer: the manual at that part (E10.26); Help is the manual (E11.4).
   let helpFocus = $state<HelpFocus | null>(null);
-  let big = $state(false); // the manual on the whole screen (E-324)
+  let big = $state(false); // the manual on the whole screen (E18.8)
   let shownTheme = $state<string | null>(null);
   let largeText = $state(false);
   function closeHelp(): void {
@@ -260,18 +260,18 @@
     helpFocus = null;
     big = false;
   }
-  // Pauze… or Help among Vesta's choices (E-349).
+  // Pauze… or Help among Vesta's choices (E10.18).
   conn.onchoose = (what) => open(what === "help" ? "help" : "pause");
   conn.onread = (more) => {
     helpFocus = { kind: more.kind, id: more.id };
     open("help");
   };
 
-  // The tour (E-249): once per person and level, after the introduction, when nothing else is
-  // open; never on a wall tablet. Its own button beside Help starts it again in full (E-506).
+  // The tour (E11.5): once per person and level, after the introduction, when nothing else is
+  // open; never on a wall tablet. Its own button beside Help starts it again in full (E11.4).
   let touring = $state<TourStep[] | null>(null);
 
-  // One layer at a time (E-259, B-107): an emergency, then Vesta's window, then a sheet, then the
+  // One layer at a time (E11.3, B-107): an emergency, then Vesta's window, then a sheet, then the
   // tour, then a short message. A message waits for the window, the introduction or the tour,
   // and sits at the foot of an open sheet.
   const notices = $derived(level === 1 ? conn.notices.filter((n) => n.kind !== "said") : conn.notices);
@@ -293,10 +293,10 @@
       lastNoticeAt = Date.now();
     }
   });
-  // A short confirmation ("Bewaard") is plain text in the header, next to the buttons (E-174,
+  // A short confirmation ("Bewaard") is plain text in the header, next to the buttons (E11.25,
   // wish from the real house): 2 seconds on Normaal, 4 on Langer, until tapped on Lang. Its time
   // starts once it can be seen – it waits for Vesta's window, the introduction or the tour like
-  // every short message (E-259); with a sheet open it is in the sheet's head.
+  // every short message (E11.3); with a sheet open it is in the sheet's head.
   let header = $state<HTMLElement | null>(null);
   let headerSeen = $state(true);
   $effect(() => {
@@ -352,24 +352,24 @@
     voiceOn = aloud();
   });
 
-  // Vesta waits with a question while another screen is open (E-252).
+  // Vesta waits with a question while another screen is open (E10.28).
   $effect(() => {
     conn.setBusy(sheet !== "none" || Boolean(snap?.onboarding?.person) || touring !== null || setupPending);
   });
 
   $effect(() => {
-    if (activeTab === "brain" && level >= 4 && brainTab === "devices") conn.get("devices"); // when its tab opens; then it follows by itself (E-472)
+    if (activeTab === "brain" && level >= 4 && brainTab === "devices") conn.get("devices"); // when its tab opens; then it follows by itself (E11.49)
   });
   $effect(() => {
-    if (activeTab === "tidy") conn.get("tidy"); // Home Assistant netjes, when its page opens (E-449)
+    if (activeTab === "tidy") conn.get("tidy"); // Home Assistant netjes, when its page opens (E14.1)
   });
 
-  // Logboek (E-263): the lines when it opens, and again when the house changed – at most once
+  // Logboek (E11.34): the lines when it opens, and again when the house changed – at most once
   // every few seconds, however busy the house is.
   let logAt = 0;
-  let logPeriod = $state({ period: "recent", day: "" }); // the period chosen in Logboek (E-323)
+  let logPeriod = $state({ period: "recent", day: "" }); // the period chosen in Logboek (E11.36)
 
-  // Why Vesta has her colour (E-389): what else waits for you, as Huis counts it, and a tap
+  // Why Vesta has her colour (E10.4): what else waits for you, as Huis counts it, and a tap
   // that opens Logboek at it – or, without Logboek (Ontzorgd), her window, where she says it.
   const waiting = $derived(
     snap ? othersWaiting(snap.level >= 3 ? snap.proposals ?? [] : [], snap.notifications ?? [], snap.why) : 0,
@@ -424,7 +424,7 @@
   }
 
   function noticeAction(notice: Pick<Notice, "id" | "proposal">, action: string, extra: Record<string, unknown> = {}): void {
-    const own = ["snooze", "dismiss", "mute", "unmute"]; // Later, Klaar, Niet meer tonen, Weer tonen (E-372)
+    const own = ["snooze", "dismiss", "mute", "unmute"]; // Later, Klaar, Niet meer tonen, Weer tonen (E10.40)
     if (notice.proposal !== null && !own.includes(action)) answer(notice.proposal, action);
     else conn.send({ type: "notification", id: notice.id, action, ...extra });
     if (activeTab === "logbook") setTimeout(getLog, 400);
@@ -441,10 +441,10 @@
 </script>
 
 {#if snap?.safeMode}
-  <!-- After a failed update (E-301): only this screen; the emergency reactions keep working. -->
+  <!-- After a failed update (E13.13): only this screen; the emergency reactions keep working. -->
   <SafeMode reason={snap.safeMode} admin={snap.user.isAdmin} {t} />
 {:else if snap && setupPending}
-  <!-- Not set up yet (E-277): only the start screen and the steps, on every level and on a
+  <!-- Not set up yet (E13.4): only the start screen and the steps, on every level and on a
        wall tablet; Help stays. -->
   <Setup {snap} settings={conn.data.settings as HouseSettings | undefined} integration={conn.data.integration as IntegrationView | undefined}
     preview={conn.data.ai_preview as string | undefined}
@@ -471,7 +471,7 @@
     <main class="loading" aria-busy="true"><p>HouseMind…</p></main>
   {:else}
     {#if level >= 2}
-      <!-- On a computer the tabs are on the left: icon and word, like the tab bar (E-260). -->
+      <!-- On a computer the tabs are on the left: icon and word, like the tab bar (E11.2). -->
       <nav class="side" data-tour="tabs" aria-label={t("ui.menu")}>
         <span class="brand">{t("app.name")}</span>
         {#each menu as tab (tab)}
@@ -491,7 +491,7 @@
       {#if briefShown && noticesAt === "screen" && !headerSeen}{@render brief(true)}{/if}
       <div class="scroller" bind:this={scroller}>
       <!-- The same header on every screen and device: Vesta, Help, the tour, House settings,
-           My preferences (E-260, B-108, E-506). -->
+           My preferences (E11.2, B-108, E11.4). -->
       <header bind:this={header} class:stacked={level >= 2} class:with-demo={Boolean(demo)}>
         {#if level === 1}
           <span class="name">{t("app.name")}</span>
@@ -500,14 +500,14 @@
             <Orb state={orb} {level} size={40} speaking={conn.speaking} listening={conn.listening} label="{word}. {t('orb.tap_hint')}"
               ontap={() => conn.send({ type: "orb_tap" })} onhold={() => open("pause")} />
             <div class="words">
-              <!-- A tap on her word explains her colours (E-404). -->
+              <!-- A tap on her word explains her colours (E11.11). -->
               <h1><button class="word" aria-label="{word}. {t('ui.orb_legend.open')}" onclick={() => open("orb")}><Glyph shape={look.shape} color={look.color} deep={look.deep} /> {word}</button></h1>
               {@render line()}
             </div>
           </div>
         {/if}
         {#if demo}
-          <!-- Only in a demo house, next to the name (E-321, B-187; the administrator's wish):
+          <!-- Only in a demo house, next to the name (E17.3, B-187; the administrator's wish):
                'Demohuis', its own time, and whether it stands still or runs slower or faster. The
                real house shows only the name. Under Vesta's status on levels 2–4, and on a phone
                in a row of its own. -->
@@ -517,7 +517,7 @@
           </div>
         {/if}
         {#if snap.tests?.length}
-          <!-- A testkwartier runs (E-477): every screen of an administrator on Expert says so,
+          <!-- A testkwartier runs (E17.8): every screen of an administrator on Expert says so,
                with Stop, which ends every test and puts everything back. -->
           <div class="testing" role="status">
             <span class="testing-tag">{t("test.bar", { count: snap.tests.length, at: snap.tests[snap.tests.length - 1].until }, snap.tests.length)}</span>
@@ -526,14 +526,14 @@
         {/if}
         <div class="corner">
           {#if briefShown && noticesAt === "screen" && headerSeen}{@render brief()}{/if}
-          <!-- Help opens the manual; beside it the tour, lit up together in the tour (E-506). -->
+          <!-- Help opens the manual; beside it the tour, lit up together in the tour (E11.4). -->
           <span class="pair" data-tour="help">
             <button class="round" aria-label={t("ui.help")} title={t("ui.help")} onclick={() => open("help")}><Icon name="help" size={20} /></button>
             <button class="round" aria-label={t("ui.tour.start")} title={t("ui.tour.start")} onclick={startTour}><Icon name="tour" size={20} /></button>
           </span>
           {#if testButton}
             <!-- Test het huis on a wide screen in a browser: the column on the right opens and
-                 closes here; lit while it is open (E-474, the administrator's wish). -->
+                 closes here; lit while it is open (E17.4, the administrator's wish). -->
             <button class="round" aria-label={t("tabs.test")} title={t("tabs.test")} aria-pressed={testOpen}
               onclick={() => pickTab("test")}><Icon name="test" size={20} /></button>
           {/if}
@@ -555,7 +555,7 @@
             <h1><button class="word" aria-label="{word}. {t('ui.orb_legend.open')}" onclick={() => open("orb")}><Glyph shape={look.shape} color={look.color} deep={look.deep} size={18} /> {word}</button></h1>
             {@render line()}
             {#if snap.mind?.length}
-              <!-- What it did last, one sentence (E-218) -->
+              <!-- What it did last, one sentence (E11.30) -->
               <p class="mind">{snap.mind[0].at} · {snap.mind[0].text}</p>
             {/if}
             {#if snap.totalAreas}
@@ -566,11 +566,11 @@
             <p class="hint" role="status">{conn.said?.text ?? t("orb.tap_hint")}</p>
           </div>
           {#each snap.notifications ?? [] as notice (notice.id)}
-            <!-- Only an emergency card can come with the calm screen (E-283). -->
+            <!-- Only an emergency card can come with the calm screen (E11.27). -->
             <div class="emergency-card"><NoticeCard {notice} {t} onaction={(a, extra) => noticeAction(notice, a, extra)} /></div>
           {/each}
           <div class="actions">
-            <!-- The same "Vraag Vesta" as on the other levels (E-283, E-264). -->
+            <!-- The same "Vraag Vesta" as on the other levels (E10.15, E11.27). -->
             <button class="pill ask-vesta" data-tour="ask" onclick={() => conn.send({ type: "orb_tap" })}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
               {t("ui.ask_vesta")}
@@ -611,14 +611,14 @@
       {/if}
       </div>
       {#if level >= 2}
-        <!-- Talking goes through Vesta (E-264, B-111): one button opens her window, where you
+        <!-- Talking goes through Vesta (E10.15, B-111): one button opens her window, where you
              talk or type; earlier conversations are in Logboek. -->
         <div class="dock">
           <button class="ask" data-tour="talk" onclick={() => conn.send({ type: "orb_tap" })}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
             {t("ui.ask_vesta")}
           </button>
-          <!-- Pause with one tap on every level, also with a keyboard (QA 2, H-13; E-83). -->
+          <!-- Pause with one tap on every level, also with a keyboard (QA 2, H-13; E4.33). -->
           <button class="dock-pause" data-tour="pause" aria-pressed={snap.paused.active} onclick={() => open("pause")}>{t("ui.pause")}</button>
         </div>
         <nav class="tabs" data-tour="tabs" aria-label={t("ui.menu")} style:--cols={menu.length}>
@@ -634,13 +634,13 @@
     </div>
 
     {#if testOpen && testAside}
-      <!-- Test het huis right of the main screen (E-474): you see the house while you test. -->
+      <!-- Test het huis right of the main screen (E17.4): you see the house while you test. -->
       <aside class="play-column" aria-label={t("test.open")}>
         <TestPanel view={conn.data.test as TestView | undefined} demo={Boolean(demo)} {t} send={(m) => conn.send(m)}
           onhelp={testHelp} onclose={() => (testOpen = false)} />
       </aside>
     {:else if playHere && demo}
-      <!-- 'Speel het huis' right of the main screen (E-321, B-187): you see the house and the
+      <!-- 'Speel het huis' right of the main screen (E17.3, B-187): you see the house and the
            panel at the same time. -->
       <aside class="play-column" aria-label={t("play.open")}>
         <Play view={conn.data.play as PlayView | undefined} live={demo} language={snap.language} {t} send={(m) => conn.send(m)}
@@ -697,11 +697,11 @@
   {/if}
   <!-- One stack for every short message (they go away by themselves): on the screen, at the
        foot of an open sheet, or waiting while Vesta's window, the introduction or the tour is
-       open – never over something else (E-259). -->
+       open – never over something else (E11.3). -->
   {#if noticesAt === "screen"}
     <div class="notices" class:low={level === 1}>{@render noticeStack()}</div>
   {/if}
-  <!-- What the short confirmation says, for a screen reader – wherever it shows (E-174). -->
+  <!-- What the short confirmation says, for a screen reader – wherever it shows (E11.25). -->
   <p class="sr" role="status">{briefShown ? conn.brief?.text : ""}</p>
 </div>
 {/if}
@@ -711,7 +711,7 @@
   {/if}
 {/snippet}
 {#snippet line()}
-  <!-- Why she has her colour, instead of the calm line (E-389): a tap opens it in Logboek; on
+  <!-- Why she has her colour, instead of the calm line (E10.4): a tap opens it in Logboek; on
        Ontzorgd, without Logboek, she says it. "+2": what else waits, as on Huis. -->
   {#if snap?.why}
     <p class="line why">
@@ -771,7 +771,7 @@
   .calm { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; text-align: center; }
   .calm h1 { font-size: calc(30px * var(--text-scale)); justify-content: center; }
   .calm .line { color: var(--text); opacity: 0.85; font-size: calc(16px * var(--text-scale)); }
-  /* The reason under her word (E-389): the same line, but a button to it; one line, with "…". */
+  /* The reason under her word (E10.4): the same line, but a button to it; one line, with "…". */
   /* At most two lines, then "…": on a phone the header is narrow. */
   .line.why { display: flex; align-items: flex-end; gap: 0; min-width: 0; color: var(--text); }
   .line.why button { all: unset; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }

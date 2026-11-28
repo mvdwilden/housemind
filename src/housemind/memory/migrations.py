@@ -343,11 +343,11 @@ MIGRATIONS: list[list[str]] = [
             UNIQUE (subject_kind, subject_id, field)
         )""",
     ],
-    # 22 -> 23: the anonymous weekly count is gone (E-442); its yes and when it last went.
+    # 22 -> 23: the anonymous weekly count is gone (E15.3); its yes and when it last went.
     [
         "DELETE FROM settings WHERE key IN ('counter', 'counted_at')",
     ],
-    # 23 -> 24: Test het huis (E-476, B-394): a test that is still open and how its device goes
+    # 23 -> 24: Test het huis (E17.5, B-394): a test that is still open and how its device goes
     # back – so a restart in the middle still puts it back.
     [
         """CREATE TABLE IF NOT EXISTS tests (
@@ -361,8 +361,8 @@ MIGRATIONS: list[list[str]] = [
             back TEXT NOT NULL
         )""",
     ],
-    # 24 -> 25: the alarm in the Logboek (E-533): switched on, gone off, switched off, and the
-    # house put back (E-534) – with how many lamps and coverings, and how long it went off.
+    # 24 -> 25: the alarm in the Logboek (E9.12): switched on, gone off, switched off, and the
+    # house put back (E9.15) – with how many lamps and coverings, and how long it went off.
     # Kept 30 days like the decisions.
     [
         """CREATE TABLE IF NOT EXISTS alarm_log (

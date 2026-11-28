@@ -286,7 +286,7 @@ async def test_start_knowledge_may_ask_soon_but_try_only_with_proof(tmp_path: Pa
 
 
 async def test_answers_are_shared_between_rooms(tmp_path: Path) -> None:
-    """E-316 (B-182): for a skill that only learns from answers, a yes in another room counts
+    """E4.11 (B-182): for a skill that only learns from answers, a yes in another room counts
     half – but acting by itself needs 5 answers in the room itself. Before, each room had to
     earn 15 answers alone: heating reached Autonomous only after eight weeks."""
     learning = await _learning(tmp_path, start={"heat_on_presence", "light_on_entry"})
@@ -311,7 +311,7 @@ async def test_answers_are_shared_between_rooms(tmp_path: Path) -> None:
 
 
 async def test_no_in_another_room_does_not_send_this_one_back(tmp_path: Path) -> None:
-    """E-316: "mostly no" is about the room itself; other rooms' no counts only half towards
+    """E4.11: "mostly no" is about the room itself; other rooms' no counts only half towards
     the share of yes."""
     learning = await _learning(tmp_path, start={"heat_on_presence"})
     learning.answers_only = {"heat_on_presence"}

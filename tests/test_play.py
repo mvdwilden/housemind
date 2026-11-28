@@ -1,4 +1,4 @@
-"""'Speel het huis' (E-321, chapter 25): play a demo house and see what HouseMind does – only in
+"""'Speel het huis' (E17.3, chapter 25): play a demo house and see what HouseMind does – only in
 a demo house, never in the real one (B-187)."""
 
 from __future__ import annotations
@@ -237,7 +237,7 @@ async def test_in_a_demo_house_the_bar_and_the_panel_work(tmp_path: Path) -> Non
             assert panel["house"] == demo.house.name
             assert "smoke" in panel["stories"]
             # While the house plays, a story or a jump waits for Stop (B-188); what you set
-            # yourself goes along at once (E-473).
+            # yourself goes along at once (E17.3).
             await ws.send_json({"type": "play", "do": "story", "key": "smoke"})
             assert (await _next(ws, "saved"))["text"] == snap["texts"]["play.locked"]
             assert demo.play.busy is None
@@ -461,7 +461,7 @@ async def test_the_free_controls_change_what_the_house_has(tmp_path: Path) -> No
 async def test_while_it_plays_you_play_along_and_stories_wait(tmp_path: Path) -> None:
     """The administrator's wish (11-11-2026): "als ik de demo laat lopen, dan kan ik niet op de
     knoppen drukken". While the house plays, what you set yourself happens at once and the
-    time goes on; only a story or a jump waits for Stop (E-473, B-188)."""
+    time goes on; only a story or a jump waits for Stop (E17.3, B-188)."""
     async with _demo("simple", tmp_path, running=True) as demo:
         for change in ({"do": "story", "key": "smoke"}, {"do": "jump", "to": "week"}):
             with pytest.raises(Locked):

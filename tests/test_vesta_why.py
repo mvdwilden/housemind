@@ -1,4 +1,4 @@
-"""'Let op', en waarom (E-389, chapter 40), from the user's side: the line under Vesta's word
+"""'Let op', en waarom (E10.4, chapter 40), from the user's side: the line under Vesta's word
 says why she has her colour – red, orange or amber – on every tab, for whom it concerns, and
 goes back to the calm line once it is handled. Each test fails without it; what it checks is
 in its docstring."""

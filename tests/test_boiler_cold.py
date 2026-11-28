@@ -1,4 +1,4 @@
-"""A boiler that does not heat (E-526, B-450), from the side of the people at home.
+"""A boiler that does not heat (E7.7, B-450), from the side of the people at home.
 
 Found in the house (16-11-2026): the administrator asked whether HouseMind had turned the hot
 water down, "because the water was not warm at all any more". It had not – the boiler stayed

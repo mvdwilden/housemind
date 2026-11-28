@@ -1,4 +1,4 @@
-// One layer at a time (E-259, B-107). What goes first: an emergency, then the Vesta window,
+// One layer at a time (E11.3, B-107). What goes first: an emergency, then the Vesta window,
 // then a sheet (settings, the introduction), then the tour, then a short message. A short
 // message never covers one of the others: over a sheet it shows inside the sheet, at its foot;
 // over the Vesta window, the introduction or the tour it waits. The tour only starts when

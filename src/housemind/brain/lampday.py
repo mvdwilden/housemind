@@ -1,4 +1,4 @@
-"""Vandaag met deze lamp (E-500, design 73.14): what happened to one lamp today, and who went
+"""Vandaag met deze lamp (E5.19, design 73.14): what happened to one lamp today, and who went
 first – the day's rhythm, someone by hand, a rule at its moment, safety. Home Assistant's
 recorder keeps no brightness of lamps, so HouseMind keeps it itself: one day back, in memory,
 from what it sees happen (since its own start)."""

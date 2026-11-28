@@ -1,4 +1,4 @@
-"""The seven states of Vesta, per viewer, and what she says on a tap (E-284, E-132, E-210;
+"""The seven states of Vesta, per viewer, and what she says on a tap (E9.26, E10.2, E10.15;
 design 20.7). Each test fails without the change; the finding or the requirement is in its
 docstring. The last test plays a week in the time machine."""
 
@@ -51,7 +51,7 @@ async def _raise(
 
 
 async def test_a_very_hot_socket_is_red_for_everyone(tmp_path: Path) -> None:
-    """E-210, E-284: an emergency message inside makes Vesta red, also when HouseMind switches
+    """E9.26, E10.2: an emergency message inside makes Vesta red, also when HouseMind switches
     nothing itself – for everyone. Before, it was orange, and only for administrators."""
     hm, _clock, _ha = await start(tmp_path, {1: 2, 2: 2})
     await _raise(
@@ -72,7 +72,7 @@ async def test_a_very_hot_socket_is_red_for_everyone(tmp_path: Path) -> None:
 async def test_a_message_colours_only_who_it_concerns_and_not_when_put_off(
     tmp_path: Path,
 ) -> None:
-    """E-284: an open important message that concerns you and is not put off. Before, a
+    """E10.2: an open important message that concerns you and is not put off. Before, a
     message for one person coloured nobody, and a snoozed one kept Vesta orange."""
     hm, _clock, _ha = await start(tmp_path, {1: 3, 2: 3})
     await _raise(hm, Kind.IMPORTANT, "care:x", "notify.learned", {"what": "x"}, "user:demo-user-2")
@@ -90,7 +90,7 @@ async def test_a_message_colours_only_who_it_concerns_and_not_when_put_off(
 
 
 async def test_an_open_message_shows_also_while_the_house_sleeps(tmp_path: Path) -> None:
-    """E-284: "let op bij een open melding" comes before sleeping. Before, the house mode
+    """E10.2: "let op bij een open melding" comes before sleeping. Before, the house mode
     sleep hid it."""
     hm, _clock, _ha = await start(tmp_path, {1: 3})
     assert hm.world is not None
@@ -103,7 +103,7 @@ async def test_an_open_message_shows_also_while_the_house_sleeps(tmp_path: Path)
 
 
 async def test_at_night_she_thinks_only_when_someone_asks(tmp_path: Path) -> None:
-    """E-284 (thinking before sleeping) and the retest (no violet flashes at night): while
+    """E10.2 (thinking before sleeping) and the retest (no violet flashes at night): while
     the house sleeps she is violet only while she answers someone."""
     hm, clock, ha = await start(tmp_path, {1: 3})
     assert hm.world is not None and hm.learning is not None
@@ -131,7 +131,7 @@ async def test_at_night_she_thinks_only_when_someone_asks(tmp_path: Path) -> Non
 
 
 async def test_a_tap_says_what_makes_her_orange_also_the_second_time(tmp_path: Path) -> None:
-    """E-132, E-284: what she says on a tap fits her colour. Before, a second tap on an
+    """E10.2, E10.15: what she says on a tap fits her colour. Before, a second tap on an
     orange Vesta asked "what can I do for you?" as if all was calm."""
     hm, _clock, _ha = await start(tmp_path, {1: 3})
     await _raise(
@@ -150,7 +150,7 @@ async def test_a_tap_says_what_makes_her_orange_also_the_second_time(tmp_path: P
 
 
 async def test_without_home_assistant_she_says_so(tmp_path: Path) -> None:
-    """E-284: no connection with HA is "let op" (from level 2, H7.4), and a tap says why.
+    """E10.2: no connection with HA is "let op" (from level 2, H7.4), and a tap says why.
     Before, a tap said "all is calm" while she was orange."""
     hm, clock, _ha = await start(tmp_path, {1: 2})
     hm.status.ha_lost = clock.now()
@@ -163,7 +163,7 @@ async def test_without_home_assistant_she_says_so(tmp_path: Path) -> None:
 
 
 async def test_a_question_is_amber_for_an_hour_and_she_asks_it_on_a_tap(tmp_path: Path) -> None:
-    """E-284: amber while a new question for you is open, at most an hour; not on level 1.
+    """E10.2: amber while a new question for you is open, at most an hour; not on level 1.
     A tap on level 2 asks it (before, she offered help while amber)."""
     hm, clock, _ha = await start(tmp_path, {1: 2})
     assert hm.learning is not None
@@ -187,7 +187,7 @@ async def test_a_question_is_amber_for_an_hour_and_she_asks_it_on_a_tap(tmp_path
 
 
 async def test_a_week_in_the_time_machine(tmp_path: Path) -> None:
-    """E-284: a week in the time machine – every state comes when it should and goes again.
+    """E10.2: a week in the time machine – every state comes when it should and goes again.
     Found in the retest: one message kept her orange for days (54–71 % of the time)."""
     monday = datetime(2026, 10, 19, 6, 0, tzinfo=TZ).astimezone(UTC)
     hm, clock, ha = await start(tmp_path, {1: 3}, at=monday)

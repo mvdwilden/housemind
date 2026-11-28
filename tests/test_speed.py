@@ -1,4 +1,4 @@
-"""Speed norms (E-157, E-158, H12.1): measured, not guessed.
+"""Speed norms (E16.1, E16.2, H12.1): measured, not guessed.
 
 Slow, so only on request: ``uv run pytest -m slow tests/test_speed.py -s``. To come close to a
 Raspberry Pi 4 / HA Green, run it in a container with little processor and memory (B-40):

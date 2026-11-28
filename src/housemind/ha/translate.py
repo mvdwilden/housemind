@@ -33,7 +33,7 @@ _NO_EFFECT = frozenset(
     {"delay", "wait_template", "wait_for_trigger", "condition", "stop", "variables"}
 )
 _TARGET_KEYS = ("entity_id", "area_id", "device_id", "floor_id", "label_id")
-_DIM = ("brightness_increase", "brightness_decrease")  # a lamp's device actions (E-448)
+_DIM = ("brightness_increase", "brightness_decrease")  # a lamp's device actions (E4.20)
 
 
 def parse_time(value: str | None) -> datetime:
@@ -76,7 +76,7 @@ def build_model(
     always fills in for active entities; the registry adds ids, areas and categories.
     """
     model = HouseModel()
-    for raw in labels or []:  # labels and categories: hints, never leading (E-345)
+    for raw in labels or []:  # labels and categories: hints, never leading (E3.14)
         if raw.get("label_id"):
             model.labels[str(raw["label_id"])] = Label(
                 str(raw["label_id"]), str(raw.get("name") or raw["label_id"]), raw.get("icon")
@@ -239,7 +239,7 @@ def _single(value: Any) -> str | None:
 
 def _duration(value: Any) -> float | None:
     """Home Assistant's "for" in seconds: {hours, minutes, seconds}, "HH:MM[:SS]" or a number
-    of seconds; a template says nothing (E-444)."""
+    of seconds; a template says nothing (E5.2)."""
     if isinstance(value, bool):
         return None
     if isinstance(value, int | float):
@@ -279,16 +279,16 @@ def parse_trigger(raw: Any) -> HATrigger | None:
     elif platform == "device":
         to = _single(raw.get("type"))
     elif platform == "event":
-        to = _single(raw.get("event_type"))  # which event: a button, an action in the app (E-448)
+        to = _single(raw.get("event_type"))  # which event: a button, an action in the app (E4.20)
     else:
         to = _single(raw.get("to"))
     attribute = raw.get("attribute")
     subtype = raw.get("subtype") if platform == "device" else None
-    # A trigger like "occupancy.cleared" has its wait under options (E-461).
+    # A trigger like "occupancy.cleared" has its wait under options (E3.52).
     waits = raw.get("for", _mapping(raw.get("options")).get("for"))
     return HATrigger(
         platform=platform,
-        # A trigger like "switch.turned_on" names its entities under target (E-448).
+        # A trigger like "switch.turned_on" names its entities under target (E4.20).
         entity_ids=_ids(raw.get("entity_id")) + _ids(_mapping(raw.get("target")).get("entity_id")),
         to=to,
         subtype=str(subtype) if isinstance(subtype, str | int) else None,
@@ -302,7 +302,7 @@ def parse_trigger(raw: Any) -> HATrigger | None:
 
 def parse_conditions(raw: Any) -> list[HATrigger]:
     """What must be true for an automation, in the terms of a trigger, also inside and/or/not
-    – only to say in plain words what it does (E-204, B-346); a template stays a template."""
+    – only to say in plain words what it does (E12.13, B-346); a template stays a template."""
     found: list[HATrigger] = []
     for item in _as_list(raw):
         if isinstance(item, str):
@@ -338,7 +338,7 @@ def _walk(
     actions: Any, steps: list[HAStep], other: list[int], starts: list[str] | None = None
 ) -> None:
     """Collect the device actions of an automation, also inside choose, if and repeat –
-    and the scenes and scripts it starts (E-258)."""
+    and the scenes and scripts it starts (E11.45)."""
     for raw in _as_list(actions):
         if isinstance(raw, list):
             _walk(raw, steps, other, starts)
@@ -383,7 +383,7 @@ def _walk(
             )
         elif raw.get("device_id") and isinstance(raw.get("domain"), str) and raw.get("type"):
             # A device action: {"type": "turn_on", "domain": "light", "device_id": …}; also
-            # toggling, and a remote dimming a lamp (E-448).
+            # toggling, and a remote dimming a lamp (E4.20).
             dims = raw["domain"] == "light" and raw["type"] in _DIM
             if raw["type"] in ("turn_on", "turn_off", "toggle") or dims:
                 steps.append(
@@ -410,7 +410,7 @@ def _branches(raw: dict[str, Any]) -> list[Any]:
 
 
 def _lamps_end(actions: Any) -> bool | None:
-    """What a sequence leaves its lamps as (E-461): True when the last it does with lamps is
+    """What a sequence leaves its lamps as (E3.52): True when the last it does with lamps is
     put them out or bring a scene back, False when it leaves them on, None without lamps. With
     a choice every way through has to end so."""
     for raw in reversed(_as_list(actions)):
@@ -510,7 +510,7 @@ def parse_automation(state: State, config: dict[str, Any] | None) -> HAAutomatio
 
 def parse_script(state: State, config: dict[str, Any] | None) -> HAScript:
     """A script from its state and its configuration (``script/config``), to show where it
-    acts – never to run, change or delete it (E-03)."""
+    acts – never to run, change or delete it (E1.12)."""
     name = str(state.attributes.get("friendly_name") or state.entity_id)
     if not config:
         return HAScript(state.entity_id, name, readable=False)
@@ -538,7 +538,7 @@ def form_values(fields: Any) -> dict[str, Any]:
 
 
 def parse_light_rhythm(entry_id: str, title: str, options: dict[str, Any]) -> HALightRhythm:
-    """One group's settings (E-465): the fields of its options, in that integration's words."""
+    """One group's settings (E5.20): the fields of its options, in that integration's words."""
     plain = HALightRhythm(entry_id, title)
 
     def number(key: str, default: float) -> float:
@@ -602,7 +602,7 @@ def _when(value: Any) -> datetime | None:
 
 
 def _cause_of(entry: dict[str, Any], own_user_id: str | None) -> tuple[Source, str | None]:
-    """Who did a change, from its logbook entry – as live (E-115): HouseMind's own user,
+    """Who did a change, from its logbook entry – as live (E11.38): HouseMind's own user,
     a person, an automation or script, else a switch or the device itself."""
     user = entry.get("context_user_id")
     if user and user == own_user_id:
@@ -619,7 +619,7 @@ def _cause_of(entry: dict[str, Any], own_user_id: str | None) -> tuple[Source, s
 
 def parse_history(raw: Any, logbook: Any, own_user_id: str | None) -> list[HistoryChange]:
     """Changes from ``history/history_during_period`` (the compressed form: ``s``, ``a``,
-    ``lu``, ``lc``) with who did each from ``logbook/get_events``, oldest first (E-257)."""
+    ``lu``, ``lc``) with who did each from ``logbook/get_events``, oldest first (E4.14)."""
     book: dict[tuple[str, str], list[tuple[datetime, Source, str | None]]] = {}
     for entry in logbook if isinstance(logbook, list) else []:
         if not isinstance(entry, dict):

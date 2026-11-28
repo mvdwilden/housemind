@@ -1,4 +1,4 @@
-# Name and logo check (E-166)
+# Name and logo check (E18.19)
 
 Done on 18 October 2026, before the first public release. This is a search, not legal advice.
 
@@ -30,7 +30,7 @@ offices, Benelux included):
 
 ## The logo
 
-The design (H9, E-166) makes the Orb the logo: the Orb at rest, aqua living light with a faint network inside (the mind), on deep ink. This follows the design system "deep and calm".
+The design (H9, E18.19) makes the Orb the logo: the Orb at rest, aqua living light with a faint network inside (the mind), on deep ink. This follows the design system "deep and calm".
 
 - Sources:
   - `docs/brand/mark.svg`: the icon;

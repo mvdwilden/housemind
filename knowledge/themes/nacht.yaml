@@ -1,4 +1,4 @@
-# Een kleurenschema van HouseMind (E-266, E-267); uitleg staat in diep.yaml.
+# Een kleurenschema van HouseMind (E11.23, E11.24); uitleg staat in diep.yaml.
 id: nacht
 volgorde: 4
 naam: { nl: Nacht, en: Night, de: Nacht, fr: Nuit }

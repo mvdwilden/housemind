@@ -1,4 +1,4 @@
-"""Day types (E-89) and daylight (H3.1)."""
+"""Day types (E3.43) and daylight (H3.1)."""
 
 from __future__ import annotations
 

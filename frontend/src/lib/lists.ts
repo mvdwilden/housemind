@@ -1,4 +1,4 @@
-// Long lists (E-325, B-196 – B-199): how many there are, pages, columns, export and an
+// Long lists (E11.8, B-196 – B-199): how many there are, pages, columns, export and an
 // overview per kind, the same for every list with the filter bar. Showing and exporting only:
 // nothing here changes the house.
 
@@ -21,7 +21,7 @@ export interface ListDef<I> {
 }
 
 export const ROWS = [20, 50, 100, 0] as const; // 0: all
-export const ALL_AT_ONCE = 500; // "Alle" in a big house: this many, then "Toon de rest" (E-322)
+export const ALL_AT_ONCE = 500; // "Alle" in a big house: this many, then "Toon de rest" (E16.1)
 
 export interface Page<I> {
   items: I[];

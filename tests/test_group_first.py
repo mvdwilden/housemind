@@ -1,4 +1,4 @@
-"""A group goes first, and left alone is left alone (E-458). The administrator's wish
+"""A group goes first, and left alone is left alone (E3.29). The administrator's wish
 (04-11-2026), with screenshots from the real house: "Ik wil dat HM voorkeur geeft aan groepen,
 als het bv gaat om een groep lampen oid. Dan wil ik geen individuele lampen zien in het
 logboek, 'Klaar voor autonomie?', beslisspoor, gedachtestroom etc. Maw, devices die met rust

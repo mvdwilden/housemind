@@ -1,4 +1,4 @@
-"""The watchdog (E-329, B-204): when HouseMind goes silent, give back what it had set.
+"""The watchdog (E8.16, B-204): when HouseMind goes silent, give back what it had set.
 
 With every answer HouseMind hands over the list of energy devices it set itself, with the
 action that puts each one back. This list is kept in Home Assistant's own storage, so it also

@@ -4,7 +4,7 @@ import { historyLine, progressWidth, type HistoryView } from "./history";
 const t = (key: string, params: Record<string, unknown> = {}) => `${key} ${JSON.stringify(params)}`;
 const view = (over: Partial<HistoryView>): HistoryView => ({ state: "idle", progress: 0, days: 0, available: null, readAt: null, ...over });
 
-describe("learning from the history (E-257)", () => {
+describe("learning from the history (E4.14)", () => {
   it("says what it is doing, with the days Home Assistant keeps", () => {
     expect(historyLine(view({ state: "reading", available: 10 }), t)).toBe('ui.history.reading {"days":10}');
     expect(historyLine(view({ state: "failed" }), t)).toBe("ui.history.failed {}");

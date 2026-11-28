@@ -1,4 +1,4 @@
-"""A small room with one door (E-504, E-505, design 76).
+"""A small room with one door (E3.26, E3.27, design 76).
 
 The administrator (12-11-2026), about a toilet with only a door sensor: shut after going in is
 someone there; open and shut again is gone. "It must keep working for every Home Assistant, not
@@ -54,7 +54,7 @@ async def _move(ha: FakeHomeAssistant, clock: SimulatedClock, hm: HouseMind, sta
 async def test_a_toilet_with_only_its_door_is_asked_about_once(tmp_path: Path) -> None:
     hm, _clock, ha = await start(local(19, 20, 0), tmp_path)
     assert hm.area_roles["toilet"] == "toilet"
-    assert hm.blind_here(*PAIR)  # no sensor yet: blind (E-462)
+    assert hm.blind_here(*PAIR)  # no sensor yet: blind (E4.18)
     await _door(hm, ha, device_class="door")
     found = hm.knowledge.get("area", "toilet", "one_door")
     assert found is not None and found.status == SUGGESTED and found.value["door"] == DOOR
@@ -171,7 +171,7 @@ async def test_after_a_restart_shut_and_lit_is_someone(tmp_path: Path) -> None:
 
 
 def test_rooms_any_language() -> None:
-    """The kind of room comes from words in every language file, not one house (E-105)."""
+    """The kind of room comes from words in every language file, not one house (E3.23)."""
     root = Path(__file__).resolve().parents[1] / "knowledge" / "languages"
     words = role_words(load_languages([root]))
     for name in ("WC", "Toilet", "Gäste-WC", "Toilettes", "Badezimmer", "Salle de bain"):

@@ -1,4 +1,4 @@
-"""Explainable learning and the autonomy steps (H3.3, H3.4, E-56, E-57, E-160, E-162, B-14).
+"""Explainable learning and the autonomy steps (H3.3, H3.4, E4.6, E4.8, E4.10, E4.12, B-14).
 
 HouseMind learns by *counting*, never with a black box:
 
@@ -11,11 +11,11 @@ HouseMind learns by *counting*, never with a black box:
 - Values people choose (brightness, colour temperature, temperature) become a weighted
   mean per skill × area × context, used instead of the start knowledge.
 
-The step per skill × area follows the thresholds of E-56 (and E-160 for start knowledge);
-an administrator can set them per part (E-297). Two corrections or "no" within a week give
+The step per skill × area follows the thresholds of E4.8 (and E4.10 for start knowledge);
+an administrator can set them per part (E4.15). Two corrections or "no" within a week give
 one step back; then the next step up is earned again, from that moment and after at least a
 week (20.9). What an existing Home Assistant automation does counts as start knowledge too
-(E-41): a few experiences and its values.
+(E3.49): a few experiences and its values.
 """
 
 from __future__ import annotations
@@ -48,14 +48,14 @@ def part_of_slot(bucket: str) -> str | None:
 
 HALF_LIFE = timedelta(days=14)  # B-14
 
-# E-56 thresholds
+# E4.8 thresholds
 TO_PROPOSE_SCORE = 0.85
-TO_PROPOSE_SITUATIONS = 10  # also what "proven" asks (E-460); was 20
+TO_PROPOSE_SITUATIONS = 10  # also what "proven" asks (E4.9); was 20
 TO_PROPOSE_DAYS = 7
 TO_AUTONOMOUS_SCORE = 0.90
 TO_AUTONOMOUS_ANSWERS = 15
 TO_AUTONOMOUS_DAYS = 7
-# E-160 start knowledge may be proposed early
+# E4.10 start knowledge may be proposed early
 START_PROPOSE_AFTER = timedelta(hours=2)
 START_PROPOSE_SITUATIONS = 1
 START_PROPOSE_SCORE = 0.4
@@ -64,19 +64,19 @@ START_DOUBT_SITUATIONS = 3  # start knowledge is proposed at once, unless people
 # back, needs proof (QA 2, B-176): the lower bound of the confidence and a week of watching.
 TRY_CONFIDENCE = 0.6
 TRY_DAYS = 7.0
-# E-41: an existing automation counts as a few experiences (H3.3 step 5), not as situations
+# E3.49: an existing automation counts as a few experiences (H3.3 step 5), not as situations
 AUTOMATION_SEED = 3.0
 AUTOMATION_BUCKET = "automation"
-# Light off when leaving (E-444): the minutes a room is empty before its lamps go off, learned
+# Light off when leaving (E5.2): the minutes a room is empty before its lamps go off, learned
 # per room within these bounds; HouseMind's off undone within this long means it was too soon.
 HOLD_MIN = 1.0
 HOLD_MAX = 30.0
 HOLD_TOO_SOON = timedelta(minutes=2)
-DAY_RHYTHM = "day_rhythm"  # what people choose beside the day's rhythm (E-467)
-# The evening light outside (E-446): a lamp put out from this hour on ends the evening.
+DAY_RHYTHM = "day_rhythm"  # what people choose beside the day's rhythm (E5.9)
+# The evening light outside (E5.6): a lamp put out from this hour on ends the evening.
 EVENING_OFF_FROM = 21
-# stepping back (S-01)
-# A step back (E-56, 20.9): two corrections or "no" within a week give one step back; after
+# stepping back (E1.7)
+# A step back (E4.8, 20.9): two corrections or "no" within a week give one step back; after
 # it only what came since counts, and the next step up waits at least a week.
 SETBACK_WINDOW = timedelta(days=7)
 SETBACKS_FOR_STEP = 2
@@ -85,19 +85,19 @@ EARN_AGAIN_DAYS = 7.0
 # watching (the faded share of yes under half, at least this many no).
 MOSTLY_NO = 3.0
 SITUATIONS = "_situations"
-# Learning from the history in Home Assistant (E-257, B-101): its counts carry this mark in
+# Learning from the history in Home Assistant (E4.14, B-101): its counts carry this mark in
 # their bucket, weigh half and fade from their own day; its situations count apart.
 HISTORY = "h|"
 HISTORY_WEIGHT = 0.5
 HISTORY_SITUATIONS = "_situations_history"
-ANSWERS = "_answers"  # plain count of answers and trials (E-56: "at least 15 proposals")
-# Learning shared between rooms (E-316, B-182): for a skill that only learns from answers, a
+ANSWERS = "_answers"  # plain count of answers and trials (E4.8: "at least 15 proposals")
+# Learning shared between rooms (E4.11, B-182): for a skill that only learns from answers, a
 # yes or no in another room counts half; acting by itself needs this many answers in the room.
 SHARED_WEIGHT = 0.5
 OWN_ANSWERS = 5.0
 # Counts fade continuously; allow for the tiny decay between events of one day.
 EPS = 0.05
-# Proof and one yes (E-460, B-375): a rule that was right often enough gets one question. At most
+# Proof and one yes (E4.9, B-375): a rule that was right often enough gets one question. At most
 # this share may have been put back, and someone undoing what an automation just did within this
 # long counts as put back. Someone who put the lamp out and then left, while the sensor still
 # saw them for a moment, did "light off when leaving" if the room is empty within this long.
@@ -105,14 +105,14 @@ PUT_BACK_SHARE = 0.2
 PUT_BACK_WINDOW = timedelta(minutes=5)
 OFF_THEN_LEFT = timedelta(minutes=10)
 
-# Covers: half an hour (E-268) – an automation at sunset is no "not like that" for HouseMind
+# Covers: half an hour (E4.7) – an automation at sunset is no "not like that" for HouseMind
 # expecting them a quarter of an hour earlier.
 WINDOWS = {"light": 180, "switch": 180, "cover": 1800, "climate": 1800, "fan": 600}
 OFF_WINDOWS = {"light": 600, "switch": 600}
-# No one's action: a cover still moving, a device away or back (E-268) – only the end counts.
+# No one's action: a cover still moving, a device away or back (E4.7) – only the end counts.
 NO_ACTION = frozenset({"unavailable", "unknown", "opening", "closing"})
 
-# When it is dark enough for light, learned per room (E-268, B-118): each time someone comes
+# When it is dark enough for light, learned per room (E4.7, B-118): each time someone comes
 # into a place where no lamp is on, the height of the sun and the room's light level, and
 # whether a lamp went on. Counted in bands; the measure that fits best decides.
 BANDS = {
@@ -122,13 +122,13 @@ BANDS = {
 LEVEL_SAMPLES = 6.0  # times someone came in before a measure may decide
 LEVEL_BAND = 2.0  # times in the band of now
 LIGHT, NONE = "light", "none"
-# Walking through is no coming in (E-270, B-120): visits in the dark with the lamps off,
+# Walking through is no coming in (E3.33, B-120): visits in the dark with the lamps off,
 # "pass" (shorter than skills.PASS_WAIT in one go, no lamp went on) or "stay"; kept with the levels.
 VISIT, PASS, STAY = "visit", "pass", "stay"
 PASS_SAMPLES = 6.0
 PASS_SHARE = 0.5
 # Two rooms that share a presence sensor – an open kitchen and its dining part – are rooms of
-# their own; whether people let the light of the one do for the other is learned (E-530):
+# their own; whether people let the light of the one do for the other is learned (E3.25):
 # coming into one in the dark while the other is lit, they switch its own lamps on (apart) or
 # stay without them, or put out the light HouseMind gave it (shared). Kept with the levels,
 # per room and the room next to it.
@@ -137,7 +137,7 @@ OPEN_SAMPLES = 4.0  # times before the light of the room next door may do for th
 OPEN_SHARE = 0.75  # … and this share of them without its own light
 # Covers closing in the evening teach at which height of the sun they close in a room (C1).
 CLOSE_SUN = (-12.0, 10.0)
-# Curtains opened in a bedroom in the morning (E-484, design 71.6): only around dawn does the
+# Curtains opened in a bedroom in the morning (E6.3, design 71.6): only around dawn does the
 # light decide; later, getting up does. Up to an hour after getting up is about getting up;
 # up to four hours after the house woke, about this room's own morning.
 OPEN_SUN = (-6.0, 6.0)
@@ -156,7 +156,7 @@ class Result(StrEnum):
     TRIAL_BAD = "trial_bad"
     # HouseMind did it and nobody put it back: no proof that people do it so (QA 2, B-175).
     KEPT = "kept"
-    # An automation did what HouseMind expected and someone undid it at once (E-460): no step
+    # An automation did what HouseMind expected and someone undid it at once (E4.9): no step
     # back – it was not HouseMind – but it counts against the proof.
     PUT_BACK = "put_back"
 
@@ -186,20 +186,20 @@ class Prediction:
     executed: bool
     trial: bool = False
     group: str | None = None  # lamps of one place at one moment: one situation (B-116)
-    # Lamps of the open space around it (E-268): one going on means people chose their light –
+    # Lamps of the open space around it (E4.7): one going on means people chose their light –
     # then this place's own lamps staying off is no "not like that" (one going on still is).
     withdraw: tuple[str, ...] = ()
     lit_nearby: bool = False
     proposed: bool = False  # a question: no answer is no "no" (QA 2, B-178)
     seen: bool = False  # a trial with someone there who could put it back (B-177)
-    hold: float | None = None  # light off: the minutes it waited (E-444)
-    # Nobody home who could have done it (E-446): nobody doing it is no "not like that".
+    hold: float | None = None  # light off: the minutes it waited (E5.2)
+    # Nobody home who could have done it (E5.6): nobody doing it is no "not like that".
     nobody_home: bool = False
 
 
 @dataclass(slots=True)
 class Arrival:
-    """Someone came into a place where no lamp was on (E-268): did a lamp go on?"""
+    """Someone came into a place where no lamp was on (E4.7): did a lamp go on?"""
 
     area_id: str
     lamps: tuple[str, ...]
@@ -212,7 +212,7 @@ class Arrival:
 
 @dataclass(slots=True)
 class OpenEntry:
-    """Someone came into a dark room while a room of the same open space was lit (E-530):
+    """Someone came into a dark room while a room of the same open space was lit (E3.25):
     does this room want its own light too?"""
 
     area_id: str
@@ -235,7 +235,7 @@ class StepChange:
 
 @dataclass(frozen=True, slots=True)
 class Thresholds:
-    """The thresholds of one part (E-297); the defaults are those of E-56 and B-14."""
+    """The thresholds of one part (E4.15); the defaults are those of E4.8 and B-14."""
 
     propose_score: float = TO_PROPOSE_SCORE
     propose_situations: float = TO_PROPOSE_SITUATIONS
@@ -384,31 +384,31 @@ class Learning:
     lights_used: dict[str, set[str]] = field(default_factory=lambda: defaultdict(set))
     corrections: list[Prediction] = field(default_factory=list)  # read and cleared by the runtime
     taught_by: dict[tuple[str, str], str] = field(default_factory=dict)  # skill × area → automation
-    # When it is dark enough, per room (E-268): (area, measure, band, light/none) → count; the
+    # When it is dark enough, per room (E4.7): (area, measure, band, light/none) → count; the
     # history's under "h|" + measure.
     levels: dict[tuple[str, str, str, str], _Count] = field(default_factory=dict)
     arrivals: list[Arrival] = field(default_factory=list)
     open_entries: list[OpenEntry] = field(default_factory=list)
     # The last real change of each device by a person, switch or automation: its state, when,
-    # and its weight (E-268: who was first, and covers closed just before HouseMind expected it).
+    # and its weight (E4.7: who was first, and covers closed just before HouseMind expected it).
     switched: dict[str, tuple[str, datetime, float]] = field(default_factory=dict)
     _closed_at: dict[str, datetime] = field(default_factory=dict)  # area → last evening close
     # A cover set moving – by whom and when: the device reports the end itself, without who
     # started it, and an automation's curtain must not count as a wall switch.
     _moving: dict[str, tuple[Source, datetime]] = field(default_factory=dict)
-    _hold_at: dict[str, datetime] = field(default_factory=dict)  # E-444: one moment per room
-    _wake_open_at: dict[str, datetime] = field(default_factory=dict)  # E-484: one moment
-    _evening_off_at: dict[str, datetime] = field(default_factory=dict)  # E-446: the same
+    _hold_at: dict[str, datetime] = field(default_factory=dict)  # E5.2: one moment per room
+    _wake_open_at: dict[str, datetime] = field(default_factory=dict)  # E6.3: one moment
+    _evening_off_at: dict[str, datetime] = field(default_factory=dict)  # E5.6: the same
     # The tables per room and measure, kept until something is counted there or an hour has
     # passed (replaying the history asks for them at every step).
     _tables: dict[tuple[str, str], tuple[datetime, dict[str, list[float]]]] = field(
         default_factory=dict
     )
     _dirty: set[tuple[str, str, str, str]] = field(default_factory=set)
-    # The thresholds per part (E-297): which part a skill belongs to, and the part's own.
+    # The thresholds per part (E4.15): which part a skill belongs to, and the part's own.
     parts: dict[str, str] = field(default_factory=dict)
     limits: dict[str, Thresholds] = field(default_factory=dict)
-    # Parts that are off, and since when (E-400): asleep – nothing counted, no step changes,
+    # Parts that are off, and since when (E4.3): asleep – nothing counted, no step changes,
     # and when one goes on again its learning goes on where it was, without having faded.
     paused: dict[str, datetime] = field(default_factory=dict)
     # Stepping back (20.9): when people corrected or said "no" (and which), per skill × room;
@@ -420,7 +420,7 @@ class Learning:
     _earn_dirty: set[tuple[str, str]] = field(default_factory=set)
     _lamps_changed: bool = False
     _levels_changed: bool = False
-    # Proof and one yes (E-460). What an automation just did that HouseMind expected: device →
+    # Proof and one yes (E4.9). What an automation just did that HouseMind expected: device →
     # skill, room, context, when and the state it went to, to see someone undo it at once. A
     # lamp put out by someone the sensor still sees: room → when and context. Questions answered
     # by doing it by hand: read and cleared by the runtime, which closes them.
@@ -430,14 +430,14 @@ class Learning:
     # Whether someone is in a room, or home when the room has no sensor that can tell: only
     # then can a trial be put back (QA 2, B-177). Set by the runtime; without it: nobody.
     someone_there: Callable[[str], bool] = field(default=lambda area_id: False)
-    # A lamp's own brightness on the felt scale of the brain (E-494, B-410); None: the same.
+    # A lamp's own brightness on the felt scale of the brain (E5.14, B-410); None: the same.
     felt: Callable[[str, float], float] = field(default=lambda entity_id, pct: pct)
 
     def asleep(self, skill: str) -> bool:
         return self.parts.get(skill) in self.paused
 
     def resume(self, part: str, now: datetime) -> None:
-        """A part on again (E-400): what it learned is as old as when it went off – the
+        """A part on again (E4.3): what it learned is as old as when it went off – the
         fading did not go on while it slept."""
         since = self.paused.pop(part, None)
         if since is None:
@@ -607,7 +607,7 @@ class Learning:
     ) -> None:
         """``plain=False``: it teaches, but is no situation or answer of its own (put back)."""
         if self.asleep(skill):
-            return  # its part is off: nothing is counted (E-400)
+            return  # its part is off: nothing is counted (E4.3)
         key = (skill, area_id, context, result.value)
         current = self.counts.get(key)
         base = _decayed(current, now, self._half_life(skill)) if current else 0.0
@@ -662,14 +662,14 @@ class Learning:
         return max(0.0, n - again.situations), max(0.0, answers - again.answers), min(days, since)
 
     def thresholds(self, skill: str) -> Thresholds:
-        """The thresholds of the part this skill belongs to (E-297)."""
+        """The thresholds of the part this skill belongs to (E4.15)."""
         return self.limits.get(self.parts.get(skill, ""), DEFAULT_THRESHOLDS)
 
     def _half_life(self, skill: str) -> float:
         return self.thresholds(skill).half_life_days * 86400
 
     def _situation(self, skill: str, area_id: str, now: datetime) -> None:
-        """Number of situations seen (E-56) – a plain count, it does not fade."""
+        """Number of situations seen (E4.8) – a plain count, it does not fade."""
         self._plain(skill, area_id, SITUATIONS, now)
 
     def _plain(self, skill: str, area_id: str, name: str, now: datetime) -> None:
@@ -682,10 +682,10 @@ class Learning:
     def from_automation(
         self, skill: str, area_id: str, values: dict[str, float], now: datetime
     ) -> None:
-        """Start knowledge from an existing automation (E-41, E-160): it counts as a few good
+        """Start knowledge from an existing automation (E3.49, E4.10): it counts as a few good
         experiences and its values as preferences, so HouseMind's own counts soon take over."""
         if self.asleep(skill):
-            return  # its part is off (E-400)
+            return  # its part is off (E4.3)
         key = (skill, area_id, AUTOMATION_BUCKET, Result.HIT.value)
         current = self.counts.get(key)
         self.counts[key] = _Count(
@@ -693,7 +693,7 @@ class Learning:
         )
         self._dirty.add(key)
         for name, value in values.items():
-            if name == "hold_minutes":  # an automation that puts the lamps out at once (E-444)
+            if name == "hold_minutes":  # an automation that puts the lamps out at once (E5.2)
                 value = min(HOLD_MAX, max(HOLD_MIN, value))
             mean, weight, updated = self.values.get((skill, area_id, "*", name), (value, 0.0, now))
             age = max(0.0, (now - updated).total_seconds())
@@ -706,7 +706,7 @@ class Learning:
         self.first_seen.setdefault((skill, area_id), now)
 
     def knows(self, skill: str, area_id: str, now: datetime) -> bool:
-        """HouseMind predicts this skill × room well enough to do it (the E-56 thresholds)."""
+        """HouseMind predicts this skill × room well enough to do it (the E4.8 thresholds)."""
         score, n, days = self.score(skill, area_id, now)
         limits = self.thresholds(skill)
         return (
@@ -716,13 +716,13 @@ class Learning:
         )
 
     def judged(self, skill: str, area_id: str) -> bool:
-        """Something was counted as right or not here: the share says something (E-460). A
+        """Something was counted as right or not here: the share says something (E4.9). A
         skill that only learns from answers and got none has only seen situations."""
         kinds = (Result.HIT.value, Result.MISS.value, Result.CORRECTION.value)
         return any(s == skill and a == area_id and r in kinds for s, a, _, r in self.counts)
 
     def put_back_share(self, skill: str, area_id: str, now: datetime) -> float:
-        """How much of what was right was put back at once (E-460): HouseMind's own action
+        """How much of what was right was put back at once (E4.9): HouseMind's own action
         undone, or an automation's."""
         half = self._half_life(skill)
         hits = back = 0.0
@@ -741,7 +741,7 @@ class Learning:
 
     def proven(self, skill: str, area_id: str, now: datetime) -> bool:
         """This rule was right often enough to ask once whether HouseMind may do it itself from
-        now on (E-460): only counting, the thresholds of its part (E-297), and after a step back
+        now on (E4.9): only counting, the thresholds of its part (E4.15), and after a step back
         only what came since. What learns from answers alone proves itself there."""
         if skill in self.answers_only:
             return False
@@ -763,7 +763,7 @@ class Learning:
         )
 
     async def grant(self, skill: str, area_id: str, now: datetime, reason: str) -> None:
-        """Someone said yes: from now on HouseMind does it itself (E-460). An earned step, so
+        """Someone said yes: from now on HouseMind does it itself (E4.9). An earned step, so
         two corrections or "no" within a week take it back as always (20.9)."""
         self.steps[(skill, area_id)] = Step.AUTONOMOUS
         self.first_seen.setdefault((skill, area_id), now)
@@ -799,7 +799,7 @@ class Learning:
     ) -> tuple[float, float, float]:
         """Yes and no to proposals and trials (they fade), and the plain number of answers.
         For a skill that only learns from answers, those in the other rooms count half
-        (E-316, B-182): a yes for warmth in the living room also says something about the
+        (E4.11, B-182): a yes for warmth in the living room also says something about the
         kitchen."""
         share = shared and skill in self.answers_only
         half = self._half_life(skill)
@@ -817,11 +817,11 @@ class Learning:
         return approved, rejected, answered
 
     def own_answers(self, skill: str, area_id: str) -> float:
-        """The plain number of answers in this room itself (E-316)."""
+        """The plain number of answers in this room itself (E4.11)."""
         answered = self.counts.get((skill, area_id, "*", ANSWERS))
         return answered.weight if answered else 0.0
 
-    # -- the history (E-257) --------------------------------------------------------------
+    # -- the history (E4.14) --------------------------------------------------------------
 
     def history_share(self, skill: str, area_id: str, now: datetime) -> float:
         """How much of the evidence (right, different, undone) came from the history."""
@@ -843,7 +843,7 @@ class Learning:
 
     async def forget_history(self) -> None:
         """Wipe what an earlier reading of the history taught, before reading again; what
-        HouseMind saw itself stays – and so does what a part that is off learned (E-400)."""
+        HouseMind saw itself stays – and so does what a part that is off learned (E4.3)."""
         for key in [
             k
             for k in self.counts
@@ -893,7 +893,7 @@ class Learning:
             )
 
     async def forget_all(self, now: datetime) -> None:
-        """Learning again (E-273): everything learned goes – what went well and differently,
+        """Learning again (E13.18): everything learned goes – what went well and differently,
         what the history taught, the usual lamps and values, when it is dark enough, and the
         steps (all back to Observe). The start knowledge waits again as after an install."""
         self._reset()
@@ -919,7 +919,7 @@ class Learning:
         await self.load()
 
     def absorb(self, replay: Learning, days: float, skills: set[str]) -> None:
-        """Take over what replaying the history taught (E-257): marked, at half weight,
+        """Take over what replaying the history taught (E4.14): marked, at half weight,
         fading from its own day. Never answers – Autonomous always needs real ones – and the
         days only count as experience when there are at least seven."""
         judged = (Result.HIT.value, Result.MISS.value, Result.CORRECTION.value)
@@ -971,7 +971,7 @@ class Learning:
         self, skill: str, area_id: str, context: str, key: str, value: float, now: datetime
     ) -> None:
         if self.asleep(skill):
-            return  # its part is off (E-400)
+            return  # its part is off (E4.3)
         for bucket in (context, "*"):
             mean, weight, updated = self.values.get(
                 (skill, area_id, bucket, key), (value, 0.0, now)
@@ -987,7 +987,7 @@ class Learning:
 
     def value(self, skill: str, area_id: str, context: str, key: str) -> float | None:
         """Learned value with fall-back to a coarser context (H3.3 step 4), and then to what
-        the history taught (E-257)."""
+        the history taught (E4.14)."""
         for bucket in (context, "*", HISTORY + context, HISTORY + "*"):
             found = self.values.get((skill, area_id, bucket, key))
             needed = 2.0 if bucket in (context, HISTORY + context) else 3.0
@@ -1002,7 +1002,7 @@ class Learning:
     def light_value(
         self, skill: str, area_id: str, context: str, part: str, key: str
     ) -> float | None:
-        """The value for a lamp now (E-469, B-384): what it learned of this half hour, else of
+        """The value for a lamp now (E5.26, B-384): what it learned of this half hour, else of
         this part of the day, and only then of the whole day – an evening is no average of the
         white hours. Live before what the history taught, as the card shows it."""
         own = self.values.get((skill, area_id, context, key))
@@ -1019,7 +1019,7 @@ class Learning:
         return self.value(skill, area_id, "*", key)
 
     def part_value(self, skill: str, area_id: str, part: str, key: str) -> float | None:
-        """What it learned of this part of the day only, live before the history (E-471)."""
+        """What it learned of this part of the day only, live before the history (E5.24)."""
         spread = self._in_part(skill, area_id, part, key)
         return spread.get(False, spread.get(True))
 
@@ -1038,13 +1038,13 @@ class Learning:
                 spread[history] = (total + mean * weight, weights + weight)
         return {h: round(total / weights, 1) for h, (total, weights) in spread.items()}
 
-    # -- the day's rhythm, as people here prefer it (E-467) -------------------------------
+    # -- the day's rhythm, as people here prefer it (E5.9) -------------------------------
 
     def chose_light(self, area_id: str, part: str, key: str, off_by: float, now: datetime) -> None:
         """Someone chose another brightness or colour than the day's rhythm: how much, per room
         and part of the day. Fading like everything learned."""
         if self.asleep("light_on_entry"):
-            return  # its part is off (E-400)
+            return  # its part is off (E4.3)
         slot = (DAY_RHYTHM, area_id, part, key)
         mean, weight, updated = self.values.get(slot, (off_by, 0.0, now))
         age = max(0.0, (now - updated).total_seconds())
@@ -1061,7 +1061,7 @@ class Learning:
         used = self.lights_used.get(area_id)
         return set(used) if used else None
 
-    # -- when it is dark enough, per room (E-268, B-118) ----------------------------------
+    # -- when it is dark enough, per room (E4.7, B-118) ----------------------------------
 
     def _table(self, area_id: str, measure: str, now: datetime) -> dict[str, list[float]]:
         """Per band: [light, none] – what people did, and half of what the history said."""
@@ -1100,13 +1100,13 @@ class Learning:
         return light >= none
 
     def visited(self, area_id: str, passed: bool, now: datetime) -> None:
-        """A visit in the dark with the lamps off ended or lasted (E-270)."""
+        """A visit in the dark with the lamps off ended or lasted (E3.33)."""
         key = (area_id, VISIT, "*", PASS if passed else STAY)
         current = self.levels.get(key)
         self.levels[key] = _Count((_decayed(current, now) if current else 0.0) + 1.0, now)
         self._levels_changed = True
 
-    # -- how long a room is empty before its lamps go off (E-444) ------------------------
+    # -- how long a room is empty before its lamps go off (E5.2) ------------------------
 
     def _learn_hold(self, area_id: str, minutes: float, now: datetime, weight: float) -> None:
         self._learn_minutes("light_off_leave", "hold_minutes", area_id, minutes, now, weight)
@@ -1115,7 +1115,7 @@ class Learning:
         self, skill: str, name: str, area_id: str, minutes: float, now: datetime, weight: float
     ) -> None:
         if self.asleep(skill):
-            return  # its part is off (E-400)
+            return  # its part is off (E4.3)
         value = min(HOLD_MAX, max(HOLD_MIN, minutes))
         key = (skill, area_id, "*", name)
         mean, old, updated = self.values.get(key, (value, 0.0, now))
@@ -1124,13 +1124,13 @@ class Learning:
         self.values[key] = ((mean * old + value * weight) / (old + weight), old + weight, now)
 
     def arrival_minutes(self, area_id: str, minutes: float, now: datetime, weight: float) -> None:
-        """How long the lamps at the entrance stay on after coming home (E-447): what someone
+        """How long the lamps at the entrance stay on after coming home (E5.7): what someone
         showed by putting them out sooner, or – too short – by switching them on again."""
         self._learn_minutes("light_outside_arrival", "on_minutes", area_id, minutes, now, weight)
 
     def known_here(self, skill: str, area_id: str) -> bool:
         """This skill knows something at this place: an automation taught it, HouseMind saw it
-        there, or it has a step (E-447: the lamps at the entrance)."""
+        there, or it has a step (E5.7: the lamps at the entrance)."""
         return (skill, area_id) in self.first_seen or (skill, area_id) in self.steps
 
     def _hold_seen(self, area_id: str, minutes: float, now: datetime) -> None:
@@ -1147,7 +1147,7 @@ class Learning:
     ) -> None:
         """A person or automation put a lamp outside out late in the evening or in the night,
         while the house was not going to sleep: the time this house ends its evening light
-        outside (E-446). Several lamps at once are one moment."""
+        outside (E5.6). Several lamps at once are one moment."""
         if change.source not in (Source.PERSON, Source.PHYSICAL, Source.AUTOMATION):
             return
         if change.old is None or change.new is None or not change.entity_id.startswith("light."):
@@ -1175,7 +1175,7 @@ class Learning:
         minutes: float | None,
         signal: str,
     ) -> None:
-        """A person or automation opened the curtains in a bedroom in the morning (E-484, design
+        """A person or automation opened the curtains in a bedroom in the morning (E6.3, design
         71.6): how light it was around dawn, and how many ``minutes`` after getting up – or,
         where HouseMind sees no sleep (``signal`` "none"), after the house woke. Several
         curtains at once are one moment."""
@@ -1210,12 +1210,12 @@ class Learning:
     def held_too_short(self, area_id: str, minutes: float, now: datetime) -> None:
         """Someone was still there or came back – during the dim warning, or by switching the
         lamps on again just after HouseMind put them out: half as long again, and it counts
-        double, like a correction (E-92)."""
+        double, like a correction (E4.22)."""
         self._learn_hold(area_id, 1.5 * minutes, now, 2.0)
 
     def passing(self, area_id: str, now: datetime) -> bool:
         """People mostly walk through this room in the dark without light: coming in counts
-        only after they stayed a while (E-270)."""
+        only after they stayed a while (E3.33)."""
         passed = stayed = 0.0
         for measure in (VISIT, HISTORY + VISIT):
             if (found := self.levels.get((area_id, measure, "*", PASS))) is not None:
@@ -1258,7 +1258,7 @@ class Learning:
         group: str,
         since: datetime,
     ) -> None:
-        """Someone came into a place where no lamp was on, or where one just went on (E-268).
+        """Someone came into a place where no lamp was on, or where one just went on (E4.7).
         A lamp switched on in the moment before is people being quicker than the sensor: light
         wanted, and – when it was dark – right for light when coming in."""
         found = self._recently(tuple(lamps), "on", since)
@@ -1273,7 +1273,7 @@ class Learning:
         deadline = now + timedelta(seconds=WINDOWS["light"])
         self.arrivals.append(Arrival(area_id, tuple(lamps), now, deadline, dict(levels), group))
 
-    # -- one open space or two rooms, as people show it (E-530) -----------------------
+    # -- one open space or two rooms, as people show it (E3.25) -----------------------
 
     def open_entry(self, area_id: str, lamps: list[str], others: list[str], now: datetime) -> None:
         """Someone came into this room in the dark, its own lamps off, while the rooms
@@ -1309,7 +1309,7 @@ class Learning:
         return shared, apart
 
     def shares_light(self, area_id: str, other: str, now: datetime) -> bool:
-        """The light of ``other`` does for this room, as people showed it (E-530). Until they
+        """The light of ``other`` does for this room, as people showed it (E3.25). Until they
         did, often enough, every room has its own light."""
         shared, apart = self._open_counts(area_id, other, now)
         total = shared + apart
@@ -1340,8 +1340,8 @@ class Learning:
         within: float | None = None,
     ) -> bool:
         """The moment HouseMind would act came, and people or an automation had already done it
-        in the window before (covers closed at sunset, E-268): right. ``within``: seconds, for a
-        skill with its own window (the evening light outside, E-446)."""
+        in the window before (covers closed at sunset, E4.7): right. ``within``: seconds, for a
+        skill with its own window (the evening light outside, E5.6)."""
         domain = entity_ids[0].split(".", 1)[0] if entity_ids else ""
         since = now - timedelta(seconds=within or WINDOWS.get(domain, 600))
         found = self._recently(tuple(entity_ids), state, since)
@@ -1363,7 +1363,7 @@ class Learning:
         window: float = (OFF_WINDOWS if desired == "off" else WINDOWS).get(domain, 600)
         own = request.facts.get("window")
         if isinstance(own, int | float) and not isinstance(own, bool):
-            window = float(own)  # a skill with its own window (E-446)
+            window = float(own)  # a skill with its own window (E5.6)
         seen = trial and self.someone_there(request.area_id)
         deadline = now + timedelta(seconds=window)
         until = request.facts.get("until")
@@ -1423,11 +1423,11 @@ class Learning:
         empty_minutes: float | None = None,
         still_there: bool = False,
     ) -> list[Result]:
-        """A change by a person, wall switch or automation (E-41 counts automations too).
+        """A change by a person, wall switch or automation (E3.49 counts automations too).
         ``left_room``: a lamp of a room where nobody is, as far as HouseMind can tell;
-        ``sun``: the height of the sun now (covers closing teach the moment, E-268);
-        ``empty_minutes``: how long that room was empty then (E-444);
-        ``still_there``: a lamp of a room where the sensor still sees someone (E-460)."""
+        ``sun``: the height of the sun now (covers closing teach the moment, E4.7);
+        ``empty_minutes``: how long that room was empty then (E5.2);
+        ``still_there``: a lamp of a room where the sensor still sees someone (E4.9)."""
         results: list[Result] = []
         if change.source not in (Source.PERSON, Source.PHYSICAL, Source.AUTOMATION):
             return results
@@ -1456,7 +1456,7 @@ class Learning:
             elif actual == "off" and arrival.housemind == "executed":
                 self._settle_arrival(arrival, NONE, now)  # HouseMind's light put out
         if actual == "on":
-            # A lamp of the open space went on: people chose their light (E-268) – the room
+            # A lamp of the open space went on: people chose their light (E4.7) – the room
             # next to it staying dark is no "not like that" any more.
             groups = {
                 p.group or p.entity_id
@@ -1478,9 +1478,9 @@ class Learning:
             if prediction.group is not None:  # the whole place counts once (B-116)
                 self.pending = [p for p in self.pending if p.group != prediction.group]
             if prediction.executed and prediction.lit_nearby:
-                continue  # put out with the room next door lit: that light does here (E-530)
+                continue  # put out with the room next door lit: that light does here (E3.25)
             if prediction.executed:
-                # HouseMind already did it: a person changing it back is a correction (E-92).
+                # HouseMind already did it: a person changing it back is a correction (E4.22).
                 result = Result.TRIAL_BAD if prediction.trial else Result.CORRECTION
                 self.corrections.append(prediction)
                 if (
@@ -1491,7 +1491,7 @@ class Learning:
                 ):
                     if prediction.skill == "light_off_leave":
                         self.held_too_short(prediction.area_id, prediction.hold, now)
-                    else:  # the lamps at the entrance, out too soon (E-447)
+                    else:  # the lamps at the entrance, out too soon (E5.7)
                         self.arrival_minutes(prediction.area_id, 1.5 * prediction.hold, now, 2.0)
                 self._add(
                     prediction.skill,
@@ -1517,7 +1517,7 @@ class Learning:
                         actual,
                     )
                 elif same and prediction.proposed:
-                    # Done by hand: the runtime looks whether a question is open (E-460).
+                    # Done by hand: the runtime looks whether a question is open (E4.9).
                     self.done_by_hand.append(
                         (prediction.skill, prediction.area_id, prediction.context)
                     )
@@ -1562,14 +1562,14 @@ class Learning:
             and change.old is not None
             and change.old.state == "on"
         ):
-            # Put out by someone the sensor still sees: if they leave, it was this (E-460).
+            # Put out by someone the sensor still sees: if they leave, it was this (E4.9).
             self.off_seen[area_id] = (now, context)
         if area_id is not None and change.new is not None:
             self._learn_from_person(change, area_id, context, now, sun)
         return results
 
     def _undone_at_once(self, entity_id: str, source: Source, actual: str, now: datetime) -> None:
-        """Someone undid what an automation just did (E-460): it counts against the proof, with
+        """Someone undid what an automation just did (E4.9): it counts against the proof, with
         the weight of the automation's own count, so it is one against one."""
         done = self._just_done.get(entity_id)
         if done is None:
@@ -1583,7 +1583,7 @@ class Learning:
 
     def settle_off(self, empty: Callable[[str], bool], now: datetime) -> None:
         """Who put the lamp out and then walked away did "light off when leaving", even though
-        the sensor still saw them when the lamp went out (E-460)."""
+        the sensor still saw them when the lamp went out (E4.9)."""
         for area_id, (at, context) in list(self.off_seen.items()):
             if now - at > OFF_THEN_LEFT:
                 del self.off_seen[area_id]
@@ -1630,7 +1630,7 @@ class Learning:
                         skill, area_id, context, "color_temp_kelvin", float(kelvin), now
                     )
         if domain == "climate":
-            # What people set while heating, and while cooling, are two wishes (E-315).
+            # What people set while heating, and while cooling, are two wishes (E7.1).
             wish = {"heat": "heat_on_presence", "cool": "cool_on_presence"}.get(change.new.state)
             target = attrs.get("temperature")
             if wish is not None and isinstance(target, int | float):
@@ -1659,14 +1659,14 @@ class Learning:
             if prediction.group is not None:  # the whole place counts once (B-116)
                 self.pending = [p for p in self.pending if p.group != prediction.group]
             if prediction.lit_nearby and not prediction.executed:
-                continue  # the open space was lit: nothing to count (E-268)
+                continue  # the open space was lit: nothing to count (E4.7)
             if not prediction.executed and prediction.skill in self.answers_only:
                 self._situation(prediction.skill, prediction.area_id, now)
                 continue
             if prediction.proposed and not prediction.executed:
                 continue  # a question nobody answered, and nobody did otherwise: no "no" (B-178)
             if prediction.nobody_home and not prediction.executed:
-                continue  # nobody home to do it: nothing to count (E-446)
+                continue  # nobody home to do it: nothing to count (E5.6)
             if prediction.executed and prediction.trial:
                 # A trial counts only when someone was there to put it back (B-177).
                 seen = prediction.seen or self.someone_there(prediction.area_id)
@@ -1693,13 +1693,13 @@ class Learning:
         strong: bool = False,
         setback: bool = True,
     ) -> None:
-        """A person answered a proposal (E-133). "Always" / "Never" count double. A "no"
+        """A person answered a proposal (E4.13). "Always" / "Never" count double. A "no"
         counts towards a step back (20.9), except "Not now" (``setback=False``): that only
         brings the question back later."""
         weight = 2.0 if strong else 1.0
         self.drop_pending(skill, area_id)  # answered: no miss for the same moment (B-178)
         for arrival in [a for a in self.arrivals if a.area_id == area_id and a.housemind]:
-            if skill == "light_on_entry":  # light wanted, or not, when coming in (E-268)
+            if skill == "light_on_entry":  # light wanted, or not, when coming in (E4.7)
                 self._settle_arrival(arrival, LIGHT if approved else NONE, now)
         self._add(
             skill,
@@ -1713,7 +1713,7 @@ class Learning:
         self._add(skill, area_id, context, Result.HIT if approved else Result.MISS, now, weight)
 
     def answered_by_hand(self, skill: str, area_id: str, context: str, now: datetime) -> None:
-        """Someone did what the open question asks (E-460): an answer, on top of the hit."""
+        """Someone did what the open question asks (E4.9): an answer, on top of the hit."""
         self._add(skill, area_id, context, Result.APPROVED, now)
 
     def drop_pending(self, skill: str, area_id: str) -> None:
@@ -1725,15 +1725,15 @@ class Learning:
         ]
 
     def corrected(self, skill: str, area_id: str, context: str, now: datetime) -> None:
-        """Undo (E-92): a person put back what HouseMind did – a correction, as when they
+        """Undo (E4.22): a person put back what HouseMind did – a correction, as when they
         switch it back themselves (20.9)."""
         self._add(skill, area_id, context, Result.CORRECTION, now, 2.0)
 
     # -- steps --------------------------------------------------------------------------
 
     def may_try(self, skill: str, area_id: str, now: datetime) -> bool:
-        """Whether HouseMind may do it without asking, as a trial (E-57): when it knows it by
-        the thresholds of E-56, or – start knowledge – when the lower bound of its confidence is
+        """Whether HouseMind may do it without asking, as a trial (E4.12): when it knows it by
+        the thresholds of E4.8, or – start knowledge – when the lower bound of its confidence is
         at least TRY_CONFIDENCE after TRY_DAYS of watching (QA 2, B-176)."""
         if self.knows(skill, area_id, now):
             return True
@@ -1753,7 +1753,7 @@ class Learning:
 
     def step_at(self, skill: str, area_id: str | None, now: datetime) -> Step:
         """The step that applies now. Start knowledge may be proposed two hours after
-        installation, at the very first situation (E-160, S-04), unless people already often
+        installation, at the very first situation (E1.10, E4.10), unless people already often
         did otherwise there."""
         if area_id is None:
             return Step.OBSERVE
@@ -1773,7 +1773,7 @@ class Learning:
     async def review_steps(
         self, now: datetime, lifted: dict[tuple[str, str], Step] | None = None
     ) -> list[StepChange]:
-        """Move steps up or down (E-56, E-57, E-160, S-01, 20.9). ``lifted`` is the step an
+        """Move steps up or down (E1.7, E4.8, E4.10, E4.12, 20.9). ``lifted`` is the step an
         administrator set for a pair, where it is higher than what was earned (20.10): two
         corrections or "no" within a week also take that one step back, for this pair only."""
         changes: list[StepChange] = []
@@ -1781,7 +1781,7 @@ class Learning:
         pairs = {(s, a) for (s, a, _, _) in self.counts} | set(self.steps) | set(self.first_seen)
         for skill, area_id in sorted(pairs):
             if self.asleep(skill):
-                continue  # its part is off: its step stays as it was (E-400)
+                continue  # its part is off: its step stays as it was (E4.3)
             pair = (skill, area_id)
             earned = self.step_at(skill, area_id, now)
             if pair not in self.steps and earned is Step.PROPOSE:
@@ -1794,7 +1794,7 @@ class Learning:
             score, _, _ = self.score(skill, area_id, now)
             # The share fades (new habits win); the number of answers is a plain count.
             approved, rejected, _ = self.approval(skill, area_id, now)
-            # "Mostly no" is about this room only: other rooms do not send it back (E-316).
+            # "Mostly no" is about this room only: other rooms do not send it back (E4.11).
             own_approved, own_rejected, _ = self.approval(skill, area_id, now, shared=False)
             n, answers, days = self.earned(skill, area_id, now)
             again = self.earn.get(pair)
@@ -1840,7 +1840,7 @@ class Learning:
                 answers >= limits.autonomous_answers - EPS
                 and approved / (approved + rejected) >= limits.autonomous_score
                 and days >= limits.autonomous_days
-                # Shared answers alone never make a room act by itself (E-316).
+                # Shared answers alone never make a room act by itself (E4.11).
                 and (
                     skill not in self.answers_only
                     or self.own_answers(skill, area_id) >= OWN_ANSWERS - EPS
@@ -1866,7 +1866,7 @@ class Learning:
         return changes
 
     async def forget_pair(self, skill: str, area_id: str, now: datetime) -> None:
-        """'Vergeet dit' (E-94, 20.13): what HouseMind learned about this skill in this room
+        """'Vergeet dit' (E4.16, 20.13): what HouseMind learned about this skill in this room
         goes – the counts, the values, the evidence from the history – and it watches again."""
         pair = (skill, area_id)
         for key in [k for k in self.counts if k[:2] == pair]:
@@ -1893,7 +1893,7 @@ class Learning:
         await self._save_step(skill, area_id, Step.OBSERVE, now, "forgotten")
 
     async def drop_pair(self, skill: str, area_id: str, now: datetime) -> None:
-        """A rule whose devices are gone for 30 days (E-487, B-402): forgotten like 'Vergeet
+        """A rule whose devices are gone for 30 days (E3.9, B-402): forgotten like 'Vergeet
         dit', and its step goes too – a device that comes later starts afresh."""
         await self.forget_pair(skill, area_id, now)
         self.steps.pop((skill, area_id), None)

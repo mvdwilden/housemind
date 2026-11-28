@@ -13,6 +13,15 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.9 – 28-11-2026
+
+Energy only shows the sun, the grid and the house.
+
+- Energy no longer shows the home battery and the car: not in the flow of now, not at Today, not in the day clock and not in the chart. HouseMind does not steer them, and Home Assistant's Energy dashboard already shows them.
+- HouseMind still counts what Home Assistant measures of the battery and the car, so the use of the house is right.
+- In About HouseMind › Good to know, the heading above the licence now says ‘License’.
+- If you added a language file yourself, HouseMind can also pick that language as the house language when it is set up.
+
 ## 0.4.8 – 28-11-2026
 
 The thumbs are gone from HouseMind.

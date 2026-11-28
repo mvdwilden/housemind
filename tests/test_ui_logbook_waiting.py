@@ -1,4 +1,4 @@
-"""On top of Logboek, "Wacht op jou": the messages the number at Logboek counts (E-452,
+"""On top of Logboek, "Wacht op jou": the messages the number at Logboek counts (E11.35,
 B-366), in a real browser. The administrator's question (02-11-2026): "In de linkerkant staat
 er een cijfer (bijvoorbeeld: 1) dat aangeeft hoeveel nieuwe meldingen er zijn? klopt dat? Maar
 als klik op Logboek, dan zie ik niet meteen welke dan nieuw zijn?" So: the number counts what

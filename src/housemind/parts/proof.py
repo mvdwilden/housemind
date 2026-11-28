@@ -1,4 +1,4 @@
-"""Proof and one yes (E-460, B-375): repetition brings HouseMind to doing it itself.
+"""Proof and one yes (E4.9, B-375): repetition brings HouseMind to doing it itself.
 
 A rule (a skill in a room) that was right often enough is *proven* (``Learning.proven``, only
 counting, no AI). It gets one question that stays until it is answered: yes, not yet, or never.
@@ -31,7 +31,7 @@ from housemind.world.world import World, WorldState
 
 READY = "ready:"
 AUTOMATION = "automation:"
-PROOF_ASK_AGAIN = timedelta(days=7)  # "Not yet": a week, the last step of asking again (E-294)
+PROOF_ASK_AGAIN = timedelta(days=7)  # "Not yet": a week, the last step of asking again (E10.31)
 # The answers: yes, not yet, never.
 PROOF_ACTIONS = (
     ("yes", "notify.answer.from_now_yes"),
@@ -42,7 +42,7 @@ PROOF_KEYS = ("notify.proof_rule", "notify.proof_automation")
 
 
 class ProofPart(Part):
-    """Proof and one yes (E-460)."""
+    """Proof and one yes (E4.9)."""
 
     if TYPE_CHECKING:  # what this part uses of HouseMind (it is mixed into HouseMind)
         _lamp_rules: dict[str, list[tuple[str, str]]]
@@ -94,16 +94,16 @@ class ProofPart(Part):
 
     def rule_hold(self, skill: str, area_id: str) -> tuple[bool, list[Reading]]:
         """Whether HouseMind only watches this rule, and which automations hold it: the same
-        words as the gate, so what the card says is what happens (E-460). Held with no
-        automation: another system steers it (E-68). An automation that can never go keeps only
-        its own lamp, not the room, as long as something else here can be HouseMind's (E-461)."""
+        words as the gate, so what the card says is what happens (E4.9). Held with no
+        automation: another system steers it (E3.53). An automation that can never go keeps only
+        its own lamp, not the room, as long as something else here can be HouseMind's (E3.52)."""
         go, _, every, free = self._holders(skill, area_id)
         if free:
             return bool(go), sorted(go, key=lambda r: r.automation.name)
         return True, sorted(every, key=lambda r: r.automation.name)
 
     def lamps_kept(self, skill: str, area_id: str) -> list[Reading]:
-        """What keeps a lamp here while the rest of this rule is HouseMind's (E-461)."""
+        """What keeps a lamp here while the rest of this rule is HouseMind's (E3.52)."""
         _, stay, _, free = self._holders(skill, area_id)
         return sorted(stay, key=lambda r: r.automation.name) if free else []
 
@@ -149,7 +149,7 @@ class ProofPart(Part):
 
     def rules_of(self, reading: Reading) -> list[tuple[str, str]]:
         """The rules that do what this automation does: the ones it teaches, or the ones of
-        its lamps (E-461)."""
+        its lamps (E3.52)."""
         return list(reading.learned) or self.lamp_rules(reading)
 
     def can_go(self, reading: Reading) -> bool:
@@ -160,7 +160,7 @@ class ProofPart(Part):
         self._lamp_rules = {}
 
     def lamp_rules(self, reading: Reading) -> list[tuple[str, str]]:
-        """It teaches nothing and only switches lamps (E-461): the rules that do the same with
+        """It teaches nothing and only switches lamps (E3.52): the rules that do the same with
         each of them. Empty when one of its lamps has no such rule: then it stays on."""
         if not reading.lamps_only or self.learning is None or self.skills is None:
             return []
@@ -232,7 +232,7 @@ class ProofPart(Part):
         return memo[(skill, area_id)]
 
     def blind_here(self, skill: str, area_id: str) -> bool:
-        """This rule has to see whether someone is still there, and no sensor here can (E-462)."""
+        """This rule has to see whether someone is still there, and no sensor here can (E4.18)."""
         if not self.skill_params.get(skill, {}).get("needs_sensor") or self.world is None:
             return False
         return not self.world.occupancy.sensed(area_id)
@@ -309,7 +309,7 @@ class ProofPart(Part):
         if all(r.learned for r in bundle) and all(
             self.autonomous_here(*p) for r in bundle for p in r.learned
         ):
-            return None  # all on Autonomous already: the question of E-42 asks that
+            return None  # all on Autonomous already: the question of E3.50 asks that
         return bundle
 
     def goes_along(self, reading: Reading) -> list[tuple[str, str]]:
@@ -408,7 +408,7 @@ class ProofPart(Part):
         known = set(self.learning.steps) | set(self.learning.first_seen)
         for skill, area_id in sorted(known):
             if not self.may_prove(skill, area_id, now) or not self._hm.rule_there(skill, area_id):
-                continue  # also not about a rule whose devices went (E-487)
+                continue  # also not about a rule whose devices went (E3.9)
             held, _ = self.rule_hold(skill, area_id)
             topic = f"{READY}{skill}@{area_id}"
             if held or not self._may_ask(topic, now):
@@ -481,7 +481,7 @@ class ProofPart(Part):
         await self.db.set_setting("proof_answers", self._proof_answers)
 
     async def answer_ready(self, topic: str, action: str, user_id: str | None) -> dict[str, Any]:
-        """The answer to the question about one rule. The first answer counts (E-81)."""
+        """The answer to the question about one rule. The first answer counts (E4.21)."""
         assert self.learning is not None
         if topic not in self._raised or action not in ("yes", "later", "no"):
             return {"ok": False, "reason": "already_answered"}
@@ -532,7 +532,7 @@ class ProofPart(Part):
         ok = True
         for reading in readings:
             if self.automations.status.get(reading.entity_id) is AutomationStatus.TURNED_OFF:
-                continue  # it went along with one on the same devices (E-538)
+                continue  # it went along with one on the same devices (E3.51)
             # Asked again later if it does not go off (the gate decides).
             await self.automations.set_status(
                 reading.entity_id, AutomationStatus.SEEN, now, user_id
@@ -543,7 +543,7 @@ class ProofPart(Part):
         return {"ok": ok}
 
     async def forget_proof(self, skill: str, area_id: str) -> None:
-        """'Vergeet dit' (E-94): what someone said about this rule goes with it."""
+        """'Vergeet dit' (E4.16): what someone said about this rule goes with it."""
         topic = f"{READY}{skill}@{area_id}"
         if topic in self._proof_answers:
             del self._proof_answers[topic]
@@ -552,7 +552,7 @@ class ProofPart(Part):
             await self._resolve(topic)
 
     async def forget_all_proof(self) -> None:
-        """Learning again (E-273): nothing someone said about what was learned stays."""
+        """Learning again (E13.18): nothing someone said about what was learned stays."""
         self._proof_answers = {}
         self._proof_offers = {}
         await self.db.set_setting("proof_answers", {})

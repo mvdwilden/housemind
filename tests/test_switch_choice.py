@@ -1,4 +1,4 @@
-"""What a switch drives, in Wat ik weet (E-580), as the administrator of the real house asked:
+"""What a switch drives, in Wat ik weet (E3.19), as the administrator of the real house asked:
 "mijn badkamer-smart switch ... is een schakelaar voor een lamp, maar ik heb geen keuze om te
 zeggen dat het een ander apparaat is." A lamp from a label someone said yes to never showed in
 Wat ik weet, so it could not be changed. From the user's side: the page, the websocket the

@@ -1,4 +1,5 @@
-"""Test het huis (E-474 – E-481, E-518, E-519, design 70, 85): an administrator on Expert tests
+"""Test het huis (E17.4, E17.5, E17.6, E17.8, E17.9, E17.10, E17.11, E17.12, design 70,
+85): an administrator on Expert tests
 HouseMind in the real house. Speel het na: a situation over the picture of now, through a quiet
 copy of the skills and the gate's own evaluation – nothing is switched, kept, learned or said –
 with per line how it would go for real; Doe het echt then does all of it at once in the house,
@@ -59,12 +60,12 @@ if TYPE_CHECKING:
     from housemind.world.world import World, WorldState
 
 HAPPENED = 12  # lines under 'Wat er net gebeurde'
-TRY_S = 60.0  # Doe het echt goes back after a minute (E-476, E-518)
-HOLD_S = 60.0  # the Standen window says it is still open every 20 s (E-516)
+TRY_S = 60.0  # Doe het echt goes back after a minute (E17.5)
+HOLD_S = 60.0  # the Standen window says it is still open every 20 s (E5.17)
 PLAYS_SHOWN = 3  # the last plays of a room in the panel
-QUARTER_MINUTES = (5, 15, 60)  # a testkwartier, standard 15 minutes (E-477, B-391)
+QUARTER_MINUTES = (5, 15, 60)  # a testkwartier, standard 15 minutes (E17.8, B-391)
 QUARTER_DEFAULT = 15
-# The parts that may be tried for real, and their devices (E-481): the rest only Doe alsof.
+# The parts that may be tried for real, and their devices (E17.11): the rest only Doe alsof.
 TESTABLE = {"lighting": ("light",), "covers": ("cover",), "climate": ("climate",), "air": ("fan",)}
 
 
@@ -84,12 +85,12 @@ class Try:
     kept: bool = False
     touched: bool = False  # a person changed it since: it stays as that person left it
     over: bool = False
-    stand: bool = False  # a Proef of a stand (E-491): quiet, the lamp itself shows it
+    stand: bool = False  # a Proef of a stand (E5.17): quiet, the lamp itself shows it
 
 
 @dataclass(slots=True)
 class Play:
-    """One Doe het echt (E-518, B-444): everything HouseMind would do in the chosen situation,
+    """One Doe het echt (E17.5, B-444): everything HouseMind would do in the chosen situation,
     done at once – a ``Try`` per device – and what it did not do, with why."""
 
     id: int
@@ -97,14 +98,14 @@ class Play:
     until: datetime
     # The tries themselves: the database gives a number again once its row is gone.
     tries: list[Try]
-    icons: dict[int, dict[str, Any]]  # per try the device's icon as it went (E-512)
+    icons: dict[int, dict[str, Any]]  # per try the device's icon as it went (E11.14)
     skipped: list[dict[str, Any]]  # per line not done: its icon, text and why
-    notes: list[str] = field(default_factory=list)  # done besides the devices (E-541)
+    notes: list[str] = field(default_factory=list)  # done besides the devices (E17.7)
 
 
 @dataclass(slots=True)
 class Quarter:
-    """One testkwartier: a part of a room on Autonomous until ``until`` (E-477, B-391)."""
+    """One testkwartier: a part of a room on Autonomous until ``until`` (E17.8, B-391)."""
 
     id: int
     area_id: str
@@ -137,7 +138,7 @@ class TestingPart(Part):
         _tries: dict[int, Try]
         _plays: dict[int, Play]
         _quarters: dict[int, Quarter]
-        _stand_tries: dict[str, int]  # a lamp → its Proef of a stand (E-491)
+        _stand_tries: dict[str, int]  # a lamp → its Proef of a stand (E5.17)
         light_levels: LightLevels
         skill_params: dict[str, dict[str, Any]]
         catalog: Catalog
@@ -172,11 +173,11 @@ class TestingPart(Part):
     def _test_room(self, area_id: str) -> Room:
         found = self.emergencies.emergency_for if self.emergencies is not None else None
         signals = self.world.sleep_watch.signals if self.world is not None else {}
-        sleep = signals.get(area_id, ("none", ()))[0]  # 'In bed', 'Uit bed' (E-483)
+        sleep = signals.get(area_id, ("none", ()))[0]  # 'In bed', 'Uit bed' (E6.2)
         area_for = self.world.occupancy.area_for if self.world is not None else None
         room = room_of(self.model, area_id, found or (lambda entity_id: None), sleep, area_for)
         # What measures the room as HouseMind knows it – not an oven's or a socket's own
-        # temperature in the same room (E-514).
+        # temperature in the same room (E4.19).
         return replace(room, temperature=tuple(self.temperatures.sources(area_id)))
 
     def _test_persons(self) -> list[str]:
@@ -184,16 +185,16 @@ class TestingPart(Part):
 
     def _test_allowed(self, room: Room) -> list[str]:
         """The situations of a room – the alarm going off in every room of a house that has
-        one (E-541)."""
+        one (E17.7)."""
         alarm = security.the_alarm(self._hm) is not None
         return available(room, bool(self._test_persons()), alarm)
 
     def test_choose(self, area_id: str, chosen: list[str], key: str, on: bool) -> list[str]:
-        """The situations of Doe alsof after a tap (E-475)."""
+        """The situations of Doe alsof after a tap (E17.5)."""
         return choose(chosen, key, on, self._test_allowed(self._test_room(area_id)))
 
     def test_view(self, lang: str, area_id: str | None, chosen: list[str]) -> dict[str, Any]:
-        """Everything for the panel (E-474): the rooms, what the chosen room measures now, the
+        """Everything for the panel (E17.4): the rooms, what the chosen room measures now, the
         situations it can have, what HouseMind would do in the chosen one, and what just
         happened there."""
         assert self.world is not None
@@ -224,7 +225,7 @@ class TestingPart(Part):
         allowed = self._test_allowed(room)
         chosen = [k for k in allowed if k in chosen]
         out["now"] = self._test_now(lang, area_id, room)
-        # A part of the day brings its own light (E-519): that button is half on.
+        # A part of the day brings its own light (E17.6): that button is half on.
         brought = implied(self.world.look(self.clock.now()), chosen, self.world.outside_dark_at)
         out["situations"] = [
             {"key": k, "on": k in chosen, "implied": k == brought} for k in allowed
@@ -236,16 +237,16 @@ class TestingPart(Part):
             not q.over for q in self._quarters.values()
         )
         if self._hm.status.emergency in ALARMS:
-            out["blocked"] = t(lang, "test.alarm")  # the emergency reactions rule (E-480)
+            out["blocked"] = t(lang, "test.alarm")  # the emergency reactions rule (E17.12)
             return out
-        # Without a situation: what HouseMind would do now – also something to play (E-476).
+        # Without a situation: what HouseMind would do now – also something to play (E17.5).
         out["lines"] = self._test_pretend(lang, area_id, room, chosen)
         if not out["lines"]:
             out["nothing"] = t(lang, "test.pretend.nothing" if chosen else "ui.simulate.nothing")
         return out
 
     def _test_plays(self, lang: str, area_id: str) -> list[dict[str, Any]]:
-        """Doe het echt in this room (E-518): running, or over in the last ten minutes – per
+        """Doe het echt in this room (E17.5): running, or over in the last ten minutes – per
         line done, back, kept, left as a person left it, or not done and why."""
         zone = ZoneInfo(self.world.time_zone if self.world else "UTC")
         t = self.languages.text
@@ -285,7 +286,7 @@ class TestingPart(Part):
                         "say": t(lang, "test.play.state.skipped", why=skipped["why"]),
                     }
                 )
-            for note in play.notes:  # Vesta here, the message to the tester (E-541)
+            for note in play.notes:  # Vesta here, the message to the tester (E17.7)
                 lines.append(
                     {"text": note, "state": "note", "say": t(lang, "test.play.state.note")}
                 )
@@ -334,7 +335,7 @@ class TestingPart(Part):
     def _test_pretend(
         self, lang: str, area_id: str, room: Room, chosen: list[str]
     ) -> list[dict[str, Any]]:
-        """Doe alsof (E-475, B-389): what HouseMind would do in this situation and what the
+        """Doe alsof (E17.5, B-389): what HouseMind would do in this situation and what the
         gate says now and on Autonomous. Nothing is switched, kept, learned or said."""
         assert self.world is not None and self.gate is not None and self.skills is not None
         assert self.learning is not None and self.explainer is not None
@@ -352,7 +353,7 @@ class TestingPart(Part):
         lines: list[dict[str, Any]] = []
         elsewhere = 0
         if emergency is None and ALARM in chosen:
-            return self._test_alarm_lines(lang, area_id)  # E-541
+            return self._test_alarm_lines(lang, area_id)  # E17.7
         if emergency is not None and self.emergencies is not None:
             requests = self.emergencies.requests_for(
                 EMERGENCIES[emergency], room.emergencies[emergency], area_id, states
@@ -399,7 +400,7 @@ class TestingPart(Part):
         }
 
     def _test_alarm_lines(self, lang: str, area_id: str) -> list[dict[str, Any]]:
-        """Het alarm gaat af (E-541): this room's lamps and coverings as the alarm does it –
+        """Het alarm gaat af (E17.7): this room's lamps and coverings as the alarm does it –
         those Doe het echt does for real, and puts back after a minute – and what happens
         elsewhere: lamps, Vesta on every speaker, the emergency message to everyone. The alarm
         itself is never switched by a test."""
@@ -436,7 +437,7 @@ class TestingPart(Part):
     def _test_arming(
         self, lang: str, chosen: list[str], picture: Any, states: dict[str, State]
     ) -> dict[str, Any] | None:
-        """Iedereen weg or Het huis slaapt (E-541): would HouseMind switch the alarm on
+        """Iedereen weg or Het huis slaapt (E17.7): would HouseMind switch the alarm on
         itself, ask, or neither – said, never done in a test."""
         moment = "away" if "away" in chosen else "night" if "sleep" in chosen else None
         if moment is None:
@@ -452,7 +453,7 @@ class TestingPart(Part):
     def _test_line(
         self, lang: str, request: ActionRequest, tryable: bool = False
     ) -> dict[str, Any]:
-        """One line of Speel het na (E-518): what HouseMind would do, how that goes for real
+        """One line of Speel het na (E17.5): what HouseMind would do, how that goes for real
         – on the step it stands on now, or why not – and whether Doe het echt does it."""
         assert self.gate is not None and self.explainer is not None
         t = self.languages.text
@@ -473,7 +474,7 @@ class TestingPart(Part):
         elif decision.outcome is Outcome.PROPOSED:
             kind, real = "ask", t(lang, "test.real.ask")
         elif decision.outcome is Outcome.OBSERVED:
-            # Watched only: the step, or another system or AI alone says what it is (E-480).
+            # Watched only: the step, or another system or AI alone says what it is (E17.12).
             kind = "other" if decision.reason else "watch"
             real = why_real if decision.reason else t(lang, "test.real.watch")
         elif decision.reason == "people_win":
@@ -489,7 +490,7 @@ class TestingPart(Part):
             same = kind in ("other", "not") and why == why_real
             skip = t(lang, "test.play.skip_same") if same else t(lang, "test.play.skip", why=why)
         return {
-            **self._test_icon(request),  # E-512
+            **self._test_icon(request),  # E11.14
             "text": text,
             "real": real,
             "kind": kind,
@@ -499,7 +500,7 @@ class TestingPart(Part):
         }
 
     def _test_icon(self, request: ActionRequest) -> dict[str, Any]:
-        """The device a line is about, as it would be (E-512): a lamp going on at its stand."""
+        """The device a line is about, as it would be (E11.14): a lamp going on at its stand."""
         entity = self.model.entities.get(request.entity_id)
         if entity is None:
             return {}
@@ -512,7 +513,7 @@ class TestingPart(Part):
         return {"icon": icon}
 
     def _test_happened(self, lang: str, area_id: str) -> list[dict[str, Any]]:
-        """What HouseMind decided in this room lately (E-478): the line of the Logboek, the
+        """What HouseMind decided in this room lately (E17.9): the line of the Logboek, the
         step of the gate that said no and why, and how fast it was."""
         t = self.languages.text
         zone = ZoneInfo(self.world.time_zone if self.world else "UTC")
@@ -553,12 +554,12 @@ class TestingPart(Part):
                 break
         return out
 
-    # -- Probeer nu (E-476, B-390, B-394) ------------------------------------------------
+    # -- Probeer nu (E17.5, B-390, B-394) ------------------------------------------------
 
     def _test_requests(self, area_id: str, chosen: list[str]) -> list[ActionRequest]:
         """What HouseMind would do in this room – in the chosen situation, or now."""
         assert self.world is not None and self.skills is not None and self.learning is not None
-        if ALARM in chosen:  # the alarm goes off: this room's part of it (E-541)
+        if ALARM in chosen:  # the alarm goes off: this room's part of it (E17.7)
             found = security.test_reaction(self._hm, area_id, self.clock.now())
             return found[1] if found is not None else []
         room = self._test_room(area_id)
@@ -575,7 +576,7 @@ class TestingPart(Part):
         return twin.evaluate(picture, states, rooms=[area_id])
 
     def _test_way_back(self, request: ActionRequest) -> ActionRequest | None:
-        """How it goes back: None when it cannot – then there is no Probeer nu (E-480)."""
+        """How it goes back: None when it cannot – then there is no Probeer nu (E17.12)."""
         assert self.world is not None
         previous = self.world.states.get(request.entity_id)
         if previous is None:
@@ -585,7 +586,7 @@ class TestingPart(Part):
     def _test_can_try(self, request: ActionRequest) -> bool:
         """For real only where it may go and can come back: the gate lets a test through
         (Vrij or Voorzichtig, nothing else steers it, no house rule against it, not off or
-        paused) and there is a way back (E-480)."""
+        paused) and there is a way back (E17.12)."""
         assert self.gate is not None
         if self._test_way_back(request) is None:
             return False
@@ -603,7 +604,7 @@ class TestingPart(Part):
     async def test_play(
         self, lang: str, area_id: str, chosen: list[str], user_id: str | None
     ) -> str | None:
-        """Doe het echt (E-518, B-444): everything HouseMind would do here in the chosen
+        """Doe het echt (E17.5, B-444): everything HouseMind would do here in the chosen
         situation – or now – at once for real, each back as it was after a minute; what may
         not go, or cannot come back, stays with why. Returns what to say when there was
         nothing to do."""
@@ -612,7 +613,7 @@ class TestingPart(Part):
         if self._hm.status.emergency in ALARMS:
             return t(lang, "test.alarm")
         if any(key in EMERGENCIES for key in chosen):
-            return t(lang, "test.play.emergency")  # an emergency is only ever pretended (E-480)
+            return t(lang, "test.play.emergency")  # an emergency is only ever pretended (E17.12)
         requests = self._test_requests(area_id, chosen)
         if not requests:
             return t(lang, "test.try.gone")
@@ -646,7 +647,7 @@ class TestingPart(Part):
     async def _test_alarm_rest(
         self, lang: str, area_id: str, play: Play, user_id: str | None
     ) -> None:
-        """Doe het echt with the alarm (E-541): besides this room's devices, Vesta says it
+        """Doe het echt with the alarm (E17.7): besides this room's devices, Vesta says it
         here – if this room has a speaker – and only the tester gets the message, as a test,
         for a minute. Not the rest of the house, not everyone's phone, never the alarm."""
         assert self.world is not None
@@ -677,7 +678,7 @@ class TestingPart(Part):
             self._beside(self._test_message_gone(topic, play.until), "test-alarm-message")
 
     async def _test_message_gone(self, topic: str, until: datetime) -> None:
-        """The test message closes with the minute of the test (E-541) – counted from the
+        """The test message closes with the minute of the test (E17.7) – counted from the
         test itself, not from when this task got its turn."""
         while self.clock.now() < until:
             await self.clock.sleep(max(0.0, (until - self.clock.now()).total_seconds()))
@@ -737,14 +738,14 @@ class TestingPart(Part):
             frozenset(self.model.groups.get(request.entity_id, ())),
             done,
         )
-        # In the network the line flows to the room and the device, as for real work (E-518).
+        # In the network the line flows to the room and the device, as for real work (E17.5).
         self._hm.status.thoughts.append(decision)
         del self._hm.status.thoughts[:-100]
         self._beside(self._test_back_later(test_id), "test-back")
         return test_id, None
 
     def _test_hold(self) -> None:
-        """While a Doe het echt runs, the everyday rules keep off its devices (E-518, B-445):
+        """While a Doe het echt runs, the everyday rules keep off its devices (E17.5, B-445):
         the device and the lamps of its group, until its minute is over."""
         if self.gate is None:
             return
@@ -775,7 +776,7 @@ class TestingPart(Part):
         """Until the minute is over – counted from the try itself, not from when this task
         got its turn."""
         trial = self._tries.get(test_id)
-        # A Proef of another stand on the same lamp gives it a new minute (E-491).
+        # A Proef of another stand on the same lamp gives it a new minute (E5.17).
         while trial is not None and not trial.over and self.clock.now() < trial.until:
             await self.clock.sleep(max(0.0, (trial.until - self.clock.now()).total_seconds()))
         # Only this try: a number whose row is gone can belong to a newer one by now.
@@ -810,15 +811,15 @@ class TestingPart(Part):
         now = self.clock.now()
         facts: dict[str, Any] = {"test": test_id, "back": True}
         if stand:
-            facts["tried"] = True  # the end of a Proef: no message (E-491)
+            facts["tried"] = True  # the end of a Proef: no message (E5.17)
         request = replace(back, created_at=now, reason="test_back", facts=facts)
         previous = self.world.states.get(request.entity_id)
         await self._record(await self.gate.submit(request), previous)
 
     def _test_touched(self, change: StateChange) -> None:
         """A person or a switch changed a device of a running test: it stays as they left it,
-        and it counts for nothing (E-476, E-479). Dropping off the network and coming back
-        is nobody's hand (E-514)."""
+        and it counts for nothing (E17.5, E17.10). Dropping off the network and coming back
+        is nobody's hand (E4.19)."""
         if change.source not in (Source.PERSON, Source.PHYSICAL) or change.online_only:
             return
         for trial in self._tries.values():
@@ -841,7 +842,7 @@ class TestingPart(Part):
 
     def in_test(self, entity_id: str, now: datetime) -> bool:
         """A device in a running test, or a lamp whose standen are being set: what happens to
-        it counts for nothing (E-479, E-516)."""
+        it counts for nothing (E5.17, E17.10)."""
         if self.gate is not None and self.gate.state.setting(entity_id, now):
             return True
         return any(
@@ -854,13 +855,13 @@ class TestingPart(Part):
             for quarter in self._quarters.values()
         )
 
-    # -- Proef: a stand on the lamp itself (E-491, B-412) ---------------------------------
+    # -- Proef: a stand on the lamp itself (E5.17, B-412) ---------------------------------
 
     def _stand_request(
         self, lamp: str, stand: int, now: datetime, levels: LightLevels | None = None
     ) -> ActionRequest | None:
         """What a lamp is told for one of its standen: its brightness and colour; a lamp that
-        only goes on and off is on, or off at Gedimd when it is set so (E-492)."""
+        only goes on and off is on, or off at Gedimd when it is set so (E5.12)."""
         assert self.gate is not None and self.world is not None and self.skills is not None
         entity = self.model.entities.get(lamp)
         if entity is None:
@@ -928,8 +929,8 @@ class TestingPart(Part):
         self, lang: str, lamps: list[str], stand: int, user_id: str | None, draft: Any = None
     ) -> str | None:
         """Proef: these lamps on a stand, each its own way, back as they were after a minute
-        or with Klaar (E-491). Another stand on a lamp being tried keeps the way back from
-        before the first. Counts for nothing (E-479). Returns what to say when it did not go."""
+        or with Klaar (E5.17). Another stand on a lamp being tried keeps the way back from
+        before the first. Counts for nothing (E17.10). Returns what to say when it did not go."""
         assert self.gate is not None and self.world is not None and self.explainer is not None
         if not 0 <= stand < len(FELT):
             return None
@@ -1004,8 +1005,8 @@ class TestingPart(Part):
         return said
 
     async def levels_save(self, lamp: str, raw: Any) -> bool:
-        """Bewaren (E-490): checked against what this lamp can – for this lamp only; a lamp of
-        the same type without standen of its own takes them (E-493). A lamp in a group that
+        """Bewaren (E5.11): checked against what this lamp can – for this lamp only; a lamp of
+        the same type without standen of its own takes them (E5.13). A lamp in a group that
         steers follows its group."""
         levels = self.light_levels
         entity = self.model.entities.get(lamp)
@@ -1020,7 +1021,7 @@ class TestingPart(Part):
         return True
 
     async def off_wait_save(self, lamp: str, raw: Any) -> bool:
-        """Uit na … zonder beweging (E-575): this lamp's own wait in whole minutes from 0 to 30,
+        """Uit na … zonder beweging (E5.4): this lamp's own wait in whole minutes from 0 to 30,
         or None to let the room's learned wait count again. A lamp in a group that steers it
         follows its group."""
         levels = self.light_levels
@@ -1052,7 +1053,7 @@ class TestingPart(Part):
             if test_id is not None:
                 await self.test_back(test_id)
 
-    # -- the Standen window holds its lamp (E-516, B-442) ----------------------------------
+    # -- the Standen window holds its lamp (E5.17, B-442) ----------------------------------
 
     def _try_until(self, lamp: str, now: datetime) -> datetime:
         """How long a Proef lasts: a minute, or as long as the Standen window holds the lamp."""
@@ -1064,7 +1065,7 @@ class TestingPart(Part):
         return (lamp, *self.model.groups.get(lamp, ()))
 
     def levels_hold(self, lamp: str) -> None:
-        """The Standen window of this lamp is open (E-516): HouseMind's own rules, proposals
+        """The Standen window of this lamp is open (E5.17): HouseMind's own rules, proposals
         and house rules keep off it, and a Proef stays on it until Klaar or until the window
         closes. The window says so every 20 seconds; a screen that went away lets go by itself
         after a minute, and the lamp goes back as it was."""
@@ -1080,7 +1081,7 @@ class TestingPart(Part):
         running = self._tries.get(self._stand_tries.get(lamp, 0))
         if running is not None and not running.over:
             running.until = max(running.until, until)
-        # What else gives the lamp its colour rests too (E-579): only the window steers it.
+        # What else gives the lamp its colour rests too (E5.22): only the window steers it.
         self._beside(self.daylight_hold(lamp), "stands-hold")
 
     async def levels_release(self, lamp: str) -> None:
@@ -1092,7 +1093,7 @@ class TestingPart(Part):
         if self.gate is not None:
             await self._daylight_resume(self.clock.now())
 
-    # -- the testkwartier (E-477, B-391) ---------------------------------------------------
+    # -- the testkwartier (E17.8, B-391) ---------------------------------------------------
 
     def _test_parts(self, area_id: str) -> list[str]:
         """The parts this room can test for real: it has their devices, and they are on."""
@@ -1179,14 +1180,14 @@ class TestingPart(Part):
         )
 
     async def test_stop_all(self) -> None:
-        """Stop test en zet alles terug (E-478)."""
+        """Stop test en zet alles terug (E17.9)."""
         for test_id in [t.id for t in self._tries.values() if not t.over]:
             await self.test_back(test_id)
         for test_id in [q.id for q in self._quarters.values() if not q.over]:
             await self.test_quarter_end(test_id)
 
     def _test_halt(self) -> None:
-        """An emergency (E-480): every test stops at once, and nothing is put back – the
+        """An emergency (E17.12): every test stops at once, and nothing is put back – the
         emergency reactions go first."""
         halted = [t for t in self._tries.values() if not t.over]
         halted += [q for q in self._quarters.values() if not q.over]  # type: ignore[misc]
@@ -1200,7 +1201,7 @@ class TestingPart(Part):
         self._beside(self.db.execute("DELETE FROM tests"), "test-halt")
 
     def test_running(self, lang: str) -> list[dict[str, Any]]:
-        """The testkwartieren that run, for the bar at the top (E-477)."""
+        """The testkwartieren that run, for the bar at the top (E17.8)."""
         zone = ZoneInfo(self.world.time_zone if self.world else "UTC")
         t = self.languages.text
         return [

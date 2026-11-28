@@ -1,4 +1,4 @@
-"""Home Assistant tidy, part C (E-356 – E-358, B-240 – B-242): automations that have not run
+"""Home Assistant tidy, part C (E14.7, E14.9, E14.10, B-240 – B-242): automations that have not run
 for a long time, the system (backup, database, disk) and what changed after an update. Pure
 rules: the round in ``parts/tidy.py`` gives them what HouseMind already has, plus Home
 Assistant's system health and backups, read once a night and on 'Nu nakijken'."""
@@ -15,13 +15,13 @@ from housemind.brain.tidy import Finding
 from housemind.core.model import HouseModel, State
 from housemind.ha.adapter import HAConfigEntry
 
-UNUSED_AFTER = timedelta(days=90)  # E-356
+UNUSED_AFTER = timedelta(days=90)  # E14.7
 SEASON_AFTER = timedelta(days=365)  # a season's automation waits a year
 BACKUP_OLD = timedelta(days=7)  # important from then on (B-241)
 DISK_INFO, DISK_FULL = 0.85, 0.95
-# The margin in backups (E-397, B-314): important when fewer than 2 more fit, info below 4.
+# The margin in backups (E14.9, B-314): important when fewer than 2 more fit, info below 4.
 ROOM_IMPORTANT, ROOM_INFO = 2, 4
-LOOSE_AFTER = timedelta(days=30)  # a loose backup this old is a card (E-397)
+LOOSE_AFTER = timedelta(days=30)  # a loose backup this old is a card (E14.9)
 LOCAL_AGENTS = ("hassio.local", "backup.local")  # this device's own place for backups
 DB_GROWS = 100 * 1024**2  # bytes a day: something to look at (info)
 DB_KEEP = 14  # nightly sizes kept
@@ -74,7 +74,7 @@ def is_season(words: str, season: Iterable[str]) -> bool:
 def unused(
     autos: Iterable[Auto], now: datetime, season: Iterable[str], skip: set[str]
 ) -> list[Finding]:
-    """On but not run for 90 days, or off and not run for 90 days (E-356, as the administrator
+    """On but not run for 90 days, or off and not run for 90 days (E14.7, as the administrator
     chose on 27-10-2026: Home Assistant starts 'off since' again at every restart). Never run:
     counted from when HouseMind first saw it. A season's automation waits a year."""
     words = [w for w in season if w]
@@ -180,7 +180,7 @@ def database_tile(
 
 def disk_tile(health: dict[str, Any], backup: float | None = None) -> dict[str, Any]:
     """How full the disk is, from the Supervisor's part of the system health. With the size of
-    a backup also how many more fit (E-397, B-314): important when fewer than 2 fit or from
+    a backup also how many more fit (E14.9, B-314): important when fewer than 2 fit or from
     95 %, info when fewer than 4 fit or from 85 % – whichever comes first. Without a
     Supervisor: unknown."""
     info = (health.get("hassio") or {}).get("info") or {}
@@ -212,7 +212,7 @@ def disk_tile(health: dict[str, Any], backup: float | None = None) -> dict[str, 
     return tile
 
 
-# -- backups: the margin, what Home Assistant keeps, loose ones (E-397, B-314) -------------
+# -- backups: the margin, what Home Assistant keeps, loose ones (E14.9, B-314) -------------
 
 
 def local_size(backup: dict[str, Any]) -> float | None:
@@ -230,7 +230,7 @@ def local_size(backup: dict[str, Any]) -> float | None:
 
 
 def on_device(backups: list[dict[str, Any]] | None) -> float | None:
-    """What all backups together take on this device (E-451): a part of the disk ring. None
+    """What all backups together take on this device (E14.9): a part of the disk ring. None
     when Home Assistant did not say which backups there are."""
     if backups is None:
         return None

@@ -17,7 +17,7 @@ export function openInHA(path: string, win: Window = window): void {
   win.open(path, "_top");
 }
 
-/** An entity's own window in Home Assistant (E-544: "Naar het alarm", where the code is typed):
+/** An entity's own window in Home Assistant (E9.17: "Naar het alarm", where the code is typed):
  *  the window HA opens itself, from inside the App; elsewhere its page in Home Assistant. */
 export function openMoreInfo(entityId: string, win: Window = window): void {
   try {

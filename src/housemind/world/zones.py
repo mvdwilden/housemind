@@ -1,4 +1,4 @@
-"""Zones of a presence sensor (E-215, B-75).
+"""Zones of a presence sensor (E3.24, B-75).
 
 Some presence sensors (mmWave) report zones: one sensor in a kitchen can tell "someone at the
 counter" from "someone at the dining table". HA shows each zone as its own binary sensor on
@@ -199,7 +199,7 @@ def _lamps(model: HouseModel, zone: Zone) -> tuple[str, ...]:
 
 def open_spaces(zones: Zones, model: HouseModel) -> dict[str, set[str]]:
     """Rooms that share one presence sensor – a zone of it counts for another room on the same
-    floor, like the dining part of an open kitchen – are one open space for light (E-268): a
+    floor, like the dining part of an open kitchen – are one open space for light (E4.7): a
     lamp on in one is light in the other."""
     out: dict[str, set[str]] = defaultdict(set)
     for zone in zones.zones.values():

@@ -21,7 +21,7 @@ async def test_a_yes_to_away_puts_back_eco_when_someone_comes_home(tmp_path: Pat
     "none"."""
     hm, ha = await _start(tmp_path)
     assert hm.learning is not None and hm.gate is not None
-    hm.activated, hm.gate.state.inactive = True, False  # past the introduction (E-275)
+    hm.activated, hm.gate.state.inactive = True, False  # past the introduction (E13.4)
     hm.learning.steps[("setback_away", "living")] = Step.PROPOSE
     hm.learning.steps[("keep_temperature", "living")] = Step.AUTONOMOUS
     pump = {"preset_modes": ["away", "eco", "none"], "current_temperature": 20.0}

@@ -1,4 +1,4 @@
-# Einfache Namen für Geräte (E-248, B-93): wie Vesta ein Gerät nennt, wie ein Mensch.
+# Einfache Namen für Geräte (E10.7, B-93): wie Vesta ein Gerät nennt, wie ein Mensch.
 # Keine Namen aus einem Haus: nur gewöhnliche Wörter. Eine neue Sprache ist eine neue Datei.
 grammar: de
 and: "und"
@@ -162,7 +162,7 @@ places:
   Spiegel: [m, an]
 alone: [draußen, drinnen, oben, unten]
 sides: [links, rechts, mitte, vorne, hinten, oben, unten, groß, klein]
-# How a state is said (E-243). French agrees: masculine, feminine, and both plurals.
+# How a state is said (E10.24). French agrees: masculine, feminine, and both plurals.
 states:
   "on": ["an"]
   "off": ["aus"]

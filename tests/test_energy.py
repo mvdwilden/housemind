@@ -108,7 +108,7 @@ async def test_energy_setup_is_found_without_manual_work(tmp_path: Path) -> None
     assert setup.grid_power == "sensor.grid_power" and setup.solar_power == "sensor.solar_power"
     assert setup.battery_soc == "sensor.home_battery"
     assert setup.battery_power == "sensor.home_battery_power"
-    assert setup.charger_power == "sensor.charge_point_power"  # only read (E-363)
+    assert setup.charger_power == "sensor.charge_point_power"  # only read (E8.4)
     assert "select.home_battery_mode" not in setup.controllable()
     assert "switch.charge_point" not in setup.controllable()
     assert setup.car_soc == "sensor.car_battery"
@@ -153,7 +153,7 @@ async def test_a_simulated_day_is_metered_and_learned(tmp_path: Path) -> None:
 
 
 async def test_another_energy_system_is_watched_not_steered(tmp_path: Path) -> None:
-    """E-68: an integration that steers the charger and the home battery itself."""
+    """E3.53: an integration that steers the charger and the home battery itself."""
     from housemind.core.model import Device, Entity
 
     clock = SimulatedClock(T0)
@@ -182,8 +182,12 @@ async def test_another_energy_system_is_watched_not_steered(tmp_path: Path) -> N
     assert set(setup.managed) == {"charger", "battery"}
     assert setup.grid_power == "sensor.grid_power"  # the meters still count
     assert "select.manager_charging_mode" in hm.gate.state.other_system
-    viewer_sentence = hm.languages.text("nl", "energy.ui.managed_charger")
-    assert "ander systeem" in viewer_sentence
+    # Energie does not name the charger or the home battery, not even as watched (E8.4).
+    from housemind.server.views import energy
+
+    view = await energy(hm, "nl", 3)
+    assert view is not None and "ander systeem" not in view["sentence"]
+    assert "managed" not in view
     await hm.stop()
 
 
@@ -273,7 +277,7 @@ async def test_only_real_appliances_start_and_only_real_users_count(tmp_path: Pa
 
 
 def test_a_price_series_is_found_when_the_energy_settings_have_none() -> None:
-    """E-72, found in a real house: tomorrow's prices were in HA, but not in the energy
+    """E8.1, found in a real house: tomorrow's prices were in HA, but not in the energy
     settings. Any integration's series counts; prices without a series are ignored."""
     from datetime import timedelta
 

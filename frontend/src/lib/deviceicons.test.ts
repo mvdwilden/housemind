@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEVICE_PATHS, DOMAIN_ICONS, batteryBars, lampFillTop, shutterPath, tone } from "./deviceicons";
 
-describe("the icon set (E-508)", () => {
+describe("the icon set (E11.14)", () => {
   it("has a drawing for every icon a kind of device can get", () => {
     for (const icon of Object.values(DOMAIN_ICONS)) expect(DEVICE_PATHS[icon]).toBeTruthy();
     expect(Object.keys(DEVICE_PATHS).length).toBeGreaterThan(60);

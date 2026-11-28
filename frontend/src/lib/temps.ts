@@ -1,4 +1,4 @@
-// Temperaturen per ruimte (E-583): the order of the three temperatures and the words for
+// Temperaturen per ruimte (E7.2): the order of the three temperatures and the words for
 // "Pas na", shared by the window and the list.
 import type { TempValue } from "./types";
 import type { T } from "./ui";
@@ -27,7 +27,7 @@ export function afterText(hours: number, t: T): string {
   return t("ui.temps.after.hours", { n: hours });
 }
 
-/** A temperature as the reader writes it: 18,5° in Dutch, 18.5° in English (E-583). */
+/** A temperature as the reader writes it: 18,5° in Dutch, 18.5° in English (E7.2). */
 export function degrees(value: number, lang: string): string {
   return `${value.toLocaleString(lang, { minimumFractionDigits: value % 1 ? 1 : 0, maximumFractionDigits: 1 })}°`;
 }

@@ -35,7 +35,7 @@ THUMB = re.compile(r"👍|👎|\bthumbs?\b|was_it_good|answer_thumbs", re.IGNORE
 
 async def _tried_something(tmp_path: Path) -> tuple[HouseMind, Any, int]:
     """The kitchen light is still on Voorstellen and only a resident on Zorgeloos is home:
-    instead of asking, HouseMind tries it itself (E-57, E-287). Before, "Was dat goed?" came
+    instead of asking, HouseMind tries it itself (E2.6, E4.12). Before, "Was dat goed?" came
     to the administrator after such a try."""
     hm, _clock, ha = await start(tmp_path)
     for i, level in ((1, 3), (2, 1)):
@@ -186,7 +186,7 @@ async def test_the_counts_and_the_logbook_have_no_thumbs_also_with_old_ones_kept
 async def test_an_update_closes_an_open_was_it_good_and_keeps_everything_else(
     tmp_path: Path,
 ) -> None:
-    """An update keeps the house as it is (E-578). A "Was dat goed?" still open from before
+    """An update keeps the house as it is (E13.12). A "Was dat goed?" still open from before
     the update closes at the start, also on the phone it reached; every other open question,
     what HouseMind learned, its settings and the old thumbs stay as they were."""
     hm, ha, decision = await _did_something(tmp_path)

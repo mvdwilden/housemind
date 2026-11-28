@@ -1,5 +1,5 @@
 <script lang="ts">
-  // One decision as a stream (E-434, design 52): a line that flows is done, slow dots wait for
+  // One decision as a stream (E11.12, design 52): a line that flows is done, slow dots wait for
   // you, a line that stops was not done. Status never by colour alone: each step has its word,
   // the end its shape. Less motion stops the lines (app.css).
   import type { FlowKind, FlowStep } from "../lib/flow";

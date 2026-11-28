@@ -1,4 +1,4 @@
-"""Brein in tabjes (E-398, B-316): the tab someone had open last is theirs, also on another
+"""Brein in tabjes (E11.42, B-316): the tab someone had open last is theirs, also on another
 device; a tab that does not exist is not kept. Which tabs a level has is in the frontend
 (lib/braintabs.test.ts)."""
 

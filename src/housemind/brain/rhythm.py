@@ -1,4 +1,4 @@
-"""Sleeping and waking up (E-88): the rhythm of the house and the alarm of the phone.
+"""Sleeping and waking up (E3.46): the rhythm of the house and the alarm of the phone.
 
 HouseMind learns, per type of day, when the house goes to sleep and wakes up – from the house
 mode, so from what really happens, not from a setting. A phone's next alarm (from the HA
@@ -6,12 +6,12 @@ companion app) wins over the learned time. Only a clear rhythm counts: with too 
 nights that differ a lot, there is no usual time and HouseMind does not wake anyone.
 
 A bedtime belongs to the *next* day: on Sunday evening the house goes to bed for a workday.
-Days that differ from normal (E-89) are not learned.
+Days that differ from normal (E3.43) are not learned.
 
-The same way it learns when the house empties in the morning and fills again (E-366): only a
+The same way it learns when the house empties in the morning and fills again (E3.41): only a
 day away of at least two hours counts, so a trip to the shop is no workday. From the four
 times it draws the day (``day``): sleeping, the morning, away and at home. It also keeps the
-last vacation and the last guests (E-367), and says per time how far it is (``status``, E-368).
+last vacation and the last guests (E3.41), and says per time how far it is (``status``, E3.42).
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ MORNING_AT_MOST = 240  # minutes from getting up to leaving that are still the m
 MORNING_HOME = timedelta(hours=3)  # the morning of a day people stay home
 LATE = timedelta(hours=2)  # still up this long after the usual bedtime: night all the same
 EVENING_EARLIEST, EVENING_LATEST = 17, 20  # coming home in this window starts the evening
-# The clock, while a time of the rhythm is not known yet (as before E-455).
+# The clock, while a time of the rhythm is not known yet (as before E3.44).
 CLOCK_MORNING, CLOCK_DAY, CLOCK_EVENING, CLOCK_NIGHT = time(6), time(9), time(17), time(23)
 ALARM_AHEAD = timedelta(hours=16)
 # Android tells which app set the next alarm; calendar reminders are not an alarm.
@@ -68,7 +68,7 @@ def _clock(minutes: int, noon: bool) -> time:
 
 @dataclass(frozen=True, slots=True)
 class Status:
-    """How far one time is (E-368): how many days, the usual time when it is clear, how many
+    """How far one time is (E3.42): how many days, the usual time when it is clear, how many
     days lie close to it, and – when the days still differ a lot – their middle half."""
 
     count: int
@@ -80,7 +80,7 @@ class Status:
 
 @dataclass(frozen=True, slots=True)
 class Part:
-    """The part of the day in this house now (E-455): night, morning, day or evening, since
+    """The part of the day in this house now (E3.44): night, morning, day or evening, since
     when, and how HouseMind knows it – the house sleeps ("sleep"), it woke ("woke"), the learned
     rhythm ("rhythm"), long past the usual bedtime ("late") or the clock ("clock"). ``bedtime``:
     after the usual bedtime and before the morning – then no lamp goes on in a bedroom, also
@@ -155,7 +155,7 @@ class Rhythm:
         return taught
 
     def mark(self, old: HouseMode, new: HouseMode, local: datetime) -> bool:
-        """The last vacation and the last guests, from when to when (E-367)."""
+        """The last vacation and the last guests, from when to when (E3.41)."""
         changed = False
         for kind, mode in (("vacation", HouseMode.VACATION), ("guests", HouseMode.GUESTS)):
             if new is mode and old is not mode:
@@ -183,7 +183,7 @@ class Rhythm:
         return _clock(_median(values), noon=kind == "bed")
 
     def status(self, kind: str, day: DayType) -> Status:
-        """How far HouseMind is with one time (E-368)."""
+        """How far HouseMind is with one time (E3.42)."""
         values = self._table(kind).get(day.value, [])
         noon = kind == "bed"
         if not values:
@@ -200,7 +200,7 @@ class Rhythm:
 
     def _guess(self, kind: str, day: DayType) -> time | None:
         """The usual time, or while it is still being learned the middle of the nights so far
-        (only for getting up and going to bed, E-507)."""
+        (only for getting up and going to bed, E3.42)."""
         found = self.usual(kind, day)
         values = self._table(kind).get(day.value, [])
         if found is not None or kind not in ("wake", "bed") or not values:
@@ -208,7 +208,7 @@ class Rhythm:
         return _clock(_median(values), noon=kind == "bed")
 
     def unsure(self, day: DayType) -> list[tuple[int, int]]:
-        """Where the day of this type is not sure yet (E-507), in minutes from 0:00: around a
+        """Where the day of this type is not sure yet (E3.42), in minutes from 0:00: around a
         time to get up or go to bed that is still being learned, from the earliest to the latest
         night – the middle half once there are enough – and at least a quarter of an hour
         either side of the middle. A stretch past midnight comes in two."""
@@ -238,7 +238,7 @@ class Rhythm:
         """The day of this type in stretches (kind, from, to) in minutes from 0:00 – sleep,
         morning, away and home – from the usual times; empty while bed or wake is unknown.
         ``learning``: also while getting up or going to bed is still being learned, from the
-        nights so far (E-507) – ``unsure`` says where."""
+        nights so far (E3.42) – ``unsure`` says where."""
         kinds = ("wake", "leave", "back", "bed")
         times = {k: self._guess(k, day) if learning else self.usual(k, day) for k in kinds}
         wake, bed = times["wake"], times["bed"]
@@ -297,7 +297,7 @@ class Rhythm:
             if local.date() == day and WAKE_EARLIEST <= local.hour < WAKE_LATEST:
                 return local, "alarm"
         if day_type is DayType.DEVIANT:
-            return None  # a different day: no usual time (E-89)
+            return None  # a different day: no usual time (E3.43)
         usual = self.usual("wake", day_type)
         if usual is None:
             return None
@@ -318,7 +318,7 @@ class Rhythm:
         return found
 
     def bed_tonight(self, local: datetime, today: DayType, tomorrow: DayType) -> datetime | None:
-        """This evening's usual bedtime (for a calm evening, E-88)."""
+        """This evening's usual bedtime (for a calm evening, E3.46)."""
         after_midnight = local.hour < WAKE_EARLIEST + 3
         usual = self.usual("bed", today if after_midnight else tomorrow)
         if usual is None:
@@ -339,7 +339,7 @@ class Rhythm:
         tomorrow: DayType,
         woke: datetime | None,
     ) -> Part:
-        """The part of the day now (E-455), from what the house does and its learned rhythm:
+        """The part of the day now (E3.44), from what the house does and its learned rhythm:
         night while the house sleeps; the morning from when it woke up until people usually
         leave, or three hours; the evening from when they usually come home until the house
         sleeps – while someone is still up, until two hours after the usual bedtime. A time

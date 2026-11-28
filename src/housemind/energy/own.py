@@ -1,10 +1,10 @@
-"""What HouseMind changed itself in the energy part, and how to give it back (E-328, E-329, B-203).
+"""What HouseMind changed itself in the energy part, and how to give it back (E8.16, B-203).
 
 One register for every energy device HouseMind steers: the value before HouseMind, the value it
 set, and the action that puts the old value back. HouseMind only gives back what is still its
 own: is the value something else now, then somebody else changed it – HouseMind lets go and
-says so (E-328). The register survives a restart, so a HouseMind that comes back gives back
-what it no longer needs (E-329), and the integration in Home Assistant gets the same list for
+says so (E8.16). The register survives a restart, so a HouseMind that comes back gives back
+what it no longer needs (E8.16), and the integration in Home Assistant gets the same list for
 its watchdog (B-204).
 """
 
@@ -89,7 +89,7 @@ def _shows(owned: Owned, state: State) -> str:
 class Ownership:
     db: Database
     items: dict[str, Owned] = field(default_factory=dict)
-    # Changed by somebody else while it was HouseMind's: shown on Involved and Expert (E-328).
+    # Changed by somebody else while it was HouseMind's: shown on Involved and Expert (E8.16).
     others: dict[str, str] = field(default_factory=dict)  # entity_id -> ISO time
     _saved: str = ""
 
@@ -185,7 +185,7 @@ class Ownership:
         )
 
     def check(self, states: dict[str, State], now: datetime) -> list[str]:
-        """Let go of what somebody else changed in the meantime (E-328)."""
+        """Let go of what somebody else changed in the meantime (E8.16)."""
         let_go = []
         for entity_id, owned in list(self.items.items()):
             state = states.get(entity_id)

@@ -1,11 +1,11 @@
-"""What Vesta knows herself (E-243 – E-245, B-90 – B-92): questions about the house, the
+"""What Vesta knows herself (E10.24, E10.25, B-90 – B-92): questions about the house, the
 settings and the house rules, answered from what HouseMind already knows – without an AI.
 
 A small, fixed set of question forms, with words per language (``talk.know.*`` and
 ``talk.settings.*``): is something on, open or locked; which are still on; how warm it is; is
 anyone there; who is home; what she did; how much power; where a setting is; what waits for
 you; which house rules there are. The answers are her own words (``know_…`` in her banks), with
-plain names (E-248). Anything else returns None: then the Help, the manual or an AI may know.
+plain names (E10.7). Anything else returns None: then the Help, the manual or an AI may know.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ _STATES = ("unlocked", "locked", "closed", "open", "off", "on")  # longest words
 @dataclass(frozen=True, slots=True)
 class Setting:
     key: str
-    sheet: str  # "preferences", "settings" or "brain" (a tab of Brein, E-523)
+    sheet: str  # "preferences", "settings" or "brain" (a tab of Brein, E11.45)
     section: str
     title: str
     who: str  # "everyone" or "admins"
@@ -161,7 +161,7 @@ class Knowing:
                 return {"text": self._home(lang, user_id)}
             return {"text": self._someone(area, lang, user_id)}
         if t.split()[0] in self._words(lang, "talk.words.command"):
-            return None  # "Doe de lamp uit" asks for something, not how it is (E-349)
+            return None  # "Doe de lamp uit" asks for something, not how it is (E10.18)
         asked = self._asked_state(t, lang)
         if asked is None:
             return None
@@ -417,7 +417,7 @@ class Knowing:
     def _setting(
         self, t: str, lang: str, user_id: str | None, admin: bool, channel: str, level: int
     ) -> dict[str, Any] | None:
-        """Where a setting is (E-244): she says where, what it is now, and offers to open it.
+        """Where a setting is (E10.25): she says where, what it is now, and offers to open it.
         She changes nothing herself; the house settings only open for an administrator."""
         best: tuple[int, Setting] | None = None
         for setting in self.hm.settings_catalog.values():
@@ -452,7 +452,7 @@ class Knowing:
     async def _ready(
         self, t: str, lang: str, user_id: str | None, admin: bool, channel: str
     ) -> dict[str, Any]:
-        """How far HouseMind is (E-256): the sentence of the part asked about, or of the parts
+        """How far HouseMind is (E4.27): the sentence of the part asked about, or of the parts
         that have something to say. In the app she offers to show the card."""
         parts = await readiness(self.hm, lang, 1, admin)
         named: dict[str, Any] | None = None
@@ -479,7 +479,7 @@ class Knowing:
     def _tidy(
         self, t: str, lang: str, user_id: str | None, admin: bool, channel: str
     ) -> dict[str, Any]:
-        """'Is er iets stuk in Home Assistant?' (E-361, B-246), from the last round, also
+        """'Is er iets stuk in Home Assistant?' (E14.2, B-246), from the last round, also
         without an AI. A resident who is no administrator only hears whether something
         important is there; only an administrator is offered the page."""
         hm = self.hm
@@ -536,7 +536,7 @@ class Knowing:
     # -- what waits for you, house rules ---------------------------------------------------
 
     async def todo(self, lang: str, level: int, user_id: str | None, admin: bool) -> str:
-        """What waits for you – also the choice Moet ik nog iets doen? after a tap (E-349)."""
+        """What waits for you – also the choice Moet ik nog iets doen? after a tap (E10.18)."""
         return await self._todo(lang, level, user_id, admin)
 
     async def _todo(self, lang: str, level: int, user_id: str | None, admin: bool) -> str:

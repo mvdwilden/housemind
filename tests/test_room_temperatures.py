@@ -1,4 +1,4 @@
-"""Temperaturen per ruimte (E-583), as the administrator of the real house asked: "Net als
+"""Temperaturen per ruimte (E7.2), as the administrator of the real house asked: "Net als
 Standen en 'Uit als er niemand meer is', zou ik dat ook voor 'Klimaat' willen voor apparaten
 waarbij je de temperatuur kan instellen ... welke temperatuur als men thuis is, en welk
 temperatuur als men weg is, en welk temperatuur als je gaat slapen", with sliders in half

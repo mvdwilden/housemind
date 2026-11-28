@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Setting HouseMind up (E-277 – E-282, B-125). Until it is set up there is only this screen,
+  // Setting HouseMind up (E13.4, E13.5, E13.7, E13.9, E13.10, B-125). Until it is set up there is only this screen,
   // on every level: an administrator chooses "Inrichten", others wait. Five steps, each made of
   // the parts the app already has, so every setting stays in one place: the introduction, the
   // link with Home Assistant, Vesta (name, voice and her own Assist pipeline, in the language
@@ -43,7 +43,7 @@
   // The link counts only when HA really reaches HouseMind (20.23); without it "Verder" asks.
   const linked = $derived(integration?.contact === "ok");
   let confirmUnlinked = $state(false);
-  // Klaar waits for the reading until it is done, or stands still for three minutes (E-396):
+  // Klaar waits for the reading until it is done, or stands still for three minutes (E13.7):
   // the server says how long still, and counts again whenever the reading moves on.
   let waitLeft = $state(0);
   $effect(() => {
@@ -54,7 +54,7 @@
   });
   const speech = $derived(integration?.speech);
 
-  // One row of pages, one count (E-395): the introduction's questions, the house questions,
+  // One row of pages, one count (E13.5): the introduction's questions, the house questions,
   // then the link, Vesta, the AI and Klaar. The introduction stays while the house questions
   // show, so Terug comes back to the answers given.
   let introIndex = $state(0);
@@ -190,14 +190,14 @@
           </section>
         {/if}
         {#if integration && !linked}<p class="muted">{t("ui.setup.finish_unlinked")}</p>{/if}
-        <!-- Her own Assist pipeline, once more, if it was passed at Naam en stem (E-280). -->
+        <!-- Her own Assist pipeline, once more, if it was passed at Naam en stem (E13.10). -->
         {#if pipelineStillOpen(integration)}<IntegrationSettings info={integration} part="pipeline" {name} {t} {send} />{/if}
       {/if}
 
       {#if at !== "intro" || !introOpen}
-        <!-- While it reads, on every page how far it is (E-395); Klaar shows it above. -->
+        <!-- While it reads, on every page how far it is (E13.5); Klaar shows it above. -->
         {#if at !== "finish"}<HistoryProgress view={snap.history} {t} />{/if}
-        <!-- The same row on every page (E-395): Terug, Volgende, and Klaar on the last. -->
+        <!-- The same row on every page (E13.5): Terug, Volgende, and Klaar on the last. -->
         <div class="nav">
           {#if at === "intro"}<button onclick={backToIntro}>{t("ui.setup.back")}</button>
           {:else}<button onclick={() => go(STEPS[index - 1])}>{t("ui.setup.back")}</button>{/if}

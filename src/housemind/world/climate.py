@@ -1,4 +1,4 @@
-"""Which temperature is the room's, and which is a device's own (E-209, E-210).
+"""Which temperature is the room's, and which is a device's own (E7.4, E9.26).
 
 Not every temperature sensor is the room's: the one inside a wall socket, a radio chip, a
 tablet's battery or an oven reads far too warm, yet calls itself "Temperature" too. A room's
@@ -11,7 +11,7 @@ temperature comes from what measures the room:
   warmth makes it read high, so it only counts when a room has nothing better.
 
 A sensor on a device that switches something (a socket, a relay, a dimmer) measures the
-device itself: never the room, but worth watching for a socket that gets too hot (E-210).
+device itself: never the room, but worth watching for a socket that gets too hot (E9.26).
 Ovens, tanks, water, batteries, chips and the outdoors are never the room; which words mean
 that comes from every language file (``daily_words.temperature_not_room``).
 
@@ -48,7 +48,7 @@ CONTROLS = frozenset(
         "climate",
     }
 )
-# Sockets, relays and dimmers: their own temperature can mean fire danger (E-210).
+# Sockets, relays and dimmers: their own temperature can mean fire danger (E9.26).
 SWITCHING = frozenset({"switch", "light"})
 # What a device that only measures the air may also have.
 AIR = frozenset(
@@ -107,7 +107,7 @@ class Temperatures:
 
     def of_air(self, area_id: str, states: Mapping[str, State]) -> float | None:
         """The air of the room by its own sensors only – not a thermostat, not a sensor that
-        warms itself: what the room reaching its wish is measured by (E-315)."""
+        warms itself: what the room reaching its wish is measured by (E7.1)."""
         values = [
             v
             for e in self.room.get(area_id, [])

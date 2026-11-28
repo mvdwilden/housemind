@@ -1,4 +1,4 @@
-"""Next to Vesta's name in her window, in words, what she does now (E-269), asked for in the
+"""Next to Vesta's name in her window, in words, what she does now (E10.4), asked for in the
 real house: "Vesta · aan het denken", "Vesta · pauze". Every word is a text in every language,
 and the window shows it next to her name. Each test fails without it; what it checks is its
 docstring."""

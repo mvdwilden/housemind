@@ -1,5 +1,5 @@
 # ruff: noqa: E501 – the checks in the page are small JavaScript functions
-"""Het huis in beweging (E-439, design 52.6), in a real browser, from the user's side: the
+"""Het huis in beweging (E11.31, design 52.6), in a real browser, from the user's side: the
 network on Huis › Ruimtes as in the design – Vesta large and breathing in the middle with her
 word, the AI ring when AI is on, the rooms as named blocks with their devices as dots, what it
 does flowing room → Vesta → device for twenty seconds, a question that waits as a dotted

@@ -59,7 +59,7 @@ async def _open(hm: HouseMind, entity_id: str) -> Outcome:
 
 
 async def test_a_settings_file_never_loosens_safety(tmp_path: Path) -> None:
-    """A file read back in (E-296) no longer bypasses the checks: the protected list only
+    """A file read back in (E13.21) no longer bypasses the checks: the protected list only
     grows, the garage keeps its role and no room becomes "outside", a voice that is no HA
     voice is refused, and no consent travels with the file – a yes is given in this house."""
     hm, _ha = await _house(tmp_path)
@@ -91,7 +91,7 @@ async def test_a_settings_file_never_loosens_safety(tmp_path: Path) -> None:
 def test_energy_from_a_file_stays_within_the_screens_bounds() -> None:
     """A file cannot choose an unknown goal or a peak limit outside the bounds of the screen,
     else the house keeps its own; what an earlier version had for the battery and the car is
-    skipped (E-363)."""
+    skipped (E8.4)."""
     base = EnergySettings()
     read = EnergySettings.within(
         {"goal": "fire", "peak_limit_kw": 500, "main_fuse_a": 200, "charge_mode": "fast"}, base
@@ -153,7 +153,7 @@ async def test_a_relay_shown_as_a_lamp_stays_as_it_is_at_smoke(tmp_path: Path) -
 
 
 async def test_frost_also_warms_a_thermostat_that_is_off(tmp_path: Path) -> None:
-    """Frost in a room whose thermostat is off: it goes to heating at 8 °C (E-212) – frost
+    """Frost in a room whose thermostat is off: it goes to heating at 8 °C (E9.8) – frost
     does not wait until someone switches it on. One that cannot heat stays off."""
     hm, ha = await _house(
         tmp_path,

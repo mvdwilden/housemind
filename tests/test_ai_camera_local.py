@@ -1,4 +1,4 @@
-"""Images only in the house (E-424, design 50.5): with an AI task of Home Assistant that works in
+"""Images only in the house (E12.11, design 50.5): with an AI task of Home Assistant that works in
 the house, and only after an administrator's own yes, the AI describes what a camera's image
 shows ('een pakketje bij de deur') and the camera message says it. Never with an AI in the
 cloud; off by default. Each test fails without the change; what it checks is its docstring."""

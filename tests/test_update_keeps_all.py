@@ -1,4 +1,4 @@
-"""An update keeps everything (E-44, E-578), as the administrator of the real house asked:
+"""An update keeps everything (E13.11, E13.12), as the administrator of the real house asked:
 "datgene wat hij al geleerd heeft: alle instellingen moeten behouden blijven, en alleen de
 nieuwe versie moet overschreven worden". In Home Assistant an update replaces the App and
 keeps its data folder; HouseMind then starts on the same database. From the user's side, over

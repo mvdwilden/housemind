@@ -8,7 +8,7 @@ const row = (over: Partial<KnowledgeRow>): KnowledgeRow => ({
   roomId: "front", ...over,
 });
 
-describe("Wat ik weet (E-524)", () => {
+describe("Wat ik weet (E11.48)", () => {
   const rows = [
     row({ id: "area:music:role", kind: "area", field: "role", name: "Muziekkamer", what: "Slaapkamer", room: "Muziekkamer", roomId: "music" }),
     row({ id: "entity:c1:function", name: "Dier gezien", device: "Camera voordeur", deviceId: "cam" }),
@@ -45,7 +45,7 @@ describe("Wat ik weet (E-524)", () => {
   });
 });
 
-describe("Alles weer aan te passen (E-525)", () => {
+describe("Alles weer aan te passen (E3.22)", () => {
   it("gives every state its three buttons", () => {
     const room = row({ kind: "area", field: "role" });
     expect(acts({ ...room, state: "open" })).toEqual(["yes", "no", "other"]);
@@ -72,7 +72,7 @@ describe("Alles weer aan te passen (E-525)", () => {
     expect(choiceOf(row({}))).toBe("function");
     expect(choiceOf(row({ kind: "area", field: "temperature", options: [{ id: "a", name: "A" }] }))).toBeNull();
     expect(choiceOf(row({ kind: "area", field: "temperature", options: [{ id: "a", name: "A" }, { id: "b", name: "B" }] }))).toBe("sensor");
-    // What a switch drives (E-580): a lamp from a label can become another device.
+    // What a switch drives (E3.19): a lamp from a label can become another device.
     expect(choiceOf(row({ id: "entity:switch.plug:role", field: "role", role: "light", source: "person" }))).toBe("switch");
     expect(acts(row({ id: "entity:switch.plug:role", field: "role", role: "light", source: "person" }))).toEqual(["other", "back"]);
     expect(choiceOf(row({ id: "entity:light.plug:role", field: "role" }))).toBeNull();

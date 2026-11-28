@@ -1,4 +1,4 @@
-"""Sleeping and waking up (E-88): the learned rhythm, the phone's alarm, waking slowly with
+"""Sleeping and waking up (E3.46): the learned rhythm, the phone's alarm, waking slowly with
 light and warmth, a calm evening, and the question the evening before."""
 
 from __future__ import annotations
@@ -78,7 +78,7 @@ def test_the_rhythm_is_learned_per_type_of_day_and_only_when_clear() -> None:
             HouseMode.HOME, HouseMode.SLEEP, local(day, 0, 20), DayType.WORKDAY, DayType.WORKDAY
         )
     assert r2.usual("bed", DayType.WORKDAY) == time(0, 20)
-    # A day that differs (E-89) is not learned; nights all over the place give no usual time.
+    # A day that differs (E3.43) is not learned; nights all over the place give no usual time.
     assert not r.record(
         HouseMode.SLEEP, HouseMode.HOME, local(22, 9, 0), DayType.DEVIANT, DayType.WORKDAY
     )
@@ -130,7 +130,7 @@ async def test_waking_up_slowly_with_light_and_people_win(tmp_path: Path) -> Non
     await until(clock, hm, local(19, 7, 5))
     assert brightness(ha, "light.bedroom") == 60  # not turned off by "nobody in the room"
 
-    # The next day someone switches it off while waking: it stays off (E-33).
+    # The next day someone switches it off while waking: it stays off (E4.17).
     await ha.simulate("light.bedroom", "off")
     await ha.simulate("sensor.phone_1_next_alarm", local(20, 6, 40).astimezone(UTC).isoformat())
     await until(clock, hm, local(20, 6, 22))
@@ -190,7 +190,7 @@ async def test_a_calm_evening_before_the_usual_bedtime(tmp_path: Path) -> None:
     await until(clock, hm, local(19, 22, 10))
     assert brightness(ha, "light.living_reading") == 100  # not yet
     await until(clock, hm, local(19, 22, 16))
-    assert brightness(ha, "light.living_reading") == 15  # Gedimd (E-494)
+    assert brightness(ha, "light.living_reading") == 15  # Gedimd (E5.14)
     await hm.stop()
 
 
@@ -222,7 +222,7 @@ async def test_the_time_machine_house_learns_its_rhythm(tmp_path: Path) -> None:
 
 
 async def test_people_win_until_they_leave_the_room(tmp_path: Path) -> None:
-    """E-33: someone switches the kitchen light on and leaves – it may go off again then."""
+    """E4.17: someone switches the kitchen light on and leaves – it may go off again then."""
     hm, clock, ha = await start(local(19, 19, 0), tmp_path)
     assert hm.learning is not None and hm.gate is not None
     hm.learning.steps[("light_off_leave", "kitchen")] = Step.AUTONOMOUS

@@ -56,7 +56,7 @@ _LOGGER = logging.getLogger(__name__)
 GROUPABLE = frozenset({"light", "switch", "cover", "fan", "lock", "valve", "media_player"})
 RECOVER_S = 60  # coming back after HA was away may take this long; then the next tick tries again
 UNTESTED_TRIAL = timedelta(hours=24)
-INSTALL_AGAIN = timedelta(hours=24)  # how Home Assistant is installed: read once a day (E-390)
+INSTALL_AGAIN = timedelta(hours=24)  # how Home Assistant is installed: read once a day (E13.3)
 
 
 def _readable(entity_id: str) -> str:
@@ -163,7 +163,7 @@ class HAChangesPart(Part):
 
     async def _on_connection(self, connected: bool) -> None:
         """Lost: do nothing new and show "let op". Back: look at the house again, then the
-        self-check, because HA may have been updated (E-152, E-155)."""
+        self-check, because HA may have been updated (E13.15, E13.16)."""
         if not connected:
             self.status.ha_lost = self.clock.now()
             _LOGGER.warning("No connection to Home Assistant; doing nothing new until it is back")
@@ -210,7 +210,7 @@ class HAChangesPart(Part):
             self.world.lux_cache.clear()  # the house changed: find its light sensors again
         await self._read_z2m_groups()
         self._index_groups()
-        self.daylight.index()  # which lamps its groups name, as the house is now (E-465)
+        self.daylight.index()  # which lamps its groups name, as the house is now (E5.20)
         self.world.occupancy.index()
         self._alarm_sensors = alarm_sensors(self.model, daily_words(self.languages, "alarm"))
         self._sort_temperatures()
@@ -227,7 +227,7 @@ class HAChangesPart(Part):
         if self.energy is not None:
             await self.energy.refresh(self.model, self.world.states, energy_words(self.languages))
             self._energy_roles()
-        await self._apply_label_roles()  # the lamps confirmed from a label (E-345)
+        await self._apply_label_roles()  # the lamps confirmed from a label (E3.14)
         configured = self.energy.setup.water if self.energy is not None else []
         self.water.meters = meters(self.model, self.world.states, configured)
         self.water.flows = flow_sensors(self.model, self.water.meters)
@@ -242,7 +242,7 @@ class HAChangesPart(Part):
 
     async def _read_z2m_groups(self) -> None:
         """Zigbee2MQTT groups whose members HA does not list (older HA or Zigbee2MQTT): their
-        members from Zigbee2MQTT's own retained list of groups, through HA's MQTT (E-312)."""
+        members from Zigbee2MQTT's own retained list of groups, through HA's MQTT (E3.28)."""
         assert self.world is not None
         states = self.world.states
 
@@ -262,14 +262,14 @@ class HAChangesPart(Part):
         self._z2m_members = groups.z2m_members(raw, self.model)
 
     def _index_groups(self) -> None:
-        """Groups made in HA or in the radio network itself (E-312). A group has priority over
+        """Groups made in HA or in the radio network itself (E3.28). A group has priority over
         its lamps: a group in the radio network (Zigbee2MQTT, ZHA, Hue, deCONZ) first – the
         biggest one in one room, so a whole room goes in one radio message, much faster than
         lamp by lamp; then HA's own groups – the smallest one, as they bring no speed and only
         one call (lamps that mostly work together, like a dining table's). Its room is the
         lamps' room. A group over several rooms only gathers.
 
-        Met rust laten (E-458, the administrator's choice): a group ticked holds itself and
+        Met rust laten (E3.29, the administrator's choice): a group ticked holds itself and
         everything in it – no group with any of that in it steers. A lamp ticked by itself is
         never addressed on its own, but a group that steers takes it along."""
         assert self.world is not None and self.gate is not None
@@ -338,7 +338,7 @@ class HAChangesPart(Part):
     def _sort_openings(self) -> None:
         """Doors and windows of the house, not of appliances or vehicles, and what presence may
         count, after an administrator excluded something – also the zones of presence sensors
-        (E-215). Where the rules doubted, what an administrator said holds (B-359)."""
+        (E3.24). Where the rules doubted, what an administrator said holds (B-359)."""
         assert self.gate is not None
         excluded = self.gate.state.excluded
         decided = self.knowledge.decided("opening")
@@ -357,13 +357,13 @@ class HAChangesPart(Part):
             self.world.occupancy.excluded = set(self.gate.state.excluded)
             self.world.occupancy.zones = zones
             self.world.occupancy.index()
-            # Who still sleeps in a bedroom (E-483): bed words from every language file.
+            # Who still sleeps in a bedroom (E6.2): bed words from every language file.
             self.world.sleep_watch.bed_words = tuple(daily_words(self.languages, "bed"))
             self.world.index_sleep()
 
     def _opener_roles(self) -> None:
         """A garage door, gate or door opener is protected whatever HA calls it and whatever
-        else it is: a cover, a relay or a button (E-31; QA 3, gat 1). The gate keeps them in a
+        else it is: a cover, a relay or a button (E9.3; QA 3, gat 1). The gate keeps them in a
         set of their own that no label, AI finding or learned role can overwrite; a cover also
         gets the role, as before, so the rest of the house knows it."""
         assert self.gate is not None
@@ -410,7 +410,7 @@ class HAChangesPart(Part):
         return followed
 
     async def _self_check(self) -> None:
-        """E-152: does everything HouseMind uses still exist? An action HA no longer offers
+        """E13.15: does everything HouseMind uses still exist? An action HA no longer offers
         is only watched from now on; a missing device gets a word. Both go away by
         themselves once it works again."""
         assert self.gate is not None and self.world is not None
@@ -471,7 +471,7 @@ class HAChangesPart(Part):
         await self._check_version(snapshot)
 
     async def _check_version(self, snapshot: WorldState) -> None:
-        """E-142, E-155: a Home Assistant newer than tested – careful devices only after a
+        """E13.16: a Home Assistant newer than tested – careful devices only after a
         yes, until a day went by without failures (or a knowledge update lists the version);
         older than supported – a clear word for the administrators."""
         assert self.gate is not None
@@ -516,7 +516,7 @@ class HAChangesPart(Part):
         await self._check_install(snapshot)
 
     async def _check_install(self, snapshot: WorldState) -> None:
-        """E-390, B-294: Supervised, or a Home Assistant the Supervisor calls not healthy or not
+        """E13.3, B-294: Supervised, or a Home Assistant the Supervisor calls not healthy or not
         supported – one calm word for the administrators that HouseMind simply goes on.
         Supervised goes first, then not healthy. Read at the start and once a day after."""
         now = self.clock.now()
@@ -551,7 +551,7 @@ class HAChangesPart(Part):
         self.gate.state.cloud = set(integrations.cloud)
         self.gate.state.flash = set(integrations.flash)
         self.gate.state.netcode = tuple(integrations.netcode)
-        # Another system steers these: HouseMind keeps off (E-68).
+        # Another system steers these: HouseMind keeps off (E3.53).
         self.gate.state.other_system |= s.manager_entities
 
     async def _caught_up(self) -> None:

@@ -1,14 +1,14 @@
 """Around the house: appliances, the fridge, the oven, media, cleaning and the garden.
 
 Always on, because it is about safety or spoilage:
-- a cooking appliance that is on while nobody is home (E-61) – reported; HouseMind never
+- a cooking appliance that is on while nobody is home (E9.5) – reported; HouseMind never
   switches one on, and only switches it off after a person's yes, when a switch really cuts
   its power (B-327);
 - a fridge or freezer door that stays open.
-Experimental and off until an administrator turns the domain on (E-60); then each skill still
+Experimental and off until an administrator turns the domain on (E1.13); then each skill still
 learns in steps (observe → propose → act):
 - household: "the washing machine is ready";
-- media: switching off a TV nobody watches – only a TV, only ever a proposal (E-63);
+- media: switching off a TV nobody watches – only a TV, only ever a proposal (E3.5);
 - cleaning: the robot vacuum while nobody is home;
 - garden: the robot mower on a dry day while nobody is outside – a proposal.
 """
@@ -43,7 +43,7 @@ def _name(model: HouseModel, entity: Entity) -> str:
 
 
 def is_tv(model: HouseModel, entity: Entity, words: list[str]) -> bool:
-    """E-63: a TV – what Home Assistant calls one, or a media player without a type with a TV
+    """E3.5: a TV – what Home Assistant calls one, or a media player without a type with a TV
     word in its name. A speaker, an amplifier, a camera or a doorbell is a media player too,
     but nobody "watches" it."""
     if entity.domain != "media_player":
@@ -59,7 +59,7 @@ class Notice:
     key: str  # notify.house.<key>
     device: str
     important: bool = True
-    switch: str | None = None  # what switches it off after a yes (E-61, B-327)
+    switch: str | None = None  # what switches it off after a yes (E9.5, B-327)
 
 
 @dataclass(slots=True)
@@ -68,7 +68,7 @@ class Household:
     words: dict[str, list[str]]
     params: dict[str, dict[str, Any]]
     _running_since: dict[str, datetime] = field(default_factory=dict)
-    # Which entities matter, worked out once (a big house has thousands; E-157).
+    # Which entities matter, worked out once (a big house has thousands; E16.1).
     _cooking: list[Entity] = field(default_factory=list)
     _fridges: list[Entity] = field(default_factory=list)
     _appliances: list[Entity] = field(default_factory=list)
@@ -95,7 +95,7 @@ class Household:
         self._off = self._power_switches()
 
     def _power_switches(self) -> dict[str, str]:
-        """E-61, B-327: the switch that cuts a cooking appliance's power – a smart plug (the one
+        """E9.5, B-327: the switch that cuts a cooking appliance's power – a smart plug (the one
         switch of a device that measures power), or a switch named for power. Never a child
         lock, a light or a setting: unsure means no switch, and only the notice."""
         power_words = self.words.get("power_switch", [])
@@ -148,7 +148,7 @@ class Household:
 
     def applies(self, skill: str, area_id: str) -> bool:
         """Whether a skill is about anything in this room. A room where HouseMind once saw a
-        doorbell or speaker as a TV keeps no line for it on the card (E-63)."""
+        doorbell or speaker as a TV keeps no line for it on the card (E3.5)."""
         return skill != "media_off_empty" or bool(self.tvs(area_id))
 
     _done_today: dict[str, str] = field(default_factory=dict)
@@ -157,7 +157,7 @@ class Household:
     # -- always on: safety and spoilage -------------------------------------------------
 
     def cooking_on_while_away(self, world: WorldState, states: dict[str, State]) -> list[Notice]:
-        """E-61: a cooking appliance on while nobody is home – reported, never switched on;
+        """E9.5: a cooking appliance on while nobody is home – reported, never switched on;
         with a power switch, the notice asks whether to switch it off (B-327)."""
         if world.mode not in (HouseMode.AWAY, HouseMode.VACATION):
             self._away_since = None
@@ -288,7 +288,7 @@ class Household:
     def _media(
         self, world: WorldState, entity: Entity, state: State, area_id: str | None
     ) -> list[ActionRequest]:
-        """E-63: a TV nobody watches – switching it off is only ever a proposal."""
+        """E3.5: a TV nobody watches – switching it off is only ever a proposal."""
         if state.state not in ("on", "playing", "paused", "idle") or area_id is None:
             return []
         info = world.occupancy.get(area_id)

@@ -1,4 +1,4 @@
-"""Labels and categories from Home Assistant as a hint (E-345, B-218 – B-221): read with the
+"""Labels and categories from Home Assistant as a hint (E3.14, B-218 – B-221): read with the
 house, a hint only where HouseMind says "other", operating only after an administrator's yes, one
 question per label for system devices, and in the lists. Each test fails without it; what it
 checks is in its docstring."""
@@ -142,7 +142,7 @@ async def test_a_label_fills_in_only_what_housemind_calls_other(tmp_path: Path) 
 
 
 async def test_a_switch_labelled_lamp_becomes_a_lamp_only_after_a_yes(tmp_path: Path) -> None:
-    """The label never unlocks anything (E-109): the plug stays a plain switch until an
+    """The label never unlocks anything (E9.1): the plug stays a plain switch until an
     administrator says yes to 'Is het een lamp?'; then it is a lamp. A no is never asked
     again."""
     hm, _ha = await _house(tmp_path)

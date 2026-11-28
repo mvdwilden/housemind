@@ -9,12 +9,8 @@ const TEXTS: Record<string, string> = {
   "ui.energy.legend.sell": "terugleverprijs",
   "ui.energy.readout.solar": "zon {kw}",
   "ui.energy.readout.house": "huis {kw}",
-  "ui.energy.readout.charging": "batterij laadt {kw}",
-  "ui.energy.readout.discharging": "batterij levert {kw}",
-  "ui.energy.readout.idle": "batterij wacht",
   "ui.energy.readout.from_grid": "uit het net {kw}",
   "ui.energy.readout.to_grid": "naar het net {kw}",
-  "ui.energy.readout.car": "auto laadt {kw}",
   "ui.energy.measured": "gemeten",
 };
 const t = (key: string, params: Record<string, string | number> = {}) =>
@@ -24,10 +20,10 @@ const t = (key: string, params: Record<string, string | number> = {}) =>
 const DAY = [0.01, -0.002, -0.006, -0.004, 0.0, 0.048, 0.132, 0.151, 0.175, 0.124, 0.062, 0.028];
 
 function point(over: Partial<EnergyPoint> = {}): EnergyPoint {
-  return { at: "13:45", price: -0.006, solar: 3600, house: 500, battery: 1000, car: 0, boiler: 0, grid: -2100, past: true, ...over };
+  return { at: "13:45", price: -0.006, solar: 3600, house: 1500, boiler: 0, grid: -2100, past: true, ...over };
 }
 
-describe("the energy plan in pictures (E-346)", () => {
+describe("the energy plan in pictures (E8.20)", () => {
   it("shows a negative price as negative, and dear against the day", () => {
     expect(priceBand(-0.006, DAY)).toBe("negative");
     expect(priceBand(0.175, DAY)).toBe("peak");
@@ -43,17 +39,18 @@ describe("the energy plan in pictures (E-346)", () => {
     expect(negativeRuns([{ price: 0.1 }, { price: null }])).toEqual([]);
   });
 
-  it("puts what comes in above the line and what goes out below it, and both add up", () => {
+  it("puts what comes in above the line and what goes out below it, never a battery or the car", () => {
     const f = flows(point());
-    expect(f.up).toEqual([["solar", 3600], ["from_battery", 0], ["from_grid", 0]]);
-    expect(f.down).toEqual([["house", 500], ["to_battery", 1000], ["boiler", 0], ["car", 0], ["to_grid", 2100]]);
+    expect(f.up).toEqual([["solar", 3600], ["from_grid", 0]]);
+    expect(f.down).toEqual([["house", 1500], ["boiler", 0], ["to_grid", 2100]]);
     expect(total(f.up)).toBe(total(f.down));
-    const evening = flows(point({ solar: 0, house: 2000, battery: -1500, grid: 500 }));
-    expect(total(evening.up)).toBe(2000);
-    expect(evening.up[1]).toEqual(["from_battery", 1500]);
+    // A home battery gives to the house in the evening: it is not shown (E8.4), so less comes in.
+    const evening = flows(point({ solar: 0, house: 2000, grid: 500 }));
+    expect(total(evening.up)).toBe(500);
+    expect(total(evening.down)).toBe(2000);
   });
 
-  it("writes a price with its sign, as the server does (E-304)", () => {
+  it("writes a price with its sign, as the server does (E8.19)", () => {
     expect(price(-0.006, "€", t)).toBe("−€ 0,006");
     expect(price(0.175, "€", t)).toBe("€ 0,175");
     expect(price(0.12, "€", t)).toBe("€ 0,12");
@@ -61,14 +58,9 @@ describe("the energy plan in pictures (E-346)", () => {
     expect(kw(-1500, t)).toBe("1,5 kW");
   });
 
-  it("says one moment in words when the chart is touched; the battery and the car only as measured", () => {
-    expect(readout(point(), "€", t)).toBe(
-      "13:45 (gemeten) · −€ 0,006/kWh · zon 3,6 kW · huis 0,5 kW · batterij laadt 1,0 kW · naar het net 2,1 kW",
-    );
-    expect(readout(point({ car: 7200 }), "€", t)).toContain("auto laadt 7,2 kW");
-    expect(readout(point({ battery: 0, grid: 0 }), "€", t)).not.toContain("batterij");
-    // After now HouseMind does not plan them (E-363): nothing about the battery or the car.
-    expect(readout(point({ past: false }), "€", t)).toBe("13:45 · −€ 0,006/kWh · zon 3,6 kW · huis 0,5 kW · naar het net 2,1 kW");
+  it("says one moment in words when the chart is touched; never the battery or the car", () => {
+    expect(readout(point(), "€", t)).toBe("13:45 (gemeten) · −€ 0,006/kWh · zon 3,6 kW · huis 1,5 kW · naar het net 2,1 kW");
+    expect(readout(point({ past: false }), "€", t)).toBe("13:45 · −€ 0,006/kWh · zon 3,6 kW · huis 1,5 kW · naar het net 2,1 kW");
     // Expert also sees the price for giving back, when it differs.
     expect(readout(point({ sell: 0.01 }), "€", t, true)).toContain("terugleverprijs € 0,01");
     expect(readout(point({ sell: 0.01 }), "€", t, false)).not.toContain("terugleverprijs");

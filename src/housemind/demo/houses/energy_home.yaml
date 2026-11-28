@@ -32,7 +32,7 @@ entities:
   - {id: sensor.bathroom_humidity, area: bathroom, label: humidity, class: humidity, state: "55", unit: "%"}
   - {id: lock.front_door, area: hall, label: lock, state: locked}
   # Energy (R2): grouped in devices like Home Assistant does, so HouseMind finds the live power
-  # and what it can steer next to the meters from the energy settings (E-65).
+  # and what it can steer next to the meters from the energy settings (E8.1).
   - {id: sensor.grid_power, device: grid_meter, area: utility, label: power, class: power, state: "350", unit: W}
   - {id: sensor.grid_import, device: grid_meter, area: utility, label: grid_import, class: energy, state: "0", unit: kWh}
   - {id: sensor.grid_export, device: grid_meter, area: utility, label: grid_export, class: energy, state: "0", unit: kWh}
@@ -61,7 +61,7 @@ persons:
   - {id: person.resident_1, state: home}
   - {id: person.resident_2, state: not_home}
 # An automation someone made in Home Assistant earlier. HouseMind learns from it, keeps off the
-# hall light while it is on, and asks before it switches it off (E-41, E-42).
+# hall light while it is on, and asks before it switches it off (E3.49, E3.50).
 automations:
   - id: automation.hall_light
     label: hall_light_motion
@@ -69,7 +69,7 @@ automations:
       id: "demo-1"
       triggers: [{trigger: state, entity_id: binary_sensor.hall_motion, to: "on"}]
       actions: [{action: light.turn_on, target: {entity_id: light.hall}}]
-# Home Assistant's energy settings for this house (E-65).
+# Home Assistant's energy settings for this house (E8.1).
 energy:
   energy_sources:
     - type: grid

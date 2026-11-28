@@ -1,8 +1,8 @@
 <script lang="ts">
   // Brein (from level 3): how far HouseMind is, the house rules and the rhythm of the house; on
-  // Expert also the devices (E-262, B-110). What it did, the proposals and the house report are
-  // in Logboek (E-263, B-117): one place – also each decision's checks, on Expert. In tabs
-  // (E-398, B-315): one part at a time. No meter, no decision trail and no stream of thoughts
+  // Expert also the devices (E11.2, B-110). What it did, the proposals and the house report are
+  // in Logboek (E11.34, B-117): one place – also each decision's checks, on Expert. In tabs
+  // (E11.42, B-315): one part at a time. No meter, no decision trail and no stream of thoughts
   // (QA 3): HA shows processor and memory, the Logboek every decision.
   import Knowledge from "../components/Knowledge.svelte";
   import { roomIcons } from "../lib/deviceicons";
@@ -28,7 +28,7 @@
     ontest?: () => void; // an administrator on Expert: open Test het huis
     tab?: string | null; // the open tab: kept per person, or where a jump lands (B-316)
     ontab: (tab: BrainTab) => void;
-    knowledge?: HouseKnowledgeView; // Wat ik weet, an administrator from Betrokken (E-524)
+    knowledge?: HouseKnowledgeView; // Wat ik weet, an administrator from Betrokken (E11.48)
     get?: (what: string) => void;
     focus?: string | null; // where a jump lands inside a tab ("knowledge:area:music:role")
     onmore?: (id: string) => void; // Lees meer: the manual at that part (QA 3)
@@ -99,17 +99,17 @@
 
   <div class="panel" role="tabpanel" id="brain-panel" aria-labelledby="brain-tab-{current}">
     {#if current === "readiness"}
-      <!-- "Klaar voor autonomie?" (E-256): how far HouseMind is, per part. -->
+      <!-- "Klaar voor autonomie?" (E4.27): how far HouseMind is, per part. -->
       <div data-tour="readiness"><Readiness parts={snap.readiness ?? []} others={snap.readinessOther ?? []} lang={snap.language} {t} {onlimit} {send} onmore={onmore ? () => onmore("leren-klaar-voor-autonomie") : undefined} roomIcons={roomIcons(snap.rooms)} /></div>
     {:else if current === "rules"}
-      <!-- House rules (E-87): part of Brein from level 3 (redesign step 3). -->
+      <!-- House rules (E4.30): part of Brein from level 3 (redesign step 3). -->
       <div data-tour="rules"><Rules rules={snap.rules ?? []} rooms={snap.rooms ?? []} {t} {send} /></div>
     {:else if current === "rhythm" && snap.rhythm}
       <RhythmCard rhythm={snap.rhythm} lang={snap.language} {t}>
         <LaterCard {later} {t} {ontest} />
       </RhythmCard>
     {:else if current === "knowledge" && get}
-      <!-- Wat ik weet (E-524): what HouseMind knows of the house, everything to take back (E-525). -->
+      <!-- Wat ik weet (E11.48): what HouseMind knows of the house, everything to take back (E3.22). -->
       <Knowledge view={knowledge} lang={snap.language} {t} {send} {get} {focus} roomIcons={roomIcons(snap.rooms)} waiting={snap.knowledgeWaiting ?? 0} />
     {:else if current === "devices"}
       <section class="col" aria-label={t("tabs.devices")}>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The tour (E-249, B-98), like the first version: the screen dark but for one lit part, a
+  // The tour (E11.5, B-98), like the first version: the screen dark but for one lit part, a
   // small card with "Stap 2 van 6", what it is in Vesta's words, and Overslaan / Terug /
   // Volgende. Her voice tells each step when it is on for this device. Escape skips, the
   // arrows go back and forth; with less motion nothing slides.

@@ -1,20 +1,20 @@
 <script lang="ts">
-  // "Klaar voor autonomie?" (E-256, B-100), like the card of the first version: per part how far
+  // "Klaar voor autonomie?" (E4.27, B-100), like the card of the first version: per part how far
   // HouseMind is and what is still needed – the server computes it all with the thresholds of
   // learning, so this only shows. Compact (levels 1 and 2): one sentence per part. From level 3
   // an overview per part on top (a tap shows only that part) and under it one list of every
   // skill × room, or of the existing automations, with search, Filter and Groeperen, the same
-  // as Apparaten en entiteiten (E-314; before, each part had its own fold-out list). From level 3
+  // as Apparaten en entiteiten (E4.27; before, each part had its own fold-out list). From level 3
   // the parts are tiles – name, score, steps, rooms – and only the part you tap has its text and
-  // buttons, in one card under the tiles, so the list stays in sight (E-454). Per row
-  // the step, the sentence when HouseMind does it (E-385; on Expert the details under it, E-387),
+  // buttons, in one card under the tiles, so the list stays in sight (E11.7). Per row
+  // the step, the sentence when HouseMind does it (E4.28; on Expert the details under it, E4.29),
   // the score against its target and the counters; Meer has the plain sentence, the
   // numbers and the buttons. An administrator gets a button to the limit when a part holds
   // something back, can set a step themselves (20.10: a part from level 3, a skill in a room on
-  // Expert) and can make HouseMind forget one thing (E-94) – each after a yes.
+  // Expert) and can make HouseMind forget one thing (E4.16) – each after a yes.
   // Both lists can also be one flat list in pages (Groeperen: Geen); above them how many, the
   // details per row (Kolommen, Compact) and Exporteren, and an overview per step – per part for
-  // the automations (E-325). Compact (Thuis) stays as small as it was: none of that.
+  // the automations (E11.8). Compact (Thuis) stays as small as it was: none of that.
   import DeviceIcon from "./DeviceIcon.svelte";
   import { PART_ICONS } from "../lib/deviceicons";
   import type { ReadyAutomation, ReadyPart } from "../lib/types";
@@ -55,11 +55,11 @@
     onlimit?: () => void;
     send?: (message: Record<string, unknown>) => void;
     onmore?: () => void; // Lees meer: the manual on how a step works (QA 3)
-    roomIcons?: Record<string, string>; // a room's icon by its id (E-511)
-    others?: ReadyAutomation[]; // the automations no part lists: the one list (E-523)
+    roomIcons?: Record<string, string>; // a room's icon by its id (E11.14)
+    others?: ReadyAutomation[]; // the automations no part lists: the one list (E11.45)
   }
   let { parts, lang, t, compact = false, onlimit, send, onmore, roomIcons = {}, others = [] }: Props = $props();
-  const VIEWS = ["none", "part", "room", "step"]; // none: one flat list in pages (E-325)
+  const VIEWS = ["none", "part", "room", "step"]; // none: one flat list in pages (E11.8)
   const AUTO_VIEWS = ["none", "part"];
   // Where an automation stands in a word, the same groups as at Huisinstellingen.
   const AUTO_GROUP: Record<string, string> = { ready: "ready", asked: "ready", taken_over: "taken", still_off: "taken", learning: "learning" };
@@ -85,7 +85,7 @@
   const autoText = (a: ReadyAutoRow): string => `${a.name} ${a.partName} ${(a.rooms ?? []).join(" ")}`;
   const rowId = (r: ReadyRow): string => `${r.part}:${r.skill}:${r.area}`;
 
-  // One quiet row per rule, and everything about it in one place (E-501, E-502, B-421 – B-424):
+  // One quiet row per rule, and everything about it in one place (E11.43, E11.44, B-421 – B-424):
   // beside the list from 980 px wide, else in a sheet from below. The first row is chosen on a
   // computer; on a phone nothing is, until a tap.
   const WIDE = 980;
@@ -98,7 +98,7 @@
     if (!wide) sheetOpen = true;
   }
 
-  // Kolommen and Exporteren are gone here (E-501): a row and its detail say it all. The
+  // Kolommen and Exporteren are gone here (E11.43): a row and its detail say it all. The
   // number of rows per page is still kept per list.
   const rowChoice = $derived(listChoice("readiness"));
   const autoChoice = $derived(listChoice("readiness_automations"));
@@ -107,7 +107,7 @@
   const shown = $derived(filtered(rows, defs, chosen, search, rowText).sort(closestFirst));
   const shownAutos = $derived(filtered(autos, autoDefs, chosenAutos, searchAutos, autoText));
 
-  // The two quick filters above the list (E-501, B-426): waits for something, and ready.
+  // The two quick filters above the list (E11.43, B-426): waits for something, and ready.
   const waiting = $derived(rows.filter(waits).length);
   const readyCount = $derived(rows.filter((r) => r.ready || r.heldBack).length);
   function quick(key: "waits" | "ready"): void {
@@ -159,7 +159,7 @@
     return parts.find((p) => p.domain === domain)?.name ?? (domain === "other" ? t("ui.filter.part.other") : domain);
   }
 
-  // Uitzetten after a yes, Weer aanzetten at once (E-42), now in this one list (E-523).
+  // Uitzetten after a yes, Weer aanzetten at once (E3.50), now in this one list (E11.45).
   let confirmOff = $state<string | null>(null);
   function turn(automation: ReadyAutoRow, how: "off" | "on"): void {
     send?.({ type: "automation", entity: automation.id, turn: how });
@@ -172,7 +172,7 @@
     return now.length === 1 && now[0] === domain;
   }
 
-  // A part without a list of its own is chosen for its card only (E-454).
+  // A part without a list of its own is chosen for its card only (E11.7).
   let lone = $state<string | null>(null);
   const current = $derived(parts.find((p) => only(p.domain)) ?? parts.find((p) => p.domain === lone) ?? null);
 
@@ -231,9 +231,9 @@
       aria-label="{skill.what}{flag ? ` – ${t(`ui.ready.flag.${flag}`)}` : ''}" onclick={() => choose(skill)}>
       {@render skillRing(skill, false)}
       <span class="main">
-        <!-- What it moves and in which room, as icons too (E-511). -->
+        <!-- What it moves and in which room, as icons too (E11.14). -->
         <span class="title"><span class="part-icon" aria-hidden="true"><DeviceIcon name={PART_ICONS[skill.part] ?? "device"} size={18} /></span><span class="what">{skill.skillName}</span>{#if skill.room}<span class="room">{#if roomIcons[skill.area]}<DeviceIcon name={roomIcons[skill.area]} size={14} />{/if}{skill.room}</span>{/if}</span>
-        <!-- When HouseMind does it, in its own words per step (E-385, E-386); the whole sentence in the detail. -->
+        <!-- When HouseMind does it, in its own words per step (E4.28); the whole sentence in the detail. -->
         {#if skill.when}<span class="when">{skill.when}</span>{/if}
         {#if flag}<span class="flag under {flag}">{t(`ui.ready.flag.${flag}`)}</span>{/if}
       </span>
@@ -265,7 +265,7 @@
     {#if skill.text || skill.steer || skill.question}
       <div class="callout" class:news={skill.ready || skill.heldBack}>
         {#if skill.text}<p>{skill.text}</p>{/if}
-        <!-- The automation in Home Assistant that steers it, and the question (E-317). -->
+        <!-- The automation in Home Assistant that steers it, and the question (E4.25). -->
         {#if skill.steer}<p class="steer">{skill.steer.text}</p>{/if}
         {#if skill.question && send}
           {@const q = skill.question}
@@ -286,7 +286,7 @@
     {#if skill.whenDetail || skill.numbers}
       <details class="facts">
         <summary>{t("ui.ready.details")}</summary>
-        <!-- On Expert why (E-387), as terms and values instead of one long line (B-423). -->
+        <!-- On Expert why (E4.29), as terms and values instead of one long line (B-423). -->
         {#if skill.whenDetail}
           <dl class="when-detail">
             {#each detailFacts(skill.whenDetail) as [term, value], i (i)}
@@ -350,7 +350,7 @@
     {#if automation.history}<p class="muted-s">{automation.history}</p>{/if}
     {#if automation.teaches?.length}<p class="muted-s">{t("ui.automations.teaches", { what: automation.teaches.join(", ") })}</p>{/if}
     {#if automation.does?.text}
-      <!-- What it does, from AI (B-346): only to read – AI never changes an automation (E-03). -->
+      <!-- What it does, from AI (B-346): only to read – AI never changes an automation (E1.12). -->
       <p class="sentence">{t("ui.automations.does", { text: automation.does.text })} <span class="from-ai">{t("ui.knowledge.from_ai")}</span></p>
       <p class="muted-s">{takeOver(automation)}</p>
     {/if}
@@ -380,7 +380,7 @@
   {#snippet ring(part: ReadyPart)}
     {#if partScore(part) !== null}
       {@const score = partScore(part) ?? 0}
-      <!-- How often it went well, as a ring (E-437, design 52). -->
+      <!-- How often it went well, as a ring (E11.12, design 52). -->
       <svg class="score" width="36" height="36" viewBox="0 0 44 44" role="img" aria-label={t("ui.flow.score", { pct: score })}>
         <circle cx="22" cy="22" r="18" class="score-track" />
         <circle cx="22" cy="22" r="18" class="score-bar" stroke-dasharray="{(113.1 * score) / 100} 113.1" transform="rotate(-90 22 22)" />
@@ -397,7 +397,7 @@
   {/snippet}
   {#snippet about(part: ReadyPart)}
     {#if part.off}
-      <!-- Off (E-400): grey, since when, and what it learned is kept. -->
+      <!-- Off (E4.3): grey, since when, and what it learned is kept. -->
       <p class="since">{t("ui.parts.off_since", { date: offDate(part) })}</p>
     {/if}
     <p class="text">{part.text}</p>
@@ -425,13 +425,13 @@
     </div>
   {:else}
     <p class="hint">{t("ui.ready.overview_hint")}</p>
-    <!-- The parts as tiles (E-454): a tap shows its card below them and filters the list. -->
+    <!-- The parts as tiles (E11.7): a tap shows its card below them and filters the list. -->
     <div class="tiles" role="group" aria-label={t("ui.ready.parts")}>
       {#each parts as part (part.domain)}
         {@const rooms = part.skills?.length ?? 0}
         <button class="tile" class:off={part.off} aria-pressed={current?.domain === part.domain} data-section="ready-{part.domain}"
           onclick={() => pick(part.domain)}>
-          <!-- The name the whole width, then the steps, then the rooms (E-454); no ring with a
+          <!-- The name the whole width, then the steps, then the rooms (E11.7); no ring with a
                number on the tile (QA 3): the steps say how far it is. -->
           <span class="head"><span class="part-icon" aria-hidden="true"><DeviceIcon name={PART_ICONS[part.domain] ?? "device"} size={20} /></span><span class="name">{part.name}</span></span>
           {@render counts(part)}
@@ -462,7 +462,7 @@
       {#if showing === "skills"}
         <Filters items={rows} {defs} text={rowText} bind:chosen bind:search searchLabel={t("ui.ready.search")} {t}
           bind:group={view} groups={VIEWS.map((value) => ({ value, label: t(`ui.filter.title.${value}`) }))} />
-        <!-- Two quick filters (E-501, B-426): what waits for something, and what is ready. -->
+        <!-- Two quick filters (E11.43, B-426): what waits for something, and what is ready. -->
         <div class="quick" role="group" aria-label={t("ui.ready.quick")}>
           <button aria-pressed={(chosen.waits ?? []).length > 0} onclick={() => quick("waits")}>{t("ui.ready.filter_waits")} <span class="n">{waiting}</span></button>
           <button aria-pressed={(chosen.ready ?? []).length > 0} onclick={() => quick("ready")}>{t("ui.ready.quick_ready")} <span class="n">{readyCount}</span></button>
@@ -529,7 +529,7 @@
   .muted { margin: 0; color: var(--muted); }
   .hint { margin: 0; font-size: calc(13px * var(--text-scale)); color: var(--muted); }
   .overview { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-  /* The parts as tiles (E-454): in one row on a computer, filling it, two by two on a phone. */
+  /* The parts as tiles (E11.7): in one row on a computer, filling it, two by two on a phone. */
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
   .tile { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 44px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
   .tile[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--raised); }
@@ -563,7 +563,7 @@
   .n, .of { color: var(--muted); font-weight: 400; font-family: var(--font-mono); font-size: calc(13px * var(--text-scale)); }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   .skill { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
-  /* One quiet row per rule (E-501, B-421), in one block per group with a line between. */
+  /* One quiet row per rule (E11.43, B-421), in one block per group with a line between. */
   .block { gap: 0; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); }
   .block .skill { padding: 0; border: none; border-radius: 0; border-top: 1px solid var(--line); }
   .block .skill:first-child { border-top: none; }
@@ -654,7 +654,7 @@
   .steer-ask .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
   .steer-ask button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; }
   .steer-ask .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
-  /* From the history (E-257): hatched over the start of the bar. */
+  /* From the history (E4.14): hatched over the start of the bar. */
   .swatch { background: repeating-linear-gradient(135deg, var(--text) 0 2px, transparent 2px 5px); opacity: 0.45; }
   .legend { margin: 0; display: flex; gap: 6px; align-items: center; font-size: calc(12px * var(--text-scale)); color: var(--muted); }
   .swatch { width: 18px; height: 8px; border-radius: 2px; display: inline-block; }

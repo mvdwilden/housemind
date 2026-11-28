@@ -1,4 +1,4 @@
-// Groups in Apparaten en entiteiten (E-312): per room the groups on top, a smaller group
+// Groups in Apparaten en entiteiten (E3.28): per room the groups on top, a smaller group
 // inside the bigger one that holds all its devices (the washbasin's lamps inside the whole
 // bathroom), each device under the smallest group that holds it, and the rest as before.
 

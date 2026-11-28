@@ -1,4 +1,4 @@
-// Learning from the history in Home Assistant (E-257, B-101): how the reading stands.
+// Learning from the history in Home Assistant (E4.14, B-101): how the reading stands.
 import type { T } from "./ui";
 
 export interface HistoryView {
@@ -7,7 +7,7 @@ export interface HistoryView {
   days: number; // days read
   available: number | null; // days Home Assistant keeps
   readAt: string | null;
-  stalled?: boolean; // the reading stands still: Klaar can after all (E-396)
+  stalled?: boolean; // the reading stands still: Klaar can after all (E13.7)
 }
 
 /** The line under "Leren uit de historie": reading, read, nothing yet, failed – or nothing. */

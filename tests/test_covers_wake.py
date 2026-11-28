@@ -1,4 +1,4 @@
-"""Curtains open in a bedroom when the people there are up (E-482 – E-484, design 71).
+"""Curtains open in a bedroom when the people there are up (E6.1, E6.2, E6.3, design 71).
 
 From the side of the people in the house: a bedroom's curtains stay closed while someone is in
 bed, while it is still dark and during the night; they open a few minutes after the bed is

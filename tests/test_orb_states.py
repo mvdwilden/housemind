@@ -1,4 +1,4 @@
-"""The Orb shows what the brain does (E-36, B-23) – found in a real house: it stayed aqua all
+"""The Orb shows what the brain does (E10.2, B-23) – found in a real house: it stayed aqua all
 day, because "thinking" was never set and "learning" and "attention" almost never. Each test
 fails without the fix: it looks at what the screens are told, not at the colour table."""
 
@@ -79,7 +79,7 @@ async def test_an_open_question_is_learning_and_an_answer_teaches(tmp_path: Path
 async def test_an_open_important_message_is_attention_also_while_sleeping(
     tmp_path: Path,
 ) -> None:
-    """Since E-284 (20-10-2026) an open message comes before sleeping."""
+    """Since E10.2 (20-10-2026) an open message comes before sleeping."""
     hm, _clock, _ha, _told = await start(tmp_path)
     assert hm.world is not None
     snapshot = hm.world.snapshot(hm.clock.now())
@@ -88,7 +88,7 @@ async def test_an_open_important_message_is_attention_also_while_sleeping(
     assert hm.status.orb == "attention"
     hm.world.modes.mode = HouseMode.SLEEP
     hm._refresh_orb()
-    assert hm.status.orb == "attention"  # it waits for someone, also at night (E-284)
+    assert hm.status.orb == "attention"  # it waits for someone, also at night (E10.2)
     hm.world.modes.mode = HouseMode.HOME
     await hm._resolve("test:window")
     hm._refresh_orb()

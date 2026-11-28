@@ -1,6 +1,7 @@
-"""Je huis begrijpen (E-201 – E-208, design 50.2, B-343 – B-346), from the user's side. The
+"""Je huis begrijpen (E3.12, E3.13, E3.20, E3.21, E12.3, E12.13, design 50.2, B-343 – B-346),
+from the user's side. The
 administrator's choices: AI never takes the real decisions and the core never waits for it
-(E-414); what AI says counts at once for watching and learning, marked "van AI", and only
+(E12.2); what AI says counts at once for watching and learning, marked "van AI", and only
 after Klopt for proposing and doing (50.8); the make and type of a device may go to the AI,
 never a name someone gave; reading the house uses at most half the month's budget. Each test
 fails without the build; what it checks is its docstring."""
@@ -299,7 +300,7 @@ async def test_what_an_automation_does_shows_in_the_automations(tmp_path: Path) 
     assert "na 22 uur gaat de bedtijd in" in does["text"]
     assert (does["part"], does["takeOver"]) == ("other", "no")
     assert views.house_knowledge(hm, "nl")["described"] == 1
-    assert ha.automation_configs[BEDTIME] == _bedtime()  # AI changes nothing (E-03)
+    assert ha.automation_configs[BEDTIME] == _bedtime()  # AI changes nothing (E1.12)
     await hm.stop()
 
 

@@ -3,7 +3,7 @@ import { doorbellToShow, type Doorbell } from "./doorbell";
 
 const ring: Doorbell = { at: "2026-10-20T14:02:00+00:00", seconds: 30, left: 30, where: "Gang", url: "/api/camera_proxy_stream/camera.front_door?token=abc" };
 
-describe("the doorbell on a wall tablet (E-187)", () => {
+describe("the doorbell on a wall tablet (E9.24)", () => {
   it("shows only in kiosk mode", () => {
     expect(doorbellToShow(true, ring, null)).toBe(ring);
     expect(doorbellToShow(false, ring, null)).toBeNull();

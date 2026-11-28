@@ -1,4 +1,4 @@
-"""An icon per device and per room on Huis and in Apparaten, in a real browser (E-508 – E-510,
+"""An icon per device and per room on Huis and in Apparaten, in a real browser (E11.14, E11.15,
 design 79, part A). The administrator (12-11-2026): "Overal een icoontje per soort apparaat",
 with a lamp that shows its percentage. With the ceiling lamp of the living room at 35%: every
 room card has the icon of its room and, small, what is on (the lamp with 35%); the floor plan

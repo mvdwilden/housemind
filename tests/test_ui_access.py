@@ -118,9 +118,9 @@ async def test_a_window_holds_the_keyboard_and_gives_it_back(
 
 
 async def test_the_manual_is_its_own_page_in_help(house: tuple[str, HouseMind]) -> None:  # noqa: F811
-    """E-324: the formatted manual, the same page as online, opens in Help with numbered
+    """E18.8: the formatted manual, the same page as online, opens in Help with numbered
     chapters and its own menu, its scripts allowed by the CSP (no bypass here) – at once, the
-    Help is the manual (E-506). Groter gives the whole screen, Kleiner the window; Lees meer
+    Help is the manual (E11.4). Groter gives the whole screen, Kleiner the window; Lees meer
     under Vesta's answer goes to its part; Escape inside the manual closes the window. On a
     phone no Groter and no new window, and nothing runs out of the window (M-19)."""
     url, hm = house
@@ -206,7 +206,7 @@ async def test_the_manual_is_its_own_page_in_help(house: tuple[str, HouseMind]) 
 async def test_help_is_the_manual_with_her_box_and_the_tour_has_its_own_button(
     house: tuple[str, HouseMind],  # noqa: F811
 ) -> None:
-    """E-506, the administrator's wish of 12-11-2026: Help opened a list of short questions per
+    """E11.4, the administrator's wish of 12-11-2026: Help opened a list of short questions per
     level, with the tour and the manual as two more buttons. Now the Help button opens the
     manual at once, with "Vraag het Vesta" above it and no level tabs or questions; a button of
     its own beside Help starts the tour, and the tour lights up both buttons together."""
@@ -282,7 +282,7 @@ async def test_the_network_is_readable_on_a_phone(house: tuple[str, HouseMind]) 
         page = await _page(browser, url, "user-4", (390, 844))
         await page.get_by_role("button", name=t("nl", "ui.view.network")).first.click()
         await page.wait_for_selector(".net .room")
-        # The rooms are named blocks since 'Het huis in beweging' (E-439): letters and target.
+        # The rooms are named blocks since 'Het huis in beweging' (E11.31): letters and target.
         text, target = await page.evaluate(
             """() => { const rooms = [...document.querySelectorAll('.net .room')];
             const text = Math.min(...rooms.map(r => parseFloat(getComputedStyle(r).fontSize)));
@@ -411,7 +411,7 @@ async def test_a_rule_and_a_moment_go_only_after_a_yes(house: tuple[str, HouseMi
         browser = await _browser(p)
         page = await _page(browser, url, "user-3", (1280, 900))
         await page.get_by_role("button", name=t("nl", "tabs.brain")).first.click()
-        # Brein in tabs (E-398): the house rules are a tab of their own.
+        # Brein in tabs (E11.42): the house rules are a tab of their own.
         await page.get_by_role("tab", name=t("nl", "ui.brain.tab.rules")).click()
         remove = page.get_by_role("button", name=t("nl", "ui.rules.remove")).first
         await remove.wait_for(timeout=5000)
@@ -441,7 +441,7 @@ async def _export(page: Any, section: Any, t: Any) -> str:
 
 
 async def _devices(page: Any, t: Any) -> Any:
-    """Brein, its tab Apparaten (E-398), scrolled to the list."""
+    """Brein, its tab Apparaten (E11.42), scrolled to the list."""
     await page.locator("nav button:visible", has_text=t("nl", "tabs.brain")).first.click()
     await page.get_by_role("tab", name=t("nl", "ui.brain.tab.devices")).click()
     section = page.locator("section.devices")
@@ -452,7 +452,7 @@ async def _devices(page: Any, t: Any) -> Any:
 async def test_a_long_list_counts_pages_exports_and_says_what_is_not_there(
     house: tuple[str, HouseMind],  # noqa: F811
 ) -> None:
-    """E-325: a long list had no count, no pages, no export and no overview. Now it says
+    """E11.8: a long list had no count, no pages, no export and no overview. Now it says
     '1–20 van …' and Volgende shows the next rows; rows per page stays after a reload; with
     Groeperen there are no pages; the export holds the chosen columns. Above it only what asks
     something of you (QA 3, schermen 10): "1 niet beschikbaar", and a tap sets that filter. On

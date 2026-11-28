@@ -1,4 +1,4 @@
-# Words used to name demo areas and devices, in the four start languages (E-34, E-48).
+# Words used to name demo areas and devices, in the four start languages (E11.16, E17.1).
 # Demo houses are invented: no real people, brands or addresses.
 en:
   driveway: "Driveway"
@@ -144,7 +144,7 @@ en:
   dishwasher_start: "dishwasher start"
   dishwasher_power: "dishwasher power"
   washer_plug: "washing machine plug"
-  # Home Assistant netjes in the extended house (E-351)
+  # Home Assistant netjes in the extended house (E14.1)
   wind: "wind speed"
   rain: "rain"
   weather_station: "weather station"
@@ -308,7 +308,7 @@ nl:
   dishwasher_start: "vaatwasser starten"
   dishwasher_power: "vaatwasser vermogen"
   washer_plug: "wasmachine stekker"
-  # Home Assistant netjes in the extended house (E-351)
+  # Home Assistant netjes in the extended house (E14.1)
   wind: "windsnelheid"
   rain: "regen"
   weather_station: "weerstation"
@@ -472,7 +472,7 @@ de:
   dishwasher_start: "Geschirrspüler starten"
   dishwasher_power: "Geschirrspüler Leistung"
   washer_plug: "Waschmaschine Steckdose"
-  # Home Assistant netjes in the extended house (E-351)
+  # Home Assistant netjes in the extended house (E14.1)
   wind: "Windgeschwindigkeit"
   rain: "Regen"
   weather_station: "Wetterstation"
@@ -636,7 +636,7 @@ fr:
   dishwasher_start: "lave-vaisselle démarrer"
   dishwasher_power: "lave-vaisselle puissance"
   washer_plug: "lave-linge prise"
-  # Home Assistant netjes in the extended house (E-351)
+  # Home Assistant netjes in the extended house (E14.1)
   wind: "vitesse du vent"
   rain: "pluie"
   weather_station: "station météo"

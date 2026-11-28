@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { timing } from "./timing";
 
-// Time to talk and to read (E-299): the three choices, and an unknown one is Normaal.
+// Time to talk and to read (E11.26): the three choices, and an unknown one is Normaal.
 describe("time to talk and to read", () => {
   it("gives more time step by step", () => {
     expect(timing("normal").listenMs).toBe(6000);

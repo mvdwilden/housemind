@@ -1,4 +1,4 @@
-"""The safety gate (H4.1): the only way any action reaches Home Assistant (E-110).
+"""The safety gate (H4.1): the only way any action reaches Home Assistant (E9.1).
 
 Every action request – from emergency reactions, reflexes, the planner, learning, AI, house
 rules or a person's answer – passes the same six steps:
@@ -11,12 +11,12 @@ rules or a person's answer – passes the same six steps:
 6. done                Home Assistant confirms
 
 The outcome is always one of: executed, proposal, observed only, or denied *with a reason*
-(that reason feeds "why not?", E-93).
+(that reason feeds "why not?", E11.39).
 
 A device that another system or an existing Home Assistant automation controls is only
-watched (E-42, E-68): HouseMind keeps off it, but still learns from what happens to it (E-41).
+watched (E3.50, E3.53): HouseMind keeps off it, but still learns from what happens to it (E3.49).
 An existing automation is only ever switched off after a person's yes, and back on when a
-person or the give-back asks for it (E-42, E-112).
+person or the give-back asks for it (E3.50, E13.19).
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ from housemind.knowledge.catalog import Catalog, DeviceKind, SafetyClass, Step
 from housemind.knowledge.matcher import recognise
 from housemind.safety.hard_limits import AUTOMATION_SWITCH, hard_limit_reason
 
-# Welterusten (E-517): what goes off and shut when the house goes to sleep.
+# Welterusten (E3.48): what goes off and shut when the house goes to sleep.
 GOODNIGHT = frozenset({"light_off_sleep", "covers_close_sleep"})
 
 
@@ -49,9 +49,9 @@ class Layer(StrEnum):
     AI = "ai"
     HOUSE_RULE = "house_rule"
     PERSON_ANSWER = "person_answer"  # someone pressed "Do it" on a proposal
-    RESTORE = "restore"  # an automation HouseMind switched off goes back on (E-42, E-112)
-    TRIAL = "trial"  # level Carefree: a careful try instead of asking (E-57)
-    TEST = "test"  # Test het huis: an administrator's Probeer nu (E-476, B-390)
+    RESTORE = "restore"  # an automation HouseMind switched off goes back on (E3.50, E13.19)
+    TRIAL = "trial"  # level Carefree: a careful try instead of asking (E4.12)
+    TEST = "test"  # Test het huis: an administrator's Probeer nu (E17.5, B-390)
     API = "api"
 
 
@@ -101,9 +101,9 @@ class Decision:
 
 
 def watched(other_system: set[str], entity_id: str, members: Iterable[str] = ()) -> bool:
-    """HouseMind only watches this: another system or an automation steers it (E-42, E-68). A
+    """HouseMind only watches this: another system or an automation steers it (E3.50, E3.53). A
     group only when it steers the group itself or at least half of its lamps; one lamp in a
-    bigger group is that lamp's business, as with a lamp left alone (E-458, E-460)."""
+    bigger group is that lamp's business, as with a lamp left alone (E3.29, E4.9)."""
     if entity_id in other_system:
         return True
     lamps = tuple(members)
@@ -117,45 +117,45 @@ class GateState:
     paused_until: datetime | None = None
     paused_domains: dict[str, datetime] = field(default_factory=dict)
     people_win_until: dict[str, datetime] = field(default_factory=dict)
-    # Lamps a signal uses (E-461): the alarm's colour, the doorbell's blink. HouseMind keeps off
+    # Lamps a signal uses (E3.52): the alarm's colour, the doorbell's blink. HouseMind keeps off
     # them while it lasts; nobody's doing, so it teaches nothing and holds no room.
     signal_until: dict[str, datetime] = field(default_factory=dict)
-    # Lamps whose standen an administrator is setting now (E-516): while that window is open,
+    # Lamps whose standen an administrator is setting now (E5.17): while that window is open,
     # HouseMind's own rules and proposals keep off them; the window renews it while it is open.
     setting_until: dict[str, datetime] = field(default_factory=dict)
-    # Devices an administrator plays a situation out on in Test het huis (E-518, B-445): while
+    # Devices an administrator plays a situation out on in Test het huis (E17.5, B-445): while
     # the minute runs, HouseMind's everyday rules keep off them, so the real moment does not
     # undo the test at once.
     testing_until: dict[str, datetime] = field(default_factory=dict)
-    # Lights a person switched on and then left the room with (E-33): only turning them off
+    # Lights a person switched on and then left the room with (E4.17): only turning them off
     # because nobody is there is HouseMind's again.
     released: set[str] = field(default_factory=set)
-    # Lamps whose hand choice no longer holds for someone coming in (E-462): the one who chose
+    # Lamps whose hand choice no longer holds for someone coming in (E4.18): the one who chose
     # left, or nobody was there. Coming in is a new moment; putting them out is ``released``.
     come_in: set[str] = field(default_factory=set)
     other_system: set[str] = field(default_factory=set)
-    # The switches of the day's rhythm HouseMind switched off itself (E-468): those it may put
+    # The switches of the day's rhythm HouseMind switched off itself (E5.23): those it may put
     # back on, as with an automation it took over.
     day_rhythm_taken: set[str] = field(default_factory=set)
     untested_ha: bool = False
-    # Actions Home Assistant no longer offers (the self-check after a start, E-152).
+    # Actions Home Assistant no longer offers (the self-check after a start, E13.15).
     broken_actions: set[str] = field(default_factory=set)
     protected_entities: set[str] = field(default_factory=set)
     roles: dict[str, str] = field(default_factory=dict)  # entity_id -> role (house knowledge)
-    # What opens a garage door, gate or door (E-31), found from the house itself – a cover's
+    # What opens a garage door, gate or door (E9.3), found from the house itself – a cover's
     # class or room, a switch's or button's words, a group with one in it. Kept apart from
     # ``roles``, so no label, AI finding or learned role can ever overwrite it (QA 3, gat 1).
     openers: set[str] = field(default_factory=set)
-    # Roles only AI gave, not yet confirmed (E-201, design 50.8): HouseMind watches and learns
+    # Roles only AI gave, not yet confirmed (E3.12, design 50.8): HouseMind watches and learns
     # these devices as that kind, but proposes and does nothing with them until a Klopt.
     from_ai: set[str] = field(default_factory=set)
-    # Roles HouseMind derived itself from behaviour (E-203), not yet confirmed: the same.
+    # Roles HouseMind derived itself from behaviour (E3.13), not yet confirmed: the same.
     derived: set[str] = field(default_factory=set)
     excluded: set[str] = field(default_factory=set)  # excluded by a user (level 3/4)
-    # A setting or a status of a device, by its function (E-431, design 51.6): HouseMind never
+    # A setting or a status of a device, by its function (E3.17, design 51.6): HouseMind never
     # switches it itself, nor on an AI's request; a person's "Do it" may.
     leave_alone: set[str] = field(default_factory=set)
-    # The switches and buttons of the hand of the resident (E-448): the residents' own way to
+    # The switches and buttons of the hand of the resident (E4.20): the residents' own way to
     # work a lamp. HouseMind never switches one itself; a person's "Do it" may.
     hand_switches: set[str] = field(default_factory=set)
     admin_max_step: dict[str, Step] = field(default_factory=dict)  # "domain", "area:x", entity
@@ -163,9 +163,9 @@ class GateState:
     # The same for one device, when an administrator may set a step for it (20.10).
     device_step: Callable[[str, str | None, str], Step] | None = None
     house_rule_veto: Callable[[ActionRequest], str | None] = field(default=lambda request: None)
-    # The part of a request when that part is off (E-400): then nothing of it, but emergencies.
+    # The part of a request when that part is off (E4.3): then nothing of it, but emergencies.
     part_off: Callable[[ActionRequest], str | None] = field(default=lambda request: None)
-    # Test het huis, the testkwartier (E-477, B-391): per (part, room) until when it stands on
+    # Test het huis, the testkwartier (E17.8, B-391): per (part, room) until when it stands on
     # Autonomous, and the test's id; ``part_of`` says the part of a request.
     tests: dict[tuple[str, str], tuple[datetime, int]] = field(default_factory=dict)
     part_of: Callable[[ActionRequest], str | None] = field(default=lambda request: None)
@@ -175,17 +175,17 @@ class GateState:
         default=lambda request, entity: None
     )
     battery_powered: set[str] = field(default_factory=set)
-    # Smoke, CO or gas is on: nothing but the emergency reactions switches (E-80).
+    # Smoke, CO or gas is on: nothing but the emergency reactions switches (E9.7).
     alarm: bool = False
-    # "Nog niet actief" (E-275): after the factory settings and a new installation, until an
+    # "Nog niet actief" (E13.4): after the factory settings and a new installation, until an
     # administrator finished the introduction – only emergencies and giving back pass.
     inactive: bool = False
-    # Energy devices HouseMind set itself (B-203): putting them back is giving back (E-329).
+    # Energy devices HouseMind set itself (B-203): putting them back is giving back (E8.16).
     owned: set[str] = field(default_factory=set)
     # Entities HouseMind switched off in Home Assistant after a yes (Home Assistant netjes,
     # B-243): only these may be switched back on by it.
     tidy_off: set[str] = field(default_factory=set)
-    # A "Do it" on a part of energy that proposes (E-343, B-217): until then the plan may
+    # A "Do it" on a part of energy that proposes (E8.8, B-217): until then the plan may
     # follow up within that step without asking again.
     leases: dict[str, datetime] = field(default_factory=dict)
     # Writing sparingly (E-340, K3): integrations that go through the cloud (one write a
@@ -196,17 +196,17 @@ class GateState:
     netcode: tuple[str, ...] = ()
 
     def signalling(self, entity_id: str, now: datetime) -> bool:
-        """A signal is using this lamp now (E-461)."""
+        """A signal is using this lamp now (E3.52)."""
         until = self.signal_until.get(entity_id)
         return until is not None and now < until
 
     def setting(self, entity_id: str, now: datetime) -> bool:
-        """Someone is setting this lamp's standen now (E-516)."""
+        """Someone is setting this lamp's standen now (E5.17)."""
         until = self.setting_until.get(entity_id)
         return until is not None and now < until
 
     def testing(self, entity_id: str, now: datetime) -> bool:
-        """A test of Test het huis has this device now (E-518)."""
+        """A test of Test het huis has this device now (E17.5)."""
         until = self.testing_until.get(entity_id)
         return until is not None and now < until
 
@@ -216,14 +216,14 @@ _STALE_AFTER = timedelta(seconds=5)
 _TIDY_NEVER_DOMAINS = frozenset({"alarm_control_panel", "lock", "siren", "valve"})
 _TIDY_NEVER_CLASSES = frozenset({"smoke", "carbon_monoxide", "gas", "moisture", "safety"})
 # Never stopped by a pause, people win, house rules or switching limits: emergencies, and
-# giving back what HouseMind took over ("switching it back on is always possible", E-42).
+# giving back what HouseMind took over ("switching it back on is always possible", E3.50).
 _PEOPLE_EXEMPT = frozenset({Layer.EMERGENCY, Layer.RESTORE})
 _A_PERSON = frozenset({Layer.PERSON_ANSWER, Layer.RESTORE})  # a person's own "Do it"
 # Asked for now by a person: no "people win" and no minimum interval (a test, B-390).
 _ASKED = frozenset({Layer.PERSON_ANSWER, Layer.TEST})
 # What HouseMind does by itself, from its skills: what a testkwartier lifts (B-391).
 _EVERYDAY = frozenset({Layer.REFLEX, Layer.LEARNING, Layer.PLANNER, Layer.TRIAL})
-# HouseMind's own doing: what waits while an administrator sets a lamp's standen (E-516).
+# HouseMind's own doing: what waits while an administrator sets a lamp's standen (E5.17).
 _OWN_DOING = _EVERYDAY | {Layer.AI, Layer.HOUSE_RULE}
 _RESTORE_ACTION = "automation.turn_on"
 CLOUD_GAP = timedelta(minutes=1)  # E-340: via the cloud at most once a minute, all together
@@ -244,7 +244,7 @@ class SafetyGate:
         self.catalog = catalog
         self.model = model
         self.state = state or GateState()
-        # Results of a Z-Wave multicast the runtime already sent for these devices (E-312).
+        # Results of a Z-Wave multicast the runtime already sent for these devices (E3.28).
         self.done_together: dict[str, ActionResult] = {}
         self._last_change: dict[str, datetime] = {}
         self._cloud_last: datetime | None = None
@@ -257,7 +257,7 @@ class SafetyGate:
         if decision.outcome is not Outcome.EXECUTED:
             return decision
         request = decision.request  # a testkwartier marks it as a test (B-391)
-        # Already done together with others in one radio message (Z-Wave multicast, E-312).
+        # Already done together with others in one radio message (Z-Wave multicast, E3.28).
         together = self.done_together.pop(request.entity_id, None)
         result = together or await self._ha.call_action(
             request.action, request.entity_id, request.data
@@ -330,8 +330,8 @@ class SafetyGate:
         )
         if limit is not None:
             return deny("2_allowed", f"hard_limit:{limit}")
-        # A group answers for its lamps (E-312): one switched by hand, watched by another system
-        # or under a house rule holds the whole group back. Met rust laten (E-458): what is
+        # A group answers for its lamps (E3.28): one switched by hand, watched by another system
+        # or under a house rule holds the whole group back. Met rust laten (E3.29): what is
         # ticked is never addressed itself, and a group ticked holds all that is in it; a lamp
         # ticked by itself goes along with a group that steers it (the administrator's choice).
         members = self.model.groups.get(entity.entity_id, ())
@@ -344,9 +344,9 @@ class SafetyGate:
         ):
             return deny("2_allowed", "excluded_by_user")
         if entity.entity_id in self.state.leave_alone and request.layer not in _A_PERSON:
-            return deny("2_allowed", "device_setting")  # a setting or status (E-431)
+            return deny("2_allowed", "device_setting")  # a setting or status (E3.17)
         if entity.entity_id in self.state.hand_switches and request.layer not in _A_PERSON:
-            return deny("2_allowed", "hand_switch")  # the residents' own switch (E-448)
+            return deny("2_allowed", "hand_switch")  # the residents' own switch (E4.20)
         kind = recognise(self.catalog, entity, role).kind
         if (
             request.layer is Layer.RESTORE
@@ -354,7 +354,7 @@ class SafetyGate:
             and (kind is None or kind.allowed(request.action) is None)
         ):
             # What HouseMind set itself on a device it no longer steers – the home battery or
-            # the charger (E-363, B-248) – goes back to exactly what it was before HouseMind.
+            # the charger (E8.4, B-248) – goes back to exactly what it was before HouseMind.
             # Only that: the action and value come from HouseMind's own register.
             if self.state.alarm:
                 return deny("3_now", "alarm")
@@ -375,7 +375,7 @@ class SafetyGate:
             SafetyClass.FREE,
             SafetyClass.CAREFUL,
         ):
-            return deny("2_allowed", "test_not_allowed")  # only what may go back (E-480)
+            return deny("2_allowed", "test_not_allowed")  # only what may go back (E17.12)
         value_problem = allowed.accepts(request.data)
         if value_problem is not None:
             return deny("2_allowed", value_problem)
@@ -391,7 +391,7 @@ class SafetyGate:
         if entity.entity_category in ("config", "diagnostic") and (
             entity.entity_id not in self.state.roles
         ):
-            # A device's own setting or diagnostic is never touched (E-55: an installation's
+            # A device's own setting or diagnostic is never touched (E3.11: an installation's
             # maximum current is no "charging current"), unless house knowledge gave it a
             # role – a home battery's work mode is often a setting.
             return deny("2_allowed", "not_allowed")
@@ -409,12 +409,12 @@ class SafetyGate:
                 return deny("3_now", "paused")
             leaving = request.skill in ("light_off_leave", "media_off_empty")
             coming_in = request.skill in ("light_on_entry", "night_light")
-            # Welterusten (E-517): the house went to sleep, so the evening's choices outside the
+            # Welterusten (E3.48): the house went to sleep, so the evening's choices outside the
             # bedrooms are over – a lamp put on by hand at nine goes off at bedtime too.
             goodnight = request.skill in GOODNIGHT
             for one in whole:
                 win_until = self.state.people_win_until.get(one)
-                # A lamp on the day's rhythm that nobody chose a colour for (E-467): switched
+                # A lamp on the day's rhythm that nobody chose a colour for (E5.9): switched
                 # on with a plain "on" it is someone's lamp, and still only gets the day's colour.
                 released = (
                     (leaving and one in self.state.released)
@@ -434,10 +434,10 @@ class SafetyGate:
             ):
                 return deny("3_now", "signal")
             if request.layer in _OWN_DOING and any(self.state.setting(one, now) for one in whole):
-                # The administrator is setting its standen (E-516): HouseMind's own doing waits.
+                # The administrator is setting its standen (E5.17): HouseMind's own doing waits.
                 return deny("3_now", "setting_stands")
             if request.layer in _EVERYDAY and any(self.state.testing(one, now) for one in whole):
-                # Doe het echt runs on it (E-518): the everyday rules wait for the minute.
+                # Doe het echt runs on it (E17.5): the everyday rules wait for the minute.
                 return deny("3_now", "in_test")
             if request.layer != Layer.PERSON_ANSWER:
                 for one in whole:
@@ -445,10 +445,10 @@ class SafetyGate:
                     veto = self.state.house_rule_veto(asked)
                     if veto is not None:
                         return deny("3_now", f"house_rule:{veto}")
-        # Another system or an automation controls it: only watch (E-42, E-68). A group when it
-        # steers the group itself or at least half of its lamps (E-460).
+        # Another system or an automation controls it: only watch (E3.50, E3.53). A group when it
+        # steers the group itself or at least half of its lamps (E4.9).
         watch_only = not exempt and watched(self.state.other_system, entity.entity_id, members)
-        # What it is, only AI said so far or HouseMind derived it from behaviour (E-201, E-203,
+        # What it is, only AI said so far or HouseMind derived it from behaviour (E3.12, E3.13,
         # 50.8): watched and learned as that kind – so not denied, which would teach nothing –,
         # but never proposed or done until a Klopt. A person's own request, an emergency and
         # giving back go as for any device.
@@ -576,7 +576,7 @@ class SafetyGate:
         return Decision(request, Outcome.EXECUTED, None, Step.AUTONOMOUS, tuple(checks), now)
 
     def _quarter(self, request: ActionRequest, now: datetime) -> int | None:
-        """The testkwartier this everyday request falls in, if any (E-477)."""
+        """The testkwartier this everyday request falls in, if any (E17.8)."""
         if not self.state.tests or request.area_id is None or request.layer not in _EVERYDAY:
             return None
         part = self.state.part_of(request)
@@ -606,26 +606,26 @@ class SafetyGate:
             ):
                 caps.append(self.state.admin_max_step[key])
         if request.action in AUTOMATION_SWITCH:
-            caps.append(Step.PROPOSE)  # E-42: an automation only goes off or on after a yes
+            caps.append(Step.PROPOSE)  # E3.50: an automation only goes off or on after a yes
         catalogue_max = min(caps)
         if request.layer in (Layer.PERSON_ANSWER, Layer.RESTORE, Layer.TEST):
             # A person's "Do it" may execute what HouseMind may at least propose; so may an
             # administrator's test (B-390).
             return Step.AUTONOMOUS if catalogue_max >= Step.PROPOSE else Step.OBSERVE
         if request.layer is Layer.EMERGENCY:
-            # A fixed rule: the device's own limit and E-42 hold, not the cap one action has for
+            # A fixed rule: the device's own limit and E3.50 hold, not the cap one action has for
             # everyday autonomy (frost switches a thermostat that is off to heating, QA 2 L4).
             # The hard limits were checked before (step 2). An action the catalogue marks for
-            # emergencies goes, whatever the kind's own step (E-542: music quiet).
+            # emergencies goes, whatever the kind's own step (E9.16: music quiet).
             base = Step.AUTONOMOUS if in_emergency else kind.max_step
             return min([base, *caps[2:]])  # caps[1] is that one action's cap
         step = catalogue_max
         if request.layer is Layer.AI:
             step = min(step, Step.PROPOSE)  # B-17: AI never acts directly
         if self.state.untested_ha and kind.safety_class is not SafetyClass.FREE:
-            step = min(step, Step.PROPOSE)  # E-155
+            step = min(step, Step.PROPOSE)  # E13.16
         if request.action in self.state.broken_actions:
-            step = Step.OBSERVE  # E-152: what no longer works is only watched
+            step = Step.OBSERVE  # E13.15: what no longer works is only watched
         if request.skill is not None and request.layer in (
             Layer.REFLEX,
             Layer.LEARNING,

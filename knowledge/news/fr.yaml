@@ -1,5 +1,12 @@
-# Quoi de neuf, par version (E-150) : une phrase pour Informé, une courte liste pour Impliqué et
+# Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.9":
+  one: "Énergie ne montre plus que le soleil, le réseau et la maison."
+  list:
+    - "Énergie ne montre plus la batterie domestique ni la voiture : ni dans le flux de maintenant, ni à Aujourd'hui, ni dans l'horloge du jour, ni dans le graphique. HouseMind ne les pilote pas, et le tableau Énergie de Home Assistant les montre déjà."
+    - "HouseMind compte toujours ce que Home Assistant mesure de la batterie et de la voiture, pour que la consommation de la maison soit juste."
+    - "Dans À propos de HouseMind › Bon à savoir, le titre au-dessus de la licence est maintenant ‘Licence’."
+    - "Si tu as ajouté toi-même un fichier de langue, HouseMind peut aussi choisir cette langue comme langue de la maison lors de l'installation."
 "0.4.8":
   one: "Les pouces ont quitté HouseMind."
   list:

@@ -1,6 +1,6 @@
-"""Energy, safe (design 29, part A, as kept by E-363): what HouseMind set itself and only that
-goes back (E-328), giving back when it pauses, stops or still measures, and the watchdog's list
-(E-329, E-343). The export limit stands for every device HouseMind still steers."""
+"""Energy, safe (design 29, part A, as kept by E8.4): what HouseMind set itself and only that
+goes back (E8.16), giving back when it pauses, stops or still measures, and the watchdog's list
+(E8.8, E8.16). The export limit stands for every device HouseMind still steers."""
 
 from __future__ import annotations
 
@@ -101,7 +101,7 @@ async def test_only_what_housemind_set_goes_back(tmp_path: Path) -> None:
 
 
 async def test_a_yes_on_a_proposal_is_given_back_too(tmp_path: Path) -> None:
-    """Energy on Proposing (E-343): carried out after a "Do it", and still given back."""
+    """Energy on Proposing (E8.8): carried out after a "Do it", and still given back."""
     hm, _ha = await started(tmp_path, Autonomy.PROPOSE)
     assert hm.energy is not None and hm.energy.own is not None and hm.world is not None
     await hm.db.execute(
@@ -135,7 +135,7 @@ async def test_pause_stop_and_the_baseline_give_back(tmp_path: Path) -> None:
     assert state["fallback"] == [
         {"entity_id": LIMIT, "action": "number.set_value", "data": {"value": 100.0}}
     ]
-    # A pause gives back what HouseMind set itself (E-343).
+    # A pause gives back what HouseMind set itself (E8.8).
     await hm.pause(60)
     await hm._energy_tick(hm.clock.now())
     assert shows(hm) == 100.0
@@ -149,7 +149,7 @@ async def test_pause_stop_and_the_baseline_give_back(tmp_path: Path) -> None:
     await hm.clock.advance(GAP)
     await follow(hm)
     assert not hm.energy.own.owns(LIMIT)
-    # Stopping gives back as well (E-329).
+    # Stopping gives back as well (E8.16).
     hm.energy.since = hm.clock.now() - timedelta(days=15)
     await hm.clock.advance(GAP)
     await follow(hm)

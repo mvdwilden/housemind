@@ -1,6 +1,6 @@
-"""Vesta, the voice of the house (E-220 … E-232, chapter 17): her words for each moment, her
+"""Vesta, the voice of the house (E10.1 … E10.14, chapter 17): her words for each moment, her
 voice and audio, her questions and her state – the Orb – and the morning briefing and the
-bedtime check she speaks (E-19, E-107)."""
+bedtime check she speaks (E10.9, E10.11)."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ _LOGGER = logging.getLogger(__name__)
 VOICE_LOCALES = {"en": "en-US", "nl": "nl-NL", "de": "de-DE", "fr": "fr-FR"}
 
 ARRIVAL_WINDOW = timedelta(minutes=5)  # a greeting comes this soon after coming home
-ASK_AGAIN = timedelta(hours=1)  # the same question not twice within the hour (E-252)
+ASK_AGAIN = timedelta(hours=1)  # the same question not twice within the hour (E10.28)
 GREET_GAP = timedelta(minutes=2)  # one greeting per room for people coming home together
 QUESTION_SHOW = timedelta(hours=1)  # an open question colours the Orb amber this long
 THINK_SHOW = timedelta(seconds=4)
@@ -80,14 +80,14 @@ VESTA_AI_WAIT = 2.5  # seconds: longer, and Vesta says it in her own words (B-79
 VESTA_AI_KEEP = timedelta(days=1)  # the AI's words for the same message, not asked again
 VESTA_NOISE = frozenset({"rate_limit", "stale_context", "unknown_entity", "unknown_device_kind"})
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")  # the first sentence of a message, for one line
-# Never as a reason in Home Assistant, where everyone can read it (E-389, B-300): what may not
+# Never as a reason in Home Assistant, where everyone can read it (E10.4, B-300): what may not
 # go to an AI either – a lock, an alarm and its code, what comes from the calendar (B-173).
 HA_PRIVATE = ("lock", "alarm", "code", "calendar", "agenda", "waste")
 
 
 def _for_ai(facts: dict[str, str]) -> dict[str, str]:
     """Vesta's facts for an AI: the names as in HA (the AI service turns them into labels and
-    plain names come back, E-15, E-248), without the forms only her own words need."""
+    plain names come back, E10.7, E15.4), without the forms only her own words need."""
     out = {
         k: v
         for k, v in facts.items()
@@ -113,7 +113,7 @@ def voice_locale(language: str, spoken: list[str], country: str | None) -> str |
 
 
 class VestaPart(Part):
-    """Vesta, the voice of the house (E-220 … E-232, chapter 17): her words for each moment, her"""
+    """Vesta, the voice of the house (E10.1 … E10.14, chapter 17): her words for each moment, her"""
 
     if TYPE_CHECKING:  # what this part uses of HouseMind (it is mixed into HouseMind)
         _arrivals: dict[str, tuple[datetime, str | None]]
@@ -187,9 +187,9 @@ class VestaPart(Part):
         world: World | None
 
     async def say(self, snapshot: WorldState, area_id: str, text: str, kind: str) -> bool:
-        """Say something in a room – by the rules of E-19 unless it is an emergency."""
+        """Say something in a room – by the rules of E10.9 unless it is an emergency."""
         if kind != "emergency" and not self.activated:
-            return False  # "Nog niet actief" (E-275)
+            return False  # "Nog niet actief" (E13.4)
         if kind != "emergency":
             sleeping = snapshot.mode is HouseMode.SLEEP
             levels = self._levels_home()
@@ -243,7 +243,7 @@ class VestaPart(Part):
     async def briefing(
         self, lang: str, parts: set[str], snapshot: WorldState, for_ai: bool = False
     ) -> str | None:
-        """The morning briefing in a few sentences (E-107). ``for_ai``: the version an AI may
+        """The morning briefing in a few sentences (E10.11). ``for_ai``: the version an AI may
         word – the calendar only as "something at 14:30", no lock (QA 2, B-173)."""
         assert self.world is not None
         t = self.languages.text
@@ -283,7 +283,7 @@ class VestaPart(Part):
         if open_now:
             lines.append(findings_line(t, lang, open_now, "briefing.attention"))
         worst = self._air.last_night(snapshot.local.date()) if self._air is not None else None
-        if worst is not None:  # stale air last night (E-532)
+        if worst is not None:  # stale air last night (E7.6)
             area = self.model.areas.get(worst[0])
             where = self.names.where(worst[0], lang) or (area.name if area else "")
             lines.append(t(lang, "briefing.air_night", where=where, value=ppm_text(worst[1], lang)))
@@ -321,7 +321,7 @@ class VestaPart(Part):
             await self.db.set_setting("briefing_said", snapshot.local.date().isoformat())
 
     async def _going_to_bed(self, change: StateChange, snapshot: WorldState) -> None:
-        """Someone goes to bed: "is everything closed and off?" – once an evening (E-107)."""
+        """Someone goes to bed: "is everything closed and off?" – once an evening (E10.11)."""
         assert self.world is not None
         local = snapshot.local
         if not (local.hour >= 21 or local.hour < 3):
@@ -396,8 +396,8 @@ class VestaPart(Part):
     ) -> Line:
         """What Vesta says to this person now: first what matters (B-78), then her words
         (B-79). What she said is remembered, so she never repeats herself. ``offer``: a tap
-        where she can listen – like a butler she first asks what she can do (E-225);
-        ``choices``: without an AI she offers her choices instead of an open question (E-349)."""
+        where she can listen – like a butler she first asks what she can do (E10.16);
+        ``choices``: without an AI she offers her choices instead of an open question (E10.18)."""
         lang = self.languages.resolve(language)
         row = await self.db.fetchone("SELECT preferences FROM people WHERE user_id = ?", (user_id,))
         prefs = json.loads(row["preferences"] or "{}") if row is not None else {}
@@ -409,7 +409,7 @@ class VestaPart(Part):
         tz = ZoneInfo(self.config.time_zone if self.config else "UTC")
         local = now.astimezone(tz)
         if person is not None and self.router is not None:
-            # Her questions come out of the same budget as all others (E-294).
+            # Her questions come out of the same budget as all others (E10.31).
             router = self.router
             messages = [
                 m
@@ -421,7 +421,7 @@ class VestaPart(Part):
         chosen = choose(messages, listener, memory, moment, offer)
         state, reason = self.vesta_state(False, admin, level, user_id)
         if moment is Moment.TAP:
-            # What she says on a tap always fits her colour (E-132, E-284).
+            # What she says on a tap always fits her colour (E10.2, E10.15).
             chosen = await self._fit_colour(chosen, messages, state, reason, lang)
         quiet = state if state in ("paused", "sleeping") else "calm"
         line = compose(
@@ -442,7 +442,7 @@ class VestaPart(Part):
             if better:
                 line = replace(line, text=better)
         if line.question is not None and person is not None and self.router is not None:
-            self.router.may_ask(person, f"proposal:{line.question}", local)  # counted (E-294)
+            self.router.may_ask(person, f"proposal:{line.question}", local)  # counted (E10.31)
         for topic, variant, key, asks in line.said:
             await self.db.execute(
                 "INSERT INTO vesta_said(at, user_id, topic, variant, key, question) "
@@ -452,7 +452,7 @@ class VestaPart(Part):
         return line
 
     def vesta_name(self, language: str) -> str:
-        """Her name: the one the administrator gave her, else Vesta (E-220)."""
+        """Her name: the one the administrator gave her, else Vesta (E10.1)."""
         return self._vesta_name or self.vesta_phrases.name(language)
 
     async def _vesta_room(
@@ -504,22 +504,22 @@ class VestaPart(Part):
     ) -> None:
         """Something that asks for someone now (B-80): Vesta says it once, in her own words,
         in an occupied room with a speaker – within the day's limits – and on the open app of
-        whoever did not hear it there (E-223). Only what she has her own words for."""
+        whoever did not hear it there (E10.10). Only what she has her own words for."""
         if text_key in ("notify.bedtime", "notify.proposal"):
             return  # the bedtime check and questions have their own moments
         if self._hidden_for(None, topic, params):
-            return  # the house switched it off with Niet meer tonen (E-412): she says nothing
+            return  # the house switched it off with Niet meer tonen (E10.42): she says nothing
         kind, facts = self._vesta_topic(self._language(), text_key, params)
         if kind == "other":
             return
-        # In someone's quiet hours she only speaks about safety (E-290); on Carefree only
-        # about safety, and only to who said yes to messages in danger (E-17, E-224, E-289).
+        # In someone's quiet hours she only speaks about safety (E10.39); on Carefree only
+        # about safety, and only to who said yes to messages in danger (E10.9, E10.34, E10.37).
         safety = topic.split(":", 1)[0] in SAFETY_TOPICS
         local = snapshot.local
         heard: set[str] = set()  # who does not get it on their phone, or already heard it
         for person in self._people:
             if self._hidden_for(person.user_id, topic, params):
-                heard.add(person.user_id)  # put off with Later (E-372): not on their phone
+                heard.add(person.user_id)  # put off with Later (E10.40): not on their phone
             elif person.level < 2:
                 if not (safety and person.consents.get("emergency_push") is True):
                     heard.add(person.user_id)
@@ -538,7 +538,7 @@ class VestaPart(Part):
     async def _vesta_phones(
         self, topic: str, facts: dict[str, str], key: str, weight: int, heard: set[str]
     ) -> None:
-        """Vesta on the phones where HouseMind is open (E-223): each person in their own
+        """Vesta on the phones where HouseMind is open (E10.10): each person in their own
         language, level and form; the phone itself only plays her voice when the app is
         open and visible – otherwise the push message does the work."""
         if not self._vesta_people:
@@ -561,7 +561,7 @@ class VestaPart(Part):
                 await deliver(person.user_id, text, audio, name)
 
     async def _greet(self, snapshot: WorldState) -> None:
-        """Someone came home (E-224, B-81): Vesta greets in the first room where HouseMind
+        """Someone came home (E10.9, B-81): Vesta greets in the first room where HouseMind
         sees them, within 5 minutes, on the speaker or wall tablet there – also on level 1,
         not counted for the day, never while the house sleeps. No speaker there: no greeting."""
         if not self._arrivals or self.world is None or not self.activated:
@@ -607,12 +607,12 @@ class VestaPart(Part):
                     await listener(area, line.text, audio, name)
 
     async def vesta_voice(self) -> Voice | None:
-        """Vesta's voice (E-230): the administrator's choice, else the voice of HouseMind's
+        """Vesta's voice (E10.12): the administrator's choice, else the voice of HouseMind's
         own Assist pipeline (or the preferred one), else the first engine in HA."""
         chosen = await self.setting("vesta_voice")
         if isinstance(chosen, dict) and chosen.get("engine"):
             return Voice(str(chosen["engine"]), chosen.get("language"), chosen.get("voice"))
-        own = (await self._integration_record()).get("pipeline")  # her own pipeline (E-280)
+        own = (await self._integration_record()).get("pipeline")  # her own pipeline (E13.10)
         if own:
             mine = next((p for p in await self.ha.assist_pipelines() if p.get("id") == own), None)
             if mine and mine.get("tts_engine"):
@@ -652,7 +652,7 @@ class VestaPart(Part):
         tablet: bool = False,
         every: bool = False,
     ) -> list[dict[str, Any]]:
-        """The questions that wait for this person's answer, most important first (E-252):
+        """The questions that wait for this person's answer, most important first (E10.28):
         tasks (important messages), then proposals and, for administrators, automations.
         Not on level 1 (no messages there), never an emergency (that has its own way), and
         not what this person was asked in the last hour. A wall tablet: only the house's."""
@@ -675,7 +675,7 @@ class VestaPart(Part):
             key = f"n{row['id']}"
             asked = self._asked.get((user_id, key))
             if not every and asked is not None and now - asked < ASK_AGAIN:
-                continue  # "every": all of them, for "Moet ik nog iets doen?" (E-245)
+                continue  # "every": all of them, for "Moet ik nog iets doen?" (E10.25)
             ask: dict[str, Any] = {
                 "key": key,
                 "notification": int(row["id"]),
@@ -691,7 +691,7 @@ class VestaPart(Part):
                 if person is not None and self.router is not None:
                     tz = ZoneInfo(self.config.time_zone if self.config else "UTC")
                     local = now.astimezone(tz)
-                    # Within the person's question budget; shown counts (E-252, E-294).
+                    # Within the person's question budget; shown counts (E10.28, E10.31).
                     if not self.router.may_ask(person, topic, local, count=not every):
                         continue
                 rule = bool(proposal.skill and proposal.area_id)
@@ -704,19 +704,19 @@ class VestaPart(Part):
             elif topic.startswith(("automation:", "restore:")):
                 if admin:
                     kind = "automation" if topic.startswith("automation:") else "restore"
-                    proof = str(row["text_key"]) == "notify.proof_automation"  # E-460
+                    proof = str(row["text_key"]) == "notify.proof_automation"  # E4.9
                     answers = ["yes", "later", "no"] if proof else ["yes", "no"]
                     decisions.append({**ask, "kind": kind, "actions": answers})
             elif topic.startswith("rule_suggest:"):
-                # A house rule the AI suggests (E-417): for an administrator, within budget.
+                # A house rule the AI suggests (E12.16): for an administrator, within budget.
                 person = self._person(user_id)
                 if admin and person is not None and self.router is not None:
                     tz = ZoneInfo(self.config.time_zone if self.config else "UTC")
                     if self.router.may_ask(person, topic, now.astimezone(tz), count=not every):
                         decisions.append({**ask, "kind": "rule_suggest", "actions": ["yes", "no"]})
             elif topic.startswith("unusual:"):
-                # Something unusual (E-416): 'Zal ik hem uitzetten?', within the person's
-                # question budget (E-294).
+                # Something unusual (E12.15): 'Zal ik hem uitzetten?', within the person's
+                # question budget (E10.31).
                 person = self._person(user_id)
                 if person is not None and self.router is not None:
                     tz = ZoneInfo(self.config.time_zone if self.config else "UTC")
@@ -725,7 +725,7 @@ class VestaPart(Part):
                 decisions.append({**ask, "kind": "unusual", "actions": ["yes", "no"]})
             elif topic.startswith("knowledge:"):
                 # Klopt or Klopt niet: only for an administrator on Geïnformeerd, who has no
-                # page for it, within their question budget (E-207, E-294, B-360).
+                # page for it, within their question budget (E3.21, E10.31, B-360).
                 person = self._person(user_id)
                 if admin and level == 2 and person is not None and self.router is not None:
                     tz = ZoneInfo(self.config.time_zone if self.config else "UTC")
@@ -735,18 +735,18 @@ class VestaPart(Part):
                 topic in ("vacation_suggestion", "care_consent")
                 or (topic in ("calendar_consent", "battery_remote", "battery_calibrate") and admin)
                 or (topic.startswith("alarm_arm:") and not str(row["text_key"]).endswith("_code"))
-                or (topic.startswith("alarm_self_offer:") and admin)  # E-540
+                or (topic.startswith("alarm_self_offer:") and admin)  # E9.11
             ):
                 decisions.append({**ask, "kind": "vacation", "actions": ["yes", "no"]})
             elif kind == "important":
-                # The same as on the card and after a tap (E-403); Niet meer tonen only for an
-                # administrator, as it is for the whole house (E-412).
+                # The same as on the card and after a tap (E10.41); Niet meer tonen only for an
+                # administrator, as it is for the whole house (E10.42).
                 answers = ["seen", "snooze", *(["mute"] if admin else [])]
                 tasks.append({**ask, "kind": "task", "actions": answers})
         return tasks + decisions
 
     async def vesta_ask_open(self, user_id: str | None, ask: dict[str, Any]) -> bool:
-        """Whether a question she offered this person still waits for an answer (E-464). It
+        """Whether a question she offered this person still waits for an answer (E10.30). It
         stays until it is answered, put off or closed: that it now counts as asked, or that the
         person's questions for today are used up, takes nothing off the screen."""
         now = self.clock.now()
@@ -767,7 +767,7 @@ class VestaPart(Part):
         return proposal is not None and proposal.status == "open"
 
     async def vesta_ask_text(self, user_id: str | None, language: str, ask: dict[str, Any]) -> str:
-        """A question in Vesta's own words, in this person's form (E-252)."""
+        """A question in Vesta's own words, in this person's form (E10.28)."""
         lang = self.languages.resolve(language)
         who = next((p for p in self._people if p.user_id == user_id), None)
         listener = VestaListener(
@@ -797,7 +797,7 @@ class VestaPart(Part):
         )
 
     async def proposal_actions(self, proposal_id: int) -> list[str] | None:
-        """The buttons of a proposal she asks (E-252), with Waarom? last (E-349, B-228)."""
+        """The buttons of a proposal she asks (E10.28), with Waarom? last (E10.18, B-228)."""
         proposal = await self.proposals.get(proposal_id)
         if proposal is None or proposal.status != "open":
             return None
@@ -805,7 +805,7 @@ class VestaPart(Part):
         return ["do", "not_now", *(["from_now", "never"] if rule else []), "why"]
 
     async def vesta_why_asked(self, user_id: str | None, language: str, proposal_id: int) -> str:
-        """Waarom? under her question (E-349, B-228): why she asks it and what she saw, then
+        """Waarom? under her question (E10.18, B-228): why she asks it and what she saw, then
         the question again – nothing she has to understand."""
         proposal = await self.proposals.get(proposal_id)
         if proposal is None or self.vesta_explainer is None:
@@ -819,7 +819,7 @@ class VestaPart(Part):
         return " ".join(p for p in (said, why["evidence"], why["question"]) if p)
 
     def vesta_fact(self, language: str, topic: str, user_id: str | None, **facts: str) -> str:
-        """One of her answers with its facts filled in (E-243 – E-245), in this person's form,
+        """One of her answers with its facts filled in (E10.24, E10.25), in this person's form,
         never the same twice in a row."""
         lang = self.languages.resolve(language)
         line = self.vesta_says(lang, topic, user_id)
@@ -863,7 +863,7 @@ class VestaPart(Part):
         return await self.ha.tts_url(text, voice)
 
     async def _vesta_ai(self, chosen: list[Message], listener: Any, moment: Moment) -> str | None:
-        """Her line from the AI, when one is on (E-222, B-79): only the chosen messages go
+        """Her line from the AI, when one is on (E10.8, B-79): only the chosen messages go
         along; too slow or not right, and she keeps her own words. Something important – and
         an emergency – she says exactly as HouseMind does, without the AI. The same message
         for the same way of speaking gets the words the AI gave before, for a day."""
@@ -887,7 +887,7 @@ class VestaPart(Part):
             "sentences": 1 if listener.level <= 1 else 2,
             "moment": moment.value,
         }
-        names = PlainNames(self.names, listener.language)  # "de lamp in de keuken" (E-248)
+        names = PlainNames(self.names, listener.language)  # "de lamp in de keuken" (E10.7)
         now = self.clock.now()
         key = json.dumps([persona, messages, listener.language], sort_keys=True)
         kept = self._vesta_ai_said.get(key)
@@ -915,7 +915,7 @@ class VestaPart(Part):
         part = daypart(local.hour)
         house = self.world.part_now(self.clock.now()) if self.world is not None else None
         if house is not None and house.how != "clock":
-            # Her "goedemorgen" and "goedenavond" follow the house's rhythm (E-455).
+            # Her "goedemorgen" and "goedenavond" follow the house's rhythm (E3.44).
             part = {"day": "morning" if local.hour < 12 else "afternoon"}.get(
                 house.kind, house.kind
             )
@@ -960,7 +960,7 @@ class VestaPart(Part):
         lang: str,
     ) -> list[Message]:
         """Orange, red or amber: what makes her that colour is in what she says – also
-        when she told it before, or when it is a question on level 2 (E-284)."""
+        when she told it before, or when it is a question on level 2 (E10.2)."""
         if state not in ("emergency", "attention", "learning"):
             return chosen
         floor = {"emergency": EMERGENCY_WEIGHT, "attention": WEIGHTS["important"]}.get(state)
@@ -1007,7 +1007,7 @@ class VestaPart(Part):
         self, lang: str, level: int, user_id: str | None = None
     ) -> list[Message]:
         """Everything the brain could tell now, as messages for Vesta (17.1): open
-        notifications – not the ones this person put off or switched off (E-383) – from
+        notifications – not the ones this person put off or switched off (E10.32) – from
         level 3 open questions, and what it just did or left."""
         assert self.vesta_explainer is not None
         out: list[Message] = []
@@ -1021,7 +1021,7 @@ class VestaPart(Part):
             if kind != "emergency" and self._hidden_for(user_id, str(note["topic"]), params, now):
                 continue
             topic, facts = self._vesta_topic(lang, key, params)
-            # An emergency is for everyone, also one that went to administrators (E-284).
+            # An emergency is for everyone, also one that went to administrators (E10.2).
             concerns = "home" if kind == "emergency" else str(note.get("concerns") or "home")
             out.append(
                 Message(
@@ -1066,8 +1066,8 @@ class VestaPart(Part):
         params: dict[str, Any] | None = None,
         now: datetime | None = None,
     ) -> bool:
-        """This person put it off with Later, or the house switched it off (E-372, E-412):
-        Vesta neither names it nor colours for it (E-383)."""
+        """This person put it off with Later, or the house switched it off (E10.40, E10.42):
+        Vesta neither names it nor colours for it (E10.32)."""
         if self.router is None:
             return False
         return bool(self.router.hidden(user_id, topic, params or {}, now or self.clock.now()))
@@ -1076,7 +1076,7 @@ class VestaPart(Part):
         self, lang: str, key: str, params: dict[str, Any]
     ) -> tuple[str, dict[str, str]]:
         """The kind of line for a notification, and its facts – the notification itself is
-        never read out (E-220); without a line of her own, its text goes in "other"."""
+        never read out (E10.1); without a line of her own, its text goes in "other"."""
         t = self.languages.text
         values = {k: self.languages.render(lang, v) for k, v in params.items()}
         count = values.pop("count", None)
@@ -1105,11 +1105,11 @@ class VestaPart(Part):
         return "other", facts
 
     def _plain_facts(self, facts: dict[str, str], language: str) -> dict[str, str]:
-        """Devices and rooms in Vesta's words as a person says them (E-248): "de lamp in de
+        """Devices and rooms in Vesta's words as a person says them (E10.7): "de lamp in de
         slaapkamer", never the name from HA; with the forms German needs after "von"."""
         out = dict(facts)
         if out.get("device") and "device_dat" not in out:
-            out["device_ha"] = out["device"]  # an AI gets a label for it, never this (E-15)
+            out["device_ha"] = out["device"]  # an AI gets a label for it, never this (E15.4)
             out.update(self.names.by_name(out["device"], language))
         if out.get("area") and "area_dat" not in out:
             out["area_ha"] = out["area"]
@@ -1119,13 +1119,13 @@ class VestaPart(Part):
     def orb_state(
         self, thinking: bool = True, admin: bool = True, level: int = 4, user_id: str | None = None
     ) -> str:
-        """Vesta's state for a viewer (E-284); see ``vesta_state``."""
+        """Vesta's state for a viewer (E10.2); see ``vesta_state``."""
         return self.vesta_state(thinking, admin, level, user_id)[0]
 
     def vesta_state(
         self, thinking: bool = True, admin: bool = True, level: int = 4, user_id: str | None = None
     ) -> tuple[str, str]:
-        """The states of Vesta (E-284, B-132, E-539) and why, for one viewer, most urgent
+        """The states of Vesta (E10.2, B-132, E10.3) and why, for one viewer, most urgent
         first: emergency; attention for danger; pause; attention for an open message that
         concerns this viewer; thinking; sleeping (reason "secured" while the alarm is on);
         learning; secured – the alarm is on; calm. Her colour, her word, what
@@ -1157,23 +1157,23 @@ class VestaPart(Part):
             return "emergency", "emergency"
         for topic, kind, _concerns, _at in open_now:
             # An emergency message inside, also when HouseMind switches nothing itself (a
-            # very hot socket, E-210), for everyone. The messages of the emergency reactions
-            # follow those reactions; an alarm heard outside is "let op" (E-178).
+            # very hot socket, E9.26), for everyone. The messages of the emergency reactions
+            # follow those reactions; an alarm heard outside is "let op" (E9.22).
             if kind is Kind.EMERGENCY and not topic.startswith("emergency:"):
                 return "emergency", topic
-        # Danger: no connection with HA (from level 2, H7.4) or an alarm outside (E-178).
+        # Danger: no connection with HA (from level 2, H7.4) or an alarm outside (E9.22).
         if self.status.ha_lost is not None and level >= 2:
             return "attention", "ha_lost"
         if self.status.outside_alarms:
             return "attention", "outside_alarm"
         if not self.activated:
-            return "inactive", "inactive"  # grey, until set up (E-277)
+            return "inactive", "inactive"  # grey, until set up (E13.4)
         if self.paused_until() is not None:
             # A pause someone just chose shows, also while a message waits; danger above still wins.
             return "paused", "paused"
         for topic, kind, concerns, _at in open_now:
             if kind is Kind.IMPORTANT and mine(concerns) and not self._hidden_for(user_id, topic):
-                # Something waits for this viewer – also at night (E-284); a snoozed or solved
+                # Something waits for this viewer – also at night (E10.2); a snoozed or solved
                 # message does not count, one for administrators only for them.
                 return "attention", topic
         answering = self.status.answering
@@ -1185,7 +1185,7 @@ class VestaPart(Part):
         ):
             return "thinking", "thinking"
         armed = self.alarm_armed()
-        if mode == "sleep":  # asleep she stays asleep, with "secured" beside it (E-539)
+        if mode == "sleep":  # asleep she stays asleep, with "secured" beside it (E10.3)
             return "sleeping", "secured" if armed else "sleeping"
         if level >= 2:
             person = self._person(user_id)
@@ -1201,11 +1201,11 @@ class VestaPart(Part):
             if self.status.learning_until is not None and now < self.status.learning_until:
                 return "learning", "learned"
         if armed:
-            return "secured", "secured"  # the alarm is on (E-539)
+            return "secured", "secured"  # the alarm is on (E10.3)
         return "calm", "calm"
 
     def alarm_armed(self) -> bool:
-        """The alarm in use is on – away, at home, at night or another way (E-539)."""
+        """The alarm in use is on – away, at home, at night or another way (E10.3)."""
         if self.world is None or not self.world.alarm_entity:
             return False
         state = self.world.states.get(self.world.alarm_entity)
@@ -1219,7 +1219,7 @@ class VestaPart(Part):
         user_id: str | None,
         for_ha: bool = False,
     ) -> dict[str, Any] | None:
-        """Why she has her colour, for the line under her word (E-389, B-296): red, orange or
+        """Why she has her colour, for the line under her word (E10.4, B-296): red, orange or
         amber with a reason that is not in that line already. The same state as her colour
         (``vesta_state``), so the two never disagree; None: the usual line. ``for_ha``: for
         HA's Toestand sensor, nothing of a lock, an alarm or the calendar (B-300)."""

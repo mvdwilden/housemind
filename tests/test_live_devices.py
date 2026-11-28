@@ -1,4 +1,4 @@
-"""Brein › Apparaten stays live (E-472), from the user's side over the screen's connection.
+"""Brein › Apparaten stays live (E11.49), from the user's side over the screen's connection.
 
 The administrator's wish (11-11-2026): "Ik zie ook geen wijzigingen als ik in de brein kijk. Bv
 ik zet een bewegingssensor aan, en dan zie ik geen verandering in apparaten lijst". The list was

@@ -1,11 +1,11 @@
-"""HouseMind in Home Assistant (B-06, E-96, E-97, E-167).
+"""HouseMind in Home Assistant (B-06, E3.10, E10.23).
 
 A small integration the HouseMind App places after an administrator's yes. It shows
 HouseMind's status as entities, offers its actions, and is a conversation agent for Assist.
-It never makes automations, scripts or scenes (E-03): every action goes to the App, through
-the same safety gate as in the app itself (E-110). One thing it does by itself: when HouseMind
+It never makes automations, scripts or scenes (E1.12): every action goes to the App, through
+the same safety gate as in the app itself (E9.1). One thing it does by itself: when HouseMind
 goes silent for five minutes, its watchdog gives back what HouseMind had set on the energy
-devices (E-329, B-204).
+devices (E8.16, B-204).
 """
 
 from __future__ import annotations
@@ -74,7 +74,7 @@ async def _start_watchdog(hass: HomeAssistant) -> Watchdog:
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """The actions (E-97). They work when HouseMind is set up. And the watchdog (B-204)."""
+    """The actions (E3.10). They work when HouseMind is set up. And the watchdog (B-204)."""
     hass.data[DOMAIN] = {"watchdog": await _start_watchdog(hass)}
 
     def data() -> HouseMindData:
@@ -119,7 +119,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                 "text": call.data["text"],
                 "confirm": call.data.get("confirm", False),
                 "language": hass.config.language,
-                "user_id": call.context.user_id,  # only from level Involved (E-292)
+                "user_id": call.context.user_id,  # only from level Involved (E10.21)
             }
         )
         return {k: result.get(k) for k in ("ok", "read_back", "saved", "message")}

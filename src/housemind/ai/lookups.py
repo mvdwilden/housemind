@@ -1,5 +1,5 @@
-"""Vesta zoekt het op (E-419, design 50.4, B-351): what an AI may look up in the house while it
-answers a question. Only reading, never doing, and only with labels instead of names (E-15):
+"""Vesta zoekt het op (E12.18, design 50.4, B-351): what an AI may look up in the house while it
+answers a question. Only reading, never doing, and only with labels instead of names (E15.4):
 
 - ``room``         one room now: occupied, dark, its climate, what is open, its devices
 - ``why``          what HouseMind did or left there lately, and why – the decision trace
@@ -7,7 +7,7 @@ answers a question. Only reading, never doing, and only with labels instead of n
                    day – never the raw history
 - ``plan``         what HouseMind would do now, room by room, and when it expects the house
                    to wake up and to go to sleep
-- ``house_rules``  the house rules, numbered as the AI got them, to change one (E-420)
+- ``house_rules``  the house rules, numbered as the AI got them, to change one (E12.20)
 - ``energy``       energy now and today, and the cheapest time in the coming hours
 
 The AI service runs at most five of them for one question, each within its time limit, and
@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from housemind.ha.adapter import HistoryChange
     from housemind.runtime import HouseMind
 
-HISTORY_DAYS = 7  # at most a week back (E-419)
+HISTORY_DAYS = 7  # at most a week back (E12.18)
 MAX_DECISIONS = 5  # the newest decisions for one device or room
 MAX_HISTORY = 8  # devices of one room in one history
 # What counts as "on" for a summary per day: the time it was on and how often it went on.
@@ -129,7 +129,7 @@ class HouseLookups:
 
     def _target(self, label: str) -> tuple[list[str], str | None]:
         """The devices a label stands for – one device, or those of a room – and the room.
-        Only devices an AI may know (E-15)."""
+        Only devices an AI may know (E15.4)."""
         labels = self.hm.ai.labels
         area_id = labels.area_id(label)
         if area_id is not None:

@@ -1,9 +1,9 @@
-"""The energy setup of a house, found without any manual work (E-65).
+"""The energy setup of a house, found without any manual work (E8.1).
 
 Home Assistant's energy settings say which meters exist (grid, solar, battery, gas, water and
 devices). From there HouseMind looks at the *devices* of those meters for live power sensors and
 for what can be controlled (the export limit). The home battery and the car are only read
-(E-363). Chargers, cars, heat pumps and
+(E8.4). Chargers, cars, heat pumps and
 appliances are recognised by their HA data and by words from the language files
 (``energy_words.*``), so a new language adds words without code.
 """
@@ -66,7 +66,7 @@ Reading = tuple[str, ...]
 
 @dataclass(slots=True)
 class Appliance:
-    """A device people prepare and HouseMind may start at the best moment (E-64)."""
+    """A device people prepare and HouseMind may start at the best moment (E3.4)."""
 
     name: str
     start: str  # button or switch that starts it
@@ -98,13 +98,13 @@ class EnergySetup:
     export_limit: str | None = None  # number
     boiler: str | None = None  # water_heater
     # A switch, choice or setting on the boiler's own device for its legionella programme:
-    # then the boiler does it itself (E-377).
+    # then the boiler does it itself (E8.12).
     boiler_legionella: str | None = None
     heat_pump: str | None = None  # climate
     appliances: list[Appliance] = field(default_factory=list)
     users: list[str] = field(default_factory=list)  # power sensors of devices that use energy
     managed: list[str] = field(default_factory=list)  # "charger" / "battery": another system steers
-    # Every home battery, each on its own (E-364); the single fields above are the first one.
+    # Every home battery, each on its own (E8.17); the single fields above are the first one.
     batteries: list[Any] = field(default_factory=list)
     manager_entities: set[str] = field(default_factory=set)
     # Every way to read the grid, the sun and the home battery live, best first: the first
@@ -334,7 +334,7 @@ def find_price_series(states: dict[str, State]) -> str | None:
 
 
 def load_managers(directories: Iterable[Path]) -> set[str]:
-    """Integration names of energy managers from the knowledge layers (E-68)."""
+    """Integration names of energy managers from the knowledge layers (E3.53)."""
     found: set[str] = set()
     for directory in directories:
         path = directory / "managers.yaml"
@@ -352,7 +352,7 @@ def detect(
     managers: set[str] | None = None,
 ) -> EnergySetup:
     setup = EnergySetup()
-    # Another system that steers energy devices itself (E-68): its own controls are never
+    # Another system that steers energy devices itself (E3.53): its own controls are never
     # used, and what it steers is only watched.
     managed = {
         e.entity_id
@@ -420,7 +420,7 @@ def detect(
         if isinstance(device, dict) and device.get("stat_consumption"):
             setup.device_meters.append(str(device["stat_consumption"]))
 
-    # No price in HA's energy settings: look for a price series that is already in HA (E-72).
+    # No price in HA's energy settings: look for a price series that is already in HA (E8.1).
     if not setup.price and setup.fixed_price is None:
         setup.price = find_price_series(states)
 
@@ -460,7 +460,7 @@ def detect(
     setup.battery_readings = list(dict.fromkeys(setup.battery_readings))
     setup.battery_power = _first(setup.battery_readings)
 
-    # Charger and car, only read (E-363). Never a setting or a hidden entity, such as the
+    # Charger and car, only read (E8.4). Never a setting or a hidden entity, such as the
     # cable lock or the LED.
     for entity in model.entities.values():
         if entity.entity_category or entity.hidden or entity.disabled:
@@ -491,7 +491,7 @@ def detect(
         ):
             setup.heat_pump = entity.entity_id
 
-    # Appliances that may be started remotely (E-64): only a washing machine, dryer or
+    # Appliances that may be started remotely (E3.4): only a washing machine, dryer or
     # dishwasher – never a cooking appliance – and only with a control that really starts it
     # (never pause, stop or resume). One per device.
     seen: set[str] = set()

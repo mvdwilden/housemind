@@ -1,21 +1,21 @@
-"""What HouseMind knows of the house (E-205, design 50.2, B-343): findings as plain data.
+"""What HouseMind knows of the house (E3.20, design 50.2, B-343): findings as plain data.
 
 One finding per subject and field: the role of a room or of a switch, what an automation
 does in plain words, what a sensor measures, and where the rules were unsure (B-359): which
 sensor is a room's temperature, whether a contact is a door or window of the house, whether a
 "light" is a device's status light. Each has its value, where it came from (``ai``,
-``behaviour`` – derived from what a device did, without AI (E-203) –, ``rules`` – the rules'
+``behaviour`` – derived from what a device did, without AI (E3.13) –, ``rules`` – the rules'
 own guess where they doubt – or ``person``), how sure it is, and its status: ``suggested``
 until an administrator says Klopt (``confirmed``) or Klopt niet (``rejected``). Confirmed and
 rejected findings are never asked again.
 
-This is the core's side of reading the house: it never waits for an AI (E-414). The findings
+This is the core's side of reading the house: it never waits for an AI (E12.2). The findings
 are loaded into memory at the start and after every change; the core only reads that memory.
 A switch's role nobody confirmed (from AI or from behaviour) counts at once for watching and
 learning, marked as such, and only after Klopt for proposing and acting (50.8); a room's role,
 a sensor's kind and a choice where the rules doubt change what HouseMind decides, so they count
 only after Klopt – until then the rules hold. A finding is never looser than the catalogue
-(E-58): a role only chooses which kind of the catalogue a device is, with that kind's limits.
+(E9.2): a role only chooses which kind of the catalogue a device is, with that kind's limits.
 """
 
 from __future__ import annotations
@@ -28,10 +28,10 @@ from typing import Any
 from housemind.memory.database import Database
 
 KINDS = ("area", "entity", "automation")  # automation also stands for a script
-# role and summary (B-343); measures: what a sensor measures, from behaviour (E-203); where
+# role and summary (B-343); measures: what a sensor measures, from behaviour (E3.13); where
 # the rules doubt (B-359): a room's temperature sensor, a real opening, a status light; and an
-# entity's function (E-427, design 51).
-# and whether a room is a small room with one door, where its door says who is in (E-504).
+# entity's function (E3.11, design 51).
+# and whether a room is a small room with one door, where its door says who is in (E3.26).
 FIELDS = (
     "role",
     "summary",
@@ -50,7 +50,7 @@ STATUSES = (SUGGESTED, CONFIRMED, REJECTED)
 
 @dataclass(frozen=True, slots=True)
 class Finding:
-    """One thing HouseMind knows of the house, with where it came from (E-205)."""
+    """One thing HouseMind knows of the house, with where it came from (E3.20)."""
 
     kind: str  # area | entity | automation
     subject: str  # the area id, entity id or automation (script) entity id
@@ -63,7 +63,7 @@ class Finding:
     certainty: float | None
     status: str  # suggested | confirmed | rejected
     since: str  # when it got this status
-    ai_log: int | None = None  # the line in the AI log it came from (E-169)
+    ai_log: int | None = None  # the line in the AI log it came from (E12.8)
 
     @property
     def key(self) -> str:
@@ -77,7 +77,7 @@ class Finding:
 
     @property
     def derived(self) -> bool:
-        """Still only derived from behaviour (E-203): the same as from AI until a Klopt."""
+        """Still only derived from behaviour (E3.13): the same as from AI until a Klopt."""
         return self.source == "behaviour" and self.status == SUGGESTED
 
 
@@ -126,7 +126,7 @@ class HouseKnowledge:
         return self.findings.get((kind, subject, field))
 
     def known(self, kind: str, subject: str, field: str) -> bool:
-        """Suggested, confirmed or rejected: then it is not asked again (E-208)."""
+        """Suggested, confirmed or rejected: then it is not asked again (E3.12)."""
         return (kind, subject, field) in self.findings
 
     def of(self, kind: str, field: str) -> list[Finding]:
@@ -197,7 +197,7 @@ class HouseKnowledge:
     ) -> Finding | None:
         """An administrator's Klopt or Klopt niet; with ``value`` another answer of their own
         (another role, another sensor): that is the person's, and confirmed. Also after an
-        earlier answer (E-525): what HouseMind thought itself is kept in ``was``, so that
+        earlier answer (E3.22): what HouseMind thought itself is kept in ``was``, so that
         "Terug naar te bevestigen" can always bring it back."""
         found = self.get(kind, subject, field)
         if value is not None:
@@ -222,7 +222,7 @@ class HouseKnowledge:
         return finding
 
     async def reopen(self, kind: str, subject: str, field: str, now: datetime) -> bool:
-        """Terug naar te bevestigen (E-525, B-449): an answer taken back. What HouseMind
+        """Terug naar te bevestigen (E3.22, B-449): an answer taken back. What HouseMind
         thought itself waits again for a Klopt – after a person's own choice the guess kept in
         ``was``. A choice of their own with nothing of HouseMind's under it goes: until it is
         looked at again, the rules hold."""
@@ -254,7 +254,7 @@ class HouseKnowledge:
         return True
 
     async def forget(self, kind: str, subject: str, field: str) -> bool:
-        """A suggestion that turned out to rest on nothing (E-459) goes, so it can be looked at
+        """A suggestion that turned out to rest on nothing (E3.13) goes, so it can be looked at
         again; what a person answered stays."""
         found = self.get(kind, subject, field)
         if found is None or found.status != SUGGESTED:
@@ -292,7 +292,7 @@ class HouseKnowledge:
 
 
 def _guess(found: Finding | None) -> dict[str, Any] | None:
-    """What HouseMind thought itself, under a person's own answer (E-525): the finding as it
+    """What HouseMind thought itself, under a person's own answer (E3.22): the finding as it
     was, or the guess an earlier own answer kept."""
     if found is None:
         return None

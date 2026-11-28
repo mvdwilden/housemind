@@ -1,10 +1,10 @@
-"""Scenes per house (E-106): recognisable moments – cooking, dinner, a film, work – with light
+"""Scenes per house (E5.10): recognisable moments – cooking, dinner, a film, work – with light
 and atmosphere per room.
 
 The start set comes from ``knowledge/scenes/*.yaml`` per room role, made with the lights the
 room really has. People add their own by saving how a room looks now ("remember this").
-A scene is HouseMind's own: it never creates a Home Assistant scene (E-03), and starting one
-is a person's request through the same safety gate as everything else (E-110).
+A scene is HouseMind's own: it never creates a Home Assistant scene (E1.12), and starting one
+is a person's request through the same safety gate as everything else (E9.1).
 """
 
 from __future__ import annotations

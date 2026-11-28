@@ -19,6 +19,6 @@ frontend/dist/
 /data/
 .data/
 .claude/
-# Signing keys for knowledge bundles never go into the repository (E-143).
+# Signing keys for knowledge bundles never go into the repository (E18.3).
 *.key
 *.pem

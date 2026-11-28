@@ -47,12 +47,12 @@ from housemind.ha.translate import (
 )
 
 _LOGGER = logging.getLogger(__name__)
-AI_TASK_WAIT = 90.0  # seconds an AI task of Home Assistant may take (E-422)
+AI_TASK_WAIT = 90.0  # seconds an AI task of Home Assistant may take (E12.4)
 
 SUPERVISOR_URL = "ws://supervisor/core/websocket"
 NOTIFICATION_ACTION = "mobile_app_notification_action"
-RHYTHM_DOMAIN = "adaptive_lighting"  # the integration that lets light follow the day (E-465)
-AUTOMATION_TRIGGERED = "automation_triggered"  # which automation a change came from (E-448)
+RHYTHM_DOMAIN = "adaptive_lighting"  # the integration that lets light follow the day (E5.20)
+AUTOMATION_TRIGGERED = "automation_triggered"  # which automation a change came from (E4.20)
 USERS_TTL_S = 300
 ACTIONS_TTL_S = 60.0  # HA's list of actions, kept this long
 _REGISTRY_EVENTS = (
@@ -60,7 +60,7 @@ _REGISTRY_EVENTS = (
     "device_registry_updated",
     "entity_registry_updated",
     "floor_registry_updated",
-    "label_registry_updated",  # labels and categories are hints (E-345)
+    "label_registry_updated",  # labels and categories are hints (E3.14)
     "category_registry_updated",
 )
 CATEGORY_SCOPES = ("automation", "script", "scene", "helpers")
@@ -73,7 +73,7 @@ STT_WAIT = 20.0  # seconds HA may take to hear what was said
 # An announcement on a voice satellite answers only once the sentence has been said – a morning
 # briefing takes half a minute or more. A failure comes back at once; still busy after this long
 # means it is being said (found in the house: the briefing five times in a row, every round, each
-# wait that ran out taken for 'not said', E-107).
+# wait that ran out taken for 'not said', E10.11).
 SPEAK_WAIT_S = 5.0
 
 
@@ -154,7 +154,7 @@ class WebSocketHomeAssistant:
     async def _open(self) -> None:
         """Connect, sign in, listen again, and wait until HA has finished starting."""
         assert self._session is not None
-        # History can be a large answer (E-257): more room than aiohttp's 4 MB.
+        # History can be a large answer (E4.14): more room than aiohttp's 4 MB.
         ws = await self._session.ws_connect(self._url, heartbeat=30, max_msg_size=64 * 2**20)
         try:
             hello = await ws.receive_json(timeout=self._timeout)
@@ -406,7 +406,7 @@ class WebSocketHomeAssistant:
         )
 
     async def _optional(self, command: dict[str, Any]) -> list[dict[str, Any]]:
-        """A registry the house may well do without (labels, categories – E-345): an older or
+        """A registry the house may well do without (labels, categories – E3.14): an older or
         failing answer gives none, never a broken start."""
         try:
             return list(await self._command(command) or [])
@@ -607,7 +607,7 @@ class WebSocketHomeAssistant:
         return [b for b in raw if isinstance(b, dict)] if isinstance(raw, list) else None
 
     async def backup_config(self) -> dict[str, Any] | None:
-        """How Home Assistant makes and keeps its automatic backups (E-397), read only. Only
+        """How Home Assistant makes and keeps its automatic backups (E14.9), read only. Only
         the schedule and what it keeps leave here; the rest of the answer, with the password
         for the backups, is dropped at once."""
         try:
@@ -618,7 +618,7 @@ class WebSocketHomeAssistant:
         return backup_settings(raw) if isinstance(raw, dict) else None
 
     async def installation(self) -> Installation | None:
-        """Home Assistant OS or Supervised, from the Supervisor (E-390, B-293). Only as an App:
+        """Home Assistant OS or Supervised, from the Supervisor (E13.3, B-293). Only as an App:
         connected some other way there is no Supervisor to ask."""
         if self._url != SUPERVISOR_URL:
             return None
@@ -631,7 +631,7 @@ class WebSocketHomeAssistant:
 
     async def light_rhythms(self) -> list[HALightRhythm]:
         """Through the form of each group's options – the only place Home Assistant shows them,
-        by default not in the states – and that form closed again at once (E-465, B-381)."""
+        by default not in the states – and that form closed again at once (E5.20, B-381)."""
         entries = await self._command({"type": "config_entries/get", "domain": RHYTHM_DOMAIN})
         found = []
         for raw in entries if isinstance(entries, list) else []:
@@ -1019,10 +1019,10 @@ class WebSocketHomeAssistant:
             "tts_engine": settings.get("tts_engine"),
             "tts_language": settings.get("tts_language"),
             "tts_voice": settings.get("tts_voice"),
-            "wake_word_entity": settings.get("wake_word_entity"),  # "Hey Vesta" (E-232)
+            "wake_word_entity": settings.get("wake_word_entity"),  # "Hey Vesta" (E10.14)
             "wake_word_id": settings.get("wake_word_id"),
             # Direct commands ("turn on the light") HA handles itself, as a person's action
-            # (E-167, design 7.4); only the rest reaches Vesta (QA 2, B-169).
+            # (E10.23, design 7.4); only the rest reaches Vesta (QA 2, B-169).
             "prefer_local_intents": True,
         }
         try:
@@ -1190,7 +1190,7 @@ class WebSocketHomeAssistant:
 
 
 def backup_settings(config: dict[str, Any]) -> dict[str, Any]:
-    """Of Home Assistant's backup settings only what HouseMind tells (E-397): the schedule, what
+    """Of Home Assistant's backup settings only what HouseMind tells (E14.9): the schedule, what
     it keeps, and what each place keeps. Never ``create_backup`` (with the password)."""
     schedule = config.get("schedule")
     agents = config.get("agents")

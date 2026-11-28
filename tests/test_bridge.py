@@ -1,4 +1,4 @@
-"""The integration in Home Assistant (B-06, E-96, E-97, E-167 – E-170): the App's bridge,
+"""The integration in Home Assistant (B-06, E3.10, E10.1, E10.23, E12.8): the App's bridge,
 Assist, house rules by voice, forwarding only when allowed, and placing the integration."""
 
 from __future__ import annotations
@@ -57,10 +57,10 @@ async def test_only_home_assistant_with_the_secret_gets_in(tmp_path: Path) -> No
         assert (await client.get("/integration/state", headers=bad)).status == 401
         good = {"Authorization": f"Bearer {secret}"}
         state = await (await client.get("/integration/state", headers=good)).json()
-        # One name, also in Home Assistant and Assist: hers (E-265).
+        # One name, also in Home Assistant and Assist: hers (E11.50).
         assert state["version"] == __version__ and state["name"] == "Vesta"
         assert state["mode"] == "home" and state["health"] == "ok" and state["paused"] is False
-        # Actions go through the same gate as everything else (E-110).
+        # Actions go through the same gate as everything else (E9.1).
         await client.post("/integration/action", json={"action": "pause"}, headers=good)
         state = await (await client.get("/integration/state", headers=good)).json()
         assert state["paused"] is True and state["health"] == "paused"
@@ -83,12 +83,12 @@ async def test_assist_house_questions_rules_by_voice_and_an_honest_no(tmp_path: 
     hm, _, ha = await start(tmp_path)
     reply = await hm.assist("hoe gaat het", "nl", "c1", "demo-user-1")
     assert reply["text"] and reply["continue"] is False
-    # A house rule by voice: read back, then yes (E-87).
+    # A house rule by voice: read back, then yes (E4.30).
     reply = await hm.assist("nooit het licht in de gang aan na 23:00", "nl", "c2", "demo-user-1")
     assert reply["continue"] is True and reply["text"].startswith("Begrijp ik het goed")
     reply = await hm.assist("ja", "nl", "c2", "demo-user-1")
     assert reply["text"] == "De huisregel is bewaard." and len(hm.rules.rules) == 1
-    # Not about the house, nothing allowed: an honest answer, nothing sent (E-167).
+    # Not about the house, nothing allowed: an honest answer, nothing sent (E10.23).
     reply = await hm.assist("hoe hoog is de Mount Everest", "nl", "c3", "demo-user-1")
     assert reply["text"] == "Dat weet ik niet, maar ik help je graag met je huis."
     assert ha.conversed == []
@@ -100,7 +100,7 @@ async def test_assist_house_questions_rules_by_voice_and_an_honest_no(tmp_path: 
     reply = await hm.assist("hoe hoog is de Mount Everest", "nl", "c4", "demo-user-1")
     assert reply["text"] == "Dat weet ik niet, maar ik help je graag met je huis."
     assert ha.conversed == [] and "conversation.controls" not in hm.forward_agents()
-    # The administrator allows another HA agent: only the question goes along (E-169).
+    # The administrator allows another HA agent: only the question goes along (E12.8).
     ha.agents["conversation.other"] = "8849 meter."
     await ha.simulate("conversation.other", "unknown", {"supported_features": 0})
     assert hm.forward_agents() == ["conversation.other"]

@@ -1,4 +1,4 @@
-"""The alarm in the Logboek (E-533) and the house back after it is switched off (E-534), from
+"""The alarm in the Logboek (E9.12) and the house back after it is switched off (E9.15), from
 the side of the people at home. Found in the real house on 20 November: the alarm was switched
 on at 19:52, went off at 19:53 and was switched off 30 seconds later. The Logboek showed no
 switching on or off, and under the emergency message 117 lines "Ik heb … aangedaan, omdat het
@@ -123,7 +123,7 @@ async def test_switched_off_without_going_off_changes_nothing(tmp_path: Path) ->
 
 async def test_vesta_shows_the_alarm(tmp_path: Path) -> None:
     """Vesta had no colour for a house that is secured, and after an alarm that went off and
-    was switched off she was calm at once, as if nothing had happened (E-539)."""
+    was switched off she was calm at once, as if nothing had happened (E10.3)."""
     hm, clock, ha = await start(tmp_path, at=EVENING)
     assert await hm.set_house_mode("home")  # people still up
     assert hm.orb_state(thinking=False) == "calm"

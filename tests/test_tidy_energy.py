@@ -1,4 +1,4 @@
-"""Home Assistant netjes, deel A2 (E-369 – E-371, B-265 – B-267): meters from the energy
+"""Home Assistant netjes, deel A2 (E14.5, E14.8, B-265 – B-267): meters from the energy
 settings that stand still, an integration that measures nothing, and the energy settings."""
 
 from __future__ import annotations

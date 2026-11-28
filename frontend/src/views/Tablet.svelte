@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The wall tablet (E-134): the room it hangs in first, big Orb, clock and weather, Ask and
+  // The wall tablet (E11.6): the room it hangs in first, big Orb, clock and weather, Ask and
   // Pause. Awake when someone is in the room or just touched it; nearly dark at night.
   import { trap } from "../lib/focus";
   import Orb from "../lib/Orb.svelte";
@@ -34,7 +34,7 @@
     const timer = setInterval(() => (now = new Date()), 15000);
     return () => clearInterval(timer);
   });
-  // Kiosk mode (E-134): only HouseMind on the screen, and the screen kept on.
+  // Kiosk mode (E11.6): only HouseMind on the screen, and the screen kept on.
   let storage: Storage | undefined;
   try {
     storage = window.localStorage;
@@ -60,7 +60,7 @@
       uncover(win);
     };
   });
-  // The doorbell (E-187): its camera for 30 seconds, only in kiosk mode; ringing again starts
+  // The doorbell (E9.24): its camera for 30 seconds, only in kiosk mode; ringing again starts
   // the 30 seconds over. The live image comes straight from Home Assistant, never through
   // HouseMind, and nothing is kept. Only looking: no door opens, no camera controls.
   let closedAt = $state<string | null>(null);
@@ -78,7 +78,7 @@
     const timer = setInterval(() => (doorbellLeft = Math.max(0, (until - Date.now()) / 1000)), 250);
     return () => clearInterval(timer);
   });
-  // The alarm or a fire (E-544): red over everything while it goes on, the screen awake.
+  // The alarm or a fire (E9.17): red over everything while it goes on, the screen awake.
   const alarm = $derived(tablet.alarm ?? null);
   $effect(() => {
     if (alarm) touched = Date.now();

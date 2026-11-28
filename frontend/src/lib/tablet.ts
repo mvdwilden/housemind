@@ -1,5 +1,5 @@
-// A wall tablet (E-134): this one screen remembers which room it hangs in. Only this device
-// knows; the server hears it in the hello and then shows the calm, shared view (E-22, E-25).
+// A wall tablet (E11.6): this one screen remembers which room it hangs in. Only this device
+// knows; the server hears it in the hello and then shows the calm, shared view (E2.7, E11.18).
 
 const KEY = "housemind.tablet";
 

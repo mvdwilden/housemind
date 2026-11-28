@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Vesta's name and voice (E-220, E-230) – in House settings and when setting up (E-281): one
+  // Vesta's name and voice (E10.1, E10.12) – in House settings and when setting up (E13.9): one
   // component, so the setting is in one place.
   import type { HouseSettings } from "../lib/types";
   import type { T } from "../lib/ui";
@@ -9,12 +9,12 @@
     t: T;
     send: (message: Record<string, unknown>) => void;
     get: (what: string) => void;
-    houseLanguage?: boolean; // House settings: the language of the house can change (E-320)
+    houseLanguage?: boolean; // House settings: the language of the house can change (E10.13)
   }
   let { settings, t, send, get, houseLanguage = false }: Props = $props();
   const setting = (k: string, value: unknown) => send({ type: "house_setting", key: k, value });
 
-  // Vesta's name and voice (E-220, E-230): the recommended voice is the one of HouseMind's own
+  // Vesta's name and voice (E10.1, E10.12): the recommended voice is the one of HouseMind's own
   // Assist pipeline in HA; choosing another one is the administrator's call.
   const vesta = $derived(settings?.vesta);
   let vestaName = $state("");
@@ -30,7 +30,7 @@
     setting("vesta_voice", { engine: id, language: vesta.language, voice: engine?.voices[0]?.id ?? null });
     setTimeout(() => get("settings"), 300);
   }
-  // The language of the house (E-320): a yes or no first, then her pipeline follows.
+  // The language of the house (E10.13): a yes or no first, then her pipeline follows.
   let pickedLanguage = $state<string | null>(null);
   function changeLanguage(yes: boolean): void {
     if (yes && pickedLanguage) {

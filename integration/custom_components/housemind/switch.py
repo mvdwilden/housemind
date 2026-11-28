@@ -1,4 +1,4 @@
-"""Pause HouseMind from HA (E-83, E-97). Emergency reactions keep working while paused."""
+"""Pause HouseMind from HA (E3.10, E4.33). Emergency reactions keep working while paused."""
 
 from __future__ import annotations
 

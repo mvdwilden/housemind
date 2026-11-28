@@ -1,5 +1,5 @@
 """Home Assistant restarting, updating and changing (H7.4, H7.5): HouseMind waits, looks
-again, checks itself (E-152) and is careful on a version newer than tested (E-142, E-155)."""
+again, checks itself (E13.15) and is careful on a version newer than tested (E13.16)."""
 
 from __future__ import annotations
 

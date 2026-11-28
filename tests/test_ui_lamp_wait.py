@@ -1,4 +1,4 @@
-"""Uit na … zonder beweging, in a real browser (E-575, E-582): in Brein › Apparaten each lamp's
+"""Uit na … zonder beweging, in a real browser (E5.4, E5.18): in Brein › Apparaten each lamp's
 row says how long it waits once nobody is there, and the lamp's window has a slider from 0 to
 30 minutes; "Laat HouseMind het leren" gives it back. Like everything in the window it is kept
 only with the one Bewaren; closing without it keeps nothing. Where the values and the colour

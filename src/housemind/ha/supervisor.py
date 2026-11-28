@@ -1,4 +1,4 @@
-"""The few Supervisor calls HouseMind makes as an App (E-86: nothing else is reachable)."""
+"""The few Supervisor calls HouseMind makes as an App (E15.9: nothing else is reachable)."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ async def withdraw(token: str, uuid: str) -> bool:
 
 
 async def installation(token: str, base: str = SUPERVISOR) -> Installation | None:
-    """How Home Assistant is installed (E-390, B-293): ``/info`` says whether it is Home
+    """How Home Assistant is installed (E13.3, B-293): ``/info`` says whether it is Home
     Assistant OS (``hassos`` has its version) or Supervised, ``/supervisor/info`` whether the
     Supervisor calls it supported and healthy. Every App may read ``/info``; ``/supervisor/info``
     is open to the role ``default``. None when either could not be read."""

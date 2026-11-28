@@ -12,7 +12,7 @@
     reaction?: { ms: number | null; maxMs: number | null }; // Expert: from trigger to done (QA 3)
   }
   let { version, t, speech = null, languages = {}, haOldest = "", name = "Vesta", reaction }: Props = $props();
-  // Good to know (E-413): only what is true of this version; the facts come from the app itself.
+  // Good to know (E11.51): only what is true of this version; the facts come from the app itself.
   const facts = $derived([
     { key: "version", text: `${t("ui.about_facts.version", { version })}${haOldest ? ` ${t("ui.about_facts.version_ha", { ha: haOldest })}` : ""}` },
     { key: "privacy", text: t("ui.about_facts.privacy") },
@@ -30,7 +30,7 @@
       : []),
   ]);
 
-  // The privacy statement (E-165): one source in the language files, also used by the website.
+  // The privacy statement (E15.8): one source in the language files, also used by the website.
   const sections = ["stored", "out", "see", "rights"] as const;
   type Block = { list: boolean; lines: string[] };
   function blocks(text: string): Block[] {

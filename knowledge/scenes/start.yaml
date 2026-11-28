@@ -1,4 +1,4 @@
-# Start scenes (E-106): recognisable moments with light and atmosphere, per room role. HouseMind
+# Start scenes (E5.10): recognisable moments with light and atmosphere, per room role. HouseMind
 # offers each one in every room with that role and the lights to make it; people add their own
 # ("remember this"). Values are what HA itself uses (brightness_pct, color_temp_kelvin); a light
 # that cannot dim simply goes on. Covers: only window coverings, never a garage door or gate.

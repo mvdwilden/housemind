@@ -1,12 +1,12 @@
-"""The day's rhythm of the light (E-465, E-466, B-381 – B-384): what the integration that lets
+"""The day's rhythm of the light (E5.20, E5.21, B-381 – B-384): what the integration that lets
 light follow the day says, in HouseMind's own brain.
 
 Bright by day and soft in the evening, white around noon and warm at night, per group of lamps,
 worked out from the sun. Home Assistant holds the settings; HouseMind reads them and never
 changes them, so there is no second place to set them. While that integration is on, HouseMind
-only says "on" and it picks the colour; once HouseMind has switched it off (Autonomous, E-468),
+only says "on" and it picks the colour; once HouseMind has switched it off (Autonomous, E5.23),
 HouseMind works it out and sends it. What someone chooses by hand stays until the lamp goes out
-(E-467): after each round HouseMind remembers where it left a lamp, and a lamp that is no longer
+(E5.9): after each round HouseMind remembers where it left a lamp, and a lamp that is no longer
 there is someone's choice.
 """
 
@@ -34,8 +34,8 @@ OFF_BY_KELVIN = 200.0
 # A round that changes less than this sends nothing: no radio for what nobody can see.
 SAME_PCT = 1.0
 SAME_KELVIN = 25.0
-OWN = "own:"  # a rhythm of HouseMind's own, in a house without that integration (E-471)
-READ_EVERY = timedelta(hours=1)  # settings changed in Home Assistant count within this (E-465)
+OWN = "own:"  # a rhythm of HouseMind's own, in a house without that integration (E5.24)
+READ_EVERY = timedelta(hours=1)  # settings changed in Home Assistant count within this (E5.20)
 Level = tuple[float | None, float | None]  # brightness in %, colour in kelvin
 
 
@@ -198,18 +198,18 @@ class DaylightBook:
     rhythms: dict[str, HALightRhythm] = field(default_factory=dict)
     # The entities of each group: its own switch, and the ones for sleep, colour and brightness.
     switches: dict[str, dict[str, str]] = field(default_factory=dict)
-    taken: set[str] = field(default_factory=set)  # groups HouseMind switched off (E-468)
+    taken: set[str] = field(default_factory=set)  # groups HouseMind switched off (E5.23)
     kept_on: set[str] = field(default_factory=set)  # someone put it back on: it stays
-    paused: set[str] = field(default_factory=set)  # resting while a lamp of it is set (E-579)
-    # Someone chose a lamp's light: when. Half an hour later it is on the rhythm again (E-584).
+    paused: set[str] = field(default_factory=set)  # resting while a lamp of it is set (E5.22)
+    # Someone chose a lamp's light: when. Half an hour later it is on the rhythm again (E4.17).
     chosen: dict[str, datetime] = field(default_factory=dict)
     following: dict[str, Following] = field(default_factory=dict)
-    # Where a lamp last was, seen or sent: a plain "on" comes back there (E-467).
+    # Where a lamp last was, seen or sent: a plain "on" comes back there (E5.9).
     last_seen: dict[str, Level] = field(default_factory=dict)
     read_at: datetime | None = None
     known: bool = False  # the settings could be read: no group then means no integration
-    own_for: Callable[[str], HALightRhythm | None] | None = None  # E-471
-    stands: LightLevels | None = None  # each lamp its own percentage (E-494, B-409)
+    own_for: Callable[[str], HALightRhythm | None] | None = None  # E5.24
+    stands: LightLevels | None = None  # each lamp its own percentage (E5.14, B-409)
     states: Mapping[str, State] = field(default_factory=dict)  # the world's, kept up to date
     place: tuple[float, float] | None = None  # latitude, longitude
     zone: tzinfo = UTC
@@ -264,7 +264,7 @@ class DaylightBook:
         if entry is not None:
             return self.rhythms.get(entry)
         if self.known and not self.rhythms and self.own_for is not None:
-            return self.own_for(entity_id)  # no such integration here (E-471, B-385)
+            return self.own_for(entity_id)  # no such integration here (E5.24, B-385)
         return None
 
     def main_switch(self, rhythm: HALightRhythm) -> str | None:
@@ -287,7 +287,7 @@ class DaylightBook:
         now: datetime,
         shift: Callable[[str], float | None] = lambda _: None,
     ) -> tuple[float | None, int | None]:
-        """What the group says now, plus what people here showed they prefer (E-467). None for
+        """What the group says now, plus what people here showed they prefer (E5.9). None for
         what its settings leave alone, or everything when the house has no place."""
         kinds = self.switches.get(rhythm.entry_id, {})
 
@@ -347,7 +347,7 @@ class DaylightBook:
     def stand_data(
         self, entity_id: str, allowed: Collection[str], pct: float | None, warm: float | None
     ) -> dict[str, Any] | None:
-        """A lamp with standen (E-576): the rhythm only picks one of the four – the one nearest
+        """A lamp with standen (E5.15): the rhythm only picks one of the four – the one nearest
         its brightness – with that stand's own brightness and colour; a stand that follows the
         day's rhythm takes the rhythm's colour. None for a lamp on the start values."""
         stands = self.stands

@@ -15,7 +15,7 @@ function sys(disk: TidySystem["disk"], database: number | undefined, loose: numb
   };
 }
 
-describe("the disk ring (E-451)", () => {
+describe("the disk ring (E14.9)", () => {
   it("splits the disk into database, backups, old loose backups, the rest and what is free", () => {
     const parts = diskParts(sys({ state: "ok", total: 62.3 * GB, used: 42.3 * GB, backups: 8 * GB }, 1.5 * GB, [0.5 * GB, 0.8 * GB]));
     expect(parts).not.toBeNull();

@@ -1,4 +1,4 @@
-"""The system of Home Assistant netjes comes first on the page, as a ring (E-451, B-365), in a
+"""The system of Home Assistant netjes comes first on the page, as a ring (E14.9, B-365), in a
 real browser. The administrator's wish (02-11-2026): "kan je deze bovenaan de pagina zetten? en
 indien van toepassing een pie-chart maken of zo'n klok-grafiek maken van de systeemtechnische
 waardes (van vandaag, database, schijf, backups)". So: Systeem right under 'Nu nakijken', with

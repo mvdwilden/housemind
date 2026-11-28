@@ -1,4 +1,5 @@
-"""The day's rhythm of the light in the house (E-465 – E-468, design 68): reading the settings,
+"""The day's rhythm of the light in the house (E5.9, E5.20, E5.21, E5.23,
+design 68): reading the settings,
 taking over on Autonomous and giving back, keeping lamps that burn on the rhythm, and letting go
 of a lamp someone chose for. The working out itself is in ``brain/daylight.py``."""
 
@@ -51,7 +52,7 @@ SETTING = "day_rhythm"
 PLAIN_WAIT_S = 1.0
 ON_THE_RHYTHM = frozenset({"light_on_entry", EVENING, ARRIVAL})  # skills whose "on" follows it
 # A room's lamps are HouseMind's as soon as one of its light rules there is on Autonomous
-# (E-579): from then on nothing else gives them their colour through the day.
+# (E5.22): from then on nothing else gives them their colour through the day.
 ROOM_LIGHT = (
     "light_on_entry",
     "light_off_leave",
@@ -115,7 +116,7 @@ class DaylightPart(Part):
         for entry_id in list(book.taken):
             rhythm = book.rhythms.get(entry_id)
             if rhythm is not None and book.is_on(rhythm):
-                # Put back on while HouseMind was away: that stays (E-468).
+                # Put back on while HouseMind was away: that stays (E5.23).
                 book.taken.discard(entry_id)
                 book.kept_on.add(entry_id)
         for entry_id in list(book.paused):
@@ -131,7 +132,7 @@ class DaylightPart(Part):
             await self._daylight_resume(now, everything=True)
 
     def _daylight_own(self, lamp: str) -> HALightRhythm | None:
-        """A house without that integration (E-471, B-385): the same line over the day, between
+        """A house without that integration (E5.24, B-385): the same line over the day, between
         what this room learned for the evening and for the day, else the start knowledge. A
         house that always uses one colour keeps it. Worked out once an hour."""
         area = self.model.area_of(lamp)
@@ -139,7 +140,7 @@ class DaylightPart(Part):
             return None
         stands = self.daylight.stands
         if stands is not None and not stands.follows_rhythm(lamp):
-            return None  # this lamp does not follow the day's rhythm (E-496)
+            return None  # this lamp does not follow the day's rhythm (E5.25)
         now = self.clock.now()
         kept = self._daylight_own_kept.get(area.id)
         if kept is not None and now - kept[0] < READ_EVERY:
@@ -224,7 +225,7 @@ class DaylightPart(Part):
 
     def _rhythm_skill(self, area_id: str) -> str | None:
         """The light rule of this room that HouseMind does on Autonomous, under which the day's
-        colour goes too (E-579): the room's lamps are its own then. None while none is."""
+        colour goes too (E5.22): the room's lamps are its own then. None while none is."""
         for skill in ROOM_LIGHT:
             if skill in self.skill_params and self.autonomous_here(skill, area_id):
                 return skill
@@ -232,7 +233,7 @@ class DaylightPart(Part):
 
     def _daylight_wanted(self, rhythm: HALightRhythm) -> bool:
         """HouseMind itself steers all lamps of this group once the light of each of their rooms
-        is its own on Autonomous (E-468, E-579): nothing else steers them then, and none is
+        is its own on Autonomous (E5.22, E5.23): nothing else steers them then, and none is
         left without a colour."""
         assert self.gate is not None
         book = self.daylight
@@ -284,7 +285,7 @@ class DaylightPart(Part):
         by_hand = state.attributes.get("manual_control") if state is not None else None
         decision = await self.gate.submit(
             ActionRequest(
-                Layer.PERSON_ANSWER,  # the choice for Autonomous is the yes (E-468)
+                Layer.PERSON_ANSWER,  # the choice for Autonomous is the yes (E5.23)
                 switch,
                 "switch.turn_off",
                 reason="take_over",
@@ -322,7 +323,7 @@ class DaylightPart(Part):
         return True
 
     async def daylight_all_on(self, why: str = "give_back") -> list[str]:
-        """Everything HouseMind took over goes back on (E-112, E-468): what could not."""
+        """Everything HouseMind took over goes back on (E5.23, E13.19): what could not."""
         book = self.daylight
         failed: list[str] = []
         now = self.clock.now()
@@ -333,7 +334,7 @@ class DaylightPart(Part):
         await self._daylight_resume(now, everything=True)
         return failed
 
-    # -- while the administrator sets a lamp's standen (E-579) -----------------------------
+    # -- while the administrator sets a lamp's standen (E5.22) -----------------------------
 
     def _daylight_held(self, rhythm: HALightRhythm, now: datetime) -> bool:
         """A lamp of this group is held by an open Standen window."""
@@ -385,7 +386,7 @@ class DaylightPart(Part):
 
     async def _daylight_resume(self, now: datetime, everything: bool = False) -> None:
         """A group that rested while a lamp of it was being set goes on again once no window
-        holds a lamp of it – or becomes HouseMind's, if by now it may steer it (E-579)."""
+        holds a lamp of it – or becomes HouseMind's, if by now it may steer it (E5.22)."""
         assert self.gate is not None
         book = self.daylight
         back_off = bool(await self.db.get_setting("given_back", False))
@@ -418,7 +419,7 @@ class DaylightPart(Part):
 
     def _daylight_units(self, rhythm: HALightRhythm) -> set[str]:
         """What HouseMind addresses of this group: a group that steers its lamps, or the lamps
-        of a group that only gathers them (E-458)."""
+        of a group that only gathers them (E3.29)."""
         units: set[str] = set()
         for lamp in self.daylight.lamps_of(rhythm):
             units.update(self.model.units([lamp, *self.model.groups.get(lamp, ())]))
@@ -488,7 +489,7 @@ class DaylightPart(Part):
         if is_own(rhythm) and part == "night":
             if lamp in book.following:
                 book.following[lamp].at = now
-            return book.following.get(lamp)  # the night keeps what it learned (E-471)
+            return book.following.get(lamp)  # the night keeps what it learned (E5.24)
         pct, warm = book.level(
             rhythm,
             now,
@@ -500,7 +501,7 @@ class DaylightPart(Part):
         )
         skill = (self._rhythm_skill(area.id) if area is not None else None) or "light_on_entry"
         allowed = self._daylight_may_tell(lamp)
-        stand = book.stand_data(lamp, allowed, pct, warm)  # one of its four standen (E-576)
+        stand = book.stand_data(lamp, allowed, pct, warm)  # one of its four standen (E5.15)
         warm = fitted(lamp, book.states, warm)
         if stand is not None:
             # Compared as the stand is: while the rhythm stays nearest the same stand, nothing.
@@ -545,14 +546,14 @@ class DaylightPart(Part):
 
     async def _daylight_keep_up(self, snapshot: WorldState) -> None:
         """The lamps that burn on the rhythm, each as often and as softly as its group says
-        (E-466). A lamp no longer where HouseMind left it is someone's choice (B-383)."""
+        (E5.21). A lamp no longer where HouseMind left it is someone's choice (B-383)."""
         assert self.skills is not None
         book = self.daylight
         now = snapshot.now
         for unit, at in list(book.chosen.items()):
             if now - at < self._daylight_hand_holds(unit):
                 continue
-            # Half an hour after someone chose (E-584): the day's light again, from this round.
+            # Half an hour after someone chose (E4.17): the day's light again, from this round.
             del book.chosen[unit]
             state = book.states.get(unit)
             rhythm = book.group_of(unit)
@@ -579,14 +580,14 @@ class DaylightPart(Part):
 
     def _daylight_hand_holds(self, unit: str) -> timedelta:
         """How long someone's own choice for a lamp holds before the rhythm takes it again: as
-        long as the catalogue lets a person's hand go first for that kind of lamp (E-584)."""
+        long as the catalogue lets a person's hand go first for that kind of lamp (E4.17)."""
         entity = self.model.entities.get(unit)
         roles = self.gate.state.roles if self.gate is not None else {}
         kind = recognise(self.catalog, entity, roles.get(unit)).kind if entity else None
         return timedelta(hours=kind.people_win_max_hours if kind is not None else 0.5)
 
     def _daylight_saw(self, change: StateChange, now: datetime) -> None:
-        """What happens to its lamps and its switches (E-467, E-468)."""
+        """What happens to its lamps and its switches (E5.9, E5.23)."""
         if change.new is None:
             return
         if change.entity_id.startswith("switch."):
@@ -649,7 +650,7 @@ class DaylightPart(Part):
         if change.old is not None and change.old.state == "off":
             if before is None or not chosen(level, before):
                 # A plain "on", from a button or an automation: back where it last was, so
-                # nobody chose a colour and it gets the day's (E-467).
+                # nobody chose a colour and it gets the day's (E5.9).
                 if lamp not in self.model.groups:
                     self._daylight_plain.add(lamp)
                     if self._daylight_task is None:
@@ -661,8 +662,8 @@ class DaylightPart(Part):
             left = book.following.get(unit)
             if left is None or not chosen(level, (left.pct, left.kelvin)):
                 return
-        # Someone chose: it stays – half an hour at most, or until the lamp goes out (E-467,
-        # E-584) – and it teaches.
+        # Someone chose: it stays – half an hour at most, or until the lamp goes out (E5.9,
+        # E4.17) – and it teaches.
         book.following.pop(unit, None)
         book.chosen[unit] = now
         self._daylight_plain.discard(lamp)

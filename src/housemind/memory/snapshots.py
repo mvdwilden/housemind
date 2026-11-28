@@ -1,4 +1,4 @@
-"""What HouseMind learned, kept every night (E-94, 20.13).
+"""What HouseMind learned, kept every night (E4.16, 20.13).
 
 At 04:00 HouseMind writes what it learned – the skills' counts, steps and values, what reading
 the history taught, and the rhythm of the house – as one readable file in ``snapshots/``, the

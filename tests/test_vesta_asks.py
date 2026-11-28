@@ -1,4 +1,4 @@
-"""Vesta asks the questions (E-252, B-96), from the user's side: what waits for an answer – a
+"""Vesta asks the questions (E10.28, B-96), from the user's side: what waits for an answer – a
 proposal, a task – Vesta asks in her window, in her own words, one at a time. Each test fails
 without it; what it checks is in its docstring."""
 
@@ -53,7 +53,7 @@ async def test_a_proposal_is_asked_by_vesta_in_her_window(tmp_path: Path) -> Non
         ws = await client.ws_connect("/api/ws", headers={"X-Remote-User-Id": "demo-user-1"})
         await ws.send_json({"type": "hello", "browserLanguage": "nl"})
         ask = (await _until(ws, "vesta_ask"))["vesta_ask"]
-        actions = ["do", "not_now", "from_now", "never", "why"]  # Waarom? too (E-349)
+        actions = ["do", "not_now", "from_now", "never", "why"]  # Waarom? too (E10.18)
         assert ask["kind"] == "proposal" and ask["actions"] == actions
         assert "?" in ask["text"] and "Woonkamer" not in ask["text"]  # her words, plain names
         assert ask["follow"] is False
@@ -104,7 +104,7 @@ async def test_what_needs_you_comes_first_and_only_to_whom_it_concerns(tmp_path:
 
 
 async def test_a_task_answered_in_her_window_and_closing_means_later(tmp_path: Path) -> None:
-    """ "Ik kijk ernaar" in her window – the same three answers as on the card (E-403) – closes
+    """ "Ik kijk ernaar" in her window – the same three answers as on the card (E10.41) – closes
     the task and she says so in her words; closing her window without an answer leaves it in the
     list, and she does not ask the next right away."""
     hm, _ha, _clock = await _house(tmp_path, level=3)
@@ -158,11 +158,11 @@ async def test_her_voice_may_unlock_and_an_update_always_loads(tmp_path: Path) -
 
 async def test_her_window_is_one_choice_for_the_whole_house(tmp_path: Path) -> None:
     """Whether Vesta opens her window with a question by herself is one choice for the whole
-    house (E-450; the administrator, 02-11-2026: "de expert kan de Vesta popup uitzetten ... en
+    house (E10.29; the administrator, 02-11-2026: "de expert kan de Vesta popup uitzetten ... en
     dan geldt het voor iedereen"). The administrator turns it off: the window goes, also for a
     resident, and the question still waits in the list. A resident cannot turn it on again,
     for the house nor for themselves. On again: her window comes back for everyone, also for
-    someone who once chose 'off' for themselves (E-350: that own choice counts no more)."""
+    someone who once chose 'off' for themselves (E10.29: that own choice counts no more)."""
     hm, _ha, _clock = await _house(tmp_path, level=4)
     await hm.db.execute(
         "INSERT OR REPLACE INTO people(user_id, display_name, level, preferences, created) "

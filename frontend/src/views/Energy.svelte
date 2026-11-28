@@ -1,13 +1,12 @@
 <script lang="ts">
-  // Energy per level (E-73, E-346, E-364): a sentence, now and today and the day clock (level
+  // Energy per level (E8.17, E8.18, E8.20): a sentence, now and today and the day clock (level
   // 2); the plan in one chart with a timeline, tips, costs and base load (level 3); more detail
-  // and the calculation per quarter (level 4). The home battery and the car are only shown
-  // (E-363): there is nothing here to steer them with.
+  // and the calculation per quarter (level 4). The home battery and the car are not on it (E8.4,
+  // E11.52): HouseMind does not steer them, and Home Assistant's Energy dashboard shows them.
   import DeviceIcon from "../components/DeviceIcon.svelte";
   import EnergyClock from "../components/EnergyClock.svelte";
   import EnergyFlow from "../components/EnergyFlow.svelte";
   import EnergyPlan from "../components/EnergyPlan.svelte";
-  import { kw } from "../lib/energyplan";
   import type { EnergyView } from "../lib/types";
   import type { T } from "../lib/ui";
 
@@ -15,17 +14,11 @@
     energy: EnergyView;
     level: number;
     t: T;
-    onmore?: (id: string) => void; // Lees meer: the manual at that part (E-388)
+    onmore?: (id: string) => void; // Lees meer: the manual at that part (E8.6)
   }
   let { energy, level, t, onmore }: Props = $props();
-  const TODAY = ["solar_kwh", "import_kwh", "export_kwh", "battery_in_kwh", "battery_out_kwh", "car_kwh"] as const;
+  const TODAY = ["solar_kwh", "import_kwh", "export_kwh"] as const;
 
-  function flow(watts: number | null): string {
-    if (watts === null) return "";
-    if (watts > 50) return t("ui.energy.now.charging", { kw: kw(watts, t) });
-    if (watts < -50) return t("ui.energy.now.discharging", { kw: kw(watts, t) });
-    return t("ui.energy.now.idle");
-  }
   function kwh(value: number): string {
     return `${value.toFixed(1).replace(".", t("format.decimal"))} kWh`;
   }
@@ -36,7 +29,7 @@
 <section class="card">
   <p class="sentence">{energy.sentence}</p>
   {#if energy.measuringDay}
-    <!-- The first weeks (E-408): how far the measuring is. -->
+    <!-- The first weeks (E8.6): how far the measuring is. -->
     {@const m = energy.measuringDay}
     {@const label = t("ui.energy.measuring_day", { day: Math.min(m.day, m.of), of: m.of })}
     <p class="measuring">{label}</p>
@@ -52,7 +45,7 @@
 {#if live}
   <section class="block">
     <h2>{t("ui.energy.now.title")}</h2>
-    <!-- Where the power flows now, as lines (E-436, design 52). -->
+    <!-- Where the power flows now, as lines (E11.30, design 52). -->
     <EnergyFlow {live} {t} />
     {#if today.length}
       <h3>{t("ui.energy.today.title")}</h3>

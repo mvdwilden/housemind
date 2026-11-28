@@ -1,11 +1,11 @@
 <script lang="ts">
-  // Test het huis (E-474 – E-481, E-518, E-519, design 70, 85): for an administrator on Expert,
+  // Test het huis (E17.4, E17.5, E17.6, E17.8, E17.9, E17.10, E17.11, E17.12, design 70, 85): for an administrator on Expert,
   // in the real house and in a demo house. Right of the main screen on a wide screen, like Speel
   // het huis; on a phone as its own page. Speel het na: the server lays the chosen situation over
   // the picture of now and says per line what HouseMind would do and how that goes for real;
   // nothing is switched until Doe het echt, which does it all in the house and puts it back after
-  // a minute (E-518). While that runs, the play takes the place of the list. Loop zelf rond is
-  // the testkwartier (E-477). What just happened in the room follows the house (E-478).
+  // a minute (E17.5). While that runs, the play takes the place of the list. Loop zelf rond is
+  // the testkwartier (E17.8). What just happened in the room follows the house (E17.9).
   import DeviceIcon from "../components/DeviceIcon.svelte";
   import type { TestView } from "../lib/types";
   import type { T } from "../lib/ui";
@@ -182,7 +182,7 @@
   .chips button { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--edge); background: var(--raised); color: var(--text); cursor: pointer; }
   .chips button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
   .chips .clear { color: var(--muted); }
-  /* A part of the day brings its light (E-519): that button is half on. */
+  /* A part of the day brings its light (E17.6): that button is half on. */
   .chips button.implied { border-style: dashed; border-color: var(--accent); color: var(--accent); }
   .result ul, .happened ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
   .result li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--raised); border: 1px solid var(--line); font-size: calc(14px * var(--text-scale)); line-height: 1.4; }

@@ -1,8 +1,8 @@
-"""The weekly house report (E-91, B-33): what HouseMind did, learned, saved and noticed.
+"""The weekly house report (E11.41, B-33): what HouseMind did, learned, saved and noticed.
 
 Once a week (Sunday evening, each person can pick another day), per level: Informed gets two
 short sentences, Involved a short list, Expert the list with a few extra numbers. Carefree
-gets nothing – it just works (E-17). The numbers come from what HouseMind already keeps; the
+gets nothing – it just works (E10.34). The numbers come from what HouseMind already keeps; the
 report is stored so the brain screen can show the latest one.
 """
 

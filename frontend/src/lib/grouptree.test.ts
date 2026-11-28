@@ -10,7 +10,7 @@ function row(id: string, group?: string[], radio = true): DeviceRow {
   };
 }
 
-describe("groups with their devices in Apparaten en entiteiten (E-312)", () => {
+describe("groups with their devices in Apparaten en entiteiten (E3.28)", () => {
   it("puts a smaller group inside the bigger one and each lamp under the smallest group", () => {
     const lamps = ["wash1", "wash2", "shower1", "shower2", "wc"].map((id) => row(id));
     const bath = row("bath", ["wash1", "wash2", "shower1", "shower2", "wc"]);

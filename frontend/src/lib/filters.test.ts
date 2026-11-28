@@ -21,7 +21,7 @@ const defs: FilterDef<Auto>[] = [
   { key: "scene", title: "Scène", values: (a) => (a.scene ? ["yes"] : []), label: () => "Start een scène of script", hideNone: true },
 ];
 
-describe("ordering and filtering (E-258)", () => {
+describe("ordering and filtering (E11.45)", () => {
   it("is 'or' within one filter and 'and' between filters", () => {
     let chosen = toggle({}, "room", "Hal");
     chosen = toggle(chosen, "room", "Woonkamer");
@@ -73,7 +73,7 @@ describe("ordering and filtering (E-258)", () => {
   });
 });
 
-describe("the Filter button and the chosen chips (E-276)", () => {
+describe("the Filter button and the chosen chips (E11.7)", () => {
   it("counts every chosen value and lists them in the order of the filters", () => {
     const chosen = toggle(toggle(toggle({}, "part", "covers"), "room", "Keuken"), "scene", "yes");
     expect(howMany(chosen)).toBe(3);

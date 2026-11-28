@@ -1,8 +1,8 @@
 <script lang="ts" generics="I">
-  // Under the filter bar of a long list (E-325, B-196 – B-198): how many there are, which
+  // Under the filter bar of a long list (E11.8, B-196 – B-198): how many there are, which
   // details a row shows (and compact), and Exporteren – of what search and filter show now,
-  // made in this browser; nothing leaves the house (E-15). No export on a phone. Without a
-  // def only the count: Klaar voor autonomie? has no Kolommen and no Exporteren (E-501).
+  // made in this browser; nothing leaves the house (E15.4). No export on a phone. Without a
+  // def only the count: Klaar voor autonomie? has no Kolommen and no Exporteren (E11.43).
   import Icon from "./Icon.svelte";
   import { listChoice, setListChoice } from "../lib/device.svelte";
   import { chosenColumns, csv, fileName, KINDS, markdown, table, type ExportKind, type ListDef, type Page } from "../lib/lists";

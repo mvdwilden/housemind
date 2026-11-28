@@ -1,4 +1,4 @@
-"""The energy screen per level (E-73, E-364) and its settings (E-66, E-71)."""
+"""The energy screen per level (E8.17, E8.18) and its settings (E8.2, E8.14)."""
 
 from __future__ import annotations
 
@@ -47,14 +47,14 @@ async def test_energy_per_level(tmp_path: Path) -> None:
     assert one["features"]["energy"] is True and "energy" not in one  # Carefree sees nothing
     assert two["energy"]["sentence"].startswith("Ik meet nog 14 dagen")  # one sentence
     assert "chart" not in two["energy"]
-    # Now and today from Informed (E-364): each battery and the car, only shown (E-363).
+    # Now and today from Informed (E8.17): the sun, the grid and the house – this house has a
+    # home battery and a car, and neither is shown (E8.4).
     live = two["energy"]["live"]
-    assert live["batteries"] and live["batteries"][0]["pct"] is not None
-    assert live["car"] is not None and live["car"]["plugged"] is True
+    assert set(live) == {"solar", "grid", "house"} and live["house"] is not None
     assert "charging" not in three["energy"] and "batteries" not in three["energy"]
     chart = three["energy"]["chart"]
     assert len([p for p in chart if not p["past"]]) == 72
-    assert all(p["battery"] == 0 and p["car"] == 0 for p in chart if not p["past"])
+    assert all("battery" not in p and "car" not in p for p in chart)
     assert {"today", "month"} <= set(three["energy"]["costs"]) and "tips" in three["energy"]
     assert "table" not in three["energy"]
     # The table per quarter is gone (QA 3, schermen 4): the chart shows the plan.
@@ -80,7 +80,7 @@ async def test_energy_settings_over_the_websocket(tmp_path: Path) -> None:
     assert hm.energy is not None
     app = create_app(hm, tmp_path, ingress_only=False)
     async with TestClient(TestServer(app)) as client:
-        # Charging is no longer set here (E-363): the old message does nothing.
+        # Charging is no longer set here (E8.4): the old message does nothing.
         ws = await client.ws_connect("/api/ws", headers={"X-Remote-User-Id": "demo-user-1"})
         await ws.send_json({"type": "hello"})
         await _next(ws, "snapshot")
@@ -101,7 +101,7 @@ async def test_energy_settings_over_the_websocket(tmp_path: Path) -> None:
 
 
 async def test_while_measuring_the_sentence_says_what_comes_after(tmp_path: Path) -> None:
-    """Asked in the real house: "wat bedoel je met 'slim plannen'?" (E-388). The sentence names
+    """Asked in the real house: "wat bedoel je met 'slim plannen'?" (E8.6). The sentence names
     what HouseMind steers in this house, only when it pays – or that it steers nothing – and
     Lees meer opens the part of the manual that explains it."""
     hm, _, _ = await start(tmp_path)

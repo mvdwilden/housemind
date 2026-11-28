@@ -53,7 +53,7 @@ async def test_a_week_of_life_teaches_the_brain(tmp_path: Path) -> None:
     rng = random.Random(3)
     assert hm.learning is not None
 
-    # Day 1: within 24 hours the first proposals come from start knowledge (S-04, E-160).
+    # Day 1: within 24 hours the first proposals come from start knowledge (E1.10, E4.10).
     day1 = routine(clock.now().date(), rng)
     await live(hm, clock, day1, MONDAY + timedelta(days=1))
     now = clock.now()

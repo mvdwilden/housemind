@@ -7,11 +7,11 @@
     closeLabel: string;
     onclose: () => void;
     wide?: boolean;
-    full?: boolean; // the whole screen on a phone (the manual, E-238)
-    whole?: boolean; // the whole screen everywhere (the manual's Groter, E-324)
+    full?: boolean; // the whole screen on a phone (the manual, E18.8)
+    whole?: boolean; // the whole screen everywhere (the manual's Groter, E18.8)
     children: Snippet;
-    foot?: Snippet; // short messages at the foot of the sheet, never over it (E-259, B-107)
-    brief?: Snippet; // "Bewaard" as plain text in the head, next to Close (E-174)
+    foot?: Snippet; // short messages at the foot of the sheet, never over it (E11.3, B-107)
+    brief?: Snippet; // "Bewaard" as plain text in the head, next to Close (E11.25)
   }
 
   let { title, closeLabel, onclose, wide = false, full = false, whole = false, children, foot, brief }: Props = $props();

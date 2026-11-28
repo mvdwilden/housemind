@@ -1,4 +1,4 @@
-"""The AI budget split (E-49, 20.19): Vesta's sentences use the cheapest model and at most
+"""The AI budget split (E12.5, 20.19): Vesta's sentences use the cheapest model and at most
 half the monthly budget; on Expert an administrator gives each task a model of its own, and
 sees what each task cost. Each test fails without the build."""
 

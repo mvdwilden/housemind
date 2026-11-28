@@ -20,7 +20,7 @@
               aria-label="{room.name}: {room.summary}">
               <strong>{room.name}</strong>
               <span class="info">
-                <!-- A lamp per lamp that is on, with how bright (E-510). -->
+                <!-- A lamp per lamp that is on, with how bright (E11.14). -->
                 {#each (room.active ?? []).filter((a) => a.icon === "lamp").slice(0, 3) as lamp, i (i)}
                   <span class="lamp" title={lamp.name}><DeviceIcon name="lamp" size={16} pct={lamp.pct} />{#if lamp.pct != null}<span class="mono">{lamp.pct}%</span>{/if}</span>
                 {/each}

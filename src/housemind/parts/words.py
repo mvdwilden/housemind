@@ -1,10 +1,10 @@
-"""Learning and explaining in words (E-415, E-418, design 50.3).
+"""Learning and explaining in words (E12.14, design 50.3).
 
-What HouseMind learned per room, in the sentences of the readiness card (E-385), on Brein ›
+What HouseMind learned per room, in the sentences of the readiness card (E4.28), on Brein ›
 Ritme – and with AI, once a day, the same as a short story per room. The weekly report, with
 AI, as one paragraph of plain words. The AI only writes: the facts and every number come from
-the core (E-162), and a text that says more is not used. All AI work runs in its own queue,
-beside the core (E-414); without AI everything reads as before.
+the core (E4.6), and a text that says more is not used. All AI work runs in its own queue,
+beside the core (E12.2); without AI everything reads as before.
 """
 
 from __future__ import annotations
@@ -42,10 +42,10 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-HABITS_AGAIN = timedelta(days=1)  # the stories per room, once a day (E-415)
+HABITS_AGAIN = timedelta(days=1)  # the stories per room, once a day (E12.14)
 STORY_ROOMS = 3  # the stories of the rooms learned this week that go with the report
-RULES_AGAIN = timedelta(days=7)  # house rules the AI suggests, once a week (E-417)
-UNUSUAL_PER_DAY = 3  # questions about something unusual, at most, a day (E-416)
+RULES_AGAIN = timedelta(days=7)  # house rules the AI suggests, once a week (E12.16)
+UNUSUAL_PER_DAY = 3  # questions about something unusual, at most, a day (E12.15)
 UNUSUAL_QUIET = timedelta(days=30)  # after 'Nee, laat aan': not about that lamp again
 OFF_OR_KEEP = (("yes", "notify.answer.turn_off"), ("no", "notify.answer.keep_on"))
 
@@ -103,13 +103,13 @@ class WordsPart(Part):
         kept = await self.db.get_setting("rule_suggest", {})
         self._rule_suggest = kept if isinstance(kept, dict) else {}
 
-    # -- your habits per room (E-415) -----------------------------------------------------
+    # -- your habits per room (E12.14) -----------------------------------------------------
 
     @staticmethod
     def habit_facts(parts: list[dict[str, Any]]) -> dict[str, list[str]]:
         """Per room what HouseMind learned, in the sentences of the readiness card: only what it
         asks or does itself – what it is still watching, it has not learned yet, nor a rule
-        that never saw its situation (E-485)."""
+        that never saw its situation (E3.8)."""
         out: dict[str, list[str]] = {}
         for part in parts:
             for row in part.get("skills", []):
@@ -147,7 +147,7 @@ class WordsPart(Part):
 
     def habit_words_when_due(self) -> None:
         """From the quarter-hour look, with AI on: the stories per room, once a day per
-        language, queued beside the core (E-414)."""
+        language, queued beside the core (E12.2)."""
         assert self.learning is not None
         if all(step is Step.OBSERVE for step in self.learning.steps.values()):
             return  # nothing learned yet that it asks or does itself
@@ -182,7 +182,7 @@ class WordsPart(Part):
     def _masked(self, line: str, lang: str) -> str:
         """A sentence of the card with the rooms as labels: "de lamp in de gang" becomes "de lamp
         in hall_1", so that it comes back as "de lamp in de gang" (the privacy filter does the
-        rest: Home Assistant's names, people, codes, E-15)."""
+        rest: Home Assistant's names, people, codes, E15.4)."""
         pairs = []
         for area_id in self.model.areas:
             label = self.ai.labels.area(area_id)
@@ -193,7 +193,7 @@ class WordsPart(Part):
             line = re.sub(rf"(?<!\w){re.escape(plain)}(?!\w)", label, line, flags=re.IGNORECASE)
         return line
 
-    # -- the weekly report in words (E-418) -----------------------------------------------
+    # -- the weekly report in words (E12.14) -----------------------------------------------
 
     def report_words(self, data: dict[str, Any], level: int, lang: str) -> tuple[list[str], bool]:
         """The report for one person: from Involved, with AI, the AI's paragraph – Expert also
@@ -239,7 +239,7 @@ class WordsPart(Part):
             "UPDATE reports SET data = ? WHERE week = ?", (json.dumps(data), week)
         )
 
-    # -- something unusual as a question (E-416) ------------------------------------------
+    # -- something unusual as a question (E12.15) ------------------------------------------
 
     async def _unusual(self, snapshot: WorldState) -> None:
         """Every quarter of an hour: a lamp on for hours in a room where nobody has been. The
@@ -282,7 +282,7 @@ class WordsPart(Part):
         await self.db.set_setting("unusual_asked", {day: count})
 
     async def _ask_unusual(self, unusual: Unusual, topic: str) -> None:
-        """The AI's question: a possible reason, with the hours of the core (E-416)."""
+        """The AI's question: a possible reason, with the hours of the core (E12.15)."""
         try:
             lang = self.languages.resolve(self._language())
             local = self.clock.now().astimezone(self.world.tz) if self.world else self.clock.now()
@@ -317,7 +317,7 @@ class WordsPart(Part):
 
     async def answer_unusual(self, topic: str, yes: bool, user_id: str | None) -> dict[str, Any]:
         """'Ja, zet uit': off through the safety gate, as a person's answer. 'Nee, laat aan':
-        it stays on, and HouseMind does not ask about that lamp for a month (E-416)."""
+        it stays on, and HouseMind does not ask about that lamp for a month (E12.15)."""
         assert self.gate is not None
         entity_id = topic.split(":", 2)[2] if topic.count(":") >= 2 else ""
         if not entity_id.startswith("light."):
@@ -345,11 +345,11 @@ class WordsPart(Part):
         await self._notify()
         return {"ok": decision.executed}
 
-    # -- house rules the AI suggests (E-417) ----------------------------------------------
+    # -- house rules the AI suggests (E12.16) ----------------------------------------------
 
     def rule_suggestions_when_due(self) -> None:
         """From the quarter-hour look, with AI on: once a week the AI may suggest house rules
-        from what HouseMind learned, queued beside the core (E-414)."""
+        from what HouseMind learned, queued beside the core (E12.2)."""
         assert self.learning is not None
         if all(step is Step.OBSERVE for step in self.learning.steps.values()):
             return
@@ -379,7 +379,7 @@ class WordsPart(Part):
             "SELECT DISTINCT skill, area_id FROM proposals "
             "WHERE answer = 'never' AND skill IS NOT NULL"
         )
-        for row in rows:  # 'Nooit zo' on a proposal: that, there, is not wanted (E-133)
+        for row in rows:  # 'Nooit zo' on a proposal: that, there, is not wanted (E4.13)
             what = self.languages.text(lang, f"skills.{row['skill']}")
             refused.append(f"{what} {self.ai.labels.area(row['area_id']) or ''}".strip())
         found = await self.ai.suggest_rules(
@@ -415,8 +415,8 @@ class WordsPart(Part):
     async def answer_rule_suggestion(
         self, topic: str, yes: bool, user_id: str | None
     ) -> dict[str, Any]:
-        """Yes: the house rule is made, as a person's own (E-87). No: it is not suggested
-        again (E-417)."""
+        """Yes: the house rule is made, as a person's own (E4.30). No: it is not suggested
+        again (E12.16)."""
         number = topic.split(":", 1)[1]
         state = self._rule_suggest
         found = state.get("open", {}).pop(number, None)

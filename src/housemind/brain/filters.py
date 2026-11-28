@@ -1,4 +1,4 @@
-"""Ordering and filtering (E-258, B-106): where an automation, scene, script or device acts,
+"""Ordering and filtering (E11.45, B-106): where an automation, scene, script or device acts,
 which part of the house it is about, what starts it and how far HouseMind goes with it – in a
 few plain groups, for the buttons above a list. Showing only: nothing here changes the house.
 """

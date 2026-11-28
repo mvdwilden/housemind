@@ -1,4 +1,4 @@
-"""HouseMind's status in HA (E-96, E-97): state, house mode, health and saving."""
+"""HouseMind's status in HA (E3.10): state, house mode, health and saving."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ async def async_setup_entry(
 
 class HouseMindState(HouseMindEntity, SensorEntity):
     """The Orb in one word, like on the screen (calm, attention, learning …), and why when it
-    concerns the whole house (E-389)."""
+    concerns the whole house (E10.4)."""
 
     @property
     def native_value(self) -> str | None:
@@ -61,9 +61,9 @@ class HouseMindEnum(HouseMindEntity, SensorEntity):
 
 
 class HouseMindSaving(HouseMindEntity, SensorEntity):
-    """What HouseMind saved on energy so far, measured honestly (S-03). While it still
+    """What HouseMind saved on energy so far, measured honestly (E1.9). While it still
     measures, it says so with the days left, in HouseMind's own words – never "Unknown"
-    (E-234)."""
+    (E8.7)."""
 
     @property
     def _measuring(self) -> str | None:

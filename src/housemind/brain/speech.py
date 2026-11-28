@@ -1,4 +1,4 @@
-"""Speaking by itself (E-19, E-22, B-32).
+"""Speaking by itself (E2.7, E10.9, B-32).
 
 HouseMind only speaks in a room where someone is, never while the house sleeps (except in an
 emergency), at most a few times a day and at least 15 minutes apart. A shared speaker follows
@@ -51,7 +51,7 @@ class Speech:
     ha: HomeAssistant
     devices: dict[str, str] = field(default_factory=dict)  # area → speaker
     tts: str | None = None
-    voice: Voice | None = None  # Vesta's voice (E-230); a satellite keeps its own
+    voice: Voice | None = None  # Vesta's voice (E10.12); a satellite keeps its own
 
     def can(self, area_id: str | None) -> bool:
         if area_id is None or area_id not in self.devices:
@@ -70,7 +70,7 @@ class Speech:
         local: datetime,
         per_day_level4: int | None = None,
     ) -> bool:
-        """May HouseMind say something by itself here, now (E-19, E-22, B-32)?"""
+        """May HouseMind say something by itself here, now (E2.7, E10.9, B-32)?"""
         if not self.can(area_id) or sleeping or not levels_home:
             return False
         calmest = min(levels_home)

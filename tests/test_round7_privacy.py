@@ -69,7 +69,7 @@ def test_a_name_the_integration_gave_stays_a_plain_word_in_a_question() -> None:
     """The administrator asked "Zet de lichten in de garage aan." and the AI got "Zet de
     [device] in de garage_1 aan.": a sensor that is not shared is called "Lichten" by its
     integration, and every name of such an entity was hidden. The AI could not know what was
-    meant (E-453). A name a person gave is still hidden."""
+    meant (E12.10). A name a person gave is still hidden."""
     model = HouseModel()
     model.areas["garage"] = Area("garage", "Garage")
     model.entities["sensor.lights"] = Entity("sensor.lights", "r1", "Lichten")  # its own name

@@ -1,4 +1,4 @@
-"""Something unusual as a question (E-416, design 50.3): the core itself sees that a lamp has
+"""Something unusual as a question (E12.15, design 50.3): the core itself sees that a lamp has
 been on for hours in a room where nobody has been, and Vesta asks "Zal ik hem uitzetten?".
 Only a person's yes switches it off; the core goes on as it was. With AI, the AI thinks of a
 possible reason and words the question – with the hours of the core. Each test fails without
@@ -79,7 +79,7 @@ async def test_a_lamp_on_for_hours_in_an_empty_room_becomes_a_question(tmp_path:
     assert "4 uur" in asked["text"] and asked["text"].endswith("Zal ik hem uitzetten?")
     assert asked["labels"] == {"yes": "Ja, zet uit", "no": "Nee, laat aan"}
     assert ha.states[LAMP].state == "on"  # the core goes on as it was
-    # Vesta asks it too, within the person's question budget (E-294), when there is room today.
+    # Vesta asks it too, within the person's question budget (E10.31), when there is room today.
     hm.router._sent_today.clear()
     asks = await hm.vesta_asks("demo-user-1", 3, True)
     assert [a["kind"] for a in asks if a["text_key"].startswith("notify.unusual")] == ["unusual"]

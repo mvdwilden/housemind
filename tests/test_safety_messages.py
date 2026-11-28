@@ -1,5 +1,5 @@
 """Safety never drops away, quiet hours per person, emergencies for everyone with the HA app
-(E-289, E-290, E-291, E-20, E-126, E-127; design 20.2 – 20.4). Each test fails without the
+(E10.34, E10.36, E10.37, E10.38, E10.39; design 20.2 – 20.4). Each test fails without the
 change; the finding or the requirement is in its docstring."""
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ async def _raise(hm, clock, kind, topic, sleeping=False, concerns="home", local=
 async def test_an_emergency_reaches_who_chose_nothing_but_not_who_said_no(
     tmp_path: Path,
 ) -> None:
-    """E-20, E-291: who chose nothing still gets an emergency; only an explicit no stops it.
+    """E10.38: who chose nothing still gets an emergency; only an explicit no stops it.
     Before, Carefree got nothing unless they had said yes."""
     hm, _clock, ha = await start(tmp_path, {1: 1, 2: 1}, {2: {"emergency_push": False}}, at=DAY)
     await ha.simulate("binary_sensor.kitchen_smoke", "on")
@@ -46,7 +46,7 @@ async def test_an_emergency_reaches_who_chose_nothing_but_not_who_said_no(
 
 
 async def test_every_phone_with_the_app_gets_an_emergency(tmp_path: Path) -> None:
-    """E-291: also a phone HouseMind cannot link to a person (a tablet, a child's phone)."""
+    """E10.38: also a phone HouseMind cannot link to a person (a tablet, a child's phone)."""
     hm, _clock, ha = await start(tmp_path, {1: 2}, at=DAY)
     ha.notify_services.add("mobile_app_kitchen_tablet")
     await hm._refresh_people()
@@ -56,7 +56,7 @@ async def test_every_phone_with_the_app_gets_an_emergency(tmp_path: Path) -> Non
 
 
 async def test_an_emergency_comes_before_housemind_is_set_up(tmp_path: Path) -> None:
-    """E-277, E-291: before setting up, emergency reactions and their message still work –
+    """E10.38, E13.4: before setting up, emergency reactions and their message still work –
     also for a phone that belongs to nobody HouseMind knows yet."""
     hm, _clock, ha = await start(tmp_path, {}, at=DAY)
     hm.activated = False
@@ -72,7 +72,7 @@ async def test_an_emergency_comes_before_housemind_is_set_up(tmp_path: Path) -> 
 
 
 async def test_safety_ignores_the_choice_per_kind_and_comes_at_night(tmp_path: Path) -> None:
-    """E-289: "the door is open while nobody is home" comes always – also when someone on
+    """E10.37: "the door is open while nobody is home" comes always – also when someone on
     level 3 switched important messages off, and also while the house sleeps."""
     hm, clock, _ha = await start(tmp_path, {1: 3}, at=LATE)
     hm._people[0].preferences = {"kinds": {"important": False, "info": True, "learning": True}}
@@ -93,7 +93,7 @@ async def test_carefree_gets_safety_only_after_a_yes(tmp_path: Path) -> None:
 
 
 async def test_quiet_hours_hold_a_message_until_they_end(tmp_path: Path) -> None:
-    """E-290: in your quiet hours only emergencies and safety come; the rest comes when they
+    """E10.39: in your quiet hours only emergencies and safety come; the rest comes when they
     end, if it still matters. Before, "night" was only the house mode sleep."""
     hm, clock, _ha = await start(tmp_path, {1: 3}, at=LATE)
     person = hm._people[0]
@@ -112,7 +112,7 @@ async def test_quiet_hours_hold_a_message_until_they_end(tmp_path: Path) -> None
 
 
 async def test_expert_sets_own_quiet_hours(tmp_path: Path) -> None:
-    """E-290, E-128: on level 4 the time window for messages is one's own."""
+    """E10.34, E10.39: on level 4 the time window for messages is one's own."""
     hm, _clock, _ha = await start(tmp_path, {1: 4, 2: 3}, at=DAY)
     for user_id, prefs in (
         ("demo-user-1", '{"quiet_from": "21:00", "quiet_until": "06:15"}'),
@@ -127,7 +127,7 @@ async def test_expert_sets_own_quiet_hours(tmp_path: Path) -> None:
 
 
 async def test_a_message_counts_as_ignored_only_after_three_hours(tmp_path: Path) -> None:
-    """E-127: ignoring is a few hours without a reaction. Before, every message counted as
+    """E10.34: ignoring is a few hours without a reaction. Before, every message counted as
     ignored the moment it went out, so after five a kind never came directly again."""
     hm, clock, _ha = await start(tmp_path, {1: 4}, at=DAY)
     assert hm.router is not None
@@ -184,7 +184,7 @@ async def test_the_counters_survive_a_restart(tmp_path: Path) -> None:
 async def test_the_bundle_comes_once_at_ones_own_time_with_only_ones_own_things(
     tmp_path: Path,
 ) -> None:
-    """B-30, E-126: one bundle a day per person, at their own time, only with what is for
+    """B-30, E10.36: one bundle a day per person, at their own time, only with what is for
     them. Before, it came every quarter from 19:00 and held messages for admins went to all."""
     hm, clock, _ha = await start(tmp_path, {1: 2, 2: 2}, at=DAY)
     admin, other = hm._people
@@ -205,7 +205,7 @@ async def test_the_bundle_comes_once_at_ones_own_time_with_only_ones_own_things(
 
 
 async def test_the_screen_shows_not_chosen_as_not_chosen(tmp_path: Path) -> None:
-    """E-20: yes, no, or not chosen yet – the screen and the introduction show which."""
+    """E10.38: yes, no, or not chosen yet – the screen and the introduction show which."""
     hm, _clock, _ha = await start(tmp_path, {1: 1}, at=DAY)
     viewer = await views.load_viewer(hm, "demo-user-1", "Resident 1", False)
     assert views.preferences(viewer)["emergencyPush"] is None

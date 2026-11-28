@@ -1,21 +1,21 @@
-"""Notifications (E-126 t/m E-128, E-20, E-122, E-289 t/m E-291, B-30, B-31, H8.1, H20).
+"""Notifications (E10.34, E10.36, E10.37, E10.38, E10.39, E10.40, B-30, B-31, H8.1, H20).
 
 Four kinds:
 - emergency  always, to every phone with the HA app, also at night; only an explicit "no"
-             to messages in danger stops it (E-20, E-291)
+             to messages in danger stops it (E10.38)
 - important  directly, to whom it concerns (B-31), within each person's daily budget;
-             safety never waits for a budget, a counter or quiet hours (E-289)
+             safety never waits for a budget, a counter or quiet hours (E10.37)
 - info       bundled into one moment a day per person (19:00 unless chosen, B-30)
 - learning   proposals and questions (B-16)
 
 Everything that is not an emergency or about safety waits for the end of a person's quiet
-hours (E-290). One topic is one notification: it is updated, not repeated, and disappears
-when solved (E-122). Phone buttons are signed so nobody can fake a "Do it" (E-86, lesson M3).
+hours (E10.39). One topic is one notification: it is updated, not repeated, and disappears
+when solved (E10.40). Phone buttons are signed so nobody can fake a "Do it" (E15.9, lesson M3).
 
 Each person can put a kind of message off ("Later": 1, 4 or 8 hours, or until tomorrow 08:00)
 or switch it off ("Niet meer tonen"), never an emergency; it then neither shows in their app
-nor goes to their phone, and Logboek can switch it on again (E-372). The cameras while nobody
-is home are one message, a line per place and kind (E-373).
+nor goes to their phone, and Logboek can switch it on again (E10.40). The cameras while nobody
+is home are one message, a line per place and kind (E9.21).
 """
 
 from __future__ import annotations
@@ -43,22 +43,22 @@ class Kind(StrEnum):
     LEARNING = "learning"
 
 
-BUDGET = {1: 0, 2: 3, 3: 6, 4: 20}  # messages per day (E-127); questions have their own
-# One budget for all questions together, per person per day (E-294): proposals, questions to
+BUDGET = {1: 0, 2: 3, 3: 6, 4: 20}  # messages per day (E10.34); questions have their own
+# One budget for all questions together, per person per day (E10.31): proposals, questions to
 # get to know the house, about automations, "Was this good?". Level 4 sets it, default five.
 QUESTIONS = {1: 0, 2: 1, 3: 3}
 QUESTIONS_EXPERT = 5
-SLIDER = {"less": -1, "normal": 0, "more": 2}  # level 2 slider (E-128)
+SLIDER = {"less": -1, "normal": 0, "more": 2}  # level 2 slider (E10.34)
 BUNDLE_AT = time(19, 0)  # B-30
 ESCALATE_AFTER = timedelta(minutes=15)  # B-31
 # Information gets old: after a week it leaves the list, so weekly tips do not pile up. If it
 # still holds, HouseMind says it again.
 INFO_KEEP = timedelta(days=7)
 IGNORED_BEFORE_BUNDLING = 5
-# Ignoring is a few hours without any reaction (E-127): a message only counts as ignored
+# Ignoring is a few hours without any reaction (E10.34): a message only counts as ignored
 # three hours after it went out, if nobody answered it and it did not solve itself.
 IGNORED_AFTER = timedelta(hours=3)
-QUIET_DEFAULT = (time(23, 0), time(7, 0))  # quiet hours until HouseMind knows better (E-290)
+QUIET_DEFAULT = (time(23, 0), time(7, 0))  # quiet hours until HouseMind knows better (E10.39)
 # About safety: never skipped because it was ignored before or the day's budget is full.
 SAFETY_TOPICS = frozenset(
     {
@@ -73,13 +73,13 @@ SAFETY_TOPICS = frozenset(
     }
 )
 # Questions about safety: closing the main water valve while water keeps running. They come
-# like safety (at night, outside the question budget) and never become a silent try (E-289).
+# like safety (at night, outside the question budget) and never become a silent try (E10.37).
 SAFETY_SKILLS = frozenset({"water_leak_flow"})
 # About security (16.4, 16.6): someone on the driveway while everyone is away, "Alarm op
 # afwezig zetten?". They do not wait for a budget or quiet hours either, but Carefree only
-# gets an alarm situation (E-190).
+# gets an alarm situation (E9.25).
 SECURITY_TOPICS = frozenset({"camera", "alarm_arm"})
-# The cameras together in one message while nobody is home (E-373): a line per place and kind.
+# The cameras together in one message while nobody is home (E9.21): a line per place and kind.
 CAMERA_BUNDLE = "camera:away"
 CAMERA_BUNDLE_KEY = "notify.camera.bundle"
 ALL_CAMERAS = "camera"  # "Later" or "Niet meer tonen" for every camera line while away
@@ -93,7 +93,7 @@ def part_key(part: dict[str, Any]) -> str:
 
 
 def kind_key(topic: str) -> str:
-    """What "Later" and "Niet meer tonen" are about (E-372): every camera line together, or
+    """What "Later" and "Niet meer tonen" are about (E10.40): every camera line together, or
     the message's own subject – this door, this camera's sound."""
     return ALL_CAMERAS if topic == CAMERA_BUNDLE else topic
 
@@ -116,11 +116,11 @@ def notice_text(
     skip: frozenset[str] = frozenset(),
 ) -> str:
     """A message's words in a language; the camera message line by line, without the lines
-    this person put off or switched off (E-372, E-373)."""
+    this person put off or switched off (E9.21, E10.40)."""
     if text_key != CAMERA_BUNDLE_KEY:
         text = languages.text(lang, text_key, **params)
         seen = params.get("seen")
-        if isinstance(seen, str) and seen:  # what an AI in the house saw (E-424)
+        if isinstance(seen, str) and seen:  # what an AI in the house saw (E12.11)
             text = f"{text} {languages.text(lang, 'notify.camera.seen', text=seen)}"
         return text
     lines = bundle_lines(languages, lang, params.get("parts") or [], skip)
@@ -134,7 +134,7 @@ def bundle_lines(
     skip: frozenset[str] = frozenset(),
 ) -> str:
     """The lines of the camera message: "9 keer een voertuig bij Tuin, het laatst om 08:48" –
-    and what an AI in the house saw on that camera's image (E-424)."""
+    and what an AI in the house saw on that camera's image (E12.11)."""
 
     def line(part: dict[str, Any]) -> str:
         text = languages.text(
@@ -163,7 +163,7 @@ class Person:
     preferences: dict[str, Any] = field(default_factory=dict)
     consents: dict[str, Any] = field(default_factory=dict)
     notify_services: list[str] = field(default_factory=list)
-    quiet: tuple[time, time] = QUIET_DEFAULT  # this person's quiet hours (E-290)
+    quiet: tuple[time, time] = QUIET_DEFAULT  # this person's quiet hours (E10.39)
 
 
 def in_quiet(person: Person, local: datetime) -> bool:
@@ -182,7 +182,7 @@ def _within(window: tuple[time, time], moment: time) -> bool:
 
 def bundle_time(person: Person) -> time:
     """When this person gets the day's bundle (B-30): their own time, else 19:00. A time
-    inside their quiet hours moves to the end of them (E-126)."""
+    inside their quiet hours moves to the end of them (E10.36)."""
     raw = str(person.preferences.get("bundle_at") or "")
     try:
         hours, minutes = (int(x) for x in raw.split(":"))
@@ -264,24 +264,24 @@ class NotificationRouter:
         self._bundled: dict[str, str] = {}  # person → the day of their last bundle
         self._actions: dict[int, tuple[tuple[str, str], ...]] = {}  # buttons, to send again
         # A camera's image path and where a tap goes (16.4): only a path in Home Assistant;
-        # "label:<code>" is a button's own words, such as an alarm's name (E-311).
+        # "label:<code>" is a button's own words, such as an alarm's name (E9.10).
         self._push: dict[int, dict[str, str]] = {}
         # Who reacted to a message (a button, the app): notification → people; "*" is someone
-        # whose phone did not say who. Whoever did not, gets an alarm once more (E-545).
+        # whose phone did not say who. Whoever did not, gets an alarm once more (E9.18).
         self._seen: dict[int, set[str]] = {}
-        self.snoozed: dict[str, datetime] = {}  # topic → until when it was put off (E-122)
+        self.snoozed: dict[str, datetime] = {}  # topic → until when it was put off (E10.40)
         self._safety: set[int] = set()  # questions about safety (SAFETY_SKILLS)
-        self._asked: set[str] = set()  # "person|topic|day": a question counted once (E-294)
-        # Who is in a room, when HouseMind can tell (a room sensor per phone, E-287); the
+        self._asked: set[str] = set()  # "person|topic|day": a question counted once (E10.31)
+        # Who is in a room, when HouseMind can tell (a room sensor per phone, E2.6); the
         # runtime sets it. None: it cannot tell, so everyone at home.
         self.where: Callable[[str], set[str] | None] | None = None
         # Her name in a language, for the title of a push message: "Vesta – nood" (20.21).
         self.name_of: Callable[[str], str] = lambda lang: "Vesta"
-        # A person's phones (E-585): to take an answered question off every phone it reached.
+        # A person's phones (E10.32): to take an answered question off every phone it reached.
         self.phones_of: Callable[[str], list[str]] = lambda user_id: []
-        # Per person what they put off (E-372): "later" key → until when.
+        # Per person what they put off (E10.40): "later" key → until when.
         self._quiet: dict[str, dict[str, dict[str, Any]]] = {}
-        # What an administrator switched off for the whole house (E-412): key → how it is
+        # What an administrator switched off for the whole house (E10.42): key → how it is
         # named (a text key and its params) and since when.
         self._muted: dict[str, dict[str, Any]] = {}
 
@@ -322,7 +322,7 @@ class NotificationRouter:
         if isinstance(muted, dict):
             self._muted = {str(k): dict(v) for k, v in muted.items() if isinstance(v, dict)}
         else:
-            # Before E-412 each person had their own list: they become the house's, once.
+            # Before E10.42 each person had their own list: they become the house's, once.
             self._muted = {}
             for q in quiet.values():
                 for key, label in ((q or {}).get("muted") or {}).items():
@@ -333,7 +333,7 @@ class NotificationRouter:
             await self.db.set_setting("notify_quiet", self._quiet)
 
     async def forget(self, user_id: str, local: datetime) -> None:
-        """'Vergeet mij' (E-300): what the router counted for this person goes."""
+        """'Vergeet mij' (E15.6): what the router counted for this person goes."""
         self._sent_today = {k: v for k, v in self._sent_today.items() if k[0] != user_id}
         self._ignored = {k: v for k, v in self._ignored.items() if k[0] != user_id}
         self._pending = {k: v for k, v in self._pending.items() if k[0] != user_id}
@@ -343,7 +343,7 @@ class NotificationRouter:
             await self.db.set_setting("notify_quiet", self._quiet)
         await self._save(local)
 
-    # -- what a person put off (E-372), what the house switched off (E-412) -----------------
+    # -- what a person put off (E10.40), what the house switched off (E10.42) -----------------
 
     def _off(self, user_id: str | None, key: str, now: datetime) -> str | None:
         if key in self._muted:
@@ -385,7 +385,7 @@ class NotificationRouter:
         return moment if moment is not None and moment > now else None
 
     async def mute(self, key: str, label: dict[str, Any], now: datetime) -> None:
-        """Niet meer tonen (E-412): for everyone in the house; only an administrator asks it."""
+        """Niet meer tonen (E10.42): for everyone in the house; only an administrator asks it."""
         self._muted[key] = {**label, "since": now.isoformat()}
         await self.db.set_setting("notify_muted", self._muted)
 
@@ -430,7 +430,7 @@ class NotificationRouter:
         )
 
     def _settle(self, now: datetime) -> None:
-        """What nobody answered within three hours now counts as ignored (E-127)."""
+        """What nobody answered within three hours now counts as ignored (E10.34)."""
         for key, (topic_type, at) in list(self._pending.items()):
             if now - at >= IGNORED_AFTER:
                 del self._pending[key]
@@ -497,7 +497,7 @@ class NotificationRouter:
                 )
             )
         # Every phone with the HA app gets an emergency, also one that belongs to nobody
-        # HouseMind knows (E-291). A phone of someone who said "no" stays with that person.
+        # HouseMind knows (E10.38). A phone of someone who said "no" stays with that person.
         known = {s for p in people + self.unregistered for s in p.notify_services}
         for service in sorted(services):
             name = f"notify.{service}"
@@ -583,7 +583,7 @@ class NotificationRouter:
 
     async def resolve(self, topic: str, now: datetime) -> bool:
         """Answered or solved: closed for everyone, and taken off every phone it reached, so
-        that nobody sees it or answers it a second time (E-585)."""
+        that nobody sees it or answers it a second time (E10.32)."""
         rows = await self.db.fetchall(
             "SELECT id, delivered FROM notifications WHERE topic = ? AND resolved_at IS NULL",
             (topic,),
@@ -623,7 +623,7 @@ class NotificationRouter:
     ) -> bool:
         """An open message gets new facts ("3 keer iemand op de oprit", 16.4): the same
         message on the phones it reached, replaced in place and quietly – not one more. Not
-        for whoever put it off or switched it off (E-372). ``push``: a newer camera image."""
+        for whoever put it off or switched it off (E10.40). ``push``: a newer camera image."""
         row = await self.db.fetchone(
             "SELECT * FROM notifications WHERE topic = ? AND resolved_at IS NULL", (topic,)
         )
@@ -661,7 +661,7 @@ class NotificationRouter:
         return True
 
     def _links(self, notification_id: int, lang: str) -> tuple[tuple[str, str], ...]:
-        """Buttons that open something (E-545): ``link:<n>`` = "text key|where it goes" – the
+        """Buttons that open something (E9.18): ``link:<n>`` = "text key|where it goes" – the
         camera, the alarm in Home Assistant, the emergency number – in the reader's words."""
         own = self._push.get(notification_id, {})
         out = []
@@ -673,7 +673,7 @@ class NotificationRouter:
         return tuple(out)
 
     async def remind(self, topic: str, people: list[Person], now: datetime, local: datetime) -> int:
-        """An emergency still going after two minutes (E-545): the same message once more, with
+        """An emergency still going after two minutes (E9.18): the same message once more, with
         its sound, on the phones of whoever has not reacted to it. Returns how many."""
         row = await self.db.fetchone(
             "SELECT * FROM notifications WHERE topic = ? AND resolved_at IS NULL", (topic,)
@@ -730,7 +730,7 @@ class NotificationRouter:
             data["visibility"] = "private"
         push = self._push.get(notification_id, {})
         if push.get("image"):
-            data["image"] = push["image"]  # the phone fetches it from HA itself (E-186)
+            data["image"] = push["image"]  # the phone fetches it from HA itself (E9.23)
         if push.get("url"):
             data["url"] = push["url"]  # iPhone
             data["clickAction"] = push["url"]  # Android
@@ -816,7 +816,7 @@ class NotificationRouter:
         return BUDGET.get(person.level, 3)
 
     def question_budget(self, person: Person) -> int:
-        """How many questions this person gets a day (E-294): 0 / 1 / 3 / own (default 5)."""
+        """How many questions this person gets a day (E10.31): 0 / 1 / 3 / own (default 5)."""
         if person.level >= 4:
             chosen = person.preferences.get("questions_per_day")
             return int(chosen) if isinstance(chosen, int) else QUESTIONS_EXPERT
@@ -824,7 +824,7 @@ class NotificationRouter:
 
     def may_ask(self, person: Person, topic: str, local: datetime, count: bool = True) -> bool:
         """May this question go to this person now? It counts once a day per question,
-        wherever it is shown first: Vesta's window, the phone, a card (E-252, E-294)."""
+        wherever it is shown first: Vesta's window, the phone, a card (E10.28, E10.31)."""
         today = local.date().isoformat()
         key = f"{person.user_id}|{topic}|{today}"
         if key in self._asked:
@@ -840,13 +840,13 @@ class NotificationRouter:
     def _wants(self, person: Person, kind: Kind, safety: bool = False) -> bool:
         said = person.consents.get("emergency_push")
         if kind is Kind.EMERGENCY:
-            # Only an explicit "no" to messages in danger stops it (E-20, E-291).
+            # Only an explicit "no" to messages in danger stops it (E10.38).
             return person.level >= 2 or said is not False
         if safety:
-            # Safety always comes (E-289); on Carefree only after a "yes" to danger messages.
+            # Safety always comes (E10.37); on Carefree only after a "yes" to danger messages.
             return person.level >= 2 or said is True
         if person.level == 1:
-            return False  # Carefree: not disturbed (E-17)
+            return False  # Carefree: not disturbed (E10.34)
         enabled = person.preferences.get("kinds")
         return not (
             person.level >= 3 and isinstance(enabled, dict) and enabled.get(kind.value) is False
@@ -874,10 +874,10 @@ class NotificationRouter:
         elif concerns == "away":
             recipients = [p for p in people if not p.home]
         elif concerns.startswith("user:"):
-            # One chosen person (a care contact, E-21): they asked for exactly this.
+            # One chosen person (a care contact, E15.5): they asked for exactly this.
             recipients = [p for p in people if p.user_id == concerns[5:]]
         elif concerns.startswith("area:"):
-            # A question about a room goes to who is there, if HouseMind can tell (E-287).
+            # A question about a room goes to who is there, if HouseMind can tell (E2.6).
             there = self.where(concerns[5:]) if self.where is not None else None
             recipients = (
                 [p for p in people if p.user_id in there]
@@ -903,15 +903,15 @@ class NotificationRouter:
             if not designated and not self._wants(person, kind, safety):
                 continue
             if kind is not Kind.EMERGENCY and self.hidden(person.user_id, topic, params, now):
-                delivered[person.user_id] = "muted"  # put off or switched off (E-372)
+                delivered[person.user_id] = "muted"  # put off or switched off (E10.40)
                 continue
             if not urgent and not designated and (sleeping or in_quiet(person, local)):
-                # Quiet hours (E-290): it comes when they end, if it still matters. A question
+                # Quiet hours (E10.39): it comes when they end, if it still matters. A question
                 # never goes to a phone at night.
                 delivered[person.user_id] = "quiet"
                 continue
             if kind is Kind.LEARNING and not designated and not safety:
-                # A question has its own budget (E-294); what does not fit waits in the
+                # A question has its own budget (E10.31); what does not fit waits in the
                 # Logbook, where it can be answered.
                 if not self.may_ask(person, topic, local):
                     delivered[person.user_id] = "wait"
@@ -1002,7 +1002,7 @@ class NotificationRouter:
     async def deliver_held(
         self, people: list[Person], now: datetime, local: datetime, sleeping: bool = False
     ) -> int:
-        """What waited for someone's quiet hours to end (E-290): it goes out now – to whom
+        """What waited for someone's quiet hours to end (E10.39): it goes out now – to whom
         it waited for, if it still matters. Not while the house sleeps."""
         if sleeping:
             return 0
@@ -1040,7 +1040,7 @@ class NotificationRouter:
     async def direct(
         self, person: Person, title_key: str, message: str, tag: str, sleeping: bool
     ) -> bool:
-        """A message for one person only (the weekly report, E-91) – info, so never at
+        """A message for one person only (the weekly report, E11.41) – info, so never at
         level Carefree, never while the house sleeps, and only if they want info."""
         if person.level < 2 or sleeping or not self._wants(person, Kind.INFO):
             return False
@@ -1055,7 +1055,7 @@ class NotificationRouter:
         return True
 
     async def bundle(self, people: list[Person], local: datetime) -> list[Delivery]:
-        """The day's bundle (B-30, E-126): at most once a day per person, at their own time
+        """The day's bundle (B-30, E10.36): at most once a day per person, at their own time
         (19:00 unless chosen), never in their quiet hours, only if they want information,
         and only with what is for them: open information, and what was held back for them."""
         today = local.date().isoformat()
@@ -1084,7 +1084,7 @@ class NotificationRouter:
                 if concerns.startswith("user:") and concerns[5:] != person.user_id:
                     continue
                 if self.hidden(person.user_id, str(r["topic"]), json.loads(r["params"]), local):
-                    continue  # put off or switched off (E-372)
+                    continue  # put off or switched off (E10.40)
                 status = changed.setdefault(int(r["id"]), json.loads(r["delivered"] or "{}"))
                 waiting = status.get(person.user_id) == "held"
                 info = (

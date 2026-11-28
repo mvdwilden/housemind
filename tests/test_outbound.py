@@ -1,5 +1,5 @@
 """Everything that leaves the house is in one list, and the privacy statement names it
-(E-14, E-15, 20.19). A new way out without a flow, or a flow the statement does not name,
+(E15.2, E15.4, 20.19). A new way out without a flow, or a flow the statement does not name,
 fails here."""
 
 from __future__ import annotations

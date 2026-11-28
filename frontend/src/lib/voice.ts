@@ -1,4 +1,4 @@
-// Vesta's voice in the app (E-223, E-231, B-82). HA turns her line into sound; the app plays
+// Vesta's voice in the app (E10.10, E10.12, B-82). HA turns her line into sound; the app plays
 // it. A browser only plays sound after a tap, so a tap on the Orb (or Ask) unlocks it. Per
 // device you can switch her voice off: then you only read her words.
 
@@ -100,7 +100,7 @@ function sameOrigin(url: string): boolean {
  * off on this device, nothing plays – the words are on the screen anyway. */
 export function playVoice(url: string, speaking: (on: boolean) => void, byItself = false): void {
   if (!player || !voiceWanted(store())) return;
-  // By herself she only speaks on a phone where HouseMind is open and in view (E-223).
+  // By herself she only speaks on a phone where HouseMind is open and in view (E10.10).
   if (byItself && typeof document !== "undefined" && document.visibilityState !== "visible") return;
   const element = routed && sameOrigin(url) ? routed : player;
   current = element;
@@ -124,7 +124,7 @@ export function aloud(): boolean {
   return voiceWanted(store());
 }
 
-/** The speaker button in her window (E-253): her voice off or on for this device; off also
+/** The speaker button in her window (E10.20): her voice off or on for this device; off also
  * stops what she is saying now. The same setting as in My preferences. */
 export function setAloud(on: boolean): void {
   setVoiceWanted(store(), on);

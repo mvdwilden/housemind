@@ -24,7 +24,7 @@ orb:
   attention: Achtung
   paused: Pausiert
   sleeping: "Gute Nacht"
-  secured: "Gesichert"  # the alarm is on (E-539)
+  secured: "Gesichert"  # the alarm is on (E10.3)
   secured_short: "gesichert"
   emergency: Notfall
   tap_hint: "Tippe auf mich, um etwas zu fragen"
@@ -32,7 +32,7 @@ ui:
   news:
     title: "Was ist neu in Version {version}"
     read: "Gelesen"
-  # Setting up (E-277 – E-282).
+  # Setting up (E13.4, E13.5, E13.7, E13.9, E13.10).
   setup:
     labels_used:
       one: "Ich habe auch 1 Label aus Home Assistant als Hinweis genutzt."
@@ -71,7 +71,7 @@ ui:
       other: "Es gibt schon eine Pipeline ‚{other}‘ mit dem Agenten von HouseMind. Darf ich sie übernehmen und pflegen?"
       adopt: "Ja, übernehmen"
       own: "Nein, eine eigene anlegen"
-  # Starting again (E-271 – E-275).
+  # Starting again (E13.4, E13.17, E13.18, E13.20).
     house:
       title: "Über das Haus"
       phoneless: "Wohnen hier Menschen ohne eigenes Telefon in Home Assistant, zum Beispiel Kinder?"
@@ -181,7 +181,7 @@ ui:
       text: "Du siehst jetzt mehr als vorher. Möchtest du sehen, was neu ist?"
   manual:
     title: "Ausführliche Anleitung"
-    larger: "Größer" # the whole screen (E-324)
+    larger: "Größer" # the whole screen (E18.8)
     smaller: "Kleiner"
     apart: "Neues Fenster"
     none: "Die Anleitung gibt es in dieser Sprache noch nicht."
@@ -210,7 +210,7 @@ ui:
       samsung: "Tippe auf das Schloss in der Adressleiste › Berechtigungen › Mikrofon › Zulassen. Lade die Seite danach neu."
       other: "Erlaube in den Einstellungen deines Browsers das Mikrofon für diese Website. Lade die Seite danach neu."
   vesta:
-    # What she does now, next to her name in her window (E-269).
+    # What she does now, next to her name in her window (E10.4).
     now:
       inactive: "noch nicht aktiv"
       calm: "ruhig"
@@ -219,7 +219,7 @@ ui:
       attention: "Achtung"
       paused: "Pause"
       sleeping: "Nachtruhe"
-      secured: "gesichert"  # E-539
+      secured: "gesichert"  # E10.3
       emergency: "Notfall"
       listening: "hört zu"
       speaking: "spricht"
@@ -244,21 +244,21 @@ ui:
       vacation: "Urlaub"
       guests: "Gäste"
     more_time: "Noch kurz"
-    why_ask: "Warum?" # a button under her question: why she asks (E-349)
-    choices: "Auswahl" # the group of her choices, for a screen reader (E-349)
-    choice: # the choices after a tap without an AI (E-349)
+    why_ask: "Warum?" # a button under her question: why she asks (E10.18)
+    choices: "Auswahl" # the group of her choices, for a screen reader (E10.18)
+    choice: # the choices after a tap without an AI (E10.18)
       status: "Wie steht es im Haus?"
       todo: "Muss ich noch etwas tun?"
       pause: "Pause…"
       help: "Hilfe"
-  gate_step:  # the gate's six steps (E-438)
+  gate_step:  # the gate's six steps (E11.37, E11.42)
     1_valid: "Gültig"
     2_allowed: "Erlaubt"
     3_now: "Jetzt"
     4_step: "Stufe"
     5_sensible: "Sinnvoll"
     6_done: "Getan"
-  flow:  # one decision as a stream (E-434, design 52)
+  flow:  # one decision as a stream (E11.12, design 52)
     ring:
       one: "Heute habe ich 1-mal etwas getan"
       other: "Heute habe ich {count}-mal etwas getan"
@@ -321,7 +321,7 @@ ui:
     doorbell: "Es klingelt"
     doorbell_close: "Schließen"
     doorbell_no_image: "Kein Bild von der Kamera"
-    alarm:  # the red screen while it goes on (E-544)
+    alarm:  # the red screen while it goes on (E9.17)
       burglary: "Die Alarmanlage löst aus"
       burglary_advice: "Schau, was los ist. Schalte die Alarmanlage mit deinem Code aus, wenn alles in Ordnung ist."
       smoke: "Rauch"
@@ -358,7 +358,7 @@ ui:
     change: "Heute anders?"
     normal: "Normaler Tag"
   energy:
-    measuring_day: "Tag {day} von {of}"  # the first weeks (E-408)
+    measuring_day: "Tag {day} von {of}"  # the first weeks (E8.6)
     per_kwh: "{price}/kWh"
     price_range: "Preis pro kWh: von {low} ({low_at}) bis {high} ({high_at})."
     basis:
@@ -377,7 +377,7 @@ ui:
       "2": übermorgen
     plan: "Plan für die nächsten Stunden"
     steps_measuring: "Was ich tun würde – während der Messzeit tue ich noch nichts"
-    clock: # the day clock and the plan in one chart (E-346)
+    clock: # the day clock and the plan in one chart (E8.20)
       title: "Die nächsten 24 Stunden"
       hint: "Zeig auf eine Viertelstunde auf der Uhr."
       now: "jetzt {time}"
@@ -406,22 +406,15 @@ ui:
       hint: "Fahr über die Grafik oder tippe darauf."
       solar: "Sonne {kw}"
       house: "Haus {kw}"
-      charging: "Batterie lädt {kw}"
-      discharging: "Batterie liefert {kw}"
       from_grid: "aus dem Netz {kw}"
       to_grid: "ins Netz {kw}"
-      car: "Auto lädt {kw}"
     legend:
       price: Preis
       solar: Sonne
       house: Verbrauch
-      battery: Batterie
-      car: Auto
       boiler: Warmwasser
       grid: Netz
-      from_battery: "aus Batterie"
       from_grid: "aus dem Netz"
-      to_battery: "in Batterie"
       to_grid: "ins Netz"
       negative: "negativer Preis"
       expensive: "teuer"
@@ -453,21 +446,11 @@ ui:
       from_grid: "Aus dem Netz"
       to_grid: "Ins Netz"
       house: "Haus"
-      battery: "Hausspeicher"
-      car: "Auto"
-      charging: "lädt {kw}"
-      discharging: "liefert {kw}"
-      idle: "wartet"
-      car_charging: "lädt {kw}"
-      only_shown: "HouseMind steuert den Hausspeicher und das Auto nicht; das machst du in Home Assistant."
     today:
       title: "Heute"
       solar_kwh: "Erzeugt"
       import_kwh: "Aus dem Netz"
       export_kwh: "Ins Netz"
-      battery_in_kwh: "In den Speicher"
-      battery_out_kwh: "Aus dem Speicher"
-      car_kwh: "Ins Auto"
     measured: "gemessen"
     tips: "Tipps"
     costs:
@@ -529,17 +512,17 @@ ui:
     cards: Karten
     plan: Grundriss
     network: Netzwerk
-  network: # Zuhause › Räume › Netzwerk: das Haus in Bewegung (E-439)
+  network: # Zuhause › Räume › Netzwerk: das Haus in Bewegung (E11.31)
     legend: "Was die Linien bedeuten"
     flows: "fließt gerade"
     waits: "wartet auf dich"
     ai: "KI-Spur, getrennt vom Kern"
     asking: "Wartet auf dich"  # the question still open, under the network
-    group:  # the pointer on a group's dot in the network (E-515)
+    group:  # the pointer on a group's dot in the network (E11.32)
       one: "{device} – Gruppe mit 1 Gerät: {state}"
       other: "{device} – Gruppe mit {count} Geräten: {state}"
   sheet:
-    orb: "Was meine Farben sagen"  # Vesta's colours explained (E-404)
+    orb: "Was meine Farben sagen"  # Vesta's colours explained (E11.11)
     preferences: "Meine Einstellungen"
     pause: Pause
     help: Hilfe
@@ -547,7 +530,7 @@ ui:
     about: "Über HouseMind"
     room: Raum
     readiness: "Bereit für Selbstständigkeit?"
-    tidy: "Check-up von Home Assistant"  # opened by Bekijken below Expert (E-449)
+    tidy: "Check-up von Home Assistant"  # opened by Bekijken below Expert (E14.1)
   day:
     did: "Heute habe ich {what} angepasst."
     camera:
@@ -564,7 +547,7 @@ ui:
       one: "die Heizung einmal"
       other: "die Heizung {count}-mal"
   room:
-    no_temperature: "Hier misst nichts die Temperatur. Stell einen kleinen Luftsensor auf, dann siehst du sie hier und HouseMind heizt besser."  # a room without a temperature (E-410)
+    no_temperature: "Hier misst nichts die Temperatur. Stell einen kleinen Luftsensor auf, dann siehst du sie hier und HouseMind heizt besser."  # a room without a temperature (E7.4)
     tap_hint: "Tippe auf ein Gerät, um zu sehen, was HouseMind damit macht und warum."
     status_led: "Status-LED"
     no_device: "Ohne Gerät"
@@ -586,7 +569,7 @@ ui:
     covers_closed: "Vorhänge zu"
     lights_on: "Licht an"
     no_devices: "Hier gibt es keine Geräte, die HouseMind steuert."
-  function:  # what an entity is, in a word (E-427, design 51)
+  function:  # what an entity is, in a word (E3.11, design 51)
     lamp: "Lampe"
     cover: "Vorhang oder Rollladen"
     room_climate: "Thermostat des Raums"
@@ -717,7 +700,7 @@ ui:
     already_answered: "Jemand hat schon darauf geantwortet."
   notifications:
     snooze: Später
-    dismiss: "Ich schaue es mir an"  # the same words everywhere (E-403); closes while its cause stays
+    dismiss: "Ich schaue es mir an"  # the same words everywhere (E10.41); closes while its cause stays
     seen: "Ich schaue es mir an"
     mute: "Nicht mehr anzeigen"
     kind:
@@ -725,7 +708,7 @@ ui:
       important: Wichtig
       info: "Zur Info"
       learning: Frage
-  parts:  # one list of parts, Uit to Autonoom (E-399 – E-401)
+  parts:  # one list of parts, Uit to Autonoom (E4.3, E13.8)
     title: "Bereiche"
     hint: "Pro Bereich, wie weit HouseMind gehen darf. Aus: Dann tut HouseMind damit nichts, keine Vorschläge und keine Meldungen, und lernt nicht daraus. Was es schon gelernt hat, bleibt erhalten; schaltest du es wieder ein, macht es weiter, wo es war. Notfallreaktionen funktionieren immer."
     involved: "Einen Kernbereich ausschalten geht auf Experte. Die Testbereiche kannst du hier ein- und ausschalten."
@@ -737,7 +720,7 @@ ui:
     log_on: "{part} wieder eingeschaltet von {who}: Ich mache weiter, wo ich war."
     someone: "einem Administrator"
     wizard: "Wähle pro Bereich, wie weit HouseMind gehen darf. Das geht auch später, in den Hauseinstellungen."
-  orb_legend:  # a tap on her word (E-404, B-330)
+  orb_legend:  # a tap on her word (E11.11, B-330)
     open: "Was bedeuten meine Farben?"
     intro: "Jeder Zustand hat eine eigene Farbe, Form und ein eigenes Wort. So musst du nie nur auf die Farbe achten."
     now: "jetzt"
@@ -747,10 +730,10 @@ ui:
     attention: "Etwas braucht Aufmerksamkeit: eine wichtige Meldung, die Verbindung zu Home Assistant ist weg, oder ein Sensor draußen hört einen Alarm."
     paused: "HouseMind ist pausiert. Notfallreaktionen laufen weiter."
     sleeping: "Das Haus schläft. HouseMind ist still, außer im Notfall."
-    secured: "Die Alarmanlage ist an. Nachts bleibt es bei Gute Nacht, mit „gesichert“ dazu."  # E-539
+    secured: "Die Alarmanlage ist an. Nachts bleibt es bei Gute Nacht, mit „gesichert“ dazu."  # E10.3
     emergency: "Rauch, CO, Gas oder ein Leck. HouseMind führt die Notfallreaktionen aus."
     first: "Ist mehr gleichzeitig los, geht Notfall immer vor, dann Achtung und Pause."
-  you_get:  # what this person gets, in Mijn voorkeuren (E-407)
+  you_get:  # what this person gets, in Mijn voorkeuren (E10.35)
     title: "Was du bekommst"
     emergency_always: "Im Notfall: immer, auch auf deinem Telefon und in deinen Ruhezeiten."
     emergency_phone: "Bei Notfall und Gefahr: eine Nachricht auf dein Telefon."
@@ -761,14 +744,14 @@ ui:
     overview: "Der Tagesüberblick um {at}."
     quiet: "Ruhe von {start} bis {end}: dann nur Notfälle."
   brain:
-    tabs: "Teile von Gehirn"  # the row of tabs in Brein (E-398, B-315)
+    tabs: "Teile von Gehirn"  # the row of tabs in Brein (E11.42, B-315)
     tab:
       readiness: "Bereit für Autonomie?"
       rules: "Hausregeln"
       rhythm: "Rhythmus"
-      knowledge: "Was ich weiß"  # Wat ik weet (E-524)
+      knowledge: "Was ich weiß"  # Wat ik weet (E11.48)
       devices: "Geräte"
-    more: "Mehr"  # three tabs under one button (E-503)
+    more: "Mehr"  # three tabs under one button (E11.42)
     rhythm: "Rhythmus des Hauses"
     trace: Entscheidungsverlauf
     thoughts: Gedankenstrom
@@ -811,7 +794,7 @@ ui:
       horn: "Hupe"
       siren: "Sirene"
       motion: "Bewegung"
-  # Lichtstufen (E-490 – E-496, design 73)
+  # Lichtstufen (E5.8, E5.11, E5.12, E5.13, E5.14, E5.17, E5.25, design 73)
   stands:
     button: "Stufen"
     adjust: "Anpassen"
@@ -914,7 +897,7 @@ ui:
         automation: "Eine Automatisierung"
         other: "Etwas anderes"
         housemind: "HouseMind"
-  temps:  # Temperaturen per ruimte (E-583)
+  temps:  # Temperaturen per ruimte (E7.2)
     button: "Temperaturen"
     title: "Temperaturen · {room}"
     room_note: "Gilt für den ganzen Raum."
@@ -983,7 +966,7 @@ ui:
       why_rooms: "über mehrere Räume"
       why_other: "Gruppe {names} schaltet sie schon"
       also: "Auch in anderen Räumen: {names}"
-  tidy:  # Check-up (E-351, B-245)
+  tidy:  # Check-up (E14.1, B-245)
     title: "Check-up von Home Assistant"
     intro: "HouseMind schaut jede Stunde, ob in Home Assistant etwas kaputt ist. Es löscht nie etwas und ändert nichts an dem, was du gemacht hast."
     count:
@@ -1112,7 +1095,7 @@ ui:
     system:
       all_well: "Backups, Datenbank und Speicher sind in Ordnung."
       title: "System"
-      ring:  # the system as a ring (E-451)
+      ring:  # the system as a ring (E14.9)
         title: "Speicher und Backup"
         hint: "Zeig auf einen Teil des Rings."
         full: "voll"
@@ -1286,12 +1269,12 @@ ui:
       unreadable: "Bleibt an. Ich konnte nicht lesen, was diese Automatisierung macht."
       stays: "Bleibt an. Diese Automatisierung macht auch Dinge, die ich nicht mache. Ich lasse ihre Geräte in Ruhe."
       hand: "Bleibt an. Das ist ein Knopf oder Schalter von euch. Was er tut, zählt als eure eigene Hand."
-      signal: "Bleibt an. Das ist ein Signal, etwa eine Farbe beim Alarm oder bei der Türklingel. Es hält nichts auf; nur die Lampe lasse ich in Ruhe, solange es dauert."  # E-461
-      along: "Bleibt an, bis ich die Regeln dieser Lampen gut genug mache. Dann frage ich, ob sie mit aus darf."  # E-461
+      signal: "Bleibt an. Das ist ein Signal, etwa eine Farbe beim Alarm oder bei der Türklingel. Es hält nichts auf; nur die Lampe lasse ich in Ruhe, solange es dauert."  # E3.52
+      along: "Bleibt an, bis ich die Regeln dieser Lampen gut genug mache. Dann frage ich, ob sie mit aus darf."  # E3.52
       kept: "Du hast entschieden, diese anzulassen."
       ready: "Das kann ich jetzt selbst. Darf ich diese Automatisierung ausschalten?"
       learning: "Bleibt an. Ich lerne noch, das selbst zu machen."
-  knowledge:  # Was HouseMind über dein Zuhause weiß (E-207, B-343)
+  knowledge:  # Was HouseMind über dein Zuhause weiß (E3.21, B-343)
     title: "Was HouseMind über dein Zuhause weiß"
     note: "Was HouseMind selbst nicht erkennt, leitet es zuerst aus dem ab, was Geräte tun, ohne KI. Ist die KI an, hilft sie mit dem, was übrig bleibt: was jede Entität ist, Räume, Schalter, Automatisierungen und wo die Regeln unsicher sind. Die KI bekommt dafür keine Namen von Menschen und keine Namen, die ihr vergeben habt. Nur Arten, Marke und Typ eines Geräts, wie die Integration eine Entität selbst nennt, und den Namen eines Raums ohne Namen von Menschen. Was HouseMind meint, steht hier, bis du sagst, ob es stimmt. Auch danach kannst du es jederzeit wieder ändern."
     recognised:
@@ -1302,7 +1285,7 @@ ui:
     "yes": "Stimmt"
     "no": "Stimmt nicht"
     choose_role: "Wähle die Art des Raums"
-    none_of_these: "Nichts davon"  # E-486
+    none_of_these: "Nichts davon"  # E3.23
     room_unknown: "Art unbekannt"
     room_unknown_note: "HouseMind erkennt die Art nicht am Namen. Wähle eine, oder Nichts davon. Bis dahin bekommt dieser Raum die Regeln, die überall passen, etwa die Vorhänge schließen, wenn es dunkel wird."
     kind:
@@ -1313,7 +1296,7 @@ ui:
       opening: "Tür oder Fenster"
       status_led: "Leuchte"
       function: "Was es ist"
-      one_door: "Kleiner Raum mit einer Tür"  # E-504
+      one_door: "Kleiner Raum mit einer Tür"  # E3.26
     room_note: "Die Art eines Raums bestimmt, was HouseMind dort macht. Darum zählt sie erst nach Stimmt."
     switch_note: "Ich schaue zu und lerne daraus als {what}. Erst nach Stimmt schlage ich etwas vor oder mache es selbst."
     switch_note_other: "Keine Lampe: Ich behandle es als normalen Schalter."
@@ -1323,7 +1306,7 @@ ui:
     choose_switch: "Wähle, was es schaltet"
     ai_off: "Mit KI kann HouseMind auch Räume, Schalter und Automatisierungen verstehen, die es selbst nicht erkennt."
     look: "Jetzt ansehen"
-    # Was ich weiß im Gehirn (E-524, E-525)
+    # Was ich weiß im Gehirn (E3.22, E11.48)
     tiles: "Was die Liste zeigt"
     tile:
       open: "Zu bestätigen"
@@ -1410,7 +1393,7 @@ ui:
       opening_no: "keine Tür und kein Fenster des Hauses"
       status_led_yes: "das Statuslicht eines Geräts, keine richtige Lampe"
       status_led_no: "eine richtige Lampe"
-      one_door_yes: "ja: man geht hinein und schließt die Tür hinter sich, wie bei einem WC"  # E-504
+      one_door_yes: "ja: man geht hinein und schließt die Tür hinter sich, wie bei einem WC"  # E3.26
       one_door_no: "nein"
     why:
       appliance: "Lief {runs}-mal etwa {hours} Stunden mit etwa {kw} kW. Das ist wahrscheinlich eine Waschmaschine oder ein Geschirrspüler."
@@ -1420,18 +1403,18 @@ ui:
       opening_yes: "Dieser Kontakt ist in der Küche oder im Hauswirtschaftsraum und kann auch zu einem Gerät gehören, etwa einem Geschirrspüler. Die Regeln halten ihn für eine Tür oder ein Fenster."
       opening_no: "Dieser Kontakt sitzt an einem Gerät, das auch etwas schaltet. Darum halten die Regeln ihn nicht für eine Tür oder ein Fenster."
       status_led_yes: "Diese Leuchte sitzt an einem Gerät, das Bewegung sieht oder zuhört. Die Regeln halten sie für ein Statuslicht."
-      one_door_yes: "Hier sieht nichts Menschen, aber es gibt eine Tür, und es ist ein WC oder Bad. Ist es ein kleiner Raum mit einer Tür, sehe ich an der Tür, ob jemand drin ist: nach dem Hineingehen geschlossen heißt jemand drin, wieder auf und zu heißt weg."  # E-504
+      one_door_yes: "Hier sieht nichts Menschen, aber es gibt eine Tür, und es ist ein WC oder Bad. Ist es ein kleiner Raum mit einer Tür, sehe ich an der Tür, ob jemand drin ist: nach dem Hineingehen geschlossen heißt jemand drin, wieder auf und zu heißt weg."  # E3.26
     is:  # in Vesta's question (B-360)
       light: "eine Lampe"
       cooking_off: "der Stromschalter eines Kochgeräts"
       appliance_start: "die Starttaste eines Geräts"
   ready:
-    rules:  # how a step works, above Klaar voor autonomie? (E-406)
+    rules:  # how a step works, above Klaar voor autonomie? (E11.43)
       title: "Wie ein Schritt funktioniert"
       propose: "Beobachten → Vorschlagen: {count}-mal gesehen, {pct} von 100 Mal richtig und mindestens {days} Tage."
       autonomous: "Vorschlagen → Autonom: {proof}-mal gesehen, {proof_pct} von 100 Mal richtig und mindestens {proof_days} Tage ergibt eine Frage, und ein Ja reicht. Oder {count} Antworten, {pct} von 100 Mal Ja und mindestens {days} Tage."
       back: "Ein Schritt zurück: Macht jemand etwas {count}-mal innerhalb von {days} Tagen rückgängig oder sagt {count}-mal Nein."
-    column: # what a row of Automatiseringen at Klaar voor autonomie? says (E-501)
+    column: # what a row of Automatiseringen at Klaar voor autonomie? says (E11.43)
       rooms_ready: "Räume bereit"
     corrections: "Eingriffe pro Woche, die letzten 4 Wochen: {weeks}."
     title: "Bereit für Selbstständigkeit?"
@@ -1459,14 +1442,14 @@ ui:
         one: "1 Antwort"
         other: "{count} Antworten"
     nothing: "Hier habe ich noch nichts gesehen."
-    energy: # Energie on the card (E-347)
+    energy: # Energie on the card (E8.9)
       measuring:
         one: "Ich messe noch 1 Tag, wie dein Haus Energie nutzt; danach beginne ich mit Beobachten."
         other: "Ich messe noch {count} Tage, wie dein Haus Energie nutzt; danach beginne ich mit Beobachten."
       wait: "Während des Messens tue ich noch nichts."
     start_soon: "Das ist allgemeines Wissen: kurz nach der Installation schlage ich es vor. Sehe ich, dass es oft genug gut läuft, frage ich einmal, ob ich es selbst tun darf."
-    not_seen: "Noch nicht gesehen: Das kam hier noch nicht vor. Sobald es passiert, schaue ich mit."  # E-485: the room has the device, the situation never came
-    not_seen_ask: "Noch nicht gesehen: Das kam hier noch nicht vor. Beim ersten Mal frage ich."  # E-485, start knowledge (E-160)
+    not_seen: "Noch nicht gesehen: Das kam hier noch nicht vor. Sobald es passiert, schaue ich mit."  # E3.8: the room has the device, the situation never came
+    not_seen_ask: "Noch nicht gesehen: Das kam hier noch nicht vor. Beim ersten Mal frage ich."  # E3.8, start knowledge (E4.10)
     start: "Das ist allgemeines Wissen: ich schlage es gleich vor. Sagst du oft genug Ja, tue ich es selbst."
     start_doubt: "Das ist allgemeines Wissen, aber hier macht ihr es oft anders: zu {score} % so, wie ich es tun würde. Ab 40 % schlage ich es wieder vor."
     observe_ready: "Bereit: ich schlage das bald vor."
@@ -1501,8 +1484,8 @@ ui:
       done: "Gespeichert."
       not_done: "Das geht nicht."
       text: "Du hast das selbst auf {step} gesetzt. Stellt es jemand in einer Woche zweimal zurück oder sagt zweimal Nein, gehe ich hier einen Schritt zurück."
-    watching: "Nur zuschauen"  # an automation or another system steers it (E-460)
-    proof:  # proof and one yes (E-460)
+    watching: "Nur zuschauen"  # an automation or another system steers it (E4.9)
+    proof:  # proof and one yes (E4.9)
       asked: "Das lief oft genug gut. Unter Wartet auf dich frage ich, ob ich es ab jetzt selbst tun darf."
       waits: "Das lief oft genug gut. Sobald alles von dieser Automatisierung so weit ist, frage ich, ob ich sie übernehmen darf."
       needs: "Noch {needs}, dann frage ich, ob ich es ab jetzt selbst tun darf."
@@ -1513,21 +1496,21 @@ ui:
       never: "Du hast gesagt, dass ich das nicht selbst tun soll. Ich frage weiter zuerst."
       cannot: "Diese Automatisierung kann ich nicht übernehmen, also schaue ich nur zu."
       other_system: "Ein anderes System steuert das. Ich schaue nur zu."
-      no_sensor: "Hier gibt es keinen Bewegungs- oder Anwesenheitssensor, also kann ich nicht sehen, ob noch jemand da ist. Eine Tür oder ein Schalter sagt nur, dass jemand da war. Das Ausschalten überlasse ich darum euch; ich schaue nur zu."  # E-462
-      no_sensor_own: "Du hast das selbst auf {step} gesetzt, und das bleibt gespeichert. Aber hier gibt es keinen Bewegungs- oder Anwesenheitssensor, also kann ich nicht sehen, ob noch jemand da ist: Das Licht könnte ausgehen, während noch jemand da sitzt. Darum schaue ich nur zu. Sobald es so einen Sensor gibt, mache ich es so, wie du es gewählt hast."  # your own step stays saved (E-462)
-      no_sensor_box: "Hier gibt es keinen Bewegungs- oder Anwesenheitssensor, aber eine Tür. Ist das ein kleiner Raum mit einer Tür, wie ein WC? Sag Stimmt unter Gehirn › Was ich weiß; dann sehe ich an der Tür, ob jemand drin ist. Bis dahin schaue ich nur zu."  # a toilet or bathroom with only its door (E-504)
+      no_sensor: "Hier gibt es keinen Bewegungs- oder Anwesenheitssensor, also kann ich nicht sehen, ob noch jemand da ist. Eine Tür oder ein Schalter sagt nur, dass jemand da war. Das Ausschalten überlasse ich darum euch; ich schaue nur zu."  # E4.18
+      no_sensor_own: "Du hast das selbst auf {step} gesetzt, und das bleibt gespeichert. Aber hier gibt es keinen Bewegungs- oder Anwesenheitssensor, also kann ich nicht sehen, ob noch jemand da ist: Das Licht könnte ausgehen, während noch jemand da sitzt. Darum schaue ich nur zu. Sobald es so einen Sensor gibt, mache ich es so, wie du es gewählt hast."  # your own step stays saved (E4.18)
+      no_sensor_box: "Hier gibt es keinen Bewegungs- oder Anwesenheitssensor, aber eine Tür. Ist das ein kleiner Raum mit einer Tür, wie ein WC? Sag Stimmt unter Gehirn › Was ich weiß; dann sehe ich an der Tür, ob jemand drin ist. Bis dahin schaue ich nur zu."  # a toilet or bathroom with only its door (E3.26)
       no_sensor_box_own: "Du hast das selbst auf {step} gesetzt, und das bleibt gespeichert. Hier gibt es keinen Bewegungs- oder Anwesenheitssensor, aber eine Tür. Ist das ein kleiner Raum mit einer Tür, wie ein WC? Sag Stimmt unter Gehirn › Was ich weiß; dann sehe ich an der Tür, ob jemand drin ist, und mache es so, wie du es gewählt hast."
-      by_door: "Ich sehe an der Tür, ob jemand drin ist: nach dem Hineingehen geschlossen heißt jemand drin, wieder auf und zu heißt weg. Bleibt die Tür offen, tue ich nichts."  # E-505
+      by_door: "Ich sehe an der Tür, ob jemand drin ist: nach dem Hineingehen geschlossen heißt jemand drin, wieder auf und zu heißt weg. Bleibt die Tür offen, tue ich nichts."  # E3.27
     steer:
       "on": "Die Automatisierung ‚{name}‘ steuert das jetzt. Solange sie an ist, schaue ich nur zu."
       on_many: "Die Automatisierungen {names} steuern das jetzt. Solange sie an sind, schaue ich nur zu."
-      partly: "Ein Teil der Lampen hier bleibt bei {names}. Die lasse ich in Ruhe; den Rest mache ich selbst."  # a lamp stays with it, not the room (E-461)
+      partly: "Ein Teil der Lampen hier bleibt bei {names}. Die lasse ich in Ruhe; den Rest mache ich selbst."  # a lamp stays with it, not the room (E3.52)
       taken: "‚{name}‘ habe ich ausgeschaltet; ich mache das jetzt selbst."
       ask_off: "Soll ich ‚{name}‘ ausschalten und es selbst machen?"
       along: "Dann stelle ich auch auf Selbstständig: {what}."
       stops: "Dann hört auch auf: {what}."
-      with: "Dann gehen auch {names} aus: sie steuern dieselben Geräte."  # E-538
-      held: "{names} steuert dieselben Geräte, und ich kann es nicht übernehmen. Deshalb bleibt ‘{name}’ auch an."  # E-538
+      with: "Dann gehen auch {names} aus: sie steuern dieselben Geräte."  # E3.51
+      held: "{names} steuert dieselben Geräte, und ich kann es nicht übernehmen. Deshalb bleibt ‘{name}’ auch an."  # E3.51
       other:
         one: "eine andere Aktion, etwa eine Nachricht"
         other: "{count} andere Aktionen, etwa eine Nachricht"
@@ -1551,14 +1534,14 @@ ui:
       days: "{n} bisher · {target} nötig"
       answers: "{n} erhalten · {target} nötig"
       corrections: "{n}-mal zurück oder Nein diese Woche · bei {target} ein Schritt zurück"
-    overview_hint: "Tippe auf einen Bereich: Dann siehst du, was noch nötig ist, und in der Liste darunter nur diesen."  # the parts as tiles (E-454)
+    overview_hint: "Tippe auf einen Bereich: Dann siehst du, was noch nötig ist, und in der Liste darunter nur diesen."  # the parts as tiles (E11.7)
     parts: "Bereiche"
-    none_yet: "Noch nichts"  # a tile of a part without a skill yet (E-454)
+    none_yet: "Noch nichts"  # a tile of a part without a skill yet (E11.7)
     n_rooms:
       one: "1 Raum"
       other: "{count} Räume"
-    whole_house: "Ganzes Haus" # where an energy skill is learned (E-347)
-    n_skills: # Energie counts skills for the whole house (E-347)
+    whole_house: "Ganzes Haus" # where an energy skill is learned (E8.9)
+    n_skills: # Energie counts skills for the whole house (E8.9)
       one: "1 Fähigkeit"
       other: "{count} Fähigkeiten"
     tab:
@@ -1567,7 +1550,7 @@ ui:
     search: "Raum oder Fähigkeit suchen"
     search_automation: "Automatisierung suchen"
     filter_ready: "Bereit für den nächsten Schritt"
-    # Ein ruhigeres Gehirn (E-501 – E-503)
+    # Ein ruhigeres Gehirn (E11.42, E11.43, E11.44)
     filter_waits: "Wartet auf etwas"
     quick_ready: "Bereit"
     quick: "Schnell filtern"
@@ -1581,8 +1564,8 @@ ui:
       ready: "Bereit für den nächsten Schritt"
       unseen: "Noch nicht gesehen"
     more: "Mehr"
-  list: # long lists (E-325)
-    vesta: "So nennt {name} es"  # a column on Expert (E-411)
+  list: # long lists (E11.8)
+    vesta: "So nennt {name} es"  # a column on Expert (E10.7)
     labels: "Labels"
     categories: "Kategorien"
     unknown: "Unbekannt"
@@ -1663,7 +1646,7 @@ ui:
       button: "Taste"
       other: "Etwas anderes"
     step:
-      "off": "Aus"  # a part that is off (E-399)
+      "off": "Aus"  # a part that is off (E4.3)
       autonomous: "Selbstständig"
       propose: "Vorschlagen"
       observe: "Beobachten"
@@ -1698,7 +1681,7 @@ ui:
     check_ok: "bestanden"
     check_stop: "hier gestoppt"
     check_none: "nicht erreicht"
-    waiting: "Wartet auf dich"  # on top of Logboek: what the number at Logboek counts (E-452)
+    waiting: "Wartet auf dich"  # on top of Logboek: what the number at Logboek counts (E11.35)
     time: "Uhrzeit"
     text: "Text"
     filter: "Was zeigen?"
@@ -1748,7 +1731,7 @@ ui:
       unusual: "Etwas Ungewöhnliches als Frage"
       suggest_rules: "Hausregeln vorschlagen"
       image: "Ein Kamerabild beschreiben"
-    alarm:  # the alarm in the Logboek (E-533, E-534)
+    alarm:  # the alarm in the Logboek (E9.12, E9.15)
       armed: "Der Alarm ({name}) wurde eingeschaltet: {mode}."
       mode:
         away: "abwesend"
@@ -1852,12 +1835,12 @@ ui:
       baby_note: "Ein weinendes Baby: nur mit deiner Zustimmung (Pflege und Wohlbefinden). Dann bekommt, wer zu Hause ist, eine Meldung."
       open_covers: "Bei einem Einbruchalarm öffnen"
       open_covers_note: "Geht die Alarmanlage los, gehen alle Lampen an und nur diese Vorhänge, Jalousien und Rollos öffnen sich. Rollläden und alles in der Garage stehen nie dabei: ein Garagentor sieht manchmal wie ein Rollladen aus. Standardmäßig öffnet sich nichts."
-      self: "Die Alarmanlage selbst einschalten"  # E-540
+      self: "Die Alarmanlage selbst einschalten"  # E9.11
       self_note: "HouseMind schaltet die Alarmanlage dann selbst ein und sagt es sofort. Nur wenn wirklich niemand da ist, oder nachts, wenn nichts offen ist. Ausschalten tut HouseMind nie."
       self_away: "Wenn alle weg sind (abwesend)"
       self_night: "Wenn das Haus schlafen geht (Nacht)"
       self_code: "Diese Alarmanlage braucht einen Code zum Einschalten. Dann bleibt es bei der Frage."
-      signal: "Signallampen bei einem Einbruchalarm"  # E-543
+      signal: "Signallampen bei einem Einbruchalarm"  # E9.14
       signal_note: "Diese Lampen blinken rot, wenn die Alarmanlage auslöst. Wähle am besten Lampen, die man von draußen sieht, etwa im Flur. Kann eine Lampe selbst blinken, tut sie das; sonst lässt HouseMind sie ruhig blinken, höchstens drei Minuten. Wähle keine Lampe, die eine eigene Automatisierung schon blinken lässt."
       suggested: "Vorschlag"
       fire_covers: "Bei einem Brand öffnen"
@@ -1876,7 +1859,7 @@ ui:
       upkeep_hint: "Aktualisieren, Farbschemata, Verbindung mit Home Assistant"
       restart: "Neu beginnen"
       restart_hint: "Einführung noch einmal, neu lernen, Werkseinstellungen, entfernen"
-      restart_hint_expert: "Ein früherer Tag, Einführung noch einmal, neu lernen, Werkseinstellungen, entfernen"  # E-523
+      restart_hint_expert: "Ein früherer Tag, Einführung noch einmal, neu lernen, Werkseinstellungen, entfernen"  # E11.45
     themes:
       title: "Farbschemata"
       text: "Jedes Farbschema ist eine Datei. Eigene Schemata legst du in /config/housemind/themes/ ab, mit dem Dateieditor oder Samba. Innerhalb einer Minute stehen sie in der Liste, wenn sie gut lesbar sind. Jeder wählt sein Schema pro Gerät, unter Meine Einstellungen."
@@ -1989,7 +1972,7 @@ ui:
       ollama: "Ollama (lokal)"
       openai_compatible: "Andere (OpenAI-kompatibel)"
       home_assistant: "Die KI von Home Assistant"
-    to_brain: "Was du ansiehst und verbesserst, steht im Gehirn:"  # E-523
+    to_brain: "Was du ansiehst und verbesserst, steht im Gehirn:"  # E11.45
     to_readiness: "Wie weit HouseMind ist, mit den Automatisierungen"
     thresholds:
       title: "Schwellen"
@@ -2005,7 +1988,7 @@ ui:
       confirm: "Zurückholen, was ich am {day} gelernt hatte? Was ich danach gelernt habe, geht weg."
       done: "Zurückgeholt."
       failed: "Das hat nicht geklappt. Nichts wurde geändert."
-    vesta_window: "{name} öffnet ihr Fenster mit einer Frage von selbst, für alle im Haus"  # for the whole house (E-450)
+    vesta_window: "{name} öffnet ihr Fenster mit einer Frage von selbst, für alle im Haus"  # for the whole house (E10.29)
     vesta_window_hint: "Aus: Ihre Frage springt bei niemandem mehr auf und wartet im Logbuch. Tippe auf {name} oder Frag {name}, dann stellt sie sie trotzdem."
     lived_in:
       label: "Das Haus bewohnt aussehen lassen, wenn wir im Urlaub sind"
@@ -2062,7 +2045,7 @@ ui:
       emergency: "Wenn etwas Ernstes passiert, wie Rauch, möchte ich dich sofort warnen, auch auf dem Handy. Ist das in Ordnung? Du kannst ja oder nein sagen."
       learning: "Ich lerne aus dem, was du selbst im Haus tust, damit ich es später für dich tun kann. Darf ich das? Sag ja oder nein."
       pets: "Gibt es Haustiere im Haus? Dann denke ich daran, wenn ich Bewegung sehe. Sag ja oder nein."
-      parts: "Wähle pro Bereich, wie weit ich gehen darf. Aus bedeutet, dass ich damit nichts tue. Das geht auch später in den Hauseinstellungen."  # read aloud on the page Onderdelen (E-401)
+      parts: "Wähle pro Bereich, wie weit ich gehen darf. Aus bedeutet, dass ich damit nichts tue. Das geht auch später in den Hauseinstellungen."  # read aloud on the page Onderdelen (E13.8)
     title: Willkommen
     step: "{n} von {total}"
     welcome: "Wähl deine Stufe"
@@ -2080,7 +2063,7 @@ ui:
   about_text: "Ein Haus, das selbst denkt – ruhig, nachvollziehbar und sicher."
   about_privacy: "Alles bleibt in deinem Haus. Nach außen geht nur etwas, wenn ein Administrator Ja dazu sagt, oder für eine Meldung auf deinem Telefon."
   about_disclaimer: "HouseMind hilft bei der Sicherheit, ersetzt aber keinen zertifizierten Rauchmelder, CO-Melder oder keine Alarmanlage. Du nutzt HouseMind auf eigenes Risiko."
-  about_facts:  # Over HouseMind, Goed om te weten (E-413): only what is true
+  about_facts:  # Over HouseMind, Goed om te weten (E11.51): only what is true
     reaction: "Vom Sensor zur Aktion: meist {ms} ms, höchstens {max} ms (die letzten 50 Mal)."
     reaction_none: "Vom Sensor zur Aktion: noch nichts gemessen. Das zählt erst, wenn HouseMind selbst etwas schaltet."
     title: "Gut zu wissen"
@@ -2094,7 +2077,7 @@ ui:
     offline_label: "Ohne Internet"
     offline: "Funktioniert ohne Internet und ohne KI. Kein Konto und keine Werbung."
     languages_label: "Sprachen"
-    open_label: "Open Source"
+    open_label: "Lizenz"
     open: "© 2026 die Macher von HouseMind. PolyForm Strict 1.0.0: Installieren und Nutzen ist erlaubt, kostenlos; Ändern und Weitergeben nicht. Ohne Gewähr. HouseMind nutzt auch Open-Source-Teile von anderen; ihre Lizenzen stehen in den Lizenzdateien, die mit der App kommen."
     apart_label: "Unabhängig von Home Assistant"
     apart: "Eine eigene App für Home Assistant, nicht von den Machern von Home Assistant."
@@ -2108,7 +2091,7 @@ ui:
       ask: "Erlaubt: erst fragen"
       not: "Nicht: {why}"
   my_data:
-    keep:  # how long HouseMind keeps what (E-409)
+    keep:  # how long HouseMind keeps what (E15.6)
       title: "Wie lange HouseMind was aufbewahrt"
       week: "{days} Tage: Meldungen zur Information; danach verschwinden sie aus der Liste."
       month: "{days} Tage: was im Haus geschah und was HouseMind tat und warum, Gespräche als Text, Fragen an die KI, erledigte Meldungen und was Kameras meldeten (Art, Raum, Zeit)."
@@ -2137,7 +2120,7 @@ ui:
     forget: "Vergiss mich"
     forget_confirm: "Vergessen, was HouseMind über dich aufbewahrt: deine Einstellungen, Einwilligungen, Gespräche und Mitteilungen für dich. Deine Antworten und Hausregeln bleiben für das Haus, ohne deinen Namen. Danach beginnst du neu mit einem kurzen Kennenlernen. Weiter?"
     forgotten: "Vergessen. Beim nächsten Mal lernt ihr euch neu kennen."
-  cooking_not_off: "Ausschalten hat nicht geklappt. Schalte es mit der eigenen App oder in Home Assistant aus."  # E-61, B-327
+  cooking_not_off: "Ausschalten hat nicht geklappt. Schalte es mit der eigenen App oder in Home Assistant aus."  # E9.5, B-327
   notice:
     emergency_stays: "Eine Notfallmeldung bleibt, solange der Notfall dauert."
     later_title: "Wann soll so eine Nachricht wiederkommen?"
@@ -2159,7 +2142,7 @@ ui:
     muted_none: "Es sind keine Nachrichten ausgeschaltet."
     muted_hint: "Was ein Administrator mit ‚Nicht mehr anzeigen‘ ausgeschaltet hat. Das gilt für alle im Haus; Notfälle kommen immer."
 steps:
-  "off": "Aus"  # a part that is off (E-399)
+  "off": "Aus"  # a part that is off (E4.3)
   observe: Beobachten
   propose: Vorschlagen
   autonomous: Selbstständig
@@ -2169,12 +2152,12 @@ gate:
     hard_limit: "Das mache ich nie selbst."
     not_allowed: "Dieses Gerät erlaubt das nicht."
     paused: "Ich bin pausiert."
-    part_off: "{part} ist ausgeschaltet."  # a part that is off (E-400)
+    part_off: "{part} ist ausgeschaltet."  # a part that is off (E4.3)
     alarm: "Es gibt einen Alarm (Rauch, CO oder Gas): Ich schalte jetzt nichts anderes."
     people_win: "Jemand hat dieses Gerät von Hand bedient."
-    in_test: "Ein Administrator testet dieses Gerät gerade bei Haus testen."  # Doe het echt runs on it (E-518)
-    signal: "Ein Signal nutzt diese Lampe gerade, etwa die Farbe des Alarms oder der Türklingel."  # E-461
-    setting_stands: "Ein Administrator stellt gerade die Stufen dieser Lampe ein. Bis dieses Fenster zu ist, lasse ich sie in Ruhe."  # E-516
+    in_test: "Ein Administrator testet dieses Gerät gerade bei Haus testen."  # Doe het echt runs on it (E17.5)
+    signal: "Ein Signal nutzt diese Lampe gerade, etwa die Farbe des Alarms oder der Türklingel."  # E3.52
+    setting_stands: "Ein Administrator stellt gerade die Stufen dieser Lampe ein. Bis dieses Fenster zu ist, lasse ich sie in Ruhe."  # E5.17
     other_system: "Ein anderes System oder eine Automatisierung steuert dieses Gerät. Ich schaue nur zu."
     automation: "Die Automatisierung „{name}“ steuert dieses Gerät. Ich lasse es in Ruhe und lerne davon."
     rate_limit: "Dieses Gerät wurde gerade erst geändert."
@@ -2194,8 +2177,8 @@ gate:
     raining: "Es regnet, oder ich kenne das Wetter nicht."
     device_did_not_respond: "Das Gerät hat nicht reagiert."
     unknown_device_kind: "Diese Art Gerät kenne ich noch nicht; ich schaue nur zu."
-    ai_unconfirmed: "Was dieses Gerät ist, hat bisher nur die KI gesagt. Ich schaue zu und lerne daraus und mache erst etwas damit, wenn ein Administrator sagt, dass es stimmt."  # E-201, 50.8
-    behaviour_unconfirmed: "Was dieses Gerät ist, habe ich aus dem abgeleitet, was es getan hat. Ich schaue zu und lerne daraus und mache erst etwas damit, wenn ein Administrator sagt, dass es stimmt."  # E-203, 50.8
+    ai_unconfirmed: "Was dieses Gerät ist, hat bisher nur die KI gesagt. Ich schaue zu und lerne daraus und mache erst etwas damit, wenn ein Administrator sagt, dass es stimmt."  # E3.12, 50.8
+    behaviour_unconfirmed: "Was dieses Gerät ist, habe ich aus dem abgeleitet, was es getan hat. Ich schaue zu und lerne daraus und mache erst etwas damit, wenn ein Administrator sagt, dass es stimmt."  # E3.13, 50.8
     hard_limit_any: "Das mache ich nie selbst."
     observed: "Ich schaue noch zu und mache das noch nicht selbst."
     proposed: "Ich habe es vorgeschlagen, statt es selbst zu machen."
@@ -2207,9 +2190,9 @@ tabs:
   brain: Gehirn
   house_rules: Hausregeln
   devices: "Geräte und Entitäten"
-  tidy: "Check-up"  # its own page for an administrator on Expert (E-449)
-  test: "Haus testen"  # Test het huis, for an administrator on Expert (E-474)
-tabs_short: # on a phone, under the icon (E-260)
+  tidy: "Check-up"  # its own page for an administrator on Expert (E14.1)
+  test: "Haus testen"  # Test het huis, for an administrator on Expert (E17.4)
+tabs_short: # on a phone, under the icon (E11.2)
   home: "Zuhause"
   logbook: "Logbuch"
   energy: "Energie"
@@ -2227,7 +2210,7 @@ pause:
     resumed: "{what} wieder an, von {who}"
   one_hour: "Für 1 Stunde"
   until_tomorrow: "Bis morgen"
-  until_at: "bis {at}"  # when a pause ends (E-405)
+  until_at: "bis {at}"  # when a pause ends (E4.33)
   until_resumed: "Bis ich es wieder einschalte"
   resume: "Jetzt weitermachen"
   emergency_note: "Notfallreaktionen funktionieren weiter."
@@ -2237,7 +2220,7 @@ pause:
 status:
   inactive: "Noch nicht aktiv, bis die Einführung fertig ist"
   ha_lost: "Gerade keine Verbindung zu Home Assistant. Ich tue nichts Neues, bis sie wieder da ist."
-  why: # why she has her colour, in the line under her word (E-389)
+  why: # why she has her colour, in the line under her word (E10.4)
     learned: "Ich lerne aus deiner Antwort."
   people_home:
     one: "{count} Person zu Hause"
@@ -2247,7 +2230,7 @@ status:
     one: "{count} Raum aktiv"
     other: "{count} Räume aktiv"
 say:
-  alarm_again: "Die Alarmanlage löst aus, im Raum {where}. Schau, ob alles in Ordnung ist."  # E-542
+  alarm_again: "Die Alarmanlage löst aus, im Raum {where}. Schau, ob alles in Ordnung ist."  # E9.16
   alarm_again_house: "Die Alarmanlage löst aus. Schau, ob alles in Ordnung ist."
   smoke_again: "Rauch im Raum {area}. Geh nach draußen."
   smoke_again_house: "Rauch im Haus. Geh nach draußen."
@@ -2257,7 +2240,7 @@ say:
   attention: "Achtung: {what}"
   learning: "Ich habe eine Frage an dich: {what}"
   sleeping: "Das Haus schläft. Ich behalte alles im Blick."
-  secured: "Die Alarmanlage ist an. Ich behalte das Haus im Blick."  # E-539
+  secured: "Die Alarmanlage ist an. Ich behalte das Haus im Blick."  # E10.3
   calm: "Alles ist ruhig. Ich behalte das Haus im Blick."
   paused: "Ich bin pausiert. Notfallreaktionen funktionieren weiter."
   emergency: "Notfall: {what}. Geh nach draußen, wenn nötig."
@@ -2268,7 +2251,7 @@ emergency:
   leak: "ein Leck"
   frost: Frost
 # Wörter, an denen HouseMind die Rolle eines Bereichs erkennt. Durch Kommas getrennt.
-# Which appliance a name speaks of, for its icon (E-509): behind a plug or a switch, a
+# Which appliance a name speaks of, for its icon (E11.15): behind a plug or a switch, a
 # device's own measurements, a pet. Plain words, no brands.
 device_kinds:
   dishwasher: "geschirrspüler, spülmaschine"
@@ -2343,7 +2326,7 @@ mind:
     mode_away: "niemand zu Hause"
     mode_guests: "Gäste"
     mode_vacation: "Urlaub"
-    part: "{part} in eurem Rhythmus"  # the part of the day from the rhythm (E-455)
+    part: "{part} in eurem Rhythmus"  # the part of the day from the rhythm (E3.44)
 explain:
   did: "Ich habe {action}"
   because: "denn {reason}"
@@ -2361,7 +2344,7 @@ explain:
   confidence: "Ich bin mir zu {value} % sicher."
   checks_ok: "Alle {count} Prüfungen bestanden."
   checks_stop: "Gestoppt bei der Prüfung: {step}."
-  known:  # where what a decision rests on came from; AI never the decider (E-414, B-361)
+  known:  # where what a decision rests on came from; AI never the decider (E12.2, B-361)
     ai: "Nach dem, was HouseMind über dein Zuhause weiß (von der KI, von dir bestätigt)."
     behaviour: "Nach dem, was HouseMind über dein Zuhause weiß (aus dem Verhalten abgeleitet, von dir bestätigt)."
     rules: "Nach dem, was HouseMind über dein Zuhause weiß (von dir bestätigt)."
@@ -2405,9 +2388,9 @@ action:
   other: "{device} geändert"
 # Gründe stehen nach „denn“ und auch allein als Satz: deshalb normale Satzstellung.
 reason:
-  test: "ein Administrator es bei Haus testen ausprobiert hat"  # Jetzt ausprobieren (E-476)
+  test: "ein Administrator es bei Haus testen ausprobiert hat"  # Jetzt ausprobieren (E17.5)
   test_back: "der Test vorbei war"
-  stand_try: "ein Administrator die Stufen der Lampe ausprobierte"  # E-491
+  stand_try: "ein Administrator die Stufen der Lampe ausprobierte"  # E5.17
   light_on_person_outside: "es dunkel ist und eine Kamera jemanden im Raum {area} gesehen hat"
   light_outside_evening: "es dunkel wird"
   light_outside_evening_away: "es dunkel wird; auch jetzt, wo niemand zu Hause ist, damit das Haus bewohnt aussieht"
@@ -2438,7 +2421,7 @@ reason:
   light_off_leave_restored: "jemand ist wieder in den Raum {area} gekommen"
   night_light: "es ist Nacht und jemand ist im Raum {area}"
   covers_close_dark: "es wird dunkel"
-  light_off_sleep: "das Haus schlafen geht"  # Welterusten (E-517)
+  light_off_sleep: "das Haus schlafen geht"  # Welterusten (E3.48)
   covers_close_sleep: "das Haus schlafen geht und sie noch offen sind"
   covers_open_morning: "es ist Morgen"
   covers_open_wake: "du aufgestanden bist, hier niemand mehr schläft und es hell ist"
@@ -2461,9 +2444,9 @@ reason:
   setback_sleep_own: "alle schlafen; das ist deine Temperatur für Schlafen"
   window_open_setback: "im Raum {area} ist ein Fenster offen"
   emergency: "es gibt einen Notfall: {what}"
-  alarm: "der Alarm ausgelöst hat"  # E-533
-  alarm_back: "der Alarm ausgeschaltet wurde: so war es kurz bevor er auslöste"  # E-534
-  alarm_self_away: "alle weg sind und ihr mich gebeten habt, die Alarmanlage dann selbst einzuschalten"  # E-540
+  alarm: "der Alarm ausgelöst hat"  # E9.12
+  alarm_back: "der Alarm ausgeschaltet wurde: so war es kurz bevor er auslöste"  # E9.15
+  alarm_self_away: "alle weg sind und ihr mich gebeten habt, die Alarmanlage dann selbst einzuschalten"  # E9.11
   alarm_self_night: "das Haus schläft und ihr mich gebeten habt, die Alarmanlage dann selbst einzuschalten"
   person: "du hast mich darum gebeten"
   ai: "du hast mir eine Frage gestellt"
@@ -2503,7 +2486,7 @@ rules:
   readback_never: "Ich werde {scope} {when} nie {action}."
   readback_always: "Ich werde {scope} {when} immer {action}."
   readback_limit: "Ich werde {scope} {when} nie wärmer als {value} °C heizen."
-  days: # the days a rule holds on (E-420)
+  days: # the days a rule holds on (E12.20)
     weekend: "am Wochenende"
     weekdays: "an Werktagen"
     some: "am {days}"
@@ -2511,10 +2494,10 @@ rules:
   skill_never: "Nie machen: {skill} im Raum {area}."
   not_understood: "Diese Regel habe ich nicht verstanden. Versuch zum Beispiel: nie die Vorhänge im Wohnzimmer vor 7:00 öffnen."
 notify:
-  already_answered: "Diese Frage wurde schon beantwortet."  # once is enough (E-585)
+  already_answered: "Diese Frage wurde schon beantwortet."  # once is enough (E10.32)
   paused_by_someone: "Ich bin bis {until} pausiert, von jemandem, der kein Administrator ist. Wer es war, steht im Logbuch. Notfallreaktionen laufen weiter."
-  label_lamp: "‚{device}‘ hat in Home Assistant das Label {label}. Ist es eine Lampe? Dann lerne ich es als Lampe kennen." # a label as a hint (E-345)
-  knowledge:  # Vesta's one question a day on Informiert, with Stimmt and Stimmt nicht (E-207, B-360)
+  label_lamp: "‚{device}‘ hat in Home Assistant das Label {label}. Ist es eine Lampe? Dann lerne ich es als Lampe kennen." # a label as a hint (E3.14)
+  knowledge:  # Vesta's one question a day on Informiert, with Stimmt and Stimmt nicht (E3.21, B-360)
     switch: "Ist {device} {what}?"
     room: "Was für ein Raum ist {area}? Ich denke: {what}. Stimmt das?"
     measures: "Misst {name} das Licht?"
@@ -2522,7 +2505,7 @@ notify:
     opening_yes: "Ist {name} eine Tür oder ein Fenster des Hauses?"
     opening_no: "Ich denke, {name} gehört zu einem Gerät und ist keine Tür und kein Fenster des Hauses. Stimmt das?"
     status_led: "Ist {name} das Statuslicht eines Geräts und keine richtige Lampe?"
-    one_door: "Ist {area} ein kleiner Raum mit einer Tür, in den man hineingeht und die Tür hinter sich schließt, wie ein WC?"  # E-504
+    one_door: "Ist {area} ein kleiner Raum mit einer Tür, in den man hineingeht und die Tür hinter sich schließt, wie ein WC?"  # E3.26
     function: "Ich denke, {name} ist: {what}. Stimmt das?"
   label_system:
     one: "Das Gerät mit dem Label {label} scheint kein Hausgerät zu sein. Soll ich es in Ruhe lassen? Was ich schon als Lampe, Vorhang, Klima, Alarm oder Energie kenne, bleibt, wie es ist."
@@ -2555,11 +2538,11 @@ notify:
     day: "Im Zuhause von {name} wurde seit sechs Stunden keine Bewegung gesehen, obwohl {name} zu Hause ist. Vielleicht kurz anrufen?"
   house:
     cooking_away: "{device} ist an, obwohl niemand zu Hause ist. Schalte es mit der eigenen App oder in Home Assistant aus."
-    cooking_away_off: "{device} ist an, obwohl niemand zu Hause ist. Soll ich es ausschalten?"  # with a power switch (E-61, B-327)
+    cooking_away_off: "{device} ist an, obwohl niemand zu Hause ist. Soll ich es ausschalten?"  # with a power switch (E9.5, B-327)
     fridge_open: "Die Tür von {device} steht seit ein paar Minuten offen."
     appliance_done: "{device} ist fertig."
-  rule_suggest: "Vorschlag für eine Hausregel: {rule} Warum: {why} Soll ich sie anlegen?"  # a house rule the AI suggests (E-417)
-  unusual:  # something unusual as a question (E-416)
+  rule_suggest: "Vorschlag für eine Hausregel: {rule} Warum: {why} Soll ich sie anlegen?"  # a house rule the AI suggests (E12.16)
+  unusual:  # something unusual as a question (E12.15)
     light_on: "{device} ist seit {hours} Stunden an, und dort war schon eine Weile niemand. Soll ich es ausschalten?"
     ai: "{text}"
   maintenance:
@@ -2568,18 +2551,18 @@ notify:
     offline: "{device} antwortet seit einem Tag nicht. Prüfe Strom oder Verbindung."
     offline_safety: "{device} antwortet nicht mehr. Das ist ein Sicherheitssensor: schau ihn dir bitte bald an."
     filter: "Der Filter von {device} muss bald gewechselt werden."
-    boiler_cold: "{device} heizt das Wasser seit über einem Tag nicht mehr auf: Es hat noch {value}°, eingestellt sind {target}°. Schau am Gerät oder in seiner App nach, ob es eine Störung gibt oder der Strom weg ist."  # E-526
-    air_stuffy: "Die Luft {where} ist stickig ({value} ppm CO₂). Mach kurz ein Fenster oder die Tür auf."  # E-532
-    water_night: "Letzte Nacht lief jede Stunde Wasser weg, auch als niemand welches brauchte: zwischen 1 und 5 Uhr etwa {litres} Liter. Vielleicht tropft ein Hahn oder die Toilette läuft nach."  # E-535
-    rain_soon:  # E-536
+    boiler_cold: "{device} heizt das Wasser seit über einem Tag nicht mehr auf: Es hat noch {value}°, eingestellt sind {target}°. Schau am Gerät oder in seiner App nach, ob es eine Störung gibt oder der Strom weg ist."  # E7.7
+    air_stuffy: "Die Luft {where} ist stickig ({value} ppm CO₂). Mach kurz ein Fenster oder die Tür auf."  # E7.6
+    water_night: "Letzte Nacht lief jede Stunde Wasser weg, auch als niemand welches brauchte: zwischen 1 und 5 Uhr etwa {litres} Liter. Vielleicht tropft ein Hahn oder die Toilette läuft nach."  # E9.27
+    rain_soon:  # E9.28
       one: "In der nächsten Stunde regnet es, und {open} ist offen."
       other: "In der nächsten Stunde regnet es, und {open} sind offen."
-    rain_now:  # E-536
+    rain_now:  # E9.28
       one: "Es regnet, und {open} ist offen."
       other: "Es regnet, und {open} sind offen."
-    problem: "{device} meldet eine Störung ({value}). Schau am Gerät oder in seiner App nach, was los ist."  # E-537
-    problem_danger: "{device} meldet eine gefährliche Störung ({value}), etwa Überhitzung oder Überlastung. Schau so schnell wie möglich nach und zieh notfalls den Stecker."  # E-537
-  tidy:  # Check-up, nur für Administratoren (E-361, B-246)
+    problem: "{device} meldet eine Störung ({value}). Schau am Gerät oder in seiner App nach, was los ist."  # E9.29
+    problem_danger: "{device} meldet eine gefährliche Störung ({value}), etwa Überhitzung oder Überlastung. Schau so schnell wie möglich nach und zieh notfalls den Stecker."  # E9.29
+  tidy:  # Check-up, nur für Administratoren (E14.2, B-246)
     backup_old: "Seit {count} Tagen gibt es kein neues Backup von Home Assistant. Ohne Backup sind deine Einstellungen bei einer Störung weg."
     backup_none: "Ich sehe kein Backup von Home Assistant. Ohne Backup sind deine Einstellungen bei einer Störung weg."
     disk_full: "Der Speicher von Home Assistant ist zu {pct} voll. Räume etwas auf, sonst kann Home Assistant hängen bleiben."
@@ -2636,7 +2619,7 @@ notify:
   heard_smoke: "Eine Kamera hört einen Rauchmelder im Raum {area}.{done} Geh wenn nötig nach draußen und ruf bei Feuer den Notruf."
   heard_carbon_monoxide: "Eine Kamera hört einen Kohlenmonoxidmelder im Raum {area}.{done} Sorg für frische Luft und geh wenn nötig nach draußen."
   emergency_sensor_lost: "{name} reagiert nach einem Alarm nicht mehr. Schau, ob alles in Ordnung ist; ich mache wieder wie gewohnt weiter."
-  link:  # buttons that open something (E-545)
+  link:  # buttons that open something (E9.18)
     camera: "Kamera ansehen"
     alarm: "Zur Alarmanlage"
     call: "{number} anrufen"
@@ -2648,7 +2631,7 @@ notify:
     water_valve: " Ich drehe das Wasserventil zu."
     frost_heat: " Die Heizung dort steht auf mindestens 8 °C."
     alarm_covers: " Ich öffne Rollläden und Vorhänge."
-    fire_covers: " Ich öffne die Rollläden und Vorhänge, die ihr gewählt habt, damit ihr hinauskommt."  # E-546
+    fire_covers: " Ich öffne die Rollläden und Vorhänge, die ihr gewählt habt, damit ihr hinauskommt."  # E9.9
     air_off: " Ich schalte die Klimaanlage aus, damit der Rauch nicht verteilt wird."
     locked: " Achtung: {names} ist abgeschlossen."
   todo:
@@ -2656,7 +2639,7 @@ notify:
     water_valve: " Schließ den Haupthahn, wenn du kannst."
   # Cameras and the alarm (16.2 – 16.6)
   camera:
-    seen: "Auf dem Bild: {text}"  # what an AI in the house saw (E-424)
+    seen: "Auf dem Bild: {text}"  # what an AI in the house saw (E12.11)
     seen_line: "auf dem Bild: {text}"
     person:
       one: "Jemand bei {where}, um {at}. Niemand ist zu Hause."
@@ -2706,14 +2689,14 @@ notify:
       all: "alle Kameranachrichten, während niemand zu Hause ist"
   alarm:
     triggered: "Die Alarmanlage geht los ({name}).{done} Schau, ob alles in Ordnung ist, und ruf bei Gefahr den Notruf."
-    test: "Test: So kommt die Meldung, wenn die Alarmanlage ({name}) auslöst. Dann gehen alle Lampen voll an, ich sage es auf jedem Lautsprecher, und alle bekommen das als Notfallmeldung."  # E-541
-    self_away: "Alle sind weg. Ich habe die Alarmanlage ({name}) eingeschaltet: {mode}."  # E-540
+    test: "Test: So kommt die Meldung, wenn die Alarmanlage ({name}) auslöst. Dann gehen alle Lampen voll an, ich sage es auf jedem Lautsprecher, und alle bekommen das als Notfallmeldung."  # E17.7
+    self_away: "Alle sind weg. Ich habe die Alarmanlage ({name}) eingeschaltet: {mode}."  # E9.11
     self_night: "Das Haus schläft. Ich habe die Alarmanlage ({name}) eingeschaltet: {mode}."
     self_offer_away: "Die letzten {count} Male hast du Ja gesagt, als ich fragte, die Alarmanlage ({name}) einzuschalten, weil alle weg waren. Darf ich das künftig selbst tun? Ich sage es dir sofort, und ausschalten tue ich nie."
     self_offer_night: "Die letzten {count} Male hast du Ja gesagt, als ich fragte, die Alarmanlage ({name}) einzuschalten, weil das Haus schlafen ging. Darf ich das künftig selbst tun? Ich sage es dir sofort, und ausschalten tue ich nie."
     self_back_away: "Ich schalte die Alarmanlage ({name}) nicht mehr selbst ein, wenn alle weg sind: Zweimal hat sie jemand innerhalb von zehn Minuten wieder ausgeschaltet. Ich frage wieder."
     self_back_night: "Ich schalte die Alarmanlage ({name}) nicht mehr selbst ein, wenn das Haus schläft: Zweimal hat sie jemand innerhalb von zehn Minuten wieder ausgeschaltet. Ich frage wieder."
-    was_off: "Die Alarmanlage ({name}) hat um {at} ausgelöst und wurde {after} später ausgeschaltet. Schau, ob alles in Ordnung ist."  # E-539
+    was_off: "Die Alarmanlage ({name}) hat um {at} ausgelöst und wurde {after} später ausgeschaltet. Schau, ob alles in Ordnung ist."  # E10.3
     arm_away: "Alle sind weg und die Alarmanlage ({name}) ist aus. Soll ich sie auf abwesend stellen?"
     arm_away_code: "Alle sind weg und die Alarmanlage ({name}) ist aus. Tippe hier, um sie in Home Assistant einzuschalten; dort fragt sie nach deinem Code."
     arm_night: "Das Haus geht schlafen und die Alarmanlage ({name}) ist aus. Soll ich sie auf Nacht stellen?"
@@ -2735,19 +2718,19 @@ notify:
   ai_budget_warn: "80 % des KI-Budgets für diesen Monat sind verbraucht."
   ai_budget_empty: "Das KI-Budget für diesen Monat ist aufgebraucht. Ich mache mit meinen eigenen Regeln weiter."
   proposal: "{question}"
-  proof_rule: "Darf ich das ab jetzt selbst tun: {what}? Ich habe {days} Tage zugeschaut, und es lief in {pct}% der Fälle gut. Stellt es jemand in einer Woche zweimal zurück, frage ich wieder."  # E-460
+  proof_rule: "Darf ich das ab jetzt selbst tun: {what}? Ich habe {days} Tage zugeschaut, und es lief in {pct}% der Fälle gut. Stellt es jemand in einer Woche zweimal zurück, frage ich wieder."  # E4.9
   proof_automation:
     one: "Darf ich das ab jetzt selbst tun: {what}? Ich habe {days} Tage zugeschaut und hätte es fast immer genauso gemacht. {names} geht dann aus. {stops}Stellt es jemand in einer Woche zweimal zurück, frage ich wieder, und sie geht wieder an."
     other: "Darf ich das ab jetzt selbst tun: {what}? Ich habe {days} Tage zugeschaut und hätte es fast immer genauso gemacht. {names} gehen dann aus. {stops}Stellt es jemand in einer Woche zweimal zurück, frage ich wieder, und sie gehen wieder an."
   proof_stops: "Dann stoppt auch: {what}. "
   automation_take_over: "Ich kann jetzt selbst tun, was die Automatisierung „{name}“ macht. Darf ich sie ausschalten? Es wird nichts gelöscht, und du kannst das jederzeit rückgängig machen."
   answer:
-    from_now: "Ab jetzt selbst"  # E-460
+    from_now: "Ab jetzt selbst"  # E4.9
     from_now_yes: "Ja, ab jetzt selbst"
     later: "Noch nicht"
     not_ever: "Nie"
     view: "Ansehen"  # opens Check-up (B-245)
-    choose: "Wählen"  # opens the kinds of room (E-486)
+    choose: "Wählen"  # opens the kinds of room (E3.23)
     plan_yes: "Ja, gerne"
     plan_no: "Nein, danke"
     do: "Mach es"
@@ -2760,7 +2743,7 @@ notify:
     keep_on: "Nein, anlassen"
   calendar_consent: "Darf ich den Kalender in Home Assistant lesen? Das ist für die Müllerinnerung, den Kalender im Morgenbriefing und Tage, die anders sind. Was darin steht, bleibt im Haus. Bis du Ja sagst, lese ich ihn nicht."
   care_consent: "Darf ich auf ungewöhnliche Stille im Haus achten, wenn du zu Hause bist? Dann bekommt {contact} eine Nachricht, wenn sich lange nichts bewegt. Sonst tue ich nichts. Zurücknehmen kannst du es unter Meine Daten."
-  room_kind: "Ich weiß nicht, was für ein Raum {area} ist. Möchtest du es wählen? Bis dahin bekommt er die Regeln, die überall passen."  # E-486
+  room_kind: "Ich weiß nicht, was für ein Raum {area} ist. Möchtest du es wählen? Bis dahin bekommt er die Regeln, die überall passen."  # E3.23
   energy_rest:
     boiler: "Extra warmes Wasser hat in den letzten drei Wochen weniger gebracht, als es gekostet hat. Ich höre damit auf und versuche es in vier Wochen vorsichtig wieder."
     heat_pump: "Vorheizen hat in den letzten drei Wochen weniger gebracht, als es gekostet hat. Ich höre damit auf und versuche es in vier Wochen vorsichtig wieder."
@@ -2777,7 +2760,7 @@ ask:
       tomorrow: morgen
       this_morning: heute früh
   question: "Soll ich {action}? {Reason}"
-  question_short: "Soll ich {action}?" # the question again, after Waarom? (E-349)
+  question_short: "Soll ich {action}?" # the question again, after Waarom? (E10.18)
   or: "oder" # her choices in one sentence: "doe het, nu niet of nooit zo"
   light_turn_on: "{device} einschalten"
   light_turn_off: "{device} ausschalten"
@@ -2798,7 +2781,7 @@ ask:
   other: "{device} ändern"
   light_dim: "{device} dimmen"
   light_stand: "{device} auf {stand} stellen"
-  stand_room: "Darf ich {area} auf {stand} stellen?"  # one question for a room (E-499)
+  stand_room: "Darf ich {area} auf {stand} stellen?"  # one question for a room (E5.16)
   stand_reason:
     bedtime_dim: "In {minutes} Minuten geht ihr meistens schlafen, gegen {at}."
   cover_set_cover_position: "{device} verstellen"
@@ -2809,8 +2792,6 @@ ask:
   automation_turn_on: "die Automatisierung „{device}“ wieder einschalten"
 energy:
   ui:
-    managed_charger: "Ein anderes System steuert das Laden des Autos. Ich schaue nur zu."
-    managed_battery: "Ein anderes System steuert die Hausbatterie. Ich schaue nur zu."
     other_set: "Jemand anderes hat {device} geändert, nachdem ich es eingestellt hatte. Ich lasse es so."
     measuring:
       one: "Ich messe noch 1 Tag, wie dein Haus Energie verbraucht."
@@ -2863,7 +2844,7 @@ energy:
     info_only: "ich steuere den Hausspeicher und das Auto nicht mehr, also stelle ich zurück, was ich selbst eingestellt hatte"
   tip:
     cheap_car: "Am günstigsten lädst du das Auto zwischen {start} und {end}, im Schnitt {price} pro kWh."
-    sun_spare: "Zwischen {start} und {end} gibt es Sonne übrig: ein guter Moment für die Waschmaschine oder das Auto."
+    sun_spare: "Zwischen {start} und {end} gibt es Sonne übrig: ein guter Moment für die Waschmaschine."
     negative: "Zwischen {start} und {end} ist Strom negativ, bis {price} pro kWh."
     battery_grid_dear: "Der Hausspeicher lädt gerade aus dem Netz, bei {price} pro kWh."
     battery_export_negative: "Der Hausspeicher speist gerade bei einem negativen Preis ein ({price} pro kWh)."
@@ -2937,7 +2918,7 @@ talk:
     numbers: "eins, zwei, drei, vier"
     "yes": "ja, jawohl, genau, stimmt, gut, okay, ok, mach"
     "no": "nein, nicht, lass, stopp, abbrechen"
-    # A notice she mentions, without an AI (E-381): her three answers in other words.
+    # A notice she mentions, without an AI (E10.41): her three answers in other words.
     seen: "ich schaue es mir an, ich schaue, ich kümmere mich, gesehen"
     snooze: "später, nicht jetzt, ein andermal"
     mute: "ignorieren, ignoriere es, egal, nicht mehr, lass es, schon gut"
@@ -2947,7 +2928,7 @@ talk:
     full: "voll, ganz voll, komplett voll, vollständig"
     status: "status, wie geht's, wie geht’s, wie gehts, wie geht es, wie läuft's, wie läuft es, was ist los, was machst du, alles gut, alles okay, alles in ordnung"
     why: "warum, wieso, weshalb"
-    command: "mach, mache, schalte, schalt, stell, stelle, dreh, drehe, öffne, schließ, schließe, dimm, dimme" # a command, never a question about a state (E-349)
+    command: "mach, mache, schalte, schalt, stell, stelle, dreh, drehe, öffne, schließ, schließe, dimm, dimme" # a command, never a question about a state (E10.18)
     why_not: "warum nicht, wieso nicht, weshalb nicht, warum hast du nicht, wieso hast du nicht, warum ist nicht, warum bleibt, warum blieb"
     not: "nicht, kein, keine"
     undo: "rückgängig, zurückstellen, stell es zurück, stell das zurück, mach das rückgängig, zurücksetzen, setz es zurück, setz das zurück, zurückdrehen, dreh das zurück"
@@ -2979,7 +2960,7 @@ talk:
   resumed: "Ich bin wieder da."
   rule_confirm: "Habe ich das richtig verstanden: {rule}?"
   rule_saved: "Die Hausregel ist gespeichert."
-  rule_change_confirm: "Dann wird es so: {rule} Soll ich die Regel so ändern?" # a house rule in your own words (E-420)
+  rule_change_confirm: "Dann wird es so: {rule} Soll ich die Regel so ändern?" # a house rule in your own words (E12.20)
   rule_changed: "Die Hausregel ist geändert."
   rule_cancelled: "Okay, nicht gespeichert."
   rule_conflict: "Achtung: Das widerspricht einer anderen Hausregel. Die ersetze ich, wenn du Ja sagst."
@@ -3032,7 +3013,7 @@ skills:
   wake_light: "sanft aufwachen mit Licht"
   wake_warmth: "warm beim Aufstehen"
   bedtime_dim: "ruhiger Abend vor dem Schlafen"
-  light_off_sleep: "Licht aus beim Schlafengehen"  # Welterusten (E-517)
+  light_off_sleep: "Licht aus beim Schlafengehen"  # Welterusten (E3.48)
   covers_close_sleep: "Vorhänge zu beim Schlafengehen"
   ventilate_humidity: "Lüften bei Feuchtigkeit"
   ventilate_co2: "Lüften bei stickiger Luft"
@@ -3054,7 +3035,7 @@ skills:
   setback_away: "Sparen bei längerer Abwesenheit"
   setback_sleep: "Nachts weniger heizen"
   window_open_setback: "Weniger heizen bei offenem Fenster"
-  in_room: "{skill} im Raum {area}"  # a rule, in the question of E-460
+  in_room: "{skill} im Raum {area}"  # a rule, in the question of E4.9
   learned_now: "{skill} im Raum {area} – das kann ich jetzt selbst"
   learned_propose: "{skill} im Raum {area} – das schlage ich ab jetzt vor"
   stepped_auto: "{skill} im Raum {area} – das mache ich nicht mehr selbst. {why} Ich schlage es wieder vor."
@@ -3064,11 +3045,11 @@ skills:
   stepped_why_rejected: "Diese Woche hat zweimal jemand Nein gesagt."
   stepped_why_mixed: "Diese Woche hat es jemand zurückgestellt und jemand Nein gesagt."
   stepped_why_mostly_no: "Meistens hat jemand Nein gesagt."
-# Wann mache ich was (E-385 – E-387): pro Fähigkeit in einem Raum ein Satz, pro Stufe eigene
+# Wann mache ich was (E4.28, E4.29): pro Fähigkeit in einem Raum ein Satz, pro Stufe eigene
 # Worte – do: Autonom 'Ich schalte …', ask: Vorschlagen 'Ich frage, ob …', would: Beobachten
 # 'Ich würde …'. brain/when.py füllt die Stellen und hängt eine Hausregel, eine feste Grenze
 # oder was noch nicht bekannt ist an, und einen Punkt.
-# Lichtstufen (E-490 – E-496, design 73): wie das Gehirn sie nennt.
+# Lichtstufen (E5.8, E5.11, E5.12, E5.13, E5.14, E5.17, E5.25, design 73): wie das Gehirn sie nennt.
 stands:
   stand:
     dim: Gedimmt
@@ -3119,7 +3100,7 @@ when:
     do: "Ich stelle {lamps} auf {stand}, {before} vor dem Schlafengehen{time}"
     ask: "Ich frage, ob ich {lamps} auf {stand} stellen darf, {before} vor dem Schlafengehen{time}"
     would: "Ich würde {lamps} auf {stand} stellen, {before} vor dem Schlafengehen{time}"
-  light_off_sleep:  # Welterusten (E-517)
+  light_off_sleep:  # Welterusten (E3.48)
     do: "Ich schalte {lamps} aus, wenn das Haus schlafen geht{time}"
     ask: "Ich frage, ob ich {lamps} ausschalten darf, wenn das Haus schlafen geht{time}"
     would: "Ich würde {lamps} ausschalten, wenn das Haus schlafen geht{time}"
@@ -3217,7 +3198,7 @@ when:
   levels: ": {list}"
   day_rhythm: ": im Tagesrhythmus, tagsüber bis {high} %, abends {low} %"
   level: "{parts} auf {stand}"
-  level_free: "{parts} {stand}"  # between two standen, or softer (E-494)
+  level_free: "{parts} {stand}"  # between two standen, or softer (E5.14)
   part:
     night: "nachts"
     morning: "morgens"
@@ -3565,9 +3546,9 @@ help:
     a25: "Ja, für das ganze Haus. Ein Administrator schaltet es in Hauseinstellungen, in der Gruppe {name}, aus. Dann springt ihre Frage bei niemandem mehr auf und wartet im Logbuch. Tippe auf {name} oder auf ‚Frag {name}‘, dann stellt sie sie trotzdem. Eine eigene Wahl pro Person gibt es nicht mehr."
     q26: "Was sehe ich unter Netzwerk?"
     a26: "Auf Experte beginnt Zuhause › Räume mit ‘Netzwerk’. {name} steht in der Mitte, mit ihrem Wort darunter; um sie herum die Räume, mit ihren Geräten als kleine Punkte. Tut HouseMind etwas, fließt zwanzig Sekunden lang eine Linie vom Raum über {name} zum Gerät: ‘fließt gerade’. Darunter bleibt stehen, was es zuletzt tat, mit der Uhrzeit und ‘Warum?’. Fragt HouseMind etwas, bleibt eine gepunktete Linie, solange die Frage offen ist: ‘wartet auf dich’. Darunter stehen die Frage und ‘Mach es’ und ‘Jetzt nicht’. Ist die KI an, siehst du einen gepunkteten Ring um {name}: Die KI denkt mit, entscheidet aber nie. Zeig auf einen Punkt, und du siehst, welches Gerät es ist; eine Gruppe wie unter Geräte ist ein Punkt für alle ihre Geräte."
-    q27: "Wie teste ich HouseMind in meinem eigenen Haus?"  # Test het huis (E-474)
+    q27: "Wie teste ich HouseMind in meinem eigenen Haus?"  # Test het huis (E17.4)
     a27: "Tippe als Administrator auf Experte oben rechts auf den Kolben, ‘Haus testen’; auf einem Telefon ist es der Tab ‘Testen’. Wähle einen Raum und bei ‘Nachspielen’, was passiert, etwa dass jemand im Dunkeln hereinkommt, oder den Abend. HouseMind zeigt dann, was es tun würde, und pro Zeile, wie das echt ginge: selbst tun, erst fragen, nur zusehen, oder nicht und warum. Es wird noch nichts geschaltet. Mit ‘Echt ausführen’ tut HouseMind es wirklich in deinem Haus: die Lampe geht an, der Vorhang zu, und im Netzwerk fließt die Linie. Nach einer Minute setzt es alles zurück, außer du wählst ‘So lassen’; mit ‘Zurücksetzen’ geht es sofort. Sagt eine Hausregel nein, steuert eine Automatisierung das Gerät oder kann es nicht zurück, dann tut der Test es nicht, und der Grund steht dabei. Abend bringt das Licht dieses Abends mit: im November ist es dunkel. Mit ‘Selbst herumgehen’ steht ein Bereich eine Weile auf Selbstständig mit den echten Sensoren, und du gehst selbst durch den Raum. Unter ‘Was gerade passiert ist’ siehst du, was HouseMind entschieden hat, welche Prüfung nein sagte und wie schnell es ging. Was du testest, zählt nicht fürs Lernen. Steht da, dass jemand das Gerät von Hand bedient hat, dann hat es gerade jemand selbst bedient; kurz aus dem Netzwerk zu fallen zählt nicht."
-    q28: "Wie stelle ich die Stufen einer Lampe ein?"  # Standen voor lampen (E-490)
+    q28: "Wie stelle ich die Stufen einer Lampe ein?"  # Standen voor lampen (E5.11)
     a28: "Jede Lampe dimmt anders: 40 % ist bei der einen Lampe noch hell und bei der anderen schon Dämmerung. Darum hat jede Lampe vier Stufen: Gedimmt, Normal, Hell und Maximal. Öffne als Administrator auf Experte im Gehirn den Reiter Geräte und Entitäten und tippe bei einer Lampe auf ‘Stufen’. Schiebe jede Stufe auf den Prozentwert, der sich bei dieser Lampe richtig anfühlt, und wähle die Farbe: Sie folgt dem Tagesrhythmus, oder du legst sie fest, von warm bis weiß. Mit ‘Ausprobieren’ geht die Lampe selbst auf diese Stufe; ‘Alle vier zeigen’ geht sie nacheinander durch. Solange das Fenster offen ist, lässt HouseMind die Lampe in Ruhe. Mit ‘Fertig’ oder wenn du das Fenster schließt, ist sie wieder, wie sie war. Tippe auf ‘Speichern’: Das gilt nur für diese Lampe. Mit ‘Eine Stufe ausprobieren’ bei einem Raum siehst du, ob alle Lampen dort zusammenpassen. HouseMind spricht danach in Stufen: ‘Darf ich das Esszimmer auf Gedimmt stellen?’"
 daily_words:
   grid_meter: "bezug, netzbezug, verbrauch, stromzähler, zählerstand"  # what a grid meter is called (Check-up, B-267)
@@ -3575,11 +3556,11 @@ daily_words:
   season: "weihnacht, nikolaus, silvester, neujahr, ostern, karneval, fasching, halloween, urlaub, ferien, sommer, winter"  # an automation for a season waits a year (Check-up, B-240)
   not_a_name: "oben, unten, hinten, vorne, groß, klein, alt, neu, ost, west, nord, süd, erste, zweite, dritte, dachboden, keller, flur, schrank, begehbar, master, suite, studio, hobby, spiel, arbeit, abstellraum, schuppen, veranda, einfahrt, garten, terrasse, balkon, musik, zimmer, raum"  # words in room names that are no name (QA 2, B-174)
   cooking: "backofen, ofen, herd, kochfeld, induktion, mikrowelle"
-  power_switch: "strom, ein/aus, stecker, steckdose, netzschalter, power"  # a switch that cuts power (E-61, B-327)
+  power_switch: "strom, ein/aus, stecker, steckdose, netzschalter, power"  # a switch that cuts power (E9.5, B-327)
   not_power_switch: "sperre, kindersicherung, licht, lampe, fernbedienung"  # never a child lock or a light
   fridge: "kühlschrank, gefrierschrank, gefriertruhe"
   appliance: "waschmaschine, trockner, geschirrspüler, spülmaschine"
-  tv: "fernseher, tv"  # a media player without a type that is a TV (E-63)
+  tv: "fernseher, tv"  # a media player without a type that is a TV (E3.5)
   filter: "filter"
   waste: "müll, abfall, biotonne, papiertonne, gelbe tonne, gelber sack, restmüll, wertstoff, tonne"
   alarm: "nächster wecker, wecker"
@@ -3591,13 +3572,13 @@ daily_words:
   garage_door: "garagentor, rolltor, einfahrtstor, hoftor, tor, garage"
   opener: "garagentor, rolltor, einfahrtstor, hoftor, tor, toröffner, schranke, türöffner, türentriegelung"
   status_light: "led, status, statusanzeige, anzeige"
-  entrance: "einfahrt, auffahrt, zufahrt, haustür, eingang, carport, vorgarten, stellplatz, hoftor"  # an outside place at the entrance: light when coming home (E-447)
+  entrance: "einfahrt, auffahrt, zufahrt, haustür, eingang, carport, vorgarten, stellplatz, hoftor"  # an outside place at the entrance: light when coming home (E5.7)
   water_temperature: "wasser, tank, boiler, vorlauf, rücklauf, warmwasser"
   outside: "außen, aussen, draußen"
   house_words: "haus, zuhause, licht, lampe, heizung, temperatur, thermostat, fenster, tür, vorhang, rollladen, strom, energie, batterie, solar, laden, wallbox, alarm, schloss, lüftung, zimmer, raum, boiler, wärmepumpe, housemind"
 rhythm:
   intro: "So lebt das Haus meistens. Ich lerne es daraus, wann das Haus schläft, leer ist und wieder bewohnt."
-  # The part of the day now, from the house's rhythm (E-455).
+  # The part of the day now, from the house's rhythm (E3.44).
   now:
     line: "Jetzt: {part}, seit {time}."
     part:
@@ -3727,7 +3708,7 @@ briefing:
     one: "Im Kalender: um {time} ein Termin."
     other: "Heute stehen {count} Termine im Kalender; der erste um {time}."
   attention: "Achtung: {items}."
-  air_night: "Letzte Nacht stieg das CO₂ {where} auf {value} ppm. Lass heute Abend ein Fenster oder die Tür einen Spalt offen."  # E-532
+  air_night: "Letzte Nacht stieg das CO₂ {where} auf {value} ppm. Lass heute Abend ein Fenster oder die Tür einen Spalt offen."  # E7.6
   agenda:
     one: "Im Kalender: um {time} {title}."
     other: "Heute stehen {count} Termine im Kalender; der erste um {time}: {title}."
@@ -3816,7 +3797,7 @@ report:
 tablet:
   weather: "{temp} °C, {condition}"
 integration:
-  # "Besparing" in HA while HouseMind still measures (E-234).
+  # "Besparing" in HA while HouseMind still measures (E8.7).
   measuring:
     one: "Messen, noch 1 Tag"
     other: "Messen, noch {count} Tage"
@@ -3851,8 +3832,8 @@ safe:
   what: "Was du tun kannst"
   backup: "Hol die vorige Version von HouseMind mit einem Backup von Home Assistant zurück (Einstellungen › System › Backups)."
   share: "Oder teile das Diagnosepaket, damit wir sehen, was schiefging."
-# 'Speel het huis' (E-321): only in a demo house.
-test:  # Haus testen (E-474 – E-481, design 70)
+# 'Speel het huis' (E17.3): only in a demo house.
+test:  # Haus testen (E17.4, E17.5, E17.8, E17.9, E17.10, E17.11, E17.12, design 70)
   open: "Haus testen"
   close: "Schließen"
   intro: "Dein echtes Haus. Was du hier testest, zählt nicht fürs Lernen."
@@ -3887,7 +3868,7 @@ test:  # Haus testen (E-474 – E-481, design 70)
     day: "Tag"
     evening: "Abend"
     night: "Nacht"
-    alarm: "Die Alarmanlage löst aus"  # E-541
+    alarm: "Die Alarmanlage löst aus"  # E17.7
     smoke: "Rauch"
     co: "Kohlenmonoxid"
     gas: "Gas"
@@ -3898,15 +3879,15 @@ test:  # Haus testen (E-474 – E-481, design 70)
     house:
       one: "Auch 1 Lampe anderswo im Haus geht voll an."
       other: "Auch {count} Lampen anderswo im Haus gehen voll an."
-  alarm_test:  # the alarm in Test het huis (E-541)
+  alarm_test:  # the alarm in Test het huis (E17.7)
     speak: "Ich sage es laut auf jedem Lautsprecher, und jede halbe Minute erneut. Musik und Fernseher werden still."
-    tablet: "Auf dem Wandtablet erscheint ein roter Bildschirm, mit dem Bild einer Kamera."  # E-544
+    tablet: "Auf dem Wandtablet erscheint ein roter Bildschirm, mit dem Bild einer Kamera."  # E9.17
     notify: "Alle bekommen sofort eine Notfallmeldung, mit dem Bild einer Kamera."
     itself: "Die Alarmanlage selbst schalte ich in einem Test nie ein oder aus."
     speak_here: "Im Test sage ich es hier, ruhig. In anderen Räumen nicht."
     said: "Ich habe es hier gesagt."
     sent: "Du hast die Meldung bekommen, als Test. Sonst niemand."
-  arm:  # would HouseMind switch the alarm on (E-541)
+  arm:  # would HouseMind switch the alarm on (E17.7)
     which: "Die Alarmanlage: Es gibt mehrere, also frage ich zuerst, welche die Alarmanlage ist."
     is_on: "Die Alarmanlage ({name}) ist schon an."
     no_mode: "Die Alarmanlage ({name}) kennt diesen Modus nicht. Ich frage nichts."
@@ -3921,12 +3902,12 @@ test:  # Haus testen (E-474 – E-481, design 70)
     none: "Hier ist in letzter Zeit nichts passiert."
     check: "{step} sagte nein: {why}"
     test: "Test"
-  try:  # Jetzt ausprobieren (E-476)
+  try:  # Jetzt ausprobieren (E17.5)
     keep: "So lassen"
     back: "Zurücksetzen"
     gone: "Das würde ich jetzt nicht mehr tun. Schau noch einmal, was ich tun würde."
     no_way_back: "Das kann ich nicht zurücksetzen, darum probiere ich es nicht echt aus."
-  play:  # Nachspielen (E-518)
+  play:  # Nachspielen (E17.5)
     title: "Nachspielen"
     note: "Wähle, was passiert. Du siehst zuerst, was ich tun würde; mit Echt ausführen passiert es wirklich im Haus."
     button: "Echt ausführen"
@@ -3936,30 +3917,30 @@ test:  # Haus testen (E-474 – E-481, design 70)
     skip: "Nicht im Test: {why}"
     skip_same: "Auch nicht im Test."
     emergency: "Eine Notfallreaktion führe ich in einem Test nicht echt aus."
-    alarm_house: "Im Test nur dieser Raum."  # E-541
+    alarm_house: "Im Test nur dieser Raum."  # E17.7
     alarm_say: "Dieser Raum hat keinen Lautsprecher."
     alarm_notify: "Im Test bekommst nur du die Meldung, als Test."
     alarm_itself: "Nie in einem Test."
     alarm_tablet: "Den roten Bildschirm siehst du im Test nicht."
     arm: "In einem Test schalte ich die Alarmanlage nicht wirklich ein."
-    implied: "Kommt mit dem Tagesabschnitt, den du gewählt hast."  # a part of the day brings its light (E-519)
+    implied: "Kommt mit dem Tagesabschnitt, den du gewählt hast."  # a part of the day brings its light (E17.6)
     state:
       done: "Erledigt."
       back: "Erledigt, und wieder wie vorher."
       kept: "Erledigt, und bleibt so."
       left: "Erledigt; jemand hat es danach geändert, so bleibt es."
       skipped: "Nicht erledigt: {why}"
-      note: "Erledigt."  # E-541
-  real:  # wie eine Zeile echt ginge (E-518)
+      note: "Erledigt."  # E17.7
+  real:  # wie eine Zeile echt ginge (E17.5)
     auto: "Steht auf Selbstständig: mache ich auch echt."
     ask: "Steht auf Vorschlagen: echt frage ich erst."
     watch: "Steht auf Beobachten: echt schaue ich nur zu."
     hand: "Jemand hat das gerade selbst bedient: echt warte ich noch etwas."
     not: "Echt nicht: {why}"
     emergency: "Bei einem echten Notfall mache ich das sofort."
-    alarm: "Wenn die Alarmanlage wirklich auslöst, tue ich das sofort."  # E-541
+    alarm: "Wenn die Alarmanlage wirklich auslöst, tue ich das sofort."  # E17.7
     arm: "So läuft es in echt."
-  quarter:  # Selbst herumgehen, die Testviertelstunde (E-477)
+  quarter:  # Selbst herumgehen, die Testviertelstunde (E17.8)
     title: "Selbst herumgehen"
     note: "Ein Bereich steht eine Weile auf Selbstständig. Du gehst wirklich durch den Raum; ich reagiere auf die echten Sensoren, nicht auf das, was du oben gewählt hast. Danach geht der Schritt zurück, und auch, was ich getan habe."
     minutes: "{count} Min."

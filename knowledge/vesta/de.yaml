@@ -1,4 +1,4 @@
-# Vestas eigene Worte (E-220, E-222, E-228, E-229, B-79).
+# Vestas eigene Worte (E10.1, E10.6, E10.8, B-79).
 # Sie spricht wie ein Mensch im Gespräch: ganze, flüssige Sätze, kurz, aber nie knapp. Kein
 # Satz mit einem, zwei oder drei Wörtern (ein Test achtet darauf). Pro Art von Nachricht
 # mindestens fünf Varianten, in der Du-Form ("je") und der Sie-Form ("u"). Der erste Satz ist
@@ -19,7 +19,7 @@ salutes:
   evening: "Guten Abend"
   night: "Hallo"
 
-# Her opening after a tap (E-225): like a butler, what can she do for you.
+# Her opening after a tap (E10.16): like a butler, what can she do for you.
 offer:
   je:
     - "{salute}, was kann ich für dich tun?"
@@ -516,7 +516,7 @@ bedtime_found:
     - "Bevor Sie ins Bett gehen, möchten Sie das vielleicht wissen: {text}"
     - "Ich habe mich für die Nacht kurz umgesehen. {text}"
 
-# Über sich selbst, wenn jemand fragt, wie sie heißt oder wer sie ist (E-242).
+# Über sich selbst, wenn jemand fragt, wie sie heißt oder wer sie ist (E10.24).
 about_me:
   je:
     - "Ich bin {name}, die Stimme dieses Hauses. Ich achte darauf, was hier passiert, und helfe dir, wo ich kann."
@@ -531,7 +531,7 @@ about_me:
     - "{name}, die Stimme Ihres Zuhauses. Ich sorge dafür, dass das Haus tut, was es soll, damit Sie nicht daran denken müssen."
     - "Ich bin {name}, ich wohne hier mit Ihnen und passe auf das Haus auf, auch wenn Sie nicht da sind."
 
-# Noch eine Frage nach ihrer Antwort (E-252): eine nach der anderen.
+# Noch eine Frage nach ihrer Antwort (E10.28): eine nach der anderen.
 next_question:
   je:
     - "Ich habe noch eine Frage an dich, wenn du kurz Zeit hast."
@@ -546,7 +546,7 @@ next_question:
     - "Ich möchte Sie noch etwas anderes fragen, wenn das geht."
     - "Dann habe ich noch eine Frage an Sie."
 
-# Nach ‚Später‘ auf ihre Frage (E-252): sie bleibt bei den Benachrichtigungen.
+# Nach ‚Später‘ auf ihre Frage (E10.28): sie bleibt bei den Benachrichtigungen.
 ask_later:
   je:
     - "Gut, dann frage ich dich später noch einmal."
@@ -561,7 +561,7 @@ ask_later:
     - "Das ist gut, ich frage nachher noch einmal."
     - "Später ist auch gut, ich merke es mir für Sie."
 
-# Nach ‚Ich schaue es mir an' bei einer Nachricht, die sie nannte (E-381).
+# Nach ‚Ich schaue es mir an' bei einer Nachricht, die sie nannte (E10.41).
 ask_seen:
   je:
     - "Gut, dann lasse ich es erst einmal ruhen."
@@ -575,7 +575,7 @@ ask_seen:
     - "Danke, dass Sie es sich ansehen. Ich melde mich erst wieder, wenn sich etwas ändert."
     - "Gut, ich halte mich vorerst still dazu."
     - "Danke Ihnen, dann lasse ich es vorläufig liegen."
-# Nach ‚Nicht mehr anzeigen' oder ‚ignorieren' (E-382): nie wieder, rückgängig im Logbuch.
+# Nach ‚Nicht mehr anzeigen' oder ‚ignorieren' (E10.42): nie wieder, rückgängig im Logbuch.
 ask_muted:
   je:
     - "Gut, das melde ich niemandem im Haus mehr. Rückgängig machen kannst du es im Logbuch."
@@ -589,7 +589,7 @@ ask_muted:
     - "Alles klar, diese Nachricht lasse ich ab jetzt für alle weg. Im Logbuch holen Sie sie zurück."
     - "Abgemacht, ich lasse es ab jetzt für das ganze Haus weg. Zurücknehmen können Sie das im Logbuch."
     - "Gut, im Haus hört niemand mehr davon von mir. Im Logbuch können Sie es zurücknehmen."
-# Nach ‚Erledigt‘ bei einer Benachrichtigung mit einer Aufgabe (E-252).
+# Nach ‚Erledigt‘ bei einer Benachrichtigung mit einer Aufgabe (E10.28).
 ask_done:
   je:
     - "Schön, dann hake ich es jetzt ab."
@@ -604,7 +604,7 @@ ask_done:
     - "Super, dann muss ich Sie nicht mehr daran erinnern."
     - "Gut, das ist jetzt von der Liste."
 
-# Antwoorden over het huis, de instellingen en de huisregels (E-243 – E-245, 18.3 – 18.5).
+# Antwoorden over het huis, de instellingen en de huisregels (E10.24, E10.25, 18.3 – 18.5).
 # Feiten in haar eigen woorden: minstens drie varianten; een u-vorm alleen waar een je of u in staat.
 know_state_yes:
   je:
@@ -835,7 +835,7 @@ know_rules_more:
     - "Bei den Hausregeln stehen noch {count} weitere."
     - "Noch {count} weitere stehen bei den Hausregeln."
 
-# Uit de Help en de handleiding, of nagevraagd bij de AI (E-246, E-247, 18.7, 18.8).
+# Uit de Help en de handleiding, of nagevraagd bij de AI (E10.26, E10.27, 18.7, 18.8).
 know_manual:
   je:
     - "So ist es: {text}"
@@ -909,7 +909,7 @@ know_ready_all_spoken:
     - "{text} In der App sehen Sie es pro Raum."
     - "So weit bin ich. {text}"
     - "{text} Mehr sehen Sie in der App, unter ‚Bereit für Selbstständigkeit?‘."
-# Vesta hört zu (E-349): ohne KI gibt sie Auswahlmöglichkeiten und rät nie.
+# Vesta hört zu (E10.18): ohne KI gibt sie Auswahlmöglichkeiten und rät nie.
 offer_choices:
   je:
     - "{salute}, wähl einfach, wobei ich dir helfen kann."
@@ -963,7 +963,7 @@ ask_why:
     - "Der Grund: {Reason}"
     - "{Reason} Das ist der Grund."
 
-# Check-up, before 'Home Assistant netjes' (E-361, B-246): 'Is er iets stuk in Home Assistant?', without an AI.
+# Check-up, before 'Home Assistant netjes' (E14.2, B-246): 'Is er iets stuk in Home Assistant?', without an AI.
 know_tidy_some:
   je:
     - "In Home Assistant gibt es {count} Dinge zum Anschauen. Das Wichtigste: {text}"

@@ -1,4 +1,4 @@
-"""Someone in the shower (E-531, design 92).
+"""Someone in the shower (E3.37, design 92).
 
 Behind a shower curtain or glass, in the steam, a motion or presence sensor often loses the
 person: the bathroom looks empty and its light goes out in the middle of a shower. The air says
@@ -38,7 +38,7 @@ def _value(raw: str) -> float | None:
         value = float(raw)
     except (TypeError, ValueError):
         return None
-    return value if 1.0 <= value <= 99.0 else None  # a broken or stuck sensor (E-43)
+    return value if 1.0 <= value <= 99.0 else None  # a broken or stuck sensor (E16.6)
 
 
 def shower_sensors(

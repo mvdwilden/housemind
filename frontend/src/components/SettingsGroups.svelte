@@ -8,10 +8,10 @@
 </script>
 
 <script lang="ts">
-  // Settings in groups (E-265, B-112). On a phone you open a group, with a way back; on a
+  // Settings in groups (E11.50, B-112). On a phone you open a group, with a way back; on a
   // computer the groups are on the left and the open group on the right. With a search, every
   // part that matches shows, under the name of its group. Vesta's "Zal ik het voor je openen?"
-  // (E-244) opens the group of that part.
+  // (E10.25) opens the group of that part.
   import type { Snippet } from "svelte";
 
   interface Props {

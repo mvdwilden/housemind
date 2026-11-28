@@ -1,4 +1,4 @@
-"""The prices in the energy plan (E-304), asked for in the real house: "Plan voor de komende uren"
+"""The prices in the energy plan (E8.19), asked for in the real house: "Plan voor de komende uren"
 showed no prices, and whether a price is bare or with energy tax may only come from what the
 integration states – never a guess. Each test fails without it; what it checks is its
 docstring."""

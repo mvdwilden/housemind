@@ -1,10 +1,10 @@
 <script lang="ts">
-  // The rhythm of the house (E-366 – E-368, chapter 35): first the part of the day now (E-455,
+  // The rhythm of the house (E3.41, E3.42, chapter 35): first the part of the day now (E3.44,
   // chapter 59); per type of day a bar of the 24 hours – sleeping, the morning, away, at home –
   // as in the manual, also while HouseMind is still learning, with what is not sure yet striped
-  // and a line "nu" on today's bar (E-507, chapter 78); then the moments in words, out of the
+  // and a line "nu" on today's bar (E3.42, chapter 78); then the moments in words, out of the
   // ordinary, and what is not known yet with the reason. Colour is never the only sign: the
-  // legend has an icon and a word, the bar a sentence for a screen reader (E-46).
+  // legend has an icon and a word, the bar a sentence for a screen reader (E11.21).
   import { barLabel, barParts, nowAt, unsureParts } from "../lib/rhythmbar";
   import type { Snippet } from "svelte";
   import type { Rhythm, RhythmOther } from "../lib/types";
@@ -135,7 +135,7 @@
   .note { line-height: 1.5; }
   .now { font-weight: 600; line-height: 1.45; }
   .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-  /* The bars as in the manual (E-507, B-433): the name beside the bar, on a phone above it. */
+  /* The bars as in the manual (E3.42, B-433): the name beside the bar, on a phone above it. */
   .bars { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 18px 16px; align-items: center; margin-top: 10px; }
   @media (max-width: 560px) { .bars { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
   .name { display: flex; flex-direction: column; line-height: 1.25; }

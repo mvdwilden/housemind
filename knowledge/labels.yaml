@@ -1,4 +1,4 @@
-# Labels and categories from Home Assistant as a hint (E-345, B-219): which part of the house a
+# Labels and categories from Home Assistant as a hint (E3.14, B-219): which part of the house a
 # label or category points to. HouseMind looks at the name (any of these words in it, in any
 # language) and at the pictogram. A label that fits two parts gives no hint. "system" points to
 # what is no house device (Home Assistant itself, the network, a tablet): HouseMind asks once

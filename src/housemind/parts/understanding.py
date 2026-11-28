@@ -1,4 +1,5 @@
-"""Je huis begrijpen (E-201 – E-208, design 50.2, B-343 – B-346): what the catalogue and the
+"""Je huis begrijpen (E3.12, E3.13, E3.20, E3.21, E12.3, E12.13, design 50.2,
+B-343 – B-346): what the catalogue and the
 words could not place, AI reads in the slow loop beside the core, and a person says Klopt.
 
 - Rooms (B-344): a room the words call "other" gets a suggested role. A room's role changes
@@ -8,25 +9,25 @@ words could not place, AI reads in the slow loop beside the core, and a person s
   suggested role from the catalogue's roles for a switch. It counts at once for watching and
   learning, as that kind; proposing and doing wait for Klopt – the gate holds it (50.8).
 - Automations and scripts (B-346): what one does that the rules cannot place, in one plain
-  sentence, at Bestaande automatiseringen. Only to read: AI never changes one (E-03).
-- Afleiden uit gedrag (E-203, B-358): without AI, also when AI is off, a slow job reads what
+  sentence, at Bestaande automatiseringen. Only to read: AI never changes one (E1.12).
+- Afleiden uit gedrag (E3.13, B-358): without AI, also when AI is off, a slow job reads what
   Home Assistant's recorder kept once a day and derives from it what a device is
   (``brain/behaviour.py``): a plug that runs one to three hours at about 2 kW, a switch that
   goes with a lamp, a sensor that goes dark at sunset. "Afgeleid uit gedrag": a switch's role
   counts at once for watching and learning, a sensor's kind only after Klopt. It goes first,
-  so AI only gets what is left (E-201).
+  so AI only gets what is left (E3.12).
 - Twijfel van de regels (design 50.2, B-359): which sensor is a room's temperature, whether a
   contact is a real door or window, whether a "light" is a status light. Where the rules are
   unsure, their own guess is offered for Klopt; with AI also AI's pick. Until an administrator
-  answers, the rules hold; then what they said, from memory (E-414).
-- Op Geïnformeerd (E-207, B-360): an administrator there does not see the page, so Vesta asks
-  at most one question a day, with Klopt and Klopt niet, within the question budget (E-294).
+  answers, the rules hold; then what they said, from memory (E12.2).
+- Op Geïnformeerd (E3.21, B-360): an administrator there does not see the page, so Vesta asks
+  at most one question a day, with Klopt and Klopt niet, within the question budget (E10.31).
 
-Klopt niet is kept: that is never asked again (E-208); neither is what is confirmed. An AI
+Klopt niet is kept: that is never asked again (E3.12); neither is what is confirmed. An AI
 gets only neutral facts – labels, kinds, make and type – never a name a person gave (50.8),
 and reading the house uses at most half of the month's budget (50.6). Everything goes through
 the AI's own queue: the core never waits for it, and reads only the findings in memory
-(E-414)."""
+(E12.2)."""
 
 from __future__ import annotations
 
@@ -90,8 +91,8 @@ _LOGGER = logging.getLogger(__name__)
 # The questions of reading the house, each a job of its own in the AI's queue: rooms,
 # switches, automations, and where the rules doubt (B-359).
 READING = ("roles", "functions", "switches", "automations", "doubts")
-ASK_AGAIN = timedelta(days=7)  # the house once a week again; an AI's "not sure" too (E-208)
-ASK_AGAIN_LOCAL = timedelta(days=1)  # with an AI in the house: every day (E-423)
+ASK_AGAIN = timedelta(days=7)  # the house once a week again; an AI's "not sure" too (E3.12)
+ASK_AGAIN_LOCAL = timedelta(days=1)  # with an AI in the house: every day (E12.6)
 PER_QUESTION = 20  # switches, automations and scripts in one question; the rest the next time
 # What each entity is (design 51.4): 20 in one question, three questions in one go – the rest
 # at the next quarter hour, so that one job stays well within its time limit. An answer that
@@ -102,19 +103,19 @@ FEWEST_FUNCTIONS = 5
 NOT_A_DEVICE = frozenset(
     {"automation", "script", "scene", "person", "device_tracker", "zone", "sun", "update"}
 )
-# Afleiden uit gedrag (E-203): once a day, over the last week the recorder kept, a day at a
+# Afleiden uit gedrag (E3.13): once a day, over the last week the recorder kept, a day at a
 # time – small enough for a Pi.
 DERIVE_AGAIN = timedelta(days=1)
 LOOK_BACK = timedelta(days=7)
 WINDOW = timedelta(days=1)
 LIGHT_UNITS = frozenset({None, "", "lx", "lux"})  # a sensor that may measure light
-# Vesta's one question a day on Geïnformeerd (E-207, B-360), with Klopt and Klopt niet.
+# Vesta's one question a day on Geïnformeerd (E3.21, B-360), with Klopt and Klopt niet.
 ASK = "knowledge:"
 KLOPT = (("yes", "ui.knowledge.yes"), ("no", "ui.knowledge.no"))
 
 
 class UnderstandingPart(Part):
-    """Je huis begrijpen (E-201 – E-208, design 50.2, B-343 – B-346)."""
+    """Je huis begrijpen (E3.12, E3.13, E3.20, E3.21, E12.3, E12.13, design 50.2, B-343 – B-346)."""
 
     if TYPE_CHECKING:  # what this part uses of HouseMind (it is mixed into HouseMind)
         ai: AIService
@@ -175,13 +176,13 @@ class UnderstandingPart(Part):
             to: list[Person] | None = None,
         ) -> int | None: ...
 
-    # -- what the core reads: memory only (E-205, E-414) -------------------------------------
+    # -- what the core reads: memory only (E3.20, E12.2) -------------------------------------
 
     async def _load_knowledge(self) -> None:
         """At the start: the findings into memory, what they say into the gate, the rooms'
         sensors and the openings again with what a person decided, and where the rules doubt."""
         await self.knowledge.load()
-        await self._label_lamps_known()  # a label's lamp can be changed in Wat ik weet (E-580)
+        await self._label_lamps_known()  # a label's lamp can be changed in Wat ik weet (E3.19)
         if any(f.field in DOUBTS for f in self.knowledge.findings.values()):
             self._sort_temperatures()
             self._sort_openings()
@@ -209,7 +210,7 @@ class UnderstandingPart(Part):
             if entity_id in self.gate.state.openers:
                 continue  # it opens a door: no other role can make it something else (QA 3)
             # What an administrator chose in Wat ik weet goes before a label's lamp and the
-            # catalogue's words (E-580): another device is no role at all, Klopt niet on
+            # catalogue's words (E3.19): another device is no role at all, Klopt niet on
             # what they chose themselves takes that away.
             theirs = finding.source == "person"
             if theirs and (role == OTHER_DEVICE or finding.status == REJECTED):
@@ -221,13 +222,13 @@ class UnderstandingPart(Part):
             if entity_id in roles and not (theirs and finding.status == CONFIRMED):
                 continue
             if finding.status != CONFIRMED and self._less_than_a_switch(entity_id):
-                continue  # what it is says a setting or a status: no switch (E-430)
+                continue  # what it is says a setting or a status: no switch (E3.16)
             roles[entity_id] = role
             applied[entity_id] = role
             if finding.from_ai:
                 from_ai.add(entity_id)
             elif finding.derived:
-                derived.add(entity_id)  # afgeleid uit gedrag (E-203): the same until Klopt
+                derived.add(entity_id)  # afgeleid uit gedrag (E3.13): the same until Klopt
             elif finding.status == CONFIRMED:
                 said[entity_id] = finding.source
         for area_id, (_, use) in self.knowledge.chosen_temperatures().items():
@@ -242,7 +243,7 @@ class UnderstandingPart(Part):
         leds = self.knowledge.decided("status_led")
         if self.world is not None:
             self.world.status_leds = leds
-            self.world.index_status_leds()  # the rules' guess, or what a person said (E-426)
+            self.world.index_status_leds()  # the rules' guess, or what a person said (E3.18)
             self.world.light_sensors = {
                 f.subject for f in self.knowledge.of("entity", "measures") if f.status == CONFIRMED
             }
@@ -259,8 +260,8 @@ class UnderstandingPart(Part):
         self._sort_boxes()
 
     def _sort_boxes(self) -> None:
-        """The small rooms with one door an administrator confirmed (E-504): their door says
-        who is in (E-505) – as long as the room still has that one door and nothing in it sees
+        """The small rooms with one door an administrator confirmed (E3.26): their door says
+        who is in (E3.27) – as long as the room still has that one door and nothing in it sees
         people. Again after every rebuild of the house and every answer."""
         if self.world is None:
             return
@@ -271,14 +272,14 @@ class UnderstandingPart(Part):
 
     def _less_than_a_switch(self, entity_id: str) -> bool:
         """An entity's function, from AI or a person, says it makes HouseMind do less – a
-        setting, a status, the device itself (E-430)."""
+        setting, a status, the device itself (E3.16)."""
         found = self.knowledge.get("entity", entity_id, "function")
         return (
             found is not None and found.status != REJECTED and found.value.get("function") in LESS
         )
 
     def _index_functions(self) -> None:
-        """Every entity's function (E-427, E-428, design 51): what a person said wins; then the
+        """Every entity's function (E3.11, E3.12, design 51): what a person said wins; then the
         rules; what they cannot tell, from AI or behaviour – or unknown. A switch's role only AI
         or behaviour gave is not the rules': it counts as theirs."""
         if self.world is None or self.gate is None:
@@ -337,9 +338,9 @@ class UnderstandingPart(Part):
         self._act_on_functions()
 
     def _act_on_functions(self) -> None:
-        """Act on every entity's function everywhere (E-431, design 51.6). What makes
+        """Act on every entity's function everywhere (E3.17, design 51.6). What makes
         HouseMind do less counts at once, also from AI; what makes it do more only from a
-        person (E-430). The rules' own part is already in each place."""
+        person (E3.16). The rules' own part is already in each place."""
         if self.world is None or self.gate is None:
             return
         functions, sources = self.world.functions, self.world.function_sources
@@ -349,7 +350,7 @@ class UnderstandingPart(Part):
         # Never switched by HouseMind itself: a setting or a status of a device.
         self.gate.state.leave_alone = {e for e, f in functions.items() if f in SETTING | STATUS}
         # Lighting only with lamps: no setting or status of a device, whatever role a guess
-        # gave it ("Charging protection" in a list of lamps, E-458).
+        # gave it ("Charging protection" in a list of lamps, E3.29).
         if self.skills is not None:
             self.skills.not_lamps = (
                 set(self.world.status_led_ids)
@@ -380,7 +381,7 @@ class UnderstandingPart(Part):
         # Presence only from what senses people; openings only real doors and windows.
         self.world.occupancy.not_people = {e for e in less if e.startswith("binary_sensor.")}
         self.world.occupancy.index()
-        self.world.index_sleep()  # who still sleeps: only from what senses people (E-483)
+        self.world.index_sleep()  # who still sleeps: only from what senses people (E6.2)
         self.openings -= less
         self.openings |= {e for e in person if functions[e] == "opening"}
         if self.skills is not None:
@@ -388,17 +389,17 @@ class UnderstandingPart(Part):
 
     async def _house_changed(self) -> None:
         """Home Assistant changed rooms, devices, entities or automations and the house was
-        read again (E-208): the findings hold again, the rules' new doubts are noted, and what
+        read again (E3.12): the findings hold again, the rules' new doubts are noted, and what
         is new is read."""
         self._apply_knowledge()
         await self._note_doubts()
         self.read_house_soon()
 
-    # -- when (E-208) ------------------------------------------------------------------------
+    # -- when (E3.12) ------------------------------------------------------------------------
 
     def read_house_soon(self, now: bool = False) -> bool:
         """Queue reading what is left, and return at once: the core never waits for it
-        (E-414). ``now``: an administrator's "Nu bekijken", also within a day of the last
+        (E12.2). ``now``: an administrator's "Nu bekijken", also within a day of the last
         question (the budget still holds). Nothing without AI."""
         if self.ai.status() != "on":
             return False
@@ -417,7 +418,7 @@ class UnderstandingPart(Part):
         return queued
 
     async def _read_house_when_due(self) -> None:
-        """The quarter-hour look (E-208): what could not be asked yet – too soon after the
+        """The quarter-hour look (E3.12): what could not be asked yet – too soon after the
         last question, the budget's half used, an error – and the whole house once a week."""
         if self.ai.status() != "on":
             return
@@ -509,7 +510,7 @@ class UnderstandingPart(Part):
         return new
 
     def _kind_unknown(self, area_id: str) -> bool:
-        """Only the rules' 'soort onbekend' waits for this room, nobody answered it (E-486)."""
+        """Only the rules' 'soort onbekend' waits for this room, nobody answered it (E3.23)."""
         found = self.knowledge.get("area", area_id, "role")
         return (
             found is not None
@@ -531,8 +532,8 @@ class UnderstandingPart(Part):
         await self._refresh_labels()
 
     async def _reset_room_role(self, area_id: str) -> None:
-        """A room's kind taken back (E-525): the kind its name gives again, or 'onbekend'
-        with its one question (E-486), and everything that hangs on it again."""
+        """A room's kind taken back (E3.22): the kind its name gives again, or 'onbekend'
+        with its one question (E3.23), and everything that hangs on it again."""
         await self.db.execute("UPDATE areas SET role_source = 'auto' WHERE area_id = ?", (area_id,))
         await self._load_area_roles()
         self._sort_temperatures()
@@ -600,9 +601,9 @@ class UnderstandingPart(Part):
         ]
 
     async def _read_functions(self) -> None:
-        """What each entity is, where the rules cannot tell (E-429, design 51.4): neutral facts
+        """What each entity is, where the rules cannot tell (E12.9, design 51.4): neutral facts
         with what the integration calls it, never a name a person gave. A few groups at a time;
-        the rest at the next quarter hour. Behaviour first: AI gets what is left (E-201)."""
+        the rest at the next quarter hour. Behaviour first: AI gets what is left (E3.12)."""
         if self.ai.status() != "on" or self.world is None:
             return
         if self._deriving is not None and not self._deriving.done():
@@ -619,7 +620,7 @@ class UnderstandingPart(Part):
             cut = found.reason == "cut_off"
             if cut and (per > FEWEST_FUNCTIONS or found.answers):
                 # It did not fit: what was whole counts, the rest again at once, half as many
-                # at a time (E-453).
+                # at a time (E12.10).
                 todo = [e for e in group if e.entity_id not in found.answers] + todo
                 group = [e for e in group if e.entity_id in found.answers]
                 per = max(FEWEST_FUNCTIONS, per // 2)
@@ -643,7 +644,7 @@ class UnderstandingPart(Part):
                     found.log_id,
                 )
             await self._new_unsure(not_sure)  # not sure, or not answered: again in a week
-            self._apply_knowledge()  # a setting is left alone from now on (E-430)
+            self._apply_knowledge()  # a setting is left alone from now on (E3.16)
         await self._read("functions", found)
         if todo and found.reason is None:
             self._house_unread.add("functions")  # more at the next quarter hour
@@ -652,7 +653,7 @@ class UnderstandingPart(Part):
         if self.ai.status() != "on" or self.gate is None:
             return
         if self._deriving is not None and not self._deriving.done():
-            await asyncio.wait({self._deriving})  # behaviour first: AI gets what is left (E-201)
+            await asyncio.wait({self._deriving})  # behaviour first: AI gets what is left (E3.12)
         switches = (await self.unknown_switches())[:PER_QUESTION]
         facts = {e.entity_id: entity_facts(self.model, self.ai.labels, e) for e in switches}
         found = (
@@ -679,7 +680,7 @@ class UnderstandingPart(Part):
 
     def _placed(self, entity_id: str, steps: tuple[HAStep, ...]) -> bool:
         """The rules know what it is about: a part from what it acts on, or from its
-        category or labels in Home Assistant (E-345)."""
+        category or labels in Home Assistant (E3.14)."""
         assert self.gate is not None
         parts = parts_of(self.model, self.gate.state.roles, steps)
         if parts and parts != ["other"]:
@@ -730,12 +731,12 @@ class UnderstandingPart(Part):
         await self._new_unsure(not_sure)
         await self._read("automations", found)
 
-    # -- afleiden uit gedrag (E-203, B-358) -----------------------------------------------
+    # -- afleiden uit gedrag (E3.13, B-358) -----------------------------------------------
 
     def derive_soon(self) -> None:
-        """Derive from behaviour beside the core when a day has passed (E-203): without AI
-        too, and never waited for (E-414). The AI's question about switches waits for it, so
-        it only gets what behaviour did not place (E-201)."""
+        """Derive from behaviour beside the core when a day has passed (E3.13): without AI
+        too, and never waited for (E12.2). The AI's question about switches waits for it, so
+        it only gets what behaviour did not place (E3.12)."""
         if self._deriving is not None and not self._deriving.done():
             return
         self._deriving = self._beside_kept(self._derive_when_due(), "behaviour")
@@ -754,16 +755,16 @@ class UnderstandingPart(Part):
 
     async def _derive_when_due(self) -> None:
         if not self.learning_allowed:
-            return  # reading the history waits for the yes to learning, as E-257 does
+            return  # reading the history waits for the yes to learning, as E4.14 does
         last = await self.db.get_setting("behaviour_read")
         now = self.clock.now()
         recent = isinstance(last, str) and now - datetime.fromisoformat(last) < DERIVE_AGAIN
         if recent and not self._counted_restarts():
-            return  # a guess that counted restarts is looked at again at once (E-459)
+            return  # a guess that counted restarts is looked at again at once (E3.13)
         await self.derive_from_behaviour()
 
     def _counted_restarts(self) -> list[str]:
-        """Switches derived as a lamp before HouseMind knew a restart is no switching (E-459):
+        """Switches derived as a lamp before HouseMind knew a restart is no switching (E3.13):
         nobody said Klopt or Klopt niet, so they are looked at again with the real switching."""
         return [
             f.subject
@@ -773,7 +774,7 @@ class UnderstandingPart(Part):
 
     async def derive_from_behaviour(self) -> int:
         """What devices of unknown purpose are, from what the recorder kept of the last week
-        (E-203, B-358): read only, a day at a time, and it stays in the house (E-15). Each
+        (E3.13, B-358): read only, a day at a time, and it stays in the house (E15.4). Each
         finding is a suggestion "afgeleid uit gedrag" with a certainty; how many are new.
         Home Assistant away: tried again at the next quarter hour."""
         if self.gate is None or self.world is None:
@@ -851,7 +852,7 @@ class UnderstandingPart(Part):
                 return {"role": "appliance_start", "rule": "appliance", "facts": ran}, certainty
         hint = entity_hint(self.model, self.label_hints, switch)
         if hint is not None and hint[0] != "lighting":
-            return None  # Home Assistant's labels say it is something else, heating say (E-459)
+            return None  # Home Assistant's labels say it is something else, heating say (E3.13)
         area = self.model.area_of(switch.entity_id)
         lamps = [
             e.entity_id
@@ -873,7 +874,7 @@ class UnderstandingPart(Part):
             return None
         lamp, share, times = together
         facts = {"lamp": lamp, "pct": round(share * 100), "times": times}
-        # "real": counted only real switching, so never looked at again (E-459).
+        # "real": counted only real switching, so never looked at again (E3.13).
         value = {"role": "light", "rule": "with_lamp", "facts": facts, "real": True}
         return value, min(behaviour.SURE, share)
 
@@ -929,7 +930,7 @@ class UnderstandingPart(Part):
         for entity_id, yes in self.world.status_led_doubts().items():
             if entity_id not in excluded:
                 found.append(("entity", entity_id, "status_led", {"yes": yes}))
-        # A toilet or bathroom with only its door (E-504): is it a small room with one door?
+        # A toilet or bathroom with only its door (E3.26): is it a small room with one door?
         rooms = box_rooms(self.model, self.world.occupancy, self.openings, self.area_roles)
         for area_id, door in rooms.items():
             found.append(("area", area_id, "one_door", {"yes": True, "door": door}))
@@ -939,7 +940,7 @@ class UnderstandingPart(Part):
     async def _read_doubts(self) -> None:
         """AI's pick where the rules doubt (B-359): neutral facts only – the kinds of the
         devices, make and type, the kind of the room, and what the integration calls a device
-        (E-429) –, never a name a person gave (50.8). Its pick is offered for Klopt in place of
+        (E12.9) –, never a name a person gave (50.8). Its pick is offered for Klopt in place of
         the rules' guess; until a Klopt the rules hold. A pick made before the AI got the
         integration's name (in the real house it called a sensor's LED a lamp) is asked once
         more."""
@@ -1012,7 +1013,7 @@ class UnderstandingPart(Part):
                     e: entity_facts(self.model, labels, self.model.entities[e]) for e in options
                 },
             }
-        if finding.field == "one_door":  # the room's kind and its door, nothing more (E-504)
+        if finding.field == "one_door":  # the room's kind and its door, nothing more (E3.26)
             door = self.model.entities.get(str(finding.value.get("door")))
             return {
                 "question": "one_door_room",
@@ -1027,13 +1028,13 @@ class UnderstandingPart(Part):
             "device": entity_facts(self.model, labels, entity),
         }
 
-    # -- an administrator's answer (E-207) ---------------------------------------------------
+    # -- an administrator's answer (E3.21) ---------------------------------------------------
 
     async def answer_knowledge(self, key: str, yes: bool, role: str | None = None) -> bool:
         """Klopt or Klopt niet; for a room also another role, for a room's temperature
         another of its sensors (``role``). Kept: never asked again. What an automation does
         is only to read – there is nothing to answer. The question Vesta asked about it, if
-        any, goes away everywhere (E-252)."""
+        any, goes away everywhere (E10.28)."""
         parts = split_key(key)
         if parts is None:
             return False
@@ -1042,7 +1043,7 @@ class UnderstandingPart(Part):
         found = self.knowledge.get(kind, subject, field)
         if kind == "area" and subject in self.model.areas and field == "role":
             if role is not None:
-                if role not in ROLE_ORDER and role != "other":  # other: Geen van deze (E-486)
+                if role not in ROLE_ORDER and role != "other":  # other: Geen van deze (E3.23)
                     return False
                 own: dict[str, Any] = {"role": role, "why": None}
                 finding = await self.knowledge.answer(kind, subject, field, True, now, own)
@@ -1052,9 +1053,9 @@ class UnderstandingPart(Part):
                 return False
             if finding.status == CONFIRMED:
                 await self._set_room_role(subject, str(finding.value["role"]))
-                await self._resolve(f"room_kind:{subject}")  # its question is answered (E-486)
+                await self._resolve(f"room_kind:{subject}")  # its question is answered (E3.23)
             elif found is not None and found.status == CONFIRMED:
-                await self._reset_room_role(subject)  # Klopt toch niet (E-525)
+                await self._reset_room_role(subject)  # Klopt toch niet (E3.22)
         elif kind == "area" and subject in self.model.areas and field == "temperature":
             options = list(found.value.get("options", [])) if found is not None else []
             if role is not None and (role not in options or role not in self.model.entities):
@@ -1066,18 +1067,18 @@ class UnderstandingPart(Part):
         elif kind == "area" and field == "one_door" and subject in self.model.areas:
             if role is not None:
                 return False
-            # A small room with one door, or not (E-504): its door counts from now on.
+            # A small room with one door, or not (E3.26): its door counts from now on.
             if await self.knowledge.answer(kind, subject, field, yes, now) is None:
                 return False
         elif kind == "entity" and subject in self.model.entities and field == "function" and role:
-            # Anders…: what it is, in a person's own words (E-432); theirs from now on.
+            # Anders…: what it is, in a person's own words (E3.21); theirs from now on.
             if role not in FUNCTIONS or role == UNKNOWN:
                 return False
             own_function = {"function": role, "why": None}
             if await self.knowledge.answer(kind, subject, field, True, now, own_function) is None:
                 return False
         elif kind == "entity" and subject in self.model.entities and field == "role" and role:
-            # Iets anders… for a switch (E-580): what it drives, in the administrator's words.
+            # Iets anders… for a switch (E3.19): what it drives, in the administrator's words.
             if role not in SWITCH_CHOICES or not subject.startswith("switch."):
                 return False
             own_role = {"role": role, "why": None}
@@ -1099,9 +1100,9 @@ class UnderstandingPart(Part):
         return True
 
     async def reopen_knowledge(self, key: str) -> bool:
-        """Terug naar te bevestigen (E-525, B-449): an answer taken back, from Bevestigd or
+        """Terug naar te bevestigen (E3.22, B-449): an answer taken back, from Bevestigd or
         Klopt niet. Until someone answers again, the rules hold – for a room the kind its name
-        gives, or 'soort onbekend' with one question (E-486). Vesta may ask it again."""
+        gives, or 'soort onbekend' with one question (E3.23). Vesta may ask it again."""
         parts = split_key(key)
         if parts is None or parts[2] == "summary":
             return False
@@ -1126,14 +1127,14 @@ class UnderstandingPart(Part):
         await self._notify()
         return True
 
-    # -- Vesta's one question a day on Geïnformeerd (E-207, E-294, B-360) ------------------
+    # -- Vesta's one question a day on Geïnformeerd (E3.21, E10.31, B-360) ------------------
 
     async def _ask_knowledge(self, snapshot: WorldState) -> None:
         """An administrator on Geïnformeerd does not see the page: Vesta asks them at most one
         question a day about something to confirm, with Klopt and Klopt niet, within their
         question budget. Not for anyone else, nothing when there is nothing to confirm, and
         never a second while one is open. One that no longer fits is withdrawn."""
-        # 'Soort onbekend' is no Klopt question: it has its own, with a list (E-486).
+        # 'Soort onbekend' is no Klopt question: it has its own, with a list (E3.23).
         waiting = {
             f.key: f
             for f in self._to_confirm()
@@ -1188,10 +1189,10 @@ class UnderstandingPart(Part):
         self.derive_soon()
         await self._ask_knowledge(snapshot)
 
-    # -- for the page (E-207) ----------------------------------------------------------------
+    # -- for the page (E3.21) ----------------------------------------------------------------
 
     def recognised_devices(self) -> int:
-        """How many devices the catalogue recognised itself, without AI (E-202): a kind of
+        """How many devices the catalogue recognised itself, without AI (E3.12): a kind of
         its own, or a known domain HouseMind can operate."""
         assert self.gate is not None
         devices: set[str] = set()
@@ -1219,7 +1220,7 @@ class UnderstandingPart(Part):
             sensor = finding.value.get("sensor")
             return finding.subject in self.model.areas and sensor in self.model.entities
         if finding.kind == "area" and finding.field == "one_door":
-            # Still a toilet or bathroom with only its door (E-504): a motion sensor or a second
+            # Still a toilet or bathroom with only its door (E3.26): a motion sensor or a second
             # door added, and the question has gone.
             return self.world is not None and finding.subject in box_rooms(
                 self.model, self.world.occupancy, self.openings, self.area_roles

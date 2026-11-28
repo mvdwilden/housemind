@@ -23,7 +23,7 @@ LEVELS = (1, 2, 3, 4)
 class Setting:
     default: Any = None
     screen: bool = False  # Huisinstellingen may change it (through set_house_setting)
-    in_file: bool = False  # it travels in the settings file (E-296)
+    in_file: bool = False  # it travels in the settings file (E13.21)
     # "bool" or "level": checked here and written as it is; "" – its own check in
     # HouseMind.set_house_setting, often with something that follows (a voice, a pipeline).
     plain: str = ""
@@ -32,7 +32,7 @@ class Setting:
 
 
 TABLE: dict[str, Setting] = {
-    # Travels in the settings file, in this order (E-296).
+    # Travels in the settings file, in this order (E13.21).
     "admin_max_step": Setting({}, in_file=True),
     "admin_step": Setting({}, in_file=True),
     "thresholds": Setting({}, in_file=True),

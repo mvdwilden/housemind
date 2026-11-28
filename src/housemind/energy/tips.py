@@ -1,6 +1,6 @@
-"""Tips without steering (E-364, E-365, B-254): what the prices, the sun and the meters say.
+"""Tips without steering (E8.5, E8.17, B-254): what the prices, the sun and the meters say.
 
-HouseMind does not steer the home battery or the car (E-363), so it says what a person could do:
+HouseMind does not steer the home battery or the car (E8.4), so it says what a person could do:
 when charging the car is cheapest, when there is sun to spare, when a negative price comes, and
 what stands out about the battery now. At most three, on the Energy tab; never a notification.
 """

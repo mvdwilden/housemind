@@ -1,4 +1,4 @@
-"""Back from Autonomous (E-255, B-99; bijgesteld 01-11-2026), from the user's side: when a part,
+"""Back from Autonomous (E4.25, B-99; bijgesteld 01-11-2026), from the user's side: when a part,
 a row or learning goes back from Autonomous, the automations HouseMind took over go back on at
 once – otherwise nobody does their work – and the administrators hear it. The wish of the
 administrator: "zodra er iets op autonoom wordt gezet, dan dat het desbetreffende automatisering
@@ -25,7 +25,7 @@ GIVEN_BACK = (
 async def _taken_over(tmp_path: Path) -> tuple:
     hm, clock, ha = await start(tmp_path)
     assert hm.learning is not None and hm.gate is not None
-    hm.activated, hm.gate.state.inactive = True, False  # past the introduction (E-275)
+    hm.activated, hm.gate.state.inactive = True, False  # past the introduction (E13.4)
     hm.learning.steps[PAIR] = Step.AUTONOMOUS  # its own room (20.12)
     assert (await hm.turn_off_automation(HALL, "demo-user-1"))["ok"]
     assert ha.states[HALL].state == "off"
@@ -92,7 +92,7 @@ async def test_a_step_back_by_learning_switches_it_back_on(tmp_path: Path) -> No
 
 
 async def test_a_part_off_switches_it_back_on_and_on_again_takes_it_over(tmp_path: Path) -> None:
-    """Licht off in the list of parts (E-400): HouseMind does nothing with light, so the
+    """Licht off in the list of parts (E4.3): HouseMind does nothing with light, so the
     automation does it again. On again, straight on Autonomous: off again."""
     hm, _clock, ha = await _taken_over(tmp_path)
     await hm.set_parts({"lighting": "off"}, "demo-user-1", True)
@@ -103,7 +103,7 @@ async def test_a_part_off_switches_it_back_on_and_on_again_takes_it_over(tmp_pat
 
 
 async def test_kept_off_on_purpose_stays_off(tmp_path: Path) -> None:
-    """An administrator who chose 'Laat uit' for an automation (E-317) keeps that choice: a
+    """An administrator who chose 'Laat uit' for an automation (E4.25) keeps that choice: a
     lower step does not switch it on again."""
     hm, _clock, ha = await _taken_over(tmp_path)
     assert (await hm.keep_automation_off(HALL, "demo-user-1"))["ok"]

@@ -2,7 +2,7 @@
 
 Counters come from the meters in HA's energy settings (kWh, always increasing). Without
 counters the live power is integrated. The cost uses the quarter's price, with tax and VAT from
-the country file when the price entity gives market prices (E-69).
+the country file when the price entity gives market prices (E8.3).
 """
 
 from __future__ import annotations
@@ -231,7 +231,7 @@ def prices_for(
     day_of: datetime,
     export_raw: float | None,
 ) -> tuple[float | None, float | None]:
-    """The price a household pays for a kWh, and what a kWh given back is worth (E-69)."""
+    """The price a household pays for a kWh, and what a kWh given back is worth (E8.3)."""
     if raw is None:
         return None, None
     buy = country.all_in(raw) if market else raw

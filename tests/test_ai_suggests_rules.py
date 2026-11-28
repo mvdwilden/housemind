@@ -1,4 +1,4 @@
-"""House rules the AI suggests (E-417, design 50.3): once a week, from what HouseMind learned,
+"""House rules the AI suggests (E12.16, design 50.3): once a week, from what HouseMind learned,
 the house rules there are and what the residents refused, the AI may suggest at most three house
 rules. HouseMind checks each – only 'never' or a maximum temperature, only rooms and devices it
 knows, only times and values from what it learned, never one that is there already or was

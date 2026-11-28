@@ -4,7 +4,7 @@ export interface Notice {
   kind: "said" | "action" | "saved";
   text: string;
   confirm?: string;
-  voice?: string; // who speaks: Vesta (E-231)
+  voice?: string; // who speaks: Vesta (E10.12)
   heard?: string; // what she heard you say
   action?: number;
   undo?: boolean;

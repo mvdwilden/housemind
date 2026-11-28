@@ -1,4 +1,4 @@
-"""Release test R4 – broad (E-144, fase 3): two weeks in the time machine.
+"""Release test R4 – broad (E18.4, fase 3): two weeks in the time machine.
 
 The family house lives its rhythm, with a shower every morning (water), one night with a
 dripping tap, a door sensor whose battery runs low and is replaced, and the robot vacuum –
@@ -7,7 +7,7 @@ experimental, so it only runs after the administrator turns cleaning on. After t
   for the morning, and the house report counts the water;
 - the battery got a word, which went away when it was replaced;
 - the vacuum never ran before cleaning was on, and ran on days nobody was home after;
-- corrections stay below one a day per domain (S-01) and no raw key ever shows (S-02).
+- corrections stay below one a day per domain (E1.7) and no raw key ever shows (E1.8).
 """
 
 from __future__ import annotations
@@ -155,7 +155,7 @@ async def test_r4_two_weeks_broad(tmp_path: Path) -> None:
     assert vacuum_starts and min(vacuum_starts) >= CLEANING_ON
     assert all((MONDAY + timedelta(days=d)).weekday() < 5 for d in vacuum_starts)
 
-    # S-01 and S-02.
+    # E1.7 and E1.8.
     per_domain = await hm.corrections_per_domain(7)
     assert all(n / 7 < 1 for n in per_domain.values()), per_domain
     for row in await hm.db.fetchall("SELECT text_key, params FROM notifications"):

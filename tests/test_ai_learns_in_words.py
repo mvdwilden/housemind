@@ -1,6 +1,6 @@
-"""Learning and explaining in words (E-415, E-418, design 50.3): with AI, what HouseMind learned
+"""Learning and explaining in words (E12.14, design 50.3): with AI, what HouseMind learned
 per room becomes a short story on Brein › Ritme, and the weekly report reads as plain words. The
-AI only writes: the facts and every number come from the core (E-162), a text that changes a
+AI only writes: the facts and every number come from the core (E4.6), a text that changes a
 number is not used, and without AI it all reads as now. Each test fails without the change;
 what it checks is its docstring."""
 
@@ -95,7 +95,7 @@ async def test_with_ai_each_room_gets_a_short_story_once_a_day(tmp_path: Path) -
                     ": .", "."
                 )
                 for label, lines in rooms.items()
-                # the standen of the core (E-494), kept as they are
+                # the standen of the core (E5.14), kept as they are
                 for nums in [
                     " en ".join(
                         re.findall(r"op (?:Gedimd|Normaal|Helder|Maximaal)", " ".join(lines))

@@ -1,8 +1,8 @@
-"""The bridge for the small HouseMind integration in Home Assistant (B-06, E-96, E-97, E-167).
+"""The bridge for the small HouseMind integration in Home Assistant (B-06, E3.10, E10.23).
 
 Only Home Assistant itself can reach it: from the Supervisor's internal network, with the
-secret the App put next to the integration. No port opens to the outside (E-86). Every action
-goes through exactly the same checks as in the app (E-110).
+secret the App put next to the integration. No port opens to the outside (E15.9). Every action
+goes through exactly the same checks as in the app (E9.1).
 """
 
 from __future__ import annotations
@@ -74,7 +74,7 @@ def routes(app: web.Application, key: web.AppKey[HouseMind]) -> None:
             result["ok"] = await hm.set_house_mode(str(data["mode"]))
         elif name == "house_rule" and (text := _text(data.get("text"), 300)):
             lang = hm.languages.resolve(_text(data.get("language"), 16) or hm._language())
-            # Only someone HouseMind knows, from level Involved (E-87, E-292): a speaker or
+            # Only someone HouseMind knows, from level Involved (E4.30, E10.21): a speaker or
             # an automation without a user cannot make a house rule.
             user_id = _text(data.get("user_id"), 64)
             if user_id is None or await hm.person_level(user_id) < 3:

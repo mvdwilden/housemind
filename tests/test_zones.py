@@ -1,4 +1,4 @@
-"""Zones of a presence sensor (E-215) and the robot vacuum, from the user's side. Each test
+"""Zones of a presence sensor (E3.24) and the robot vacuum, from the user's side. Each test
 fails without the change; what went wrong is in its docstring."""
 
 from __future__ import annotations
@@ -119,7 +119,7 @@ async def _house(tmp_path: Path) -> tuple[HouseMind, object, SimulatedClock]:
 async def test_a_zone_for_the_dining_room_lights_the_dining_room(tmp_path: Path) -> None:
     """Someone at the dining table – a zone of the kitchen sensor – kept the kitchen
     occupied and switched the kitchen light on; the dining room stayed empty. Still in range
-    but in none of the zones is not in the kitchen, which has a zone of its own (E-530): the
+    but in none of the zones is not in the kitchen, which has a zone of its own (E3.25): the
     kitchen light stays as it was."""
     hm, ha, clock = await _house(tmp_path)
     assert hm.world is not None

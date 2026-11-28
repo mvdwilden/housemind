@@ -1,4 +1,4 @@
-"""One question at a time, and she listens after a tap (E-464, chapter 67), from the user's side.
+"""One question at a time, and she listens after a tap (E10.30, chapter 67), from the user's side.
 The administrator (07-11-2026): "voordat ik überhaupt de kans krijg om een antwoord te geven,
 krijg ik alweer een andere vraag erdoorheen", the buttons were not always there, and after an
 answer she listened again by herself. Each test fails without it; what it checks is in its

@@ -1,7 +1,7 @@
-"""Who is where – anonymously (E-32, H3.1).
+"""Who is where – anonymously (E3.30, H3.1).
 
 Occupancy per area is a probability built from several sensors, so a person who sits still
-stays "present" (E-113) and a single sensor never decides alone:
+stays "present" (E5.3) and a single sensor never decides alone:
 
 - presence sensors (mmWave) are strong and hold while on; one that works and sees nobody is
   believed at once: motion, a switch, a door or a camera from before then each count only a
@@ -9,28 +9,28 @@ stays "present" (E-113) and a single sensor never decides alone:
 - motion sensors (PIR) give a pulse that fades;
 - a person using a switch or the HA app in an area is strong evidence;
 - a door opening is weak evidence – except in a small room with one door an administrator
-  confirmed (E-504, E-505): there the door says who is in. Closed after someone went in is
+  confirmed (E3.26, E3.27): there the door says who is in. Closed after someone went in is
   someone there, for as long as it stays closed; open and closed again is nobody; an open door
   or one that is offline is not sure;
 - in areas where pets may be, while the house sleeps or nobody is home, what only a sensor
   sees – motion, and a presence sensor too, which sees a dog as well as a person – is perhaps
-  the pet: it counts much less, so it is no one there and wakes no one (E-90, E-529). A sign of
+  the pet: it counts much less, so it is no one there and wakes no one (E3.36). A sign of
   a person makes it someone: a camera that sees a person there, a hand on a switch there, new
   movement or a door in a room without pets just before (someone coming down the stairs), or
   a resident who just came home;
 - while a robot vacuum runs, and two minutes after, motion is ignored and presence that begins
   then is weak evidence – none at all when nobody is home – so a robot is never a person and
   never "someone in the house" while everyone is away; who was there already stays there;
-- a person a camera sees (brain/cameras.py, E-181) counts like motion, but never less in a
+- a person a camera sees (brain/cameras.py, E9.20) counts like motion, but never less in a
   room where pets may be: a camera tells a person from a cat;
-- zones of a presence sensor (world/zones.py, E-215) count for their own room; the sensor's
+- zones of a presence sensor (world/zones.py, E3.24) count for their own room; the sensor's
   "someone in range" counts only while none of its zones sees someone, and not for 30 seconds
   after; someone only in bed or only in a part with its own lamps is there, but is no reason
   for the room's other lamps (``for_lamps``). Someone in range but in none of the zones is not
-  in a room that has a zone of its own: there for that room, no reason for its light (E-530);
+  in a room that has a zone of its own: there for that room, no reason for its light (E3.25);
 - in a bathroom where someone just was, humidity that climbs fast is a shower: someone is
   there, also when the sensor loses them behind the curtain, until it falls again
-  (world/shower.py, E-531) – and a person, never a pet.
+  (world/shower.py, E3.37) – and a person, never a pet.
 
 Only what senses people in a room counts, as for the room temperature: a camera's motion is a
 camera detection, not someone in the room; a hidden, setting or diagnostic sensor and one an
@@ -54,17 +54,17 @@ PRESENCE_CLASSES = frozenset({"presence", "occupancy"})
 MOTION_CLASSES = frozenset({"motion"})
 OPENING_CLASSES = frozenset({"door", "opening"})
 ZONE_QUIET_S = 30.0  # a device's "someone in range" waits this long after one of its zones
-ZONE_SETTLE_S = 1.0  # … and this long after it came on, so its zones can report first (E-443)
+ZONE_SETTLE_S = 1.0  # … and this long after it came on, so its zones can report first (E5.1)
 ROBOT_AFTER_S = 120.0  # a robot vacuum still drives around this long after it stopped
 ROBOT_RUNNING = frozenset({"cleaning", "returning"})
-# A room where pets may be, while the house sleeps or nobody is home (E-529): how long a sign
+# A room where pets may be, while the house sleeps or nobody is home (E3.36): how long a sign
 # of a person counts – someone seen by a camera there, or new movement or a door in a room
 # without pets (coming down the stairs) – and a hand on a switch there, or a resident home.
 PET_PERSON_S = 120.0
 PET_HAND_S = 900.0
 PET_ARRIVAL_S = 300.0
 OFFLINE = frozenset({"unavailable", "unknown"})
-# A small room with one door (E-505): where its door leaves it. "in" and "empty" are sure;
+# A small room with one door (E3.27): where its door leaves it. "in" and "empty" are sure;
 # "entering", "leaving" (the door is open) and "unsure" are not.
 BOX_SURE = frozenset({"in", "empty"})
 BOX_OPENED = {"empty": "entering", "in": "leaving", "entering": "entering", "leaving": "leaving"}
@@ -81,19 +81,19 @@ class AreaSignals:
     motion_on: set[str] = field(default_factory=set)
     motion_since: dict[str, datetime] = field(default_factory=dict)  # when each came on
     # When a presence sensor last stopped seeing someone: motion that comes on after it is
-    # someone coming in (E-443); the wait before the lamps go off starts here (E-445).
+    # someone coming in (E5.1); the wait before the lamps go off starts here (E5.2).
     presence_off: datetime | None = None
     last_person_action: datetime | None = None
     last_door: datetime | None = None
     general_on: set[str] = field(default_factory=set)  # "someone in range" of a zone device
-    last_seen: datetime | None = None  # a camera saw a person here (E-181)
+    last_seen: datetime | None = None  # a camera saw a person here (E9.20)
     robot_maybe: set[str] = field(default_factory=set)  # began while a robot vacuum drove
     # When a sensor that senses people here last came on – motion that starts, a presence
-    # sensor or a zone that begins to see someone (E-529: someone walking from here).
+    # sensor or a zone that begins to see someone (E3.36: someone walking from here).
     last_start: datetime | None = None
-    # A room where pets may be (E-529): until when what its sensors see is a person's.
+    # A room where pets may be (E3.36): until when what its sensors see is a person's.
     person_until: datetime | None = None
-    # A small room with one door (E-505): what its door says, and since when.
+    # A small room with one door (E3.27): what its door says, and since when.
     box: str | None = None
     box_since: datetime | None = None
 
@@ -106,16 +106,16 @@ class AreaOccupancy:
     still: bool  # present without recent motion (sitting still)
     last_activity: datetime | None
     # Someone the room's own lamps are for: not only in bed, not only in a part of the room
-    # with its own lamps (E-215). None: the same as occupied.
+    # with its own lamps (E3.24). None: the same as occupied.
     for_lamps: bool | None = None
     zones: tuple[ZoneNow, ...] = ()
     # A presence sensor watches the room: it says at once when nobody is there – and may blink
-    # for a few seconds (E-268). Without one, being there fades out slowly by itself.
+    # for a few seconds (E4.7). Without one, being there fades out slowly by itself.
     presence: bool = False
-    # A sensor can tell that nobody is here; a door or a switch only says someone was (E-462)
-    # – unless it is a small room with one door whose door says so now (E-505).
+    # A sensor can tell that nobody is here; a door or a switch only says someone was (E4.18)
+    # – unless it is a small room with one door whose door says so now (E3.27).
     sensed: bool = True
-    box: str | None = None  # in a small room with one door: what its door says (E-505)
+    box: str | None = None  # in a small room with one door: what its door says (E3.27)
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,18 +155,18 @@ class OccupancyModel:
         self.motion_half_life_s = motion_half_life_s
         self.areas: dict[str, AreaSignals] = {}
         self.excluded: set[str] = set()  # excluded by an administrator (level 3/4)
-        # Sensors that sense no people by their function, from AI or a person (E-431).
+        # Sensors that sense no people by their function, from AI or a person (E3.17).
         self.not_people: set[str] = set()
         self.ignored: set[str] = set()  # sensors that do not sense people in a room
         self.zones = Zones()  # set by the runtime (world/zones.py)
-        self.showers = ShowerWatch()  # set by the world (world/shower.py, E-531)
+        self.showers = ShowerWatch()  # set by the world (world/shower.py, E3.37)
         self._robots: set[str] = set()  # robot vacuums driving now
         self._robot_stopped: datetime | None = None
         self._zone_changed: dict[str, datetime] = {}
         self._device_zone_at: dict[str, datetime] = {}  # device → last time a zone was on
         self._general_since: dict[str, datetime] = {}
         self._offline: set[str] = set()  # presence sensors and box doors that are offline now
-        # Small rooms with one door an administrator confirmed (E-504): room → its door.
+        # Small rooms with one door an administrator confirmed (E3.26): room → its door.
         self.boxes: dict[str, str] = {}
         self.index()
 
@@ -248,7 +248,7 @@ class OccupancyModel:
 
     def sensed(self, area_id: str) -> bool:
         """Whether a sensor can tell that this area is empty (not only fading evidence): one
-        that sees people, or the working door of a small room with one door (E-505)."""
+        that sees people, or the working door of a small room with one door (E3.27)."""
         return self.sees_people(area_id) or self._box_door_works(area_id)
 
     def sees_people(self, area_id: str) -> bool:
@@ -267,7 +267,7 @@ class OccupancyModel:
     def set_boxes(
         self, boxes: Mapping[str, str], states: Mapping[str, State], now: datetime
     ) -> None:
-        """The small rooms with one door an administrator confirmed (E-504). A new one starts
+        """The small rooms with one door an administrator confirmed (E3.26). A new one starts
         from what its door and lamps say now; one that stays keeps what it knew."""
         before = self.boxes
         self.boxes = dict(boxes)
@@ -282,7 +282,7 @@ class OccupancyModel:
     def _start_box(
         self, area_id: str, door: str, states: Mapping[str, State], now: datetime
     ) -> None:
-        """Where a small room with one door starts (E-505): its door open is not sure; closed
+        """Where a small room with one door starts (E3.27): its door open is not sure; closed
         with one of its lamps on is someone in (whoever does not know, leaves the light on);
         closed and dark is nobody."""
         signals = self.areas.setdefault(area_id, AreaSignals())
@@ -302,7 +302,7 @@ class OccupancyModel:
         signals.box, signals.box_since = box, now
 
     def _box_door(self, signals: AreaSignals, state: str, now: datetime) -> None:
-        """The door of a small room with one door moved (E-505)."""
+        """The door of a small room with one door moved (E3.27)."""
         if state in OFFLINE:
             box = "unsure"
         elif state == "on":
@@ -352,7 +352,7 @@ class OccupancyModel:
                     self._general_since[entity_id] = now - timedelta(seconds=ZONE_SETTLE_S)
 
     def seen(self, area_id: str, now: datetime, person: bool = True) -> None:
-        """A camera saw someone in this room (E-181) – or, ``person`` False, only its own
+        """A camera saw someone in this room (E9.20) – or, ``person`` False, only its own
         motion inside, which counts as ordinary motion (16.2)."""
         signals = self.areas.setdefault(area_id, AreaSignals())
         if person:
@@ -367,7 +367,7 @@ class OccupancyModel:
         if entity.entity_id in self.ignored:
             return
         bathroom = self.showers.sensors.get(entity.entity_id)
-        if bathroom is not None:  # the humidity of a bathroom (E-531)
+        if bathroom is not None:  # the humidity of a bathroom (E3.37)
             someone = self._someone_was(bathroom, now)
             self.showers.see(entity.entity_id, change.new.state, now, someone)
             return
@@ -448,12 +448,12 @@ class OccupancyModel:
         elif self._person_switched(change, entity.domain):
             signals.last_person_action = now  # really switched, not only details reported
             if signals.box == "empty" and change.new.state == "on":
-                # A lamp put on by hand while the door is shut: someone is in (E-505).
+                # A lamp put on by hand while the door is shut: someone is in (E3.27).
                 signals.box, signals.box_since = "in", now
 
     def _started(self, area_id: str, signals: AreaSignals, now: datetime) -> None:
         """A sensor here began to see someone. In a room where pets may be, while what its
-        sensors see is a person's, someone still walking there keeps it so (E-529)."""
+        sensors see is a person's, someone still walking there keeps it so (E3.36)."""
         signals.last_start = now
         if (
             area_id in self.pet_areas
@@ -470,7 +470,7 @@ class OccupancyModel:
         arrived: datetime | None = None,
         indoors: frozenset[str] | None = None,
     ) -> bool:
-        """Whether what the sensors see in this room is perhaps only the pet (E-90, E-529): a
+        """Whether what the sensors see in this room is perhaps only the pet (E3.36): a
         room where pets may be, while the house sleeps or nobody is home (``quiet``), with no
         sign of a person. A sign makes the room a person's for two minutes, and longer while
         someone keeps walking there."""
@@ -486,7 +486,7 @@ class OccupancyModel:
         return signals.person_until is None or now > signals.person_until
 
     def _someone_was(self, area_id: str, now: datetime) -> bool:
-        """Someone is in this room, or was a little while ago (E-531: a shower needs someone
+        """Someone is in this room, or was a little while ago (E3.37: a shower needs someone
         who went in)."""
         s = self.areas.get(area_id)
         if s is None:
@@ -506,7 +506,7 @@ class OccupancyModel:
         arrived: datetime | None,
         indoors: frozenset[str] | None,
     ) -> bool:
-        """A sign that a person is here, not a pet (E-529): a camera saw a person here, a person
+        """A sign that a person is here, not a pet (E3.36): a camera saw a person here, a person
         switched something here, a resident just came home, or someone just began to move – or
         opened a door – in a room where no pets are (coming down the stairs, out of bed)."""
 
@@ -518,7 +518,7 @@ class OccupancyModel:
         ):
             return True
         if self.showers.showering(area_id, now):
-            return True  # no dog takes a shower (E-531)
+            return True  # no dog takes a shower (E3.37)
         if within(arrived, PET_ARRIVAL_S):
             return True
         return any(
@@ -532,7 +532,7 @@ class OccupancyModel:
     @staticmethod
     def _seen_until(signals: AreaSignals, now: datetime) -> None:
         """A presence sensor saw someone until now: that is their last moment here, also after
-        an hour without motion (E-445) – the wait before the lamps go off starts now."""
+        an hour without motion (E5.2) – the wait before the lamps go off starts now."""
         signals.last_motion = now
         signals.presence_off = now
 
@@ -588,12 +588,12 @@ class OccupancyModel:
     ) -> dict[str, AreaOccupancy]:
         """Who is where now. ``asleep``: the house sleeps; ``arrived``: when a resident last
         came home; ``indoors``: the rooms where people live – for a room where pets may be
-        (E-529)."""
+        (E3.36)."""
         self._settle(now)
         result: dict[str, AreaOccupancy] = {}
         own_lamps = {z.entity_id for z in self.zones.zones.values() if z.bed or z.lamps}
         # A device with a zone for the room itself: someone in range but in none of its zones is
-        # somewhere else – there for the room (its lamps stay on), not for its light (E-530).
+        # somewhere else – there for the room (its lamps stay on), not for its light (E3.25).
         room_zone = {(z.area_id, z.device_id) for z in self.zones.zones.values() if not z.part}
         for area_id, s in self.areas.items():
             general = {
@@ -604,7 +604,7 @@ class OccupancyModel:
             }
             if general:
                 s.last_motion = now  # someone in range, in none of its zones
-            # Perhaps only the pet (E-90, E-529): what the sensors see here counts much less –
+            # Perhaps only the pet (E3.36): what the sensors see here counts much less –
             # also a presence sensor, which sees a dog as well as a person.
             pets = self.pets_only(area_id, now, asleep or nobody_home, arrived, indoors)
             presence = set() if pets else s.presence_on | general
@@ -617,7 +617,7 @@ class OccupancyModel:
             door = 0.4 * _fade(s.last_door, now, 120.0)
             robot = 0.0 if nobody_home or not s.robot_maybe else 0.3  # perhaps the robot
             seen = 0.9 * _fade(s.last_seen, now, self.motion_half_life_s)
-            # A small room with one door whose door says it now (E-505): "empty" is believed
+            # A small room with one door whose door says it now (E3.27): "empty" is believed
             # like a presence sensor that sees nobody; "in" is someone, however long.
             box = s.box if area_id in self.boxes and self._box_door_works(area_id) else None
             watched = self._watched(s)
@@ -627,7 +627,7 @@ class OccupancyModel:
                 # switch, a door or a camera from before each count only a little, and never
                 # add up to someone (a lamp switched off on the way out, a door behind you).
                 # Motion that came on after it said "nobody" is someone coming in, sooner than
-                # the presence sensor sees them (E-443) – for as long as it is on.
+                # the presence sensor sees them (E5.1) – for as long as it is on.
                 fresh = any(
                     s.presence_off is None or since > s.presence_off
                     for since in s.motion_since.values()
@@ -641,8 +641,8 @@ class OccupancyModel:
                 other = 1 - (1 - motion) * (1 - person) * (1 - door) * (1 - robot)
                 if pets:
                     other *= 0.35
-                other = max(other, seen)  # a camera that saw a person: no cat (E-90)
-            # Someone in the shower, out of the sensor's sight (E-531).
+                other = max(other, seen)  # a camera that saw a person: no cat (E3.36)
+            # Someone in the shower, out of the sensor's sight (E3.37).
             showering = self.showers.showering(area_id, now)
             p = 0.97 if presence or box == "in" or showering else other
             p_room = 0.97 if for_room or box == "in" or showering else other

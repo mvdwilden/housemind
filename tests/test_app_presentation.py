@@ -1,5 +1,5 @@
-"""How HouseMind looks in Home Assistant. E-235: its own logo, not "logo not available" – a custom
-integration may bring its own brand images since HA 2026.3. E-251: the App options in four
+"""How HouseMind looks in Home Assistant. E18.19: its own logo, not "logo not available" – a custom
+integration may bring its own brand images since HA 2026.3. E17.1: the App options in four
 languages, each naming the demo houses as HA shows them; the values stay, because a changed value
 would make an existing choice invalid and HA would not start the App. Each test fails without
 it; what it checks is its docstring."""

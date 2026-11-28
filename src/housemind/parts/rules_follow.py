@@ -1,4 +1,5 @@
-"""Rules follow the devices (E-485 – E-488, design 72). A room gets the rules of a device as
+"""Rules follow the devices (E3.8, E3.9, E3.23, E4.4,
+design 72). A room gets the rules of a device as
 soon as the device is there; a rule goes when its devices are gone, and what HouseMind learned
 for it is kept 30 days, for a device that comes back or a new one; a room HouseMind does not
 know is asked about once. What a room has the devices for is in ``SkillEngine.can_do``."""
@@ -22,8 +23,8 @@ if TYPE_CHECKING:
     from housemind.world.world import WorldState
 
 GONE = "rules_gone"  # setting: "skill@area" → since when its devices are gone
-GONE_KEPT = timedelta(days=30)  # E-487: what was learned waits this long for a device
-ASKED = "room_kind_asked"  # setting: the rooms HouseMind asked about once (E-486)
+GONE_KEPT = timedelta(days=30)  # E3.9: what was learned waits this long for a device
+ASKED = "room_kind_asked"  # setting: the rooms HouseMind asked about once (E3.23)
 ROOM_KIND = "room_kind:"  # the question's topic, with the room
 ROOM_KIND_ACTIONS = (("choose", "notify.answer.choose"), ("no", "notify.answer.not_now"))
 
@@ -75,12 +76,12 @@ class RulesFollowPart(Part):
     def rule_there(self, skill: str, area_id: str) -> bool:
         """A rule is there: it does not follow devices, its room has them, or – for a rule
         HouseMind knows – a device of it is still in Home Assistant, also one HouseMind leaves
-        alone (E-487): only a device taken out is gone."""
+        alone (E3.9): only a device taken out is gone."""
         if not self.follows_devices(skill) or (skill, area_id) in self.rules_possible():
             return True
         return self.skills is not None and self.skills.still_has(skill, area_id)
 
-    # -- a rule whose devices went (E-487, B-402) ------------------------------------------------
+    # -- a rule whose devices went (E3.9, B-402) ------------------------------------------------
 
     async def _rules_follow(self, snapshot: WorldState) -> None:
         """Since when a known rule has no devices; back within 30 days: it goes on where it
@@ -122,7 +123,7 @@ class RulesFollowPart(Part):
             await self.db.set_setting("admin_step", raw)
         self.admin_steps.pop(key, None)
 
-    # -- a room HouseMind does not know (E-486, B-403) ------------------------------------------
+    # -- a room HouseMind does not know (E3.23, B-403) ------------------------------------------
 
     async def _unknown_rooms(self) -> list[str]:
         """Rooms whose kind HouseMind did not recognise and nobody chose, with something
@@ -183,4 +184,4 @@ class RulesFollowPart(Part):
         """'Nu niet': the question closes; this room is not asked about again."""
         if topic.startswith(ROOM_KIND):
             await self._resolve(topic)
-            await self._notify()  # gone from every screen at once (E-585)
+            await self._notify()  # gone from every screen at once (E10.32)

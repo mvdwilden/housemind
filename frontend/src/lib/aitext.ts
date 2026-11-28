@@ -1,4 +1,4 @@
-// What went to an AI and came back, readable (E-169, E-348): the data HouseMind sends sits in
+// What went to an AI and came back, readable (E12.8, E12.12): the data HouseMind sends sits in
 // <data>…</data> as JSON; shown with indents. Anything else stays as it is.
 
 export function readable(text: string): string {

@@ -3,7 +3,7 @@ import { causeEffect, flowKind, storySteps } from "./flow";
 
 const t = (key: string) => key;
 
-describe("one decision as a stream (E-434 – E-437)", () => {
+describe("one decision as a stream (E11.12, E11.27, E11.30)", () => {
   it("flows when done, waits for you when asked, stops otherwise", () => {
     expect(flowKind("executed")).toBe("done");
     expect(flowKind("proposed")).toBe("wait");

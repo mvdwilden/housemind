@@ -1,4 +1,4 @@
-"""Test het huis (E-474, E-475, E-518, design 70, 85) in a real browser, from the user's side: on
+"""Test het huis (E17.4, E17.5, design 70, 85) in a real browser, from the user's side: on
 a wide screen in a browser a small round button at the top right opens the panel on the right, in
 the place of Speel het huis (since 14-11-2026, the administrator's wish; before, it was in the
 menu on the left); on a phone it stays the tab 'Testen'. Speel het na says what HouseMind would do
@@ -190,7 +190,7 @@ async def test_do_it_for_real_switches_and_put_back_returns_it(tmp_path: Path) -
     """The administrator's wish: 'als ik simuleer dat iemand binnenkomt, dan moet ook
     daadwerkelijk de lamp aan.' Iemand komt binnen and Donker, then Doe het echt: the lamp goes
     on in the house, the panel says 'Test loopt' with when it goes back and 'Gedaan' per line,
-    and Zet terug puts it back at once (E-518)."""
+    and Zet terug puts it back at once (E17.5)."""
     async with _served(tmp_path, running=False) as (url, demo):
         hm = demo.hm
         found = None
@@ -230,7 +230,7 @@ async def test_do_it_for_real_switches_and_put_back_returns_it(tmp_path: Path) -
 
 async def test_a_quarter_shows_at_the_top_and_stop_ends_it(tmp_path: Path) -> None:
     """Loop zelf rond, the testkwartier, for the lighting: the top of the screen says 'Test
-    loopt tot …' with Stop; Stop ends it, and the bar is gone (E-477, E-478)."""
+    loopt tot …' with Stop; Stop ends it, and the bar is gone (E17.8, E17.9)."""
     async with _served(tmp_path, running=False) as (url, demo):
         hm = demo.hm
         area_id = next(

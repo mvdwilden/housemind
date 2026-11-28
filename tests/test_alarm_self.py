@@ -1,4 +1,4 @@
-"""The alarm on by itself (E-540) and the alarm in Test het huis (E-541), from the side of the
+"""The alarm on by itself (E9.11) and the alarm in Test het huis (E17.7), from the side of the
 people at home. The administrator's wish (23-11-2026): "bouw alarm zelf aanzetten op Autonoom
 … generiek voor alle HA-integraties" and "kan je het ook zo maken dat het alarm kunnen testen
 in Test het huis?". Each test fails without the change; what it checks is its docstring."""
@@ -190,7 +190,7 @@ async def test_switched_off_quickly_twice_and_it_asks_again(tmp_path: Path) -> N
     await hm.stop()
 
 
-# -- Test het huis (E-541) -----------------------------------------------------------------
+# -- Test het huis (E17.7) -----------------------------------------------------------------
 
 
 async def test_the_alarm_in_test_het_huis(tmp_path: Path) -> None:

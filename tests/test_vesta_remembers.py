@@ -1,9 +1,10 @@
-"""Vesta remembers your answer (E-381 – E-384, chapter 37), from the user's side. Found in a test
+"""Vesta remembers your answer (E10.32, E10.41, E10.42, E12.17, chapter 37),
+from the user's side. Found in a test
 of the real house's version: a notice she mentioned (a camera that stopped answering) had no
 buttons of its own, "negeer maar" was no choice, "Niet meer tonen" did not count for her, a
 closed notice came back at the next round. Each test fails without the build.
 
-The camera's 'reageert al een dag niet' went into Home Assistant netjes (E-354, B-238), for the
+The camera's 'reageert al een dag niet' went into Home Assistant netjes (E14.6, B-238), for the
 administrators; the same kind of notice – a maintenance word for everyone at home – is now a
 battery that is almost empty."""
 
@@ -248,7 +249,7 @@ async def test_with_an_ai_the_notice_goes_along_and_your_words_answer_it(tmp_pat
 async def test_the_ai_gets_the_house_rules_and_your_choices_as_labels(tmp_path: Path) -> None:
     """The AI knew rooms and devices, but not the house rules, nor what you switched off or
     said no to – so it could suggest the very thing you refused. Now it gets them, with labels
-    instead of names (E-15)."""
+    instead of names (E15.4)."""
     hm, ha, clock = await _house(tmp_path, level=4)
     await _battery_low(hm, ha, clock)
     await hm._refresh_labels()  # the sensor is new in this house

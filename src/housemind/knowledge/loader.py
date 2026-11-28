@@ -2,7 +2,7 @@
 
 Layers, from first to last: shipped with the App → signed knowledge update → the user's own
 files (B-28). A later layer may add new device kinds and may make existing ones *stricter*,
-never looser (E-58). Hard limits live in code, not here (B-26).
+never looser (E9.2). Hard limits live in code, not here (B-26).
 """
 
 from __future__ import annotations
@@ -96,7 +96,7 @@ CATALOG_SCHEMA: dict[str, Any] = {
                                 "action": {"type": "string", "pattern": r"^[a-z_]+\.[a-z_]+$"},
                                 "values": {"type": "object", "additionalProperties": _VALUE_RULE},
                                 "max_step": {"enum": ["observe", "propose", "autonomous"]},
-                                # Only a fixed emergency rule does it itself (E-542).
+                                # Only a fixed emergency rule does it itself (E9.16).
                                 "emergency": {"type": "boolean"},
                             },
                         },
@@ -281,7 +281,7 @@ def check_new_kind(shipped: Catalog, kind: DeviceKind) -> tuple[DeviceKind | Non
     (QA 2, B-168). It may not take over a kind HouseMind ships – a "smoke detector" without the
     emergency reaction, a valve that may open: to make a known kind stricter, a file uses its
     key. And it is never looser than the general kind of its domain; without one (an unknown
-    domain) it is not used: HouseMind only watches that (E-156)."""
+    domain) it is not used: HouseMind only watches that (E3.2)."""
     notes: list[str] = []
     for known in shipped.for_domain(kind.match.domain):
         if known.generic or not _may_overlap(kind.match, known.match):

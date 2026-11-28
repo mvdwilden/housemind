@@ -1,7 +1,7 @@
-"""Labels and categories from Home Assistant as a hint (E-345, B-220): what HouseMind may do with
+"""Labels and categories from Home Assistant as a hint (E3.14, B-220): what HouseMind may do with
 them. A hint fills in the part where HouseMind says "other" (in the views); operating something
 waits for an administrator's yes – a switch with a label like "Lights" is asked about once
-("Is het een lamp?") and becomes a lamp only after a yes (the role ``light``, E-109). Labels
+("Is het een lamp?") and becomes a lamp only after a yes (the role ``light``, E9.1). Labels
 that point to Home Assistant itself, the network or a tablet give one question per label: leave
 those devices alone? Only what HouseMind itself calls "other" and no part uses: a lamp, curtain,
 climate, alarm or the energy setup stays as it is. An answer holds for devices that get that label
@@ -35,7 +35,7 @@ YES_NO = (("yes", "notify.answer.yes"), ("no", "notify.answer.no"))
 
 
 class LabelsPart(Part):
-    """Labels and categories from Home Assistant as a hint (E-345, B-220)."""
+    """Labels and categories from Home Assistant as a hint (E3.14, B-220)."""
 
     if TYPE_CHECKING:  # what this part uses of HouseMind (it is mixed into HouseMind)
         catalog: Catalog
@@ -86,7 +86,7 @@ class LabelsPart(Part):
 
     async def _label_lamps_known(self) -> None:
         """A lamp an administrator confirmed from a label is their own answer in Wat ik weet
-        (E-580), so that it shows there and can be changed – for example into another device."""
+        (E3.19), so that it shows there and can be changed – for example into another device."""
         roles = await self.db.get_setting("label_roles", {}) or {}
         now = self.clock.now()
         for entity_id, role in roles.items():
@@ -98,7 +98,7 @@ class LabelsPart(Part):
                 await self.knowledge.answer("entity", str(entity_id), "role", True, now, own)
 
     async def _label_role_back(self, entity_id: str, found: Finding | None) -> None:
-        """Terug naar te bevestigen for a switch (E-580): from the administrator's own choice
+        """Terug naar te bevestigen for a switch (E3.19): from the administrator's own choice
         back to the label's lamp they said yes to; from that yes itself back to the label's
         question, which may come again."""
         assert self.gate is not None
@@ -277,7 +277,7 @@ class LabelsPart(Part):
         assert self.gate is not None
         answers = await self._label_answers()
         if topic in answers:
-            return False  # answered already, by someone (E-585): a late answer changes nothing
+            return False  # answered already, by someone (E10.32): a late answer changes nothing
         if topic.startswith(LAMP):
             entity_id = topic[len(LAMP) :]
             if entity_id not in self.model.entities:
@@ -297,7 +297,7 @@ class LabelsPart(Part):
         if yes and topic.startswith(SYSTEM_TOPIC):
             await self._leave_alone([topic[len(SYSTEM_TOPIC) :]])
         await self._resolve(topic)
-        await self._notify()  # gone from every screen at once (E-585)
+        await self._notify()  # gone from every screen at once (E10.32)
         return True
 
     def label_note(self, entity_id: str, lang: str) -> str:

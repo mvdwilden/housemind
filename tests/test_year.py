@@ -1,8 +1,8 @@
-"""A whole year in the time machine (E-99, E-158, H12.1 simulation): the database stays bounded.
+"""A whole year in the time machine (E16.2, E17.2, H12.1 simulation): the database stays bounded.
 
 Slow (minutes), so it only runs on request: ``uv run pytest -m slow``. Every month the size of
 the database file and the rows per table are written down. After the first months (30 days of
-raw data plus what HouseMind learned) the file must stop growing: the daily cleanup (E-18)
+raw data plus what HouseMind learned) the file must stop growing: the daily cleanup (E15.7)
 keeps it flat for the rest of the year.
 """
 
@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TZ = ZoneInfo("Europe/Amsterdam")
 START = datetime(2026, 1, 5, 0, 0, tzinfo=TZ)  # a Monday, so the year has every season
 DAYS = 365
-MAX_MB = 25.0  # on a Raspberry Pi the database must stay small (E-47, E-158)
+MAX_MB = 25.0  # on a Raspberry Pi the database must stay small (E16.1, E16.2)
 
 
 def _measure(path: Path) -> tuple[float, dict[str, int]]:
@@ -85,7 +85,7 @@ async def test_a_year_keeps_the_database_bounded(key: str, tmp_path: Path) -> No
     assert at_end <= MAX_MB, report
     # Flat after the first months: at most a quarter more than after three months.
     assert at_end <= after_three * 1.25 + 0.2, report
-    # Nothing is older than its keeping time (E-18): raw history 30 days, the rest as listed.
+    # Nothing is older than its keeping time (E15.7): raw history 30 days, the rest as listed.
     now = clock.now()
     month_ago = (now - timedelta(days=31)).isoformat()
     for table in ("events", "decisions", "conversations", "presence_history", "ai_log", "spoken"):

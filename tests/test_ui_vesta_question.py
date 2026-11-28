@@ -1,4 +1,4 @@
-"""One question at a time, with her buttons, and she listens after a tap (E-464, B-379), in a real
+"""One question at a time, with her buttons, and she listens after a tap (E10.30, B-379), in a real
 browser with a pretend microphone. The administrator's wish (07-11-2026): "ik wil gewoon dat de
 gebruiker weer op Vesta klikt om een nieuwe vraag te stellen".
 

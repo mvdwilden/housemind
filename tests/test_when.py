@@ -1,4 +1,4 @@
-"""Wanneer doe ik wat (E-385 – E-387, B-287 – B-292), from the user's side: in Brein, on 'Klaar
+"""Wanneer doe ik wat (E4.28, E4.29, B-287 – B-292), from the user's side: in Brein, on 'Klaar
 voor autonomie?', each skill in a room says in one plain sentence when HouseMind does it, with
 what it learned – Autonomous 'Ik doe …', Propose 'Ik vraag of …', Observe 'Ik zou …' – honest
 about what it does not know yet, with a house rule that takes part; on Expert exactly why. Each
@@ -28,7 +28,7 @@ NIGHT_SLOT = "workday|23:30"
 
 async def _house(tmp_path: Path) -> HouseMind:
     """The family home with a lamp in the hall that dims and a light sensor there, and the
-    hall automation that teaches light on entry (E-41)."""
+    hall automation that teaches light on entry (E3.49)."""
     clock = SimulatedClock(EVENING)
     house = load_demo_house("family_home", clock, "nl")
     lamp = house.ha.model.entities["light.hall"]
@@ -92,7 +92,7 @@ async def test_autonomous_says_i_do_with_what_it_learned(tmp_path: Path) -> None
 
 
 async def test_each_step_has_its_own_sentence(tmp_path: Path) -> None:
-    """Per step its own sentence (E-386): the same light on Observe says 'Ik zou …', on Propose
+    """Per step its own sentence (E4.28): the same light on Observe says 'Ik zou …', on Propose
     'Ik vraag of …' – what it would do or asks, never 'Ik doe …'."""
     hm = await _house(tmp_path)
     _learned(hm, Step.OBSERVE)
@@ -100,7 +100,7 @@ async def test_each_step_has_its_own_sentence(tmp_path: Path) -> None:
     assert row["step"] == "observe"
     assert row["when"] == "Ik zou " + HALL_SAYS.format("aandoen") + "."
     hm.learning.steps[("light_on_entry", "hall")] = Step.PROPOSE  # type: ignore[union-attr]
-    # The automation still steers it: HouseMind asks nothing there, and says so (E-460).
+    # The automation still steers it: HouseMind asks nothing there, and says so (E4.9).
     row = _row(await readiness(hm, "nl", 3, True), "light_on_entry", "hall")
     assert row["step"] == "observe" and row["watching"]
     assert row["when"] == "Ik zou " + HALL_SAYS.format("aandoen") + "."
@@ -147,7 +147,7 @@ async def test_what_is_not_known_yet_is_said_honestly(tmp_path: Path) -> None:
 
 
 async def test_expert_sees_exactly_why_involved_does_not(tmp_path: Path) -> None:
-    """Expert (E-387) sees under the sentence the sensors and lamps by their names in Home
+    """Expert (E4.29) sees under the sentence the sensors and lamps by their names in Home
     Assistant, the light limit in lux, where it learned it and how sure it is ('14 van de 16
     keer'); for light off when leaving the wait and the dimming. Betrokken sees the sentence
     but not that line."""
@@ -168,13 +168,13 @@ async def test_expert_sees_exactly_why_involved_does_not(tmp_path: Path) -> None
         assert said in detail, (said, detail)
     leave = _row(parts, "light_off_leave", "hall")
     assert leave["when"].startswith("Ik zou de lamp in de gang uitdoen als er 5 minuten niemand")
-    assert "wachttijd 5 min" in leave["whenDetail"]  # a hall: people walk back and forth (E-444)
-    assert "eerst 60 s op Gedimd" in leave["whenDetail"]  # E-494
+    assert "wachttijd 5 min" in leave["whenDetail"]  # a hall: people walk back and forth (E5.2)
+    assert "eerst 60 s op Gedimd" in leave["whenDetail"]  # E5.14
     await hm.stop()
 
 
 async def test_the_sentence_in_four_languages(tmp_path: Path) -> None:
-    """The hall example in every language, each in its own words (E-24): no Dutch or English
+    """The hall example in every language, each in its own words (E11.17): no Dutch or English
     left in another language."""
     hm = await _house(tmp_path)
     _learned(hm, Step.AUTONOMOUS)
@@ -213,9 +213,9 @@ async def test_every_skill_has_a_sentence_per_step_in_four_languages(tmp_path: P
 
 
 def test_the_screen_shows_the_sentence_and_experts_the_details() -> None:
-    """In Brein, each row shows its sentence under its name (B-289), one quiet row (E-501);
+    """In Brein, each row shows its sentence under its name (B-289), one quiet row (E11.43);
     everything about it – the whole sentence and, on Expert, the details as terms and values –
-    is in its detail (E-502, B-423), also when grouped by step (E-314)."""
+    is in its detail (E11.44, B-423), also when grouped by step (E4.27)."""
     card = (FRONTEND / "components" / "Readiness.svelte").read_text(encoding="utf-8")
     row = card.split("{#snippet skillRow", 1)[1].split("{/snippet}", 1)[0]
     assert "{skill.when}" in row.split('<span class="what">', 1)[1]

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The shape that goes with each state, so status is never colour alone (E-46). On a light
+  // The shape that goes with each state, so status is never colour alone (E11.21). On a light
   // background in the state's deep colour: the bright one is under 3:1 there (M-23).
   import type { OrbShape } from "../lib/orb";
 

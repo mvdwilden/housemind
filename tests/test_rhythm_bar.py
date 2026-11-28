@@ -1,4 +1,4 @@
-"""The day bar also while HouseMind is still learning (E-507, B-433). The administrator
+"""The day bar also while HouseMind is still learning (E3.42, B-433). The administrator
 (12-11-2026): "In Brein › Ritme mis ik het visuele overzicht" – the manual shows a bar per type
 of day, the app only once getting up and going to bed were settled (three close nights), so in
 most houses there was no bar for days or weeks. Now the bar is there from the first night, the

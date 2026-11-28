@@ -1,4 +1,4 @@
-"""The App's Info and Documentation tabs in Home Assistant (E-527, E-302). The Info tab tells
+"""The App's Info and Documentation tabs in Home Assistant (E18.13, E18.14). The Info tab tells
 someone who has not installed HouseMind yet what it does for them, with three screens of the
 app; the Documentation tab explains it. Both are made from their sources by tools/app_docs.py,
 with the pictures inside, and the privacy statement in the Documentation is the App's own. Each

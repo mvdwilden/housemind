@@ -25,7 +25,7 @@ RESIDENT = {"X-Remote-User-Id": "demo-user-2"}
 
 
 async def test_the_factory_settings_also_take_the_copies_and_snapshots(tmp_path: Path) -> None:
-    """ "Dan verdwijnt alles" (E-274): the copies of the database from before an update and the
+    """ "Dan verdwijnt alles" (E13.20): the copies of the database from before an update and the
     daily snapshots of what was learned go too, not only the database."""
     hm, _ha = await _house(tmp_path)
     data = hm.paths.data
@@ -43,7 +43,7 @@ async def test_the_factory_settings_also_take_the_copies_and_snapshots(tmp_path:
 
 async def test_a_copy_from_before_an_update_goes_after_30_days(tmp_path: Path) -> None:
     """A copy from before an update holds everything of then: it goes after the same 30 days
-    as the rest; a newer one stays for a failed update (E-301)."""
+    as the rest; a newer one stays for a failed update (E13.13)."""
     db = Database(tmp_path / "housemind.db")
     await db.open()
     old, new = tmp_path / "housemind.v17.bak", tmp_path / "housemind.v18.bak"
@@ -122,7 +122,7 @@ async def test_an_important_message_is_not_readable_on_a_locked_phone(tmp_path: 
 
 def test_the_privacy_statement_says_what_is_on_by_default_and_who_else_to_tell() -> None:
     """ "Standaard niets" was not true – knowledge updates are on by default – and the statement
-    said nothing about guests or cameras that see the street (E-165). In every language."""
+    said nothing about guests or cameras that see the street (E15.8). In every language."""
     updates = next(f for f in FLOWS if f.key == "updates")
     for lang in ("nl", "en", "de", "fr"):
         texts = yaml.safe_load((ROOT / "knowledge" / "languages" / f"{lang}.yaml").read_text())

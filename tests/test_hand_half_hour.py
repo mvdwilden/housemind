@@ -1,4 +1,4 @@
-"""A change by hand holds half an hour at most (E-584), as the administrator of the real house
+"""A change by hand holds half an hour at most (E4.17), as the administrator of the real house
 asked: "zodra ik handmatig de verlichting aanpas ... laat HouseMind dit voor een lange periode
 met rust, maar ik wil dat je het maximaal een half uur met rust laat en daarna weer overneemt."
 Before, a lamp someone switched by hand or in the app was left alone for up to four hours while

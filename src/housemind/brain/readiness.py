@@ -1,8 +1,8 @@
-"""How far HouseMind is (E-256, B-100): "Klaar voor autonomie?".
+"""How far HouseMind is (E4.27, B-100): "Klaar voor autonomie?".
 
 Per part (lighting, covers, climate …), per skill × room and per existing automation: the step,
 the target and the counters towards the next step, and a plain sentence – computed with the
-very thresholds learning uses (E-56, E-57, E-160), so what the card shows is what HouseMind
+very thresholds learning uses (E4.8, E4.10, E4.12), so what the card shows is what HouseMind
 does. The card only shows: steps are earned, and an administrator keeps the limit.
 """
 
@@ -53,16 +53,16 @@ ORDER = (
 # Parts an administrator can limit, and the Home Assistant domain that has their devices.
 DEVICES = PART_DEVICES
 STEPS = {Step.OBSERVE: "observe", Step.PROPOSE: "propose", Step.AUTONOMOUS: "autonomous"}
-BASELINE_DAYS = BASELINE.days  # Energie: the first two weeks HouseMind only measures (S-03)
+BASELINE_DAYS = BASELINE.days  # Energie: the first two weeks HouseMind only measures (E1.9)
 
 
 def _share(value: float, target: float) -> float:
-    """How far towards a target; a target of 0 is reached at once (E-297 allows it)."""
+    """How far towards a target; a target of 0 is reached at once (E4.15 allows it)."""
     return 1.0 if target <= 0 else min(value / target, 1.0)
 
 
 def history_line(hm: HouseMind, lang: str, entity_id: str) -> str | None:
-    """What the history says about an automation (E-257): how often it acted, was put back,
+    """What the history says about an automation (E4.14): how often it acted, was put back,
     and how well HouseMind copies it against the 85% of a takeover."""
     stats = hm.history_automations.get(entity_id)
     if stats is None or not stats.acted:
@@ -79,7 +79,7 @@ def history_line(hm: HouseMind, lang: str, entity_id: str) -> str | None:
 
 def what(hm: HouseMind, lang: str, skill: str, area_id: str) -> str:
     """ "licht bij binnenkomen in de keuken": a skill in a room, in plain words."""
-    if area_id == WHOLE_HOUSE:  # an energy device without a room (E-343)
+    if area_id == WHOLE_HOUSE:  # an energy device without a room (E8.8)
         return hm.languages.text(lang, f"skills.{skill}")
     where = hm.names.where(area_id, lang) if hm.names else ""
     if not where:
@@ -98,11 +98,11 @@ def _and(hm: HouseMind, lang: str, items: list[str]) -> str:
 
 def steer_view(hm: HouseMind, lang: str, skill: str, area_id: str, admin: bool) -> dict[str, Any]:
     """The automation in Home Assistant that steers this row, and – for an administrator – the
-    question about it (E-317): switch it off on Autonomous, back on after a step back."""
+    question about it (E4.25): switch it off on Autonomous, back on after a step back."""
     t = hm.languages.text
     out: dict[str, Any] = {}
     # What really holds it, as the gate says: an automation on one lamp of a bigger group does
-    # not (E-460); and one that holds its devices without teaching this rule does.
+    # not (E4.9); and one that holds its devices without teaching this rule does.
     _, holding = hm.rule_hold(skill, area_id)
     steering = hm.steering(skill, area_id)
     if holding:
@@ -143,10 +143,10 @@ def steer_view(hm: HouseMind, lang: str, skill: str, area_id: str, admin: bool) 
         if stops:
             lines.append(t(lang, "ui.ready.steer.stops", what=_and(hm, lang, stops)))
         names = [f"‘{n}’" for n in question.get("with") or []]
-        if names:  # on the same devices: off with it (E-538)
+        if names:  # on the same devices: off with it (E3.51)
             lines.append(t(lang, "ui.ready.steer.with", names=_and(hm, lang, names)))
         held = [f"‘{n}’" for n in question.get("held") or []]
-        if held:  # one that can never go keeps them all on (E-538): no question, a line
+        if held:  # one that can never go keeps them all on (E3.51): no question, a line
             said = t(lang, "ui.ready.steer.held", names=_and(hm, lang, held), name=name)
             steer = out.setdefault("steer", {"ids": [str(question["id"])], "text": ""})
             steer["text"] = f"{steer['text']} {said}".strip()
@@ -166,7 +166,7 @@ def steer_view(hm: HouseMind, lang: str, skill: str, area_id: str, admin: bool) 
 
 
 def automation_state(hm: HouseMind, reading: Reading, given_back: bool) -> str:
-    """Where an existing automation stands (E-41, E-42, E-112) – one word, as in the list."""
+    """Where an existing automation stands (E3.49, E3.50, E13.19) – one word, as in the list."""
     status = hm.automations.status.get(reading.entity_id, AutomationStatus.SEEN)
     on = reading.automation.enabled
     if status is AutomationStatus.TURNED_OFF:
@@ -176,13 +176,13 @@ def automation_state(hm: HouseMind, reading: Reading, given_back: bool) -> str:
     if not reading.automation.readable:
         return "unreadable"
     if reading.hand is not None:
-        return "hand"  # a button or switch: the residents' own hand (E-448)
+        return "hand"  # a button or switch: the residents' own hand (E4.20)
     if reading.signal:
-        return "signal"  # a sign with a lamp: holds nothing (E-461)
+        return "signal"  # a sign with a lamp: holds nothing (E3.52)
     if status is AutomationStatus.OFFERED and not hm.ready_to_take_over(reading):
-        return "asked"  # proven: the question is in Wacht op jou (E-460)
+        return "asked"  # proven: the question is in Wacht op jou (E4.9)
     if hm.lamp_rules(reading):
-        return "along"  # goes off with the rules of its lamps (E-461)
+        return "along"  # goes off with the rules of its lamps (E3.52)
     if not reading.whole:
         return "stays"
     if status is AutomationStatus.DECLINED:
@@ -203,18 +203,18 @@ class Readiness:
         self.t = hm.languages.text
         self._by_room: dict[str, list[tuple[str, DeviceKind]]] | None = None
         # Once per card (S4): what automations teach, and the step choices per limit – the
-        # card has a row for every rule a room has the devices for (E-485).
+        # card has a row for every rule a room has the devices for (E3.8).
         self._taught: set[tuple[str, str]] | None = None
         self._choices: dict[tuple[Step, Step | None], list[dict[str, Any]]] = {}
         self._step_names: dict[Step, str] = {}
-        self.corrections: dict[str, list[int]] = {}  # per part, 4 weeks (S-01)
-        # "Wanneer doe ik wat" (E-385): per row one sentence, from Betrokken; made once per card.
+        self.corrections: dict[str, list[int]] = {}  # per part, 4 weeks (E1.7)
+        # "Wanneer doe ik wat" (E4.28): per row one sentence, from Betrokken; made once per card.
         self.when = When(hm, lang) if level >= 3 else None
 
     # -- words -----------------------------------------------------------------------------
 
     def _box_question(self, area_id: str) -> bool:
-        """Whether this room waits for the question 'a small room with one door?' (E-504)."""
+        """Whether this room waits for the question 'a small room with one door?' (E3.26)."""
         found = self.hm.knowledge.get("area", area_id, "one_door")
         return found is not None and found.status == SUGGESTED and self.hm.still_open(found)
 
@@ -260,11 +260,11 @@ class Readiness:
         earned = learning.step_at(skill, area_id, now)
         step = min(learned, cap) if cap is not None else learned
         # An automation or another system steers it: HouseMind asks nothing there, so the card
-        # does not call that Voorstellen (E-460).
+        # does not call that Voorstellen (E4.9).
         held, holding = hm.rule_hold(skill, area_id)
-        blind = hm.blind_here(skill, area_id)  # no sensor to see whether someone is there (E-462)
+        blind = hm.blind_here(skill, area_id)  # no sensor to see whether someone is there (E4.18)
         watching = (held and step is Step.PROPOSE) or (blind and step is not Step.OBSERVE)
-        limits = learning.thresholds(skill)  # the part's own thresholds (E-297)
+        limits = learning.thresholds(skill)  # the part's own thresholds (E4.15)
         scored = learning.score(skill, area_id, now)
         score, situations, _ = scored
         given = learning.approval(skill, area_id, now)
@@ -276,7 +276,7 @@ class Readiness:
         setbacks = len(learning.recent_setbacks(skill, area_id, now))
         params = hm.skill_params.get(skill, {})
         start = skill in learning.start_knowledge
-        # Not seen yet (E-485): the room has the device, the situation never came, and no
+        # Not seen yet (E3.8): the room has the device, the situation never came, and no
         # automation taught it.
         unseen = (
             (skill, area_id) not in learning.first_seen
@@ -287,18 +287,18 @@ class Readiness:
             "skill": skill,
             "area": area_id,
             "what": self._what(skill, area_id),
-            # Apart, for the list with filter and grouping (E-314).
+            # Apart, for the list with filter and grouping (E4.27).
             "skillName": t(lang, f"skills.{skill}"),
             "room": self._room(area_id),
             "step": "observe" if watching else STEPS[step],
             "stepName": t(lang, "ui.ready.watching") if watching else self._step_name(step),
             "heldBack": cap is not None and learned > cap,
-            # How often it went well, whatever the step (E-460); None: nothing to go by yet.
+            # How often it went well, whatever the step (E4.9); None: nothing to go by yet.
             "good": round(score * 100) if learning.judged(skill, area_id) else None,
         }
         if watching:
             out["watching"] = True
-        # Start knowledge (E-160) is proposed from two hours after installation, at the first
+        # Start knowledge (E4.10) is proposed from two hours after installation, at the first
         # situation – unless people often did otherwise there: then from 40% again, not from
         # the thresholds of a habit HouseMind learns all by itself.
         early = start and now - learning.installed_at < START_PROPOSE_AFTER
@@ -331,7 +331,7 @@ class Readiness:
                 _share(days, wait_propose),
             )
         elif step is Step.PROPOSE and skill not in learning.answers_only:
-            # Proof (E-460): how often it went well, not the share of yes. The way through
+            # Proof (E4.9): how often it went well, not the share of yes. The way through
             # answers stays, so its count shows when there are any.
             wait_proof = learning.proof_wait(skill, area_id)
             out["bar"] = {
@@ -380,7 +380,7 @@ class Readiness:
             ready, progress = False, 1.0
         out["ready"] = ready
         out["progress"] = round(progress, 3)
-        # What came from the history (E-257): hatched on the card.
+        # What came from the history (E4.14): hatched on the card.
         share = learning.history_share(skill, area_id, now)
         if share and not out["bar"].get("against"):
             out["bar"]["history"] = round(out["bar"]["value"] * share)
@@ -390,7 +390,7 @@ class Readiness:
                 counter["history"] = math.floor(past + EPS)
         lift = hm._admin_lift(skill, area_id)
         if unseen and n < EPS:
-            out["unseen"] = True  # nothing learned yet: no habit (E-485)
+            out["unseen"] = True  # nothing learned yet: no habit (E3.8)
         world = hm.world
         if (
             params.get("needs_sensor")
@@ -398,10 +398,10 @@ class Readiness:
             and area_id in world.occupancy.boxes
             and not world.occupancy.sees_people(area_id)
         ):
-            out["byDoor"] = t(lang, "ui.ready.proof.by_door")  # a small room with one door (E-505)
+            out["byDoor"] = t(lang, "ui.ready.proof.by_door")  # a small room with one door (E3.27)
         if blind:
-            # Your own step stays saved: it says so, and what it waits for (E-462) – in a
-            # toilet or bathroom with only its door, the question that would help (E-504).
+            # Your own step stays saved: it says so, and what it waits for (E4.18) – in a
+            # toilet or bathroom with only its door, the question that would help (E3.26).
             box = "_box" if self._box_question(area_id) else ""
             if lift is not None and lift > Step.OBSERVE:
                 text = t(lang, f"ui.ready.proof.no_sensor{box}_own", step=self._step_name(lift))
@@ -441,7 +441,7 @@ class Readiness:
                 target_days=round(wait_propose if situations_first else wait_auto),
             )
         elif out.get("unseen") and step is not Step.AUTONOMOUS:
-            # Not seen yet (E-485); start knowledge asks the first time (E-160, E-488).
+            # Not seen yet (E3.8); start knowledge asks the first time (E4.4, E4.10).
             text = t(lang, "ui.ready.not_seen" if step is Step.OBSERVE else "ui.ready.not_seen_ask")
         elif step is Step.OBSERVE and early:
             text = t(lang, "ui.ready.start_soon")
@@ -468,16 +468,16 @@ class Readiness:
                 learning.total(skill, area_id, r, now)
                 for r in (Result.HIT, Result.MISS, Result.CORRECTION, Result.PUT_BACK)
             )
-        if self.when is not None:  # when it does it, in its own words per step (E-385 – E-387)
+        if self.when is not None:  # when it does it, in its own words per step (E4.28, E4.29)
             seen = Seen(situations, hits, other + corrections, approved, rejected)
             shown_step = Step.OBSERVE if watching else step
             out.update(self.when.row(skill, area_id, shown_step, self.level, seen))
-        # The automation that steers it, and the question about it (E-317).
+        # The automation that steers it, and the question about it (E4.25).
         out.update(steer_view(hm, lang, skill, area_id, self.admin))
         if self.admin and self.level >= 4:
             out["own"] = self._own(f"{skill}@{area_id}", domain, {skill}, area_id)
         if self.admin and self.level >= 3:
-            out["forget"] = True  # "Vergeet dit" (E-94, 20.13)
+            out["forget"] = True  # "Vergeet dit" (E4.16, 20.13)
         if self.level >= 4:
             first = learning.first_seen.get((skill, area_id))
             out["numbers"] = {
@@ -550,7 +550,7 @@ class Readiness:
 
     def _counter(self, key: str, value: float, target: float) -> dict[str, Any]:
         """One counter on the card: "96 situaties gezien · 20 nodig" with a check when it is
-        enough, instead of "96/20" that reads like a fraction (E-313). The
+        enough, instead of "96/20" that reads like a fraction (E11.13). The
         corrections count against: "1 keer terug of nee deze week · bij 2 een stap terug"."""
         shown = math.floor(value + EPS)
         goal = round(target)
@@ -597,7 +597,7 @@ class Readiness:
         proven: bool,
         holding: list[Reading],
     ) -> str:
-        """What is still needed for the one question (E-460), or where it stands. Held by an
+        """What is still needed for the one question (E4.9), or where it stands. Held by an
         automation: the same, and whether HouseMind can take that over at all."""
         hm, t, lang, now = self.hm, self.t, self.lang, self.now
         assert hm.learning is not None
@@ -697,8 +697,8 @@ class Readiness:
             "text": text,
             "history": history_line(hm, lang, reading.entity_id),
         }
-        # The one list of automations (E-523): what it teaches, what it does in plain words
-        # (from AI, B-346), and for an administrator Uitzetten or Weer aanzetten (E-42).
+        # The one list of automations (E11.45): what it teaches, what it does in plain words
+        # (from AI, B-346), and for an administrator Uitzetten or Weer aanzetten (E3.50).
         teaches = [
             f"{t(lang, f'skills.{skill}')} – {self._room(area_id)}"
             for skill, area_id in reading.learned
@@ -708,7 +708,7 @@ class Readiness:
         does = does_view(hm, reading.entity_id)
         if does is not None:
             row["does"] = does
-        # What the filters above the list choose on (E-258, E-345), as at Huisinstellingen.
+        # What the filters above the list choose on (E3.14, E11.45), as at Huisinstellingen.
         row["causes"] = causes_of(hm.model, reading.automation)
         entity = hm.model.entities.get(reading.entity_id)
         if entity is not None and (labels := label_names(hm.model, entity)):
@@ -725,7 +725,7 @@ class Readiness:
 
     def others(self, shown: list[dict[str, Any]], given_back: bool) -> list[dict[str, Any]]:
         """The automations no part lists, such as a message or one HouseMind cannot read: in
-        the same list, under Overig, so it is the only one (E-523)."""
+        the same list, under Overig, so it is the only one (E11.45)."""
         listed = {a["id"] for part in shown for a in part.get("automations", [])}
         return [
             self.automation("", r, given_back)
@@ -743,9 +743,9 @@ class Readiness:
             (r for r in hm.automations.readings.values() if domain in r.domains),
             key=lambda r: r.automation.name,
         )
-        # What HouseMind saw itself, and what an automation teaches it (E-41); and every rule
-        # a room has the devices for, at once (E-485). A rule that follows the devices shows
-        # only while the room has them (E-487).
+        # What HouseMind saw itself, and what an automation teaches it (E3.49); and every rule
+        # a room has the devices for, at once (E3.8). A rule that follows the devices shows
+        # only while the room has them (E3.9).
         known = set(learning.steps) | set(learning.first_seen)
         known |= {p for r in readings for p in r.learned}
         possible = hm.rules_possible()
@@ -754,7 +754,7 @@ class Readiness:
             for s, a in known | possible
             if s in skills
             and a in hm.model.areas
-            and (hm.household is None or hm.household.applies(s, a))  # E-63: no TV, no line
+            and (hm.household is None or hm.household.applies(s, a))  # E3.5: no TV, no line
             and ((s, a) in possible or hm.rule_there(s, a))
         )
         devices = DEVICES.get(domain)
@@ -786,7 +786,7 @@ class Readiness:
             text = t(lang, "ui.ready.part_nearest", what=moving[0]["what"], text=moving[0]["text"])
         asleep = hm.parts_off.get(domain)
         if asleep is not None:
-            # Off (E-400): grey in Brein, with what is kept; Vesta says the same.
+            # Off (E4.3): grey in Brein, with what is kept; Vesta says the same.
             text = t(lang, "ui.parts.off_kept", part=name)
         out: dict[str, Any] = {
             "domain": domain,
@@ -806,7 +806,7 @@ class Readiness:
         if self.level >= 3:
             weeks = self.corrections.get(domain)
             if weeks and any(weeks):
-                # S-01: how often someone stepped in, per week, oldest first (QA 2, M-16).
+                # E1.7: how often someone stepped in, per week, oldest first (QA 2, M-16).
                 trend = " → ".join(str(n) for n in weeks)
                 out["corrections"] = {
                     "weeks": weeks,
@@ -816,11 +816,11 @@ class Readiness:
             out["automations"] = [self.automation(domain, r, given_back) for r in readings]
         return out
 
-    # -- energy for the whole house (E-347, B-226) ------------------------------------------
+    # -- energy for the whole house (E8.9, B-226) ------------------------------------------
 
     def _energy(self, cap: Step | None) -> list[dict[str, Any]]:
         """Energie per skill the house has, for the whole house: the room where HouseMind learned
-        the skill most (counted per plan block, E-343), else a quiet row; while it
+        the skill most (counted per plan block, E8.8), else a quiet row; while it
         still measures, how many of the days are done."""
         hm, learning, t, lang, now = self.hm, self.hm.learning, self.t, self.lang, self.now
         assert learning is not None and hm.energy is not None
@@ -884,7 +884,7 @@ class Readiness:
 
 
 async def readiness(hm: HouseMind, lang: str, level: int, admin: bool) -> list[dict[str, Any]]:
-    """The card "Klaar voor autonomie?" for one viewer (E-256). Made again only when
+    """The card "Klaar voor autonomie?" for one viewer (E4.27). Made again only when
     HouseMind decided, learned, answered or was set something, when it read the house again,
     when energy measuring ends, after a round, or a minute later; until then every screen of
     this language and level gets the same card (code QA 3, punt 11: two thirds of a screen
@@ -906,7 +906,7 @@ async def readiness(hm: HouseMind, lang: str, level: int, admin: bool) -> list[d
 async def readiness_others(
     hm: HouseMind, lang: str, level: int, admin: bool, shown: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
-    """The automations no part of ``shown`` lists (E-523), for Brein on Betrokken and Expert."""
+    """The automations no part of ``shown`` lists (E11.45), for Brein on Betrokken and Expert."""
     given_back = bool(await hm.db.get_setting("given_back", False))
     return Readiness(hm, lang, level, admin).others(shown, given_back)
 

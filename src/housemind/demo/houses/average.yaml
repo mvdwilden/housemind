@@ -72,14 +72,14 @@ entities:
   - {id: sensor.solar_power, device: inverter, area: hall, label: solar, class: power, state: "0", unit: W}
   - {id: sensor.solar_energy, device: inverter, area: hall, label: solar_energy, class: energy, state: "0", unit: kWh}
   - {id: weather.home, label: weather, state: cloudy, attrs: {temperature: 11}}
-  # The phone's next alarm (HA companion app): set on workdays (E-88)
+  # The phone's next alarm (HA companion app): set on workdays (E3.46)
   - {id: sensor.phone_1_next_alarm, device: phone_1, label: next_alarm, class: timestamp, state: unavailable}
 persons:
   - {id: person.resident_1, state: home}
   - {id: person.resident_2, state: home}
   - {id: person.resident_3, state: home}
 # An automation someone made in Home Assistant earlier. HouseMind learns from it, keeps off the
-# hall light while it is on, and asks before it switches it off (E-41, E-42).
+# hall light while it is on, and asks before it switches it off (E3.49, E3.50).
 automations:
   - id: automation.hall_light
     label: hall_light_motion
@@ -87,7 +87,7 @@ automations:
       id: "demo-1"
       triggers: [{trigger: state, entity_id: binary_sensor.hall_motion, to: "on"}]
       actions: [{action: light.turn_on, target: {entity_id: light.hall}}]
-# Home Assistant's energy settings: the smart meter and the solar panels (E-65).
+# Home Assistant's energy settings: the smart meter and the solar panels (E8.1).
 energy:
   energy_sources:
     - type: grid

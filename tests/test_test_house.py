@@ -1,4 +1,5 @@
-"""Test het huis (E-474 – E-481, E-518, E-519, design 70, 85), from the user's side. The
+"""Test het huis (E17.4, E17.5, E17.6, E17.8, E17.9, E17.10, E17.11, E17.12, design 70, 85),
+from the user's side. The
 administrator's wish (11-11-2026): "Is het ook misschien mogelijk om een teststatus te hebben of
 een testknop, eventueel per ruimte, per actie, om inderdaad live te gaan testen?" – and
 (14-11-2026): "als ik simuleer dat iemand binnenkomt, dan moet ook daadwerkelijk de lamp aan."
@@ -69,7 +70,7 @@ async def test_only_what_the_room_has_and_one_of_a_group(tmp_path: Path) -> None
     assert hm.test_choose("living", ["evening"], "night", True) == ["night"]
     assert hm.test_choose("living", ["dark"], "dark", False) == []
     assert hm.test_choose("toilet", [], "someone", True) == []  # not in this room
-    # What contradicts itself does not go together (E-519): everyone away and someone coming in.
+    # What contradicts itself does not go together (E17.6): everyone away and someone coming in.
     assert hm.test_choose("living", ["someone", "evening"], "away", True) == ["away", "evening"]
     assert hm.test_choose("living", ["away", "dark"], "someone", True) == ["someone", "dark"]
     assert hm.test_choose("living", ["away"], "sleep", True) == ["sleep"]
@@ -161,7 +162,7 @@ async def test_only_an_administrator_on_expert_can_test(tmp_path: Path) -> None:
     await hm.stop()
 
 
-# -- Doe het echt (E-476, E-479, E-480, E-518, B-390, B-394, B-444, B-445) -------------------
+# -- Doe het echt (E17.5, E17.10, E17.12, B-390, B-394, B-444, B-445) -------------------
 
 
 def _play(hm: HouseMind) -> dict[str, Any]:
@@ -288,7 +289,7 @@ async def test_honest_per_line_and_what_a_test_does_not_do(tmp_path: Path) -> No
 
 async def test_a_house_rule_holds_a_test(tmp_path: Path) -> None:
     """A house rule says no to the curtains: the line says so, and Doe het echt does the lamps
-    and leaves the curtains open, with the house rule as why (E-480)."""
+    and leaves the curtains open, with the house rule as why (E17.12)."""
     hm, _clock, ha = await _house(tmp_path)
     assert hm.gate is not None
     real = hm.gate.state.house_rule_veto
@@ -310,7 +311,7 @@ async def test_while_it_plays_the_everyday_rules_keep_off(tmp_path: Path) -> Non
     test closes stay closed for the whole minute, although 'gordijnen open in de ochtend' stands
     on Autonoom and it is morning for real: HouseMind's own rule waits – 'Wat er net gebeurde'
     says an administrator is testing it – and after the minute the curtains are open as before
-    (E-518, B-445)."""
+    (E17.5, B-445)."""
     hm, clock, ha = await _house(tmp_path, start=MORNING, located=True)
     assert hm.gate is not None and hm.learning is not None
     hm.learning.steps[("covers_open_morning", "living")] = Step.AUTONOMOUS
@@ -334,7 +335,7 @@ async def test_evening_brings_its_dark_and_closes_the_curtains(tmp_path: Path) -
     """The administrator chose 'Avond' at 10:11 in the morning and HouseMind said it would do
     nothing: the evening was as light as the morning. Now 'Avond' in November is dark as the sun
     says at 20:00 that day – the Donker button is half on – so the curtains would close, and
-    Doe het echt closes them; 'Licht' chosen by hand still wins (E-519)."""
+    Doe het echt closes them; 'Licht' chosen by hand still wins (E17.6)."""
     hm, _clock, ha = await _house(tmp_path, start=MORNING, located=True)
     assert not [x for x in hm.test_view("nl", "living", [])["lines"] if "gordijnen" in x["text"]]
     view = hm.test_view("nl", "living", ["evening"])
@@ -362,7 +363,7 @@ async def test_a_restart_in_the_minute_still_puts_it_back(tmp_path: Path) -> Non
     await again.stop()
 
 
-# -- the testkwartier (part C: E-477, E-479, E-480, B-391, B-394) ----------------------------
+# -- the testkwartier (part C: E17.8, E17.10, E17.12, B-391, B-394) ----------------------------
 
 PRESENCE = "binary_sensor.living_presence"
 LAMPS = ("light.living_ceiling", "light.living_reading")
@@ -397,7 +398,7 @@ async def test_a_quarter_acts_with_the_real_sensor_and_everything_goes_back(
 
 async def test_a_quarter_ends_at_once_in_an_emergency(tmp_path: Path) -> None:
     """Smoke in the kitchen during a testkwartier: every test stops at once, and nothing is
-    put back over the emergency reaction (E-480)."""
+    put back over the emergency reaction (E17.12)."""
     hm, _clock, ha = await _house(tmp_path)
     assert hm.gate is not None
     await hm.test_quarter("living", "lighting", 15, "u")

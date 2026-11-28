@@ -1,4 +1,5 @@
-"""Home Assistant netjes, deel A, from the user's side (E-351 – E-354, B-235, B-245): in the
+"""Home Assistant netjes, deel A, from the user's side (E14.1, E14.4, E14.5, E14.6, B-235,
+B-245): in the
 extended demo house, after Home Assistant settled, the group shows what is broken – and only to
 administrators."""
 
@@ -67,7 +68,7 @@ async def test_the_round_waits_for_home_assistant_and_finds_what_is_broken(
     }
     assert len(view["broken"]) == 9
     # B-240, B-241: two automations that have not run for long, and a backup of 9 days old;
-    # E-397: one card for the old loose backups.
+    # E14.9: one card for the old loose backups.
     assert view["count"] == 9 + len(view["unused"]) + 2 == 13
     down = kinds["integration_down"]
     assert down["name"] == "Weerstation" and down["state"] == "setup_retry"
@@ -87,7 +88,7 @@ async def test_the_round_waits_for_home_assistant_and_finds_what_is_broken(
     assert plugs["open"] == "/config/entities?config_entry=demo-plugs"
     assert plugs["source"]["name"] == "Slimme stekkers"
     assert sorted(plugs["rooms"]) == ["Bijkeuken", "Garage"]
-    # A2 (E-369 – E-371): a device meter that stands still, an old meter without values, and
+    # A2 (E14.5, E14.8): a device meter that stands still, an old meter without values, and
     # what Home Assistant itself finds in its energy settings.
     # The dishwasher's meter has stood still for 200 hours; the others only since the start.
     still = kinds["meter_still"]

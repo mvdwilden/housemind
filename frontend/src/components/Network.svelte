@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The house as a network, as in the design 'Het huis in beweging' (E-439, design 52.6):
+  // The house as a network, as in the design 'Het huis in beweging' (E11.31, design 52.6):
   // Vesta in the middle, breathing in her own colour with her word under her, the AI ring
   // around her when AI is on (apart from the core), the rooms as named blocks around that and
   // each room's devices as small dots. What HouseMind does flows as a line – its room, Vesta,
@@ -62,7 +62,7 @@
     return () => clearTimeout(stop);
   });
 
-  // A group is one dot for its devices (E-515); a path to one of them ends at its group's dot.
+  // A group is one dot for its devices (E11.32); a path to one of them ends at its group's dot.
   const shown = $derived(
     rooms.map((room) => {
       const { devices, standsFor } = grouped(room.devices);
@@ -78,7 +78,7 @@
   function dotOf(area: string, entity: string): string {
     return shown.find((r) => r.id === area)?.standsFor.get(entity) ?? entity;
   }
-  /** What the pointer shows on a dot (E-515): the device and how it is; a group says how many. */
+  /** What the pointer shows on a dot (E11.32): the device and how it is; a group says how many. */
   function tip(d: { name: string; state: string; members?: string[] }): string {
     return d.members?.length ? t("ui.network.group", { device: d.name, state: d.state }, d.members.length) : `${d.name}: ${d.state}`;
   }
@@ -138,7 +138,7 @@
         {#each layout.rooms[i].devices as spot, j (spot.id)}
           {@const d = room.devices[j]}
           {@const at = end(room.id, spot.id)}
-          <!-- The pointer on a dot, icon and all, says which device it is (E-515). -->
+          <!-- The pointer on a dot, icon and all, says which device it is (E11.32). -->
           <g class="spot" data-device={d.id}>
             <title>{tip(d)}</title>
             {#if at}
@@ -147,7 +147,7 @@
             {:else if layout.upright || !d.icon}
               <circle cx={spot.x} cy={spot.y} r="5" class="device" class:on={d.on} />
             {:else}
-              <!-- On a computer each device shows what it is (E-510): its icon in its circle. -->
+              <!-- On a computer each device shows what it is (E11.14): its icon in its circle. -->
               <g class="dev" class:on={d.on && !d.kind} class:lamp={d.icon === "lamp" && d.on}>
                 <circle cx={spot.x} cy={spot.y} r={layout.dot} class="device big" />
                 <g transform="translate({spot.x - layout.dot + 2.5} {spot.y - layout.dot + 2.5})">
@@ -214,7 +214,7 @@
     border-radius: 16px;
     overflow: hidden;
   }
-  /* The AI's violet (--ai) is one colour for the whole app, in app.css (E-524). */
+  /* The AI's violet (--ai) is one colour for the whole app, in app.css (E11.48). */
 
   .legend { list-style: none; margin: 0; padding: 12px 14px 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 16px; font-size: calc(13px * var(--text-scale)); color: var(--muted); }
   .legend li { display: flex; align-items: center; gap: 8px; }

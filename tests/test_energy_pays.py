@@ -1,4 +1,5 @@
-"""Only steer what pays (design 36, E-374 – E-380): extra warmth only when it is worth more later
+"""Only steer what pays (design 36, E8.10, E8.11, E8.12, E8.15,
+E17.14): extra warmth only when it is worth more later
 after what leaks away, only as warm as needed, legionella only when the boiler does not do it
 itself, preheating only when the house keeps its warmth long enough, and a part that cost money
 for three weeks rests."""
@@ -64,7 +65,7 @@ def test_the_rule_counts_what_leaks_away() -> None:
     assert not worth(0.10, 0.30, 1.0, 0.05).ok  # less than two cents is not worth a block
 
 
-# -- the boiler (E-374, E-375, B-270, B-271) -----------------------------------------------------
+# -- the boiler (E8.11, B-270, B-271) -----------------------------------------------------
 
 
 def test_the_boiler_only_when_it_pays() -> None:
@@ -128,7 +129,7 @@ async def test_a_boiler_with_its_own_legionella_programme(tmp_path: Path) -> Non
     await hm.stop()
 
 
-# -- preheating (E-376, B-273, B-274) ------------------------------------------------------------
+# -- preheating (E8.10, B-273, B-274) ------------------------------------------------------------
 
 EVENING_PEAK = [0.20] * 16 + [0.45] * 4 + [0.20] * 16
 
@@ -176,7 +177,7 @@ async def test_learning_how_fast_the_boiler_and_the_house_cool_down(tmp_path: Pa
     await hm.stop()
 
 
-# -- the ledger and resting (E-378, B-275, B-276) -----------------------------------------------
+# -- the ledger and resting (E8.15, B-275, B-276) -----------------------------------------------
 
 
 async def test_a_part_that_cost_money_for_three_weeks_rests(tmp_path: Path) -> None:

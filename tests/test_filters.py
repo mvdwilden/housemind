@@ -1,4 +1,4 @@
-"""Ordering and filtering (E-258, B-106), from the user's side: what the buttons above the lists
+"""Ordering and filtering (E11.45, B-106), from the user's side: what the buttons above the lists
 filter on – per automation the rooms, parts, cause and whether it starts a scene or script; the
 scenes and scripts of Home Assistant only to look at; devices with their device, part and step.
 Each test fails without it; what it checks is its docstring."""

@@ -1,4 +1,5 @@
-"""Standen voor lampen (E-490 – E-496, design 73): four standen per lamp – Gedimd, Normaal,
+"""Standen voor lampen (E5.8, E5.11, E5.12, E5.13, E5.14, E5.17, E5.25,
+design 73): four standen per lamp – Gedimd, Normaal,
 Helder and Maximaal – each with the brightness that feels like that stand on this lamp, and a
 colour as far as the lamp can.
 
@@ -19,16 +20,16 @@ if TYPE_CHECKING:
 
     from housemind.core.model import HouseModel, State
 
-SETTING = "lamp_stands"  # not "light_levels": that is when it is dark enough (E-268)
-# How long each lamp waits before it goes off once its room is empty (E-575): its own, not
+SETTING = "lamp_stands"  # not "light_levels": that is when it is dark enough (E4.7)
+# How long each lamp waits before it goes off once its room is empty (E5.4): its own, not
 # with the standen, as lamps of the same type share standen but never a wait.
 WAIT_SETTING = "lamp_off_wait"
-WAIT_MAX = 30  # minutes, as the learned wait (E-444)
+WAIT_MAX = 30  # minutes, as the learned wait (E5.2)
 STANDS = ("dim", "normal", "bright", "full")
 FELT = (15.0, 35.0, 60.0, 100.0)  # where the four standen sit on the felt scale
 START = (15, 35, 60, 100)
 START_COLOURS: tuple[dict[str, Any], ...] = (
-    {"kelvin": 2200},  # Gedimd begins warm (E-490)
+    {"kelvin": 2200},  # Gedimd begins warm (E5.11)
     {"rhythm": True},
     {"rhythm": True},
     {"rhythm": True},
@@ -45,7 +46,7 @@ COLOURS = (
     "limegreen",
     "gold",
 )
-WHITE = 4000  # safety: full and white (E-495)
+WHITE = 4000  # safety: full and white (E5.8)
 KELVIN = (2200, 6500)  # what a lamp that does not say its range is taken to do
 COLOUR_MODES = frozenset({"hs", "rgb", "rgbw", "rgbww", "xy"})
 DIM_MODES = frozenset({"brightness", "white", "color_temp"}) | COLOUR_MODES
@@ -58,8 +59,8 @@ class Standen:
 
     pct: tuple[int, ...] = START
     colour: tuple[dict[str, Any], ...] = START_COLOURS
-    dim: str = "keep"  # a lamp that only goes on and off, at Gedimd: "keep" or "off" (E-492)
-    rhythm: bool = True  # follows HouseMind's own day's rhythm (E-496)
+    dim: str = "keep"  # a lamp that only goes on and off, at Gedimd: "keep" or "off" (E5.12)
+    rhythm: bool = True  # follows HouseMind's own day's rhythm (E5.25)
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -122,7 +123,7 @@ def stand_of(felt: float) -> int | None:
 
 
 def nearest(felt: float) -> int:
-    """The stand nearest a felt percentage (E-576); halfway goes to the softer one."""
+    """The stand nearest a felt percentage (E5.15); halfway goes to the softer one."""
     return min(range(len(FELT)), key=lambda index: (abs(felt - FELT[index]), index))
 
 
@@ -174,7 +175,7 @@ class LightLevels:
     ) -> None:
         self.model = model
         self.own: dict[str, Standen] = dict(own or {})
-        self.waits: dict[str, int] = dict(waits or {})  # lamp → minutes (E-575)
+        self.waits: dict[str, int] = dict(waits or {})  # lamp → minutes (E5.4)
 
     # -- the database ---------------------------------------------------------------------
 
@@ -201,7 +202,7 @@ class LightLevels:
     def dump_waits(self) -> dict[str, int]:
         return dict(sorted(self.waits.items()))
 
-    # -- how long a lamp waits before it goes off (E-575) ---------------------------------
+    # -- how long a lamp waits before it goes off (E5.4) ---------------------------------
 
     def off_wait(self, entity_id: str) -> int | None:
         """The minutes this lamp waits once its room is empty, when someone set them: its own,
@@ -267,7 +268,7 @@ class LightLevels:
         return self.of(entity_id)[0]
 
     def has_stands(self, entity_id: str) -> bool:
-        """Someone gave this lamp standen – its own, its group's or its type's (E-576): then
+        """Someone gave this lamp standen – its own, its group's or its type's (E5.15): then
         every rule takes one of the four, not a percentage of its own."""
         return self.of(entity_id)[1] != "start"
 
@@ -335,7 +336,7 @@ class LightLevels:
 
 
 def colour_now(attributes: Mapping[str, Any], allowed: Collection[str]) -> dict[str, Any]:
-    """The colour a lamp shows now, as far as it may be told it again (E-577): its kelvin in
+    """The colour a lamp shows now, as far as it may be told it again (E5.3): its kelvin in
     colour temperature mode, else its hue and saturation. Empty when it cannot be given back."""
     mode = attributes.get("color_mode")
     hs = attributes.get("hs_color")
@@ -366,7 +367,7 @@ def wait_from(raw: Any) -> int | None:
 
 
 def white(entity_id: str, levels: LightLevels | None, allowed: Collection[str]) -> dict[str, Any]:
-    """Full and white for safety (E-495): white only where the lamp can show it."""
+    """Full and white for safety (E5.8): white only where the lamp can show it."""
     data: dict[str, Any] = {}
     if "brightness_pct" in allowed:
         data["brightness_pct"] = 100

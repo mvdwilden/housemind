@@ -1,4 +1,4 @@
-"""Proof and one yes, in a real browser (E-460, B-375). The administrator's question (06-11-2026):
+"""Proof and one yes, in a real browser (E4.9, B-375). The administrator's question (06-11-2026):
 "hoe zou HouseMind sneller over kunnen gaan naar voorstellen en dan naar autonoom, maar dan ook
 echt naar autonoom?" So on screen: Klaar voor autonomie? shows how often it went well, and says
 when HouseMind only watches; Wacht op jou has one question with Ja, voortaan zelf, Nog niet and

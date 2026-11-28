@@ -1,33 +1,33 @@
-"""Existing Home Assistant automations: learn, keep off, take over, give back (E-03, E-41,
-E-42, E-112, E-160).
+"""Existing Home Assistant automations: learn, keep off, take over, give back (E1.12, E3.49,
+E3.50, E4.10, E13.19).
 
-HouseMind never makes, changes or deletes an automation (E-03). It reads them:
+HouseMind never makes, changes or deletes an automation (E1.12). It reads them:
 
-- **Learn** (E-41): what an automation does is start knowledge for the matching skill and
-  room (E-160). "The hall light goes on at motion" teaches *light when entering* in the hall,
+- **Learn** (E3.49): what an automation does is start knowledge for the matching skill and
+  room (E4.10). "The hall light goes on at motion" teaches *light when entering* in the hall,
   with the brightness the automation uses. Which trigger and action fit which skill is
   knowledge (``from_automations`` in ``knowledge/skills``), not code.
-- **Keep off** (E-42): while an automation is on, HouseMind only watches the devices it
-  controls – the gate's "another system" (E-68) – and learns from what happens to them.
-- **Take over** (E-42): once HouseMind can do everything an automation does – it is autonomous
-  in that domain, or it predicts the automation well enough (the thresholds of E-56) – it asks
+- **Keep off** (E3.50): while an automation is on, HouseMind only watches the devices it
+  controls – the gate's "another system" (E3.53) – and learns from what happens to them.
+- **Take over** (E3.50): once HouseMind can do everything an automation does – it is autonomous
+  in that domain, or it predicts the automation well enough (the thresholds of E4.8) – it asks
   an administrator, yes or no, whether it may switch the automation off. Never delete;
   switching it back on is always possible.
-- **Give back** (E-112): before HouseMind is removed, every automation it switched off goes
+- **Give back** (E13.19): before HouseMind is removed, every automation it switched off goes
   back on.
-- **The hand of the resident** (E-448): an automation that only starts when a person presses a
+- **The hand of the resident** (E4.20): an automation that only starts when a person presses a
   button or flips a switch, and only switches or dims lamps and switches, is no other system.
   Its lamps are not only watched, HouseMind never takes it over, and what it does counts as the
   person who pressed (``Reading.hand``; which triggers are a person's act is knowledge,
   ``knowledge/hand.yaml``).
-- **A signal** (E-461): an automation that nothing of daily life starts and that only uses lamps
+- **A signal** (E3.52): an automation that nothing of daily life starts and that only uses lamps
   to show something – the colour of the alarm, the blink of the doorbell – does not light a room.
   It holds nothing, teaches nothing and stays on. HouseMind keeps off the lamp while the signal
   lasts; one that leaves the lamp on, until that lamp changes (``Reading.signal``).
-- **Along with its lamps** (E-461): an automation that teaches nothing but only switches lamps of
+- **Along with its lamps** (E3.52): an automation that teaches nothing but only switches lamps of
   rules goes off with those rules, in the same question (``Reading.lamps_only``).
 
-Every switch is an action request through the safety gate (E-110). This module only reads,
+Every switch is an action request through the safety gate (E9.1). This module only reads,
 decides what to ask, and remembers what HouseMind switched off.
 """
 
@@ -63,7 +63,7 @@ _VALUE_KEYS = {
     "kelvin": "color_temp_kelvin",
     "temperature": "temperature",
 }
-# Home Assistant's own trigger words (E-461): "occupancy.detected", "door.closed".
+# Home Assistant's own trigger words (E3.52): "occupancy.detected", "door.closed".
 _SENSED = {
     "motion": "presence",
     "occupancy": "presence",
@@ -74,7 +74,7 @@ _SENSED = {
     "opening": "opening",
 }
 _SENSED_STATE = {"detected": "on", "opened": "on", "cleared": "off", "closed": "off"}
-# A sign on a lamp (E-461): a colour or effect, not a brightness or warmth a room is lit with; or
+# A sign on a lamp (E3.52): a colour or effect, not a brightness or warmth a room is lit with; or
 # a lamp that goes on and within this time off again.
 _SIGN_DATA = frozenset(
     {
@@ -91,7 +91,7 @@ _SIGN_DATA = frozenset(
 _BLINK_SECONDS = 60.0
 SIGNAL_MARGIN = timedelta(seconds=10)  # on top of its longest wait: the signal is really over
 SIGNAL_LEFT_ON = timedelta(hours=24)  # a signal that stays: at the latest then it is the lamp's
-# What a button may do and still be a person's hand (E-448): lamps and switches on, off,
+# What a button may do and still be a person's hand (E4.20): lamps and switches on, off,
 # toggled or dimmed.
 _HAND_DOES = frozenset(
     {"turn_on", "turn_off", "toggle", "brightness_increase", "brightness_decrease"}
@@ -112,18 +112,18 @@ class Reading:
     automation: HAAutomation
     controls: frozenset[str] = frozenset()  # the devices it acts on
     domains: frozenset[str] = frozenset()  # lighting, covers, climate …
-    learned: tuple[tuple[str, str], ...] = ()  # skill × area it teaches (E-41)
+    learned: tuple[tuple[str, str], ...] = ()  # skill × area it teaches (E3.49)
     values: dict[tuple[str, str], dict[str, float]] = field(default_factory=dict)
     whole: bool = False  # HouseMind does everything it does, so it could take it over
-    # What would stop with it, because HouseMind does not take it over (E-317): device and
+    # What would stop with it, because HouseMind does not take it over (E4.25): device and
     # scene or script names, and how many other actions (a message …) it has without one.
     stops: tuple[str, ...] = ()
     stops_other: int = 0
-    # The hand of the resident (E-448): whose act starts it – a person in the app or a switch,
+    # The hand of the resident (E4.20): whose act starts it – a person in the app or a switch,
     # button or remote – and the switches and buttons that start it; None for any other.
     hand: Source | None = None
     switches: frozenset[str] = frozenset()
-    # A signal, and one that only switches lamps without teaching a rule (E-461); ``does``: what
+    # A signal, and one that only switches lamps without teaching a rule (E3.52); ``does``: what
     # it does with devices, in the words of ``from_automations``.
     signal: bool = False
     lamps_only: bool = False
@@ -136,7 +136,7 @@ class Reading:
 
 @dataclass(slots=True)
 class HandWords:
-    """Which triggers are a person's own act (E-448, ``knowledge/hand.yaml``)."""
+    """Which triggers are a person's own act (E4.20, ``knowledge/hand.yaml``)."""
 
     app: set[str] = field(default_factory=set)  # events of an action in the phone app
     buttons: set[str] = field(default_factory=set)  # events of a button or remote
@@ -172,7 +172,7 @@ def _hour(at: str) -> int | None:
 
 def _after_noon(at: str) -> float | None:
     """An evening or night time as minutes after noon ("23:59" → 719, "00:30" → 750); a
-    morning or afternoon time is no time to put the evening light out (E-446)."""
+    morning or afternoon time is no time to put the evening light out (E5.6)."""
     hour = _hour(at)
     parts = at.split(":")
     if hour is None or len(parts) < 2 or not parts[1][:2].isdigit():
@@ -303,7 +303,7 @@ def trigger_areas(
 def _hand_trigger(
     trigger: HATrigger, model: HouseModel, registry: dict[str, Entity], words: HandWords
 ) -> Source | None:
-    """Whose act this trigger is (E-448): a person in the app, a switch, button or remote, or
+    """Whose act this trigger is (E4.20): a person in the app, a switch, button or remote, or
     None – a time, the sun, motion, a door, a number, another event."""
     if trigger.platform == "event":
         if trigger.to in words.app:
@@ -326,7 +326,7 @@ def _hand_trigger(
 def _hand(
     automation: HAAutomation, model: HouseModel, registry: dict[str, Entity], words: HandWords
 ) -> tuple[Source | None, frozenset[str]]:
-    """The hand of the resident (E-448): every trigger is a person's act, and it only switches
+    """The hand of the resident (E4.20): every trigger is a person's act, and it only switches
     or dims lamps and switches – and may put its own button back. Whose hand, and its own
     switches and buttons."""
     if not automation.readable or automation.other or automation.starts or not automation.steps:
@@ -395,7 +395,7 @@ def _is_lamp(entity_id: str, roles: dict[str, str]) -> bool:
 
 
 def _gives_a_sign(automation: HAAutomation) -> bool:
-    """It shows something with a lamp (E-461): a colour or effect, or on and soon off again."""
+    """It shows something with a lamp (E3.52): a colour or effect, or on and soon off again."""
     lit = [step for step in automation.steps if step.action == "light.turn_on"]
     if any(_SIGN_DATA & set(step.data) for step in lit):
         return True
@@ -412,12 +412,12 @@ def read_automation(
     words: HandWords | None = None,
 ) -> Reading:
     """Understand one automation: which devices, which skills × rooms, whether HouseMind
-    does everything it does – and whether it is the hand of the resident (E-448)."""
+    does everything it does – and whether it is the hand of the resident (E4.20)."""
     registry = {e.registry_id: e for e in model.entities.values()}
     hand, switches = _hand(automation, model, registry, words) if words else (None, frozenset())
     kinds: set[str] = set()
-    waits: list[float] = []  # how long "nobody" holds before it puts the lamps out (E-444)
-    late: list[float] = []  # when it puts the evening light out, after noon (E-446)
+    waits: list[float] = []  # how long "nobody" holds before it puts the lamps out (E5.2)
+    late: list[float] = []  # when it puts the evening light out, after noon (E5.6)
     for trigger in automation.triggers:
         found_kinds = trigger_kinds(trigger, model, registry)
         kinds |= found_kinds
@@ -482,7 +482,7 @@ def read_automation(
                     found["off_minutes"] = max(late)
                 if found:
                     values.setdefault(pair, {}).update(found)
-    for started in automation.starts:  # the scenes and scripts it starts (E-258)
+    for started in automation.starts:  # the scenes and scripts it starts (E11.45)
         entity = model.entities.get(started)
         name = entity.name if entity is not None else started
         if name not in stops:
@@ -534,11 +534,11 @@ def can_take_over(
     skill_domain: Callable[[str], str | None],
     whole: bool = True,
 ) -> bool:
-    """HouseMind can do everything this automation does (E-42, 20.12): every skill in every
+    """HouseMind can do everything this automation does (E3.50, 20.12): every skill in every
     room it teaches is on Autonomous, within the limit. A part on Autonomous somewhere else is
     not enough; only a part the automation teaches nothing in counts as a whole. With
-    ``whole=False`` an administrator already heard what else stops with it (E-317). The hand
-    of the resident is never taken over (E-448)."""
+    ``whole=False`` an administrator already heard what else stops with it (E4.25). The hand
+    of the resident is never taken over (E4.20)."""
     if reading.hand is not None:
         return False
     if whole and not reading.whole:
@@ -557,7 +557,7 @@ def can_take_over(
 
 @dataclass(slots=True)
 class Automations:
-    """The automations HouseMind knows, and which of them it switched off (E-42, E-112)."""
+    """The automations HouseMind knows, and which of them it switched off (E3.50, E13.19)."""
 
     db: Database
     readings: dict[str, Reading] = field(default_factory=dict)
@@ -574,7 +574,7 @@ class Automations:
 
     async def update(self, readings: Iterable[Reading], now: datetime) -> None:
         """A fresh reading of all automations. A renamed automation keeps what HouseMind
-        knows about it (E-116); one that no longer exists is forgotten."""
+        knows about it (E3.7); one that no longer exists is forgotten."""
         fresh = {r.entity_id: r for r in readings}
         rows = await self.db.fetchall("SELECT * FROM automations")
         known = {str(r["entity_id"]) for r in rows}
@@ -630,9 +630,9 @@ class Automations:
             )
 
     def controlled(self) -> set[str]:
-        """Devices an automation that is on controls: HouseMind only watches them (E-42). The
-        hand of the resident – a button or switch – is no other system (E-448), nor is a signal
-        (E-461)."""
+        """Devices an automation that is on controls: HouseMind only watches them (E3.50). The
+        hand of the resident – a button or switch – is no other system (E4.20), nor is a signal
+        (E3.52)."""
         out: set[str] = set()
         for reading in self.readings.values():
             if reading.automation.enabled and reading.hand is None and not reading.signal:
@@ -640,11 +640,11 @@ class Automations:
         return out
 
     def signals(self) -> set[str]:
-        """The automations that give a sign with a lamp (E-461)."""
+        """The automations that give a sign with a lamp (E3.52)."""
         return {e for e, r in self.readings.items() if r.signal}
 
     def rest_after(self, automation_id: str | None) -> timedelta:
-        """How long HouseMind keeps off a lamp this signal just changed (E-461): as long as the
+        """How long HouseMind keeps off a lamp this signal just changed (E3.52): as long as the
         signal lasts; one that does not end by itself keeps the lamp until that lamp changes."""
         reading = self.readings.get(automation_id or "")
         if reading is None:
@@ -665,11 +665,11 @@ class Automations:
         return None
 
     def hands(self) -> dict[str, Source]:
-        """The automations that are the hand of the resident, and whose (E-448)."""
+        """The automations that are the hand of the resident, and whose (E4.20)."""
         return {e: r.hand for e, r in self.readings.items() if r.hand is not None}
 
     def hand_switches(self) -> set[str]:
-        """The switches and buttons of a hand that is on: the residents' own (E-448)."""
+        """The switches and buttons of a hand that is on: the residents' own (E4.20)."""
         out: set[str] = set()
         for reading in self.readings.values():
             if reading.automation.enabled and reading.hand is not None:

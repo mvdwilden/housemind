@@ -1,4 +1,4 @@
-"""Tiles instead of big blocks above a list (E-454, B-368), in a real browser. The
+"""Tiles instead of big blocks above a list (E11.7, B-368), in a real browser. The
 administrator's wish (03-11-2026): "ik vind de pagina ‘Klaar voor autonomie?’ te groot; ... als
 ik op het pijltje klik (bv: 32 ruimtes), dan filtert de vaardigheden ergens onderaan de pagina
 ... het blok ‘Klaar voor autonomie?’ is zo groot dat je het niet meteen ziet." – then: "Kies
@@ -218,7 +218,7 @@ async def test_klaar_voor_autonomie_has_no_columns_and_no_export(
 ) -> None:
     """The administrator's wish (12-11-2026), with a screenshot of Klaar voor autonomie? and a
     red box round Kolommen and Exporteren: "Deze zijn overbodig en mogen verwijderd worden" –
-    only there (E-501). The count stays; Apparaten still has both buttons."""
+    only there (E11.43). The count stays; Apparaten still has both buttons."""
     url, hm = house
 
     def t(key: str) -> str:

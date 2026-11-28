@@ -1,8 +1,8 @@
-"""The diagnostics package (E-98): one button, to share when something is wrong.
+"""The diagnostics package (E18.15): one button, to share when something is wrong.
 
 It holds versions, how much HouseMind knows and does (counts only), house settings without
 anything secret, and the last warnings and errors – with every device, room, person and
-address replaced by a neutral label. No names, no history of the house, no keys (E-15, E-86).
+address replaced by a neutral label. No names, no history of the house, no keys (E15.4, E15.9).
 """
 
 from __future__ import annotations

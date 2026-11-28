@@ -1,6 +1,6 @@
-"""Emergencies (E-80, E-212): which one is the worst now, what HouseMind really did in words,
+"""Emergencies (E9.7, E9.8): which one is the worst now, what HouseMind really did in words,
 an emergency sensor already on at the start, a sensor lost during its alarm, and a socket
-or dimmer that gets too hot (E-210)."""
+or dimmer that gets too hot (E9.26)."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-# A socket, relay or dimmer that gets this hot can be a fire risk (E-210): a message, and
+# A socket, relay or dimmer that gets this hot can be a fire risk (E9.26): a message, and
 # above the second one also at night. Below COOL it is over.
 DEVICE_COOL_C = 60.0
 DEVICE_HOT_C = 70.0
@@ -35,7 +35,7 @@ EMERGENCY_LOST_AFTER = timedelta(hours=2)
 
 
 class EmergenciesPart(Part):
-    """Emergencies (E-80, E-212): which one is the worst now, what HouseMind really did in words,"""
+    """Emergencies (E9.7, E9.8): which one is the worst now, what HouseMind really did in words,"""
 
     if TYPE_CHECKING:  # what this part uses of HouseMind (it is mixed into HouseMind)
         _active: dict[str, Emergency]
@@ -68,7 +68,7 @@ class EmergenciesPart(Part):
         world: World | None
 
     async def _device_heat(self, entity_id: str) -> None:
-        """A socket, relay or dimmer that gets too hot (E-210): a message, never an action."""
+        """A socket, relay or dimmer that gets too hot (E9.26): a message, never an action."""
         assert self.world is not None
         state = self.world.states.get(entity_id)
         try:
@@ -112,7 +112,7 @@ class EmergenciesPart(Part):
         )
         self.gate.state.alarm = worst in ALARMS
         if worst is not None:
-            self._test_halt()  # an emergency stops every test at once (E-480)
+            self._test_halt()  # an emergency stops every test at once (E17.12)
 
     def _done_text(self, emergency: Emergency, executed: list[Decision]) -> dict[str, Any]:
         """What was done, kept for later and written in the reader's language."""
@@ -120,7 +120,7 @@ class EmergenciesPart(Part):
             d.request.action.split(".", 1)[0] for d in executed if d.outcome is Outcome.EXECUTED
         }
         parts: list[dict[str, Any]] = []
-        lamps = sum(  # the lamps themselves: a group counts its lamps (E-458)
+        lamps = sum(  # the lamps themselves: a group counts its lamps (E3.29)
             len(self.model.groups.get(d.request.entity_id, ())) or 1
             for d in executed
             if d.outcome is Outcome.EXECUTED and d.request.action == "light.turn_on"
@@ -131,12 +131,12 @@ class EmergenciesPart(Part):
         actions = {d.request.action for d in executed if d.outcome is Outcome.EXECUTED}
         if emergency in (Emergency.SMOKE, Emergency.CARBON_MONOXIDE):
             if "cover.open_cover" in actions:
-                parts.append({"t": "notify.done.fire_covers"})  # to get out (E-546)
+                parts.append({"t": "notify.done.fire_covers"})  # to get out (E9.9)
             if "climate.set_hvac_mode" in actions:
-                parts.append({"t": "notify.done.air_off"})  # no smoke blown around (E-546)
+                parts.append({"t": "notify.done.air_off"})  # no smoke blown around (E9.9)
             locked = alarm_reaction.locked_doors(self._hm)
             if locked:
-                # Never opened: said, so nobody runs into a locked door (E-546).
+                # Never opened: said, so nobody runs into a locked door (E9.9).
                 parts.append({"t": "notify.done.locked", "p": {"names": ", ".join(locked)}})
         if emergency is Emergency.GAS:
             key = "notify.done.gas_valve" if "valve" in done else "notify.todo.gas_valve"

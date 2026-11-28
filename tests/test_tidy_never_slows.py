@@ -1,4 +1,4 @@
-"""The core never waits for Home Assistant netjes (E-351, E-85): the quarter-hour look reads
+"""The core never waits for Home Assistant netjes (E14.1, E16.1): the quarter-hour look reads
 Home Assistant – the integrations, the recorder's history, the system – and that can take long
 in a big house. It runs beside the core, one at a time. Each test fails without it; what it
 checks is its docstring."""

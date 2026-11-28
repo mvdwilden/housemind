@@ -1,6 +1,6 @@
 """The morning card and the wall tablet follow the house, not the clock (code QA 3, punt 6) –
 what someone notices on a late Sunday or an early evening: the rest of HouseMind already
-followed the house's own rhythm (E-455), but the morning card stood there from 5:00 to 11:00
+followed the house's own rhythm (E3.44), but the morning card stood there from 5:00 to 11:00
 and a wall tablet went dark from 23:00 to 6:00 whatever the house did. The first and the last
 test fail without the change; the middle one keeps the clock for a house without a rhythm yet.
 What each checks is its docstring."""

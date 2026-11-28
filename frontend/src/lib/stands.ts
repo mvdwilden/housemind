@@ -1,4 +1,4 @@
-// Standen voor lampen (E-490 – E-496, design 73): the four standen, their start values, and
+// Standen voor lampen (E5.8, E5.11, E5.12, E5.13, E5.14, E5.17, E5.25, design 73): the four standen, their start values, and
 // a colour temperature as a colour on the screen (only to show it, never sent to a lamp).
 
 export const STANDS = ["dim", "normal", "bright", "full"] as const;

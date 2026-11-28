@@ -1,4 +1,4 @@
-"""What HouseMind asks an AI, and why (E-169, E-222, E-49) – the administrator's question on
+"""What HouseMind asks an AI, and why (E10.8, E12.5, E12.8) – the administrator's question on
 30-10-2026: "Does HouseMind tell the AI why it asks and what answer it expects? In the logbook I
 often see only a dump of switches or device names, and then the AI improves the text – that is
 not the point, is it?" Each test fails without the change; what it checks is its docstring."""

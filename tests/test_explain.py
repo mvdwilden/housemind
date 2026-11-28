@@ -76,7 +76,7 @@ async def test_explanation_per_level(tmp_path: Path) -> None:
 async def test_dim_warning_and_proposal_wording(tmp_path: Path) -> None:
     explainer = await _explainer(tmp_path)
     warning = explainer.explain(_decision(skill="light_off_leave", warning=True), 2, "nl", T0)[0]
-    # "in a moment": a toilet's lamps that wait one minute dim for half a minute (E-444)
+    # "in a moment": a toilet's lamps that wait one minute dim for half a minute (E5.2)
     assert "gedimd" in warning and "zo meteen gaat het licht uit" in warning
     proposed = explainer.explain(_decision(Outcome.PROPOSED), 2, "nl", T0)
     assert proposed[0].startswith("Ik wilde")

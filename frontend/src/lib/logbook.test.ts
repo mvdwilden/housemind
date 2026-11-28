@@ -13,7 +13,7 @@ const items: LogItem[] = [
   { type: "report", week: "2026-W42", lines: ["Een rustige week."], ...when("2026-10-18", "20:00") },
 ];
 
-describe("the logbook (E-263)", () => {
+describe("the logbook (E11.34)", () => {
   it("gives every line its own key, also lines only watched in the same second (no number)", () => {
     const watched = (text: string) => ({ ...items[2], id: null, outcome: "observed", text }) as unknown as LogItem;
     const list = [watched("Gordijnen dicht."), watched("Tuinlamp aan."), items[2], watched("Gordijnen dicht.")];
@@ -28,7 +28,7 @@ describe("the logbook (E-263)", () => {
     expect(kindOf({ ...items[2], outcome: "observed" } as LogItem)).toBe("watched");
   });
 
-  it("filters like Brein: per kind, per room and per part; a notification is in no room box (E-323)", () => {
+  it("filters like Brein: per kind, per room and per part; a notification is in no room box (E11.36)", () => {
     const t = (key: string) => key;
     const lines: LogItem[] = [...items, { type: "done", id: 13, undo: false, area: "Badkamer", outcome: "proposed", outcomeName: "voorgesteld", text: "Gordijn dicht?", part: "covers", ...when("2026-10-18", "21:00") }];
     lines[2] = { ...(lines[2] as Extract<LogItem, { type: "done" }>), part: "lighting" };
@@ -55,7 +55,7 @@ describe("the logbook (E-263)", () => {
     expect(days[0].items).toHaveLength(4);
   });
 
-  it("is a long list too (E-325): no groups as a choice, the text first, the details as columns", () => {
+  it("is a long list too (E11.8): no groups as a choice, the text first, the details as columns", () => {
     const t = (key: string) => key;
     expect(VIEWS[0]).toBe("none");
     const two = logList(2, t);
@@ -76,7 +76,7 @@ describe("the logbook (E-263)", () => {
     ]);
   });
 
-  it("an AI question is its own kind, found by Soort › AI and by what was sent or came back (E-348)", () => {
+  it("an AI question is its own kind, found by Soort › AI and by what was sent or came back (E12.12)", () => {
     const ai: LogItem = {
       type: "ai", id: 5, purpose: "vesta", model: "claude-haiku-5-5", instruction: "You are Vesta, the voice of a home.",
       sent: '<data>{"lamp": "lamp 3"}</data>',
@@ -106,7 +106,7 @@ const notice = (id: number, kind: Notice["kind"], extra: Partial<Notice> = {}): 
 const proposal = (id: number): ProposalView =>
   ({ id, question: `voorstel ${id}`, reason: "", domain: "Licht", area: "Keuken", canRule: true, areaId: "kitchen", entity: "light.kitchen", at: "09:00" });
 
-describe("Huis asks for attention with three cards at most (E-261)", () => {
+describe("Huis asks for attention with three cards at most (E11.28)", () => {
   it("an emergency first, then a proposal, a question, an important notification", () => {
     const { cards, more } = attention([proposal(1)], [notice(1, "important"), notice(2, "emergency", { actions: [] }), notice(3, "info", { actions: ["yes", "no"] })]);
     expect(cards.map((c) => (c.kind === "proposal" ? `p${c.proposal.id}` : `n${c.notice.id}`))).toEqual(["n2", "p1", "n3"]);
@@ -122,7 +122,7 @@ describe("Huis asks for attention with three cards at most (E-261)", () => {
   });
 });
 
-describe("why Vesta has her colour, and how many more wait (E-389)", () => {
+describe("why Vesta has her colour, and how many more wait (E10.4)", () => {
   it("counts what Huis shows, without the reason in the line itself", () => {
     const notices = [notice(1, "important"), notice(2, "important"), notice(3, "info")];
     expect(othersWaiting([], notices, { text: "melding 1", notification: 1, proposal: null })).toBe(1);

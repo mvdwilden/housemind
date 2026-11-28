@@ -1,4 +1,4 @@
-"""Existing Home Assistant automations (E-03, E-41, E-42, E-110, E-112, E-160).
+"""Existing Home Assistant automations (E1.12, E3.49, E3.50, E4.10, E9.1, E13.19).
 
 HouseMind learns from them, keeps off their devices while they are on, asks an administrator
 before it switches one off – never deletes – and switches them back on when it gives back.
@@ -104,7 +104,7 @@ async def admin_view(hm: HouseMind) -> views.Viewer:
     return viewer
 
 
-# -- the translation layer (E-151) -----------------------------------------------------------
+# -- the translation layer (E13.14) -----------------------------------------------------------
 
 
 def test_reading_an_automation_config_new_and_old_style() -> None:
@@ -199,9 +199,9 @@ async def test_websocket_client_reads_automations_and_switches_them() -> None:
 
 
 def test_ha_layer_can_read_automations_but_never_make_or_delete_them() -> None:
-    """E-03: there is simply no way in the translation layer to make, change or delete one.
-    It may only take away HouseMind's own link, for the factory settings (E-274) – without a
-    name, so nothing else can be meant – and make or update Vesta's own Assist pipeline (E-280):
+    """E1.12: there is simply no way in the translation layer to make, change or delete one.
+    It may only take away HouseMind's own link, for the factory settings (E13.20) – without a
+    name, so nothing else can be meant – and make or update Vesta's own Assist pipeline (E13.10):
     the layer itself refuses any pipeline whose agent is not HouseMind's."""
     names = {n for n, _ in inspect.getmembers(HomeAssistant) if not n.startswith("_")}
     assert "automations" in names
@@ -215,7 +215,7 @@ def test_ha_layer_can_read_automations_but_never_make_or_delete_them() -> None:
     ]
 
 
-# -- understanding what an automation does (E-41) ---------------------------------------------
+# -- understanding what an automation does (E3.49) ---------------------------------------------
 
 
 def _family(clock: SimulatedClock) -> tuple[HouseModel, Catalog, dict[str, dict[str, Any]]]:
@@ -333,7 +333,7 @@ def test_can_take_over_needs_every_domain() -> None:
     assert can_take_over(hall, lambda d: False, lambda s, a: True, skill_domain)
 
 
-# -- the safety gate (E-42, E-110, E-03) -------------------------------------------------------
+# -- the safety gate (E1.12, E3.50, E9.1) -------------------------------------------------------
 
 
 def _automation_gate(catalog: Catalog) -> tuple[SafetyGate, FakeHomeAssistant, SimulatedClock]:
@@ -398,7 +398,7 @@ async def test_devices_of_another_system_are_only_watched(catalog: Catalog) -> N
     answer = await gate.submit(hall_light_on(clock, Layer.PERSON_ANSWER))
     assert answer.outcome is Outcome.OBSERVED
     emergency = await gate.submit(hall_light_on(clock, Layer.EMERGENCY))
-    assert emergency.executed  # an emergency always acts (E-80)
+    assert emergency.executed  # an emergency always acts (E9.7)
 
 
 def test_hard_limit_no_own_automations_scripts_scenes_or_helpers() -> None:
@@ -419,7 +419,7 @@ def test_hard_limit_no_own_automations_scripts_scenes_or_helpers() -> None:
 
 
 async def test_no_knowledge_file_lets_housemind_switch_automations_itself() -> None:
-    """A user's own catalogue entry cannot loosen E-42: the limit lives in code."""
+    """A user's own catalogue entry cannot loosen E3.50: the limit lives in code."""
     loose = Catalog()
     loose.add(
         DeviceKind(
@@ -510,7 +510,7 @@ async def test_asks_yes_or_no_turns_off_and_gives_back(tmp_path: Path) -> None:
     assert hm.learning is not None and hm.gate is not None
     await hm.tick()
     assert hm.automations.status[HALL] is Status.SEEN  # not ready yet: nothing asked
-    # HouseMind now does the hall light itself (E-42, 20.12).
+    # HouseMind now does the hall light itself (E3.50, 20.12).
     hm.learning.steps[("light_on_entry", "hall")] = Step.AUTONOMOUS
     await clock.advance(16 * 60)
     await hm.tick()
@@ -546,10 +546,10 @@ async def test_asks_yes_or_no_turns_off_and_gives_back(tmp_path: Path) -> None:
     await hm.tick()  # it stays off: HouseMind does not ask again
     assert hm.automations.status[HALL] is Status.TURNED_OFF
 
-    # E-112: before removal it goes back on – also during a pause.
+    # E13.19: before removal it goes back on – also during a pause.
     await hm.pause(0)
     given = await hm.give_back(True, "demo-user-1")
-    assert given == {"ok": True, "failed": [], "link": True}  # the link goes too (E-112)
+    assert given == {"ok": True, "failed": [], "link": True}  # the link goes too (E13.19)
     assert ("automation.turn_on", HALL, {}) in ha.calls
     assert ha.states[HALL].state == "on"
     assert hm.automations.status[HALL] is Status.SEEN
@@ -607,7 +607,7 @@ async def test_undo_from_house_settings_and_an_admin_cap_holds_back(tmp_path: Pa
     assert not hm.ready_to_take_over(reading)
     await hm.set_house_setting("admin_max_step", {})
     assert hm.ready_to_take_over(reading)
-    # Lifting the limit to Autonomous is the administrator's yes (E-42, 01-11-2026).
+    # Lifting the limit to Autonomous is the administrator's yes (E3.50, 01-11-2026).
     assert ha.states[HALL].state == "off"
     assert hm.automations.status[HALL] is Status.TURNED_OFF
     assert (await hm.answer_automation(HALL, True, "demo-user-1"))["reason"] == "already_answered"
@@ -635,8 +635,8 @@ async def test_mixed_automation_stays_on(tmp_path: Path) -> None:
 
 
 async def test_only_autonomous_in_its_rooms_is_enough_to_ask(tmp_path: Path) -> None:
-    """Without proof (E-460) only the skill on Autonomous in the automation's own room makes
-    HouseMind ask (20.12, E-42): another room is not enough."""
+    """Without proof (E4.9) only the skill on Autonomous in the automation's own room makes
+    HouseMind ask (20.12, E3.50): another room is not enough."""
     hm, clock, _ = await start(tmp_path)
     assert hm.learning is not None
     now = clock.now()
@@ -690,13 +690,13 @@ async def test_phone_buttons_answer_the_question(tmp_path: Path) -> None:
 
 
 async def test_own_switch_is_recognised(tmp_path: Path) -> None:
-    """HouseMind's own switch-off is not mistaken for a person keeping it (E-115)."""
+    """HouseMind's own switch-off is not mistaken for a person keeping it (E11.38)."""
     hm, _, ha = await start(tmp_path)
     assert hm.learning is not None
     hm.learning.steps[("light_on_entry", "hall")] = Step.AUTONOMOUS
     await hm.tick()
     await hm.answer_automation(HALL, True, "demo-user-1")
-    # Its own switch-off is not a person keeping the automation off or on (E-115).
+    # Its own switch-off is not a person keeping the automation off or on (E11.38).
     assert hm.automations.status[HALL] is Status.TURNED_OFF
     # An automation that runs a device is the automation, not a person: no "people win".
     assert hm.gate is not None

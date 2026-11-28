@@ -1,5 +1,5 @@
-"""Uit na … zonder beweging, per lamp (E-575), standen gaan voor (E-576) en even dimmen in de
-kleur van Gedimd (E-577): what a resident sees in the time machine of the demo house.
+"""Uit na … zonder beweging, per lamp (E5.4), standen gaan voor (E5.15) en even dimmen in de
+kleur van Gedimd (E5.3): what a resident sees in the time machine of the demo house.
 
 The administrator's own example: the living room lamp on at once with movement, and off the
 moment nobody is there (0 minutes), or after as many minutes as they choose. A lamp whose
@@ -112,7 +112,7 @@ async def nobody_there(hm: HouseMind, clock: SimulatedClock, ha: FakeHomeAssista
     return clock.now()
 
 
-# -- a wait of its own, per lamp (E-575) ------------------------------------------------------
+# -- a wait of its own, per lamp (E5.4) ------------------------------------------------------
 
 
 async def test_at_zero_minutes_the_lamp_goes_off_as_soon_as_nobody_is_there(
@@ -148,7 +148,7 @@ async def test_four_minutes_goes_off_at_four_dimmed_in_the_last_part(tmp_path: P
 async def test_another_lamp_keeps_the_rooms_learned_wait(tmp_path: Path) -> None:
     hm, clock, ha = await evening_in_the_living_room(tmp_path)
     assert hm.learning is not None
-    hm.learning.seed_hold("living", 6.0, clock.now())  # an automation's wait, as start (E-444)
+    hm.learning.seed_hold("living", 6.0, clock.now())  # an automation's wait, as start (E5.2)
     assert await hm.off_wait_save(READING, 1)
     empty = await nobody_there(hm, clock, ha)
     await until(clock, hm, empty + timedelta(minutes=1, seconds=5))
@@ -224,7 +224,7 @@ async def test_a_room_with_only_motion_says_someone_sitting_still_is_not_seen(
     await hm.stop()
 
 
-# -- standen gaan voor (E-576) -----------------------------------------------------------------
+# -- standen gaan voor (E5.15) -----------------------------------------------------------------
 
 
 def test_the_nearest_stand_and_halfway_the_softer() -> None:
@@ -298,7 +298,7 @@ async def test_the_days_rhythm_only_picks_a_stand(tmp_path: Path) -> None:
     await hm.stop()
 
 
-# -- even dimmen in de kleur van Gedimd (E-577) ------------------------------------------------
+# -- even dimmen in de kleur van Gedimd (E5.3) ------------------------------------------------
 
 
 async def test_the_warning_dims_purple_and_coming_back_brings_the_colour_back(
@@ -328,5 +328,5 @@ async def test_a_lamp_on_the_start_values_dims_in_its_own_colour(tmp_path: Path)
     empty = await nobody_there(hm, clock, ha)
     await until(clock, hm, empty + timedelta(minutes=1, seconds=20))
     assert pct(ha, CEILING) == 15
-    assert ha.states[CEILING].attributes.get("color_temp_kelvin") == 4000  # as it was (E-495)
+    assert ha.states[CEILING].attributes.get("color_temp_kelvin") == 4000  # as it was (E5.8)
     await hm.stop()

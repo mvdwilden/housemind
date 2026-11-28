@@ -12,7 +12,7 @@
     t: T;
     onopen: (room: Room) => void;
     onview: (view: "cards" | "plan" | "network") => void;
-    live?: LivePath | null; // the newest decision as a path in the network (E-439)
+    live?: LivePath | null; // the newest decision as a path in the network (E11.31)
     waiting?: ProposalView | null; // the question still open, as a dotted path with its answers
     orb?: string; // the state Vesta shows now: the network has her in the middle
     level?: number;

@@ -1,4 +1,4 @@
-# Les mots de Vesta (E-220, E-222, E-228, E-229, B-79).
+# Les mots de Vesta (E10.1, E10.6, E10.8, B-79).
 # Elle parle comme une personne dans une conversation : des phrases entières et fluides,
 # courtes mais jamais sèches. Aucune phrase d'un, deux ou trois mots (un test y veille). Au
 # moins cinq variantes par sorte de message, avec « tu » (« je ») et « vous » (« u »). La
@@ -19,7 +19,7 @@ salutes:
   evening: "Bonsoir"
   night: "Bonsoir"
 
-# Her opening after a tap (E-225): like a butler, what can she do for you.
+# Her opening after a tap (E10.16): like a butler, what can she do for you.
 offer:
   je:
     - "{salute}, que puis-je faire pour toi ?"
@@ -516,7 +516,7 @@ bedtime_found:
     - "Avant de vous coucher, vous voudrez peut-être savoir ceci : {text}"
     - "J'ai fait un petit tour pour la nuit. {text}"
 
-# Sur elle-même, quand on lui demande son nom ou qui elle est (E-242).
+# Sur elle-même, quand on lui demande son nom ou qui elle est (E10.24).
 about_me:
   je:
     - "Je suis {name}, la voix de cette maison. Je veille sur ce qui se passe ici et je t'aide dès que je peux."
@@ -531,7 +531,7 @@ about_me:
     - "{name}, la voix de votre maison. Je veille à ce que la maison fasse ce qu'il faut, pour que vous n'ayez pas à y penser."
     - "Je suis {name}, j'habite ici avec vous et je veille sur la maison, même quand vous n'êtes pas là."
 
-# Encore une question après sa réponse (E-252) : une à la fois.
+# Encore une question après sa réponse (E10.28) : une à la fois.
 next_question:
   je:
     - "J'ai encore une question pour toi, si tu as un moment."
@@ -546,7 +546,7 @@ next_question:
     - "J'aimerais vous demander autre chose, si vous voulez bien."
     - "Alors j'ai encore une question pour vous."
 
-# Après « Plus tard » sur sa question (E-252) : elle reste dans les Notifications.
+# Après « Plus tard » sur sa question (E10.28) : elle reste dans les Notifications.
 ask_later:
   je:
     - "Très bien, je te le redemanderai plus tard."
@@ -561,7 +561,7 @@ ask_later:
     - "C'est bien, je redemanderai tout à l'heure."
     - "Plus tard, c'est très bien, je m'en souviens pour vous."
 
-# Après « Je m'en occupe » sur un message qu'elle a cité (E-381).
+# Après « Je m'en occupe » sur un message qu'elle a cité (E10.41).
 ask_seen:
   je:
     - "Très bien, je laisse cela de côté pour l'instant."
@@ -575,7 +575,7 @@ ask_seen:
     - "Merci d'y jeter un œil. Je ne dirai rien avant que ça change."
     - "Bien, je ne dis plus rien pour le moment."
     - "Merci, je laisse cela tranquille pour l'instant."
-# Après « Ne plus afficher » ou « ignore » (E-382) : plus jamais, à annuler dans le Journal.
+# Après « Ne plus afficher » ou « ignore » (E10.42) : plus jamais, à annuler dans le Journal.
 ask_muted:
   je:
     - "D'accord, je n'en parlerai plus à personne à la maison. Tu peux l'annuler dans le Journal."
@@ -589,7 +589,7 @@ ask_muted:
     - "Compris, je ne montrerai plus ce message à personne. Le Journal permet de le remettre."
     - "Très bien, je le laisse de côté pour toute la maison désormais. Vous pouvez l'annuler dans le Journal."
     - "C'est noté, personne à la maison n'en entendra plus parler. Le Journal permet de revenir en arrière."
-# Après « Terminé » sur une notification avec une tâche (E-252).
+# Après « Terminé » sur une notification avec une tâche (E10.28).
 ask_done:
   je:
     - "Parfait, je le raye de la liste."
@@ -604,7 +604,7 @@ ask_done:
     - "Super, je n'aurai plus besoin de vous le rappeler."
     - "Bien, c'est fait et rayé de la liste."
 
-# Antwoorden over het huis, de instellingen en de huisregels (E-243 – E-245, 18.3 – 18.5).
+# Antwoorden over het huis, de instellingen en de huisregels (E10.24, E10.25, 18.3 – 18.5).
 # Feiten in haar eigen woorden: minstens drie varianten; een u-vorm alleen waar een je of u in staat.
 know_state_yes:
   je:
@@ -835,7 +835,7 @@ know_rules_more:
     - "Il y en a encore {count} dans les Règles de la maison."
     - "Encore {count} autres sont dans les Règles de la maison."
 
-# Uit de Help en de handleiding, of nagevraagd bij de AI (E-246, E-247, 18.7, 18.8).
+# Uit de Help en de handleiding, of nagevraagd bij de AI (E10.26, E10.27, 18.7, 18.8).
 know_manual:
   je:
     - "Voilà comment ça marche : {text}"
@@ -909,7 +909,7 @@ know_ready_all_spoken:
     - "{text} Dans l'appli, vous le voyez par pièce."
     - "Voilà où j'en suis. {text}"
     - "{text} Vous en verrez plus dans l'appli, sous ‘Prêt pour l'autonomie ?’."
-# Vesta écoute (E-349) : sans IA, elle propose des choix et ne devine jamais.
+# Vesta écoute (E10.18) : sans IA, elle propose des choix et ne devine jamais.
 offer_choices:
   je:
     - "{salute}, choisis comment je peux t'aider."
@@ -963,7 +963,7 @@ ask_why:
     - "{Reason} C'est la raison de ma question."
     - "{Reason} D'où ma question."
 
-# Check-up, before 'Home Assistant netjes' (E-361, B-246): 'Is er iets stuk in Home Assistant?', without an AI.
+# Check-up, before 'Home Assistant netjes' (E14.2, B-246): 'Is er iets stuk in Home Assistant?', without an AI.
 know_tidy_some:
   je:
     - "Il y a {count} choses à regarder dans Home Assistant. La plus importante : {text}"

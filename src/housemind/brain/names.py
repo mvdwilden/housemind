@@ -1,4 +1,4 @@
-"""Plain names for devices (E-248, B-93): how Vesta names a device, the way a person does.
+"""Plain names for devices (E10.7, B-93): how Vesta names a device, the way a person does.
 
 "Anna slaapkamer lamp 1" in the room "Slaapkamer" becomes "de lamp in de slaapkamer";
 "Camera Dak 1234 AB" next to "Camera Tuin 1234 AB" becomes "de camera op het dak". What it is
@@ -676,7 +676,7 @@ _PREPOSITIONS = {"in", "op", "bij", "aan", "on", "at", "by", "dans", "sur", "im"
 
 
 class PlainNames:
-    """Plain names for labels that come back from an AI, made only when asked for (E-248)."""
+    """Plain names for labels that come back from an AI, made only when asked for (E10.7)."""
 
     def __init__(self, names: Names, language: str) -> None:
         self.names = names

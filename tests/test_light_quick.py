@@ -1,4 +1,4 @@
-"""Light at once, and out as this house does it (E-443 – E-445). The administrator's wishes:
+"""Light at once, and out as this house does it (E5.1, E5.2). The administrator's wishes:
 "Als je een ruimte binnenkomt, dan wil je juist dat het licht binnen 2 milliseconden aangaat,
 ipv 2 minuten" – and for light off: "ruimtes waar men continue doorlopen dat je het licht pas na
 een tijdje uitzet, maar ruimtes zoals WC's, badkamers, kelders, kastruimtes juist wel sneller
@@ -57,7 +57,7 @@ def _row(parts: list[dict[str, Any]], skill: str, area: str) -> dict[str, Any]:
     return next(r for r in rows if r["skill"] == skill and r["area"] == area)
 
 
-# -- light on, at once (E-443) ---------------------------------------------------------------
+# -- light on, at once (E5.1) ---------------------------------------------------------------
 
 
 async def test_the_card_says_at_once_not_within_two_minutes(tmp_path: Path) -> None:
@@ -164,7 +164,7 @@ async def test_getting_dark_while_someone_is_there_lights_at_once(tmp_path: Path
     await hm.stop()
 
 
-# -- light off, as this house does it (E-444, E-445) -----------------------------------------
+# -- light off, as this house does it (E5.2) -----------------------------------------
 
 
 def test_start_knowledge_short_where_you_are_briefly_longer_in_a_hall() -> None:

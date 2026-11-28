@@ -1,4 +1,5 @@
-"""What the manual drew is in the app itself now (E-403 – E-411, B-329 – B-338), from the
+"""What the manual drew is in the app itself now (E4.33, E7.4, E8.6, E10.7, E10.35, E10.41,
+E11.11, E11.43, E15.6, B-329 – B-338), from the
 user's side: what you get, how long HouseMind keeps what, how a step works, when a pause ends,
 how far the measuring of energy is, and what Vesta calls a device. Each test fails without it;
 what it checks is its docstring."""

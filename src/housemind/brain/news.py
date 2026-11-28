@@ -1,7 +1,7 @@
-"""What is new, per level (E-150, QA 2 M-36): nothing on Carefree – it just works –, one
+"""What is new, per level (E18.6, QA 2 M-36): nothing on Carefree – it just works –, one
 sentence on Informed, and a short list on Involved and Expert, in the person's own language.
 Once per version, until the person has read it. The full change list, in English, stays in
-Home Assistant's app store (E-44): for one version it can be hundreds of lines.
+Home Assistant's app store (E13.11): for one version it can be hundreds of lines.
 
 The words live in ``knowledge/news/<language>.yaml``, per version: ``one`` and ``list``.
 """

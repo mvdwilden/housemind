@@ -1,4 +1,4 @@
-"""The screen connects again at once (E-456, B-371), in a real browser. The administrator's
+"""The screen connects again at once (E16.7, B-371), in a real browser. The administrator's
 question (03-11-2026): "ik zie af en toe, als ik HM open in HA, en deze stond daar nog, dan zie
 ik deze melding: 'Geen verbinding – opnieuw proberen…'. Gaat dat vanzelf weer opnieuw
 verbinden?" It did, but each try waited twice as long as the one before, up to half a minute,

@@ -1,8 +1,8 @@
 <script lang="ts">
-  // What the brain thought (E-218), on Huis in one sentence: the newest, with the time
-  // (E-261, B-109). "Meer in Logboek" opens the whole story – saw · thought · did per level,
-  // with Why? and Undo – in Logboek (E-263, B-117). From level 2 the newest as cause → effect, a
-  // small flow (E-436).
+  // What the brain thought (E11.30), on Huis in one sentence: the newest, with the time
+  // (E11.28, B-109). "Meer in Logboek" opens the whole story – saw · thought · did per level,
+  // with Why? and Undo – in Logboek (E11.34, B-117). From level 2 the newest as cause → effect, a
+  // small flow (E11.30).
   import Flow from "./Flow.svelte";
   import { causeEffect, flowKind } from "../lib/flow";
   import type { MindItem } from "../lib/types";
@@ -12,7 +12,7 @@
     items: MindItem[];
     t: T;
     onmore?: () => void;
-    rhythm?: string; // Informed: the rhythm of the house in one sentence (E-368)
+    rhythm?: string; // Informed: the rhythm of the house in one sentence (E3.42)
   }
   let { items, t, onmore, rhythm }: Props = $props();
 </script>

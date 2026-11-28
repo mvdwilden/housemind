@@ -1,4 +1,4 @@
-# Noms simples pour les appareils (E-248, B-93) : comment Vesta nomme un appareil, comme une
+# Noms simples pour les appareils (E10.7, B-93) : comment Vesta nomme un appareil, comme une
 # personne. Aucun nom d'une maison : seulement des mots ordinaires. Une nouvelle langue est un
 # nouveau fichier.
 grammar: fr
@@ -155,7 +155,7 @@ places:
   miroir: [m, près de]
 alone: [dehors, dedans, "en haut", "en bas"]
 sides: [gauche, droite, milieu, avant, arrière, haut, bas, grand, petit]
-# How a state is said (E-243). French agrees: masculine, feminine, and both plurals.
+# How a state is said (E10.24). French agrees: masculine, feminine, and both plurals.
 states:
   "on": ["allumé", "allumée", "allumés", "allumées"]
   "off": ["éteint", "éteinte", "éteints", "éteintes"]

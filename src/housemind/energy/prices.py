@@ -1,4 +1,4 @@
-"""Prices per quarter of an hour from a price entity that is already in Home Assistant (E-72).
+"""Prices per quarter of an hour from a price entity that is already in Home Assistant (E8.1).
 
 Price integrations put today's and tomorrow's prices in attributes, as lists of items with a
 start time and a value, each with their own key names and units. HouseMind reads any such list
@@ -134,7 +134,7 @@ def per_quarter(
     return out
 
 
-# -- what is in the price (E-304, B-153) -----------------------------------------------------
+# -- what is in the price (E8.19, B-153) -----------------------------------------------------
 
 
 @dataclass(frozen=True, slots=True)

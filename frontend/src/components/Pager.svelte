@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Under a long list (E-325, B-196): Vorige, "Pagina 1 van 16", Volgende and Rijen per
-  // pagina. "Alle" in a big house shows a part first, then "Toon de rest" (E-322).
+  // Under a long list (E11.8, B-196): Vorige, "Pagina 1 van 16", Volgende and Rijen per
+  // pagina. "Alle" in a big house shows a part first, then "Toon de rest" (E16.1).
   import { listChoice, setListChoice } from "../lib/device.svelte";
   import { ALL_AT_ONCE, ROWS } from "../lib/lists";
   import type { T } from "../lib/ui";
