@@ -51,6 +51,7 @@ from housemind.world.occupancy import MOTION_CLASSES, PRESENCE_CLASSES
 
 if TYPE_CHECKING:
     from housemind.brain.names import Names
+    from housemind.brain.room_temps import Temps
     from housemind.runtime import HouseMind
 
 # The words per step: what it does itself, what it asks, what it would do.
@@ -492,7 +493,7 @@ class When:
             self._say_energy(said, area_id, params)
         clauses, texts, by_rule = self._rules(skill, area_id, said.devices)
         fill: dict[str, Any] = {"where": self.where(area_id), **said.fill}
-        core = self.t(f"when.{skill}.{STEP_KEYS[step]}", **fill)
+        core = self.t(f"when.{said.key or skill}.{STEP_KEYS[step]}", **fill)
         tail = "".join([*said.limits, *clauses, *said.unknown])
         out = {"when": " ".join(f"{core}{tail}".split()) + "."}
         if level >= 4:
@@ -921,23 +922,45 @@ class When:
             said.note(lambda: self.t("when.detail.devices", names=self._ha(found)))
         return found
 
-    def _wish(self, skill: str, area_id: str, table: str, default: float) -> tuple[float, bool]:
+    def _own(self, area_id: str, cooling: bool = False) -> Temps | None:
+        """The room's own Thuis, Slapen and Weg from the Temperaturen window (E7.2), as the
+        heating itself uses them – or None while the room has none of its own."""
+        own = self.skills.room_temps.get(area_id)
+        if own is None:
+            return None
+        return own.cool if cooling else own.heat
+
+    def _wish(self, skill: str, area_id: str, table: str, default: float) -> tuple[float, str]:
+        """The Thuis temperature the heating uses, and where it comes from: "own" (the
+        Temperaturen window), "learned" (what the residents set) or "start"."""
+        own = self._own(area_id, cooling=skill == "cool_on_presence")
+        if own is not None:
+            return own.home, "own"
         learned = self._value(skill, area_id, "temperature")
         if learned is not None:
-            return learned, True
+            return learned, "learned"
         values = self.hm.skill_params.get(skill, {}).get(table, {})
         role = self._role(area_id)
-        return float(values.get(role, values.get("other", default))), False
+        return float(values.get(role, values.get("other", default))), "start"
 
     def _say_temp(self, said: Said, area_id: str, skill: str, table: str, default: float) -> float:
         self._heating(said, area_id)
-        value, learned = self._wish(skill, area_id, table, default)
-        said.fill["temp"] = self._temp(value)
-        if not learned:
-            said.unknown.append(self.t("when.unknown.temp"))
-        mark = self.t("when.detail.learned" if learned else "when.source.start")
-        said.note(lambda: self.t("when.detail.temp", temp=self._temp(value), how=mark))
+        value, how = self._wish(skill, area_id, table, default)
+        self._show_temp(said, value, how)
         return value
+
+    def _show_temp(self, said: Said, value: float, how: str) -> None:
+        """The temperature in the sentence; "still learning" only for a start value, and on
+        Expert where it comes from."""
+        said.fill["temp"] = self._temp(value)
+        if how == "start":
+            said.unknown.append(self.t("when.unknown.temp"))
+        mark = self.t(
+            {"own": "when.detail.own", "learned": "when.detail.learned"}.get(
+                how, "when.source.start"
+            )
+        )
+        said.note(lambda: self.t("when.detail.temp", temp=self._temp(value), how=mark))
 
     def _say_heat_on_presence(self, said: Said, area_id: str, params: dict[str, Any]) -> None:
         self._say_temp(said, area_id, "heat_on_presence", "comfort_c", 19.0)
@@ -949,15 +972,30 @@ class When:
         self._heating(said, area_id)
 
     def _say_setback_away(self, said: Said, area_id: str, params: dict[str, Any]) -> None:
+        """Lower while everyone is away long enough: the room's own Weg and "Pas na" when it
+        has them (E7.2), else the start's few degrees below Thuis, never under the minimum."""
         self._heating(said, area_id)
+        own = self._own(area_id)
+        room = self.skills.room_temps.get(area_id)
+        after = room.after_h if room is not None and room.after_h is not None else None
+        hours = float(params.get("after_hours", 24)) if after is None else after
+        if hours <= 0:
+            said.key = "setback_away_now"
+        said.fill["hours"] = self._minutes(hours * 60)
+        if own is not None:
+            self._show_temp(said, own.away, "own")
+            return
         comfort, _ = self._wish("heat_on_presence", area_id, "comfort_c", 19.0)
         minimum = float(params.get("minimum_c", 15))
         said.fill["temp"] = self._temp(max(minimum, comfort - float(params.get("setback_c", 3))))
-        said.fill["hours"] = self._minutes(float(params.get("after_hours", 24)) * 60)
         said.limits.append(self.t("when.limit.minimum", temp=self._temp(minimum)))
 
     def _say_setback_sleep(self, said: Said, area_id: str, params: dict[str, Any]) -> None:
         self._heating(said, area_id)
+        own = self._own(area_id)
+        if own is not None:
+            self._show_temp(said, own.sleep, "own")
+            return
         values = params.get("sleep_c", {})
         role = self._role(area_id)
         said.fill["temp"] = self._temp(float(values.get(role, values.get("other", 17.0))))
@@ -1078,9 +1116,10 @@ class Said:
     """The pieces of one sentence: what fills its places, the clauses after it, the devices
     it is about (for the house rules) and the Expert line."""
 
-    __slots__ = ("detail", "devices", "expert", "fill", "limits", "unknown")
+    __slots__ = ("detail", "devices", "expert", "fill", "key", "limits", "unknown")
 
     def __init__(self, expert: bool) -> None:
+        self.key: str | None = None  # another sentence for this skill, e.g. "setback_away_now"
         self.fill: dict[str, str] = {}
         self.limits: list[str] = []
         self.unknown: list[str] = []

@@ -1,5 +1,11 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.10":
+  one: "Die Karten nennen deine eigenen Temperaturen."
+  list:
+    - "Hat ein Raum eigene Temperaturen, nennen die Karten fürs Heizen, Kühlen, Schlafen, Weg und Aufstehen diese Zahlen und nicht mehr einen üblichen Startwert."
+    - "In den Details steht ‚deine eigene‘, und die Karte sagt nicht mehr, dass HouseMind noch lernt, welche Temperatur du magst."
+    - "Steht ‚Erst nach‘ auf sofort, sagt die Karte: niedriger, sobald alle weg sind."
 "0.4.9":
   one: "Energie zeigt nur noch die Sonne, das Netz und das Haus."
   list:

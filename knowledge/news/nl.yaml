@@ -1,5 +1,11 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.10":
+  one: "De kaarten noemen je eigen temperaturen."
+  list:
+    - "Heeft een ruimte eigen Temperaturen, dan noemen de kaarten voor verwarmen, koelen, slapen, weg en opstaan die getallen, en niet meer een gewone startwaarde."
+    - "Bij de details staat ‘jouw eigen’, en de kaart zegt niet meer dat HouseMind nog leert welke temperatuur je fijn vindt."
+    - "Staat ‘Pas na’ op meteen, dan zegt de kaart: lager zodra iedereen weg is."
 "0.4.9":
   one: "Energie toont alleen nog de zon, het net en het huis."
   list:

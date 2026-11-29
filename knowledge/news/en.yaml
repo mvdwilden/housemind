@@ -1,5 +1,11 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.4.10":
+  one: "The cards show your own temperatures."
+  list:
+    - "When a room has its own Temperatures, the cards for heating, cooling, sleeping, away and waking up show those numbers, no longer a usual start value."
+    - "The details say ‘your own’, and the card no longer says HouseMind is still learning which temperature you like."
+    - "With ‘Only after’ set to at once, the card says: lower as soon as everyone is away."
 "0.4.9":
   one: "Energy only shows the sun, the grid and the house."
   list:

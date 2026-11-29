@@ -15,9 +15,10 @@ from typing import Any
 from aiohttp.test_utils import TestClient, TestServer
 
 from housemind.brain.room_temps import RoomTemps, Temps
+from housemind.brain.when import when
 from housemind.core.clock import SimulatedClock
 from housemind.demo.houses import load_demo_house
-from housemind.knowledge.catalog import Catalog
+from housemind.knowledge.catalog import Catalog, Step
 from housemind.runtime import HouseMind, Paths
 from housemind.server import views
 from housemind.server.web import create_app
@@ -232,4 +233,60 @@ async def test_a_thermostat_that_cools_now_opens_on_cooling(tmp_path: Path) -> N
     )
     temps = views._temps_view(hm, "nl", "living", LIVING)
     assert temps is not None and temps["now"] == "cool"
+    await hm.stop()
+
+
+# -- what the card says ----------------------------------------------------------------------
+
+
+def _card(hm: HouseMind, skill: str) -> dict[str, str]:
+    """The sentence on the card in Klaar voor autonomie? and Brein, on Expert with its details."""
+    return when(hm, "nl", skill, "living", Step.PROPOSE, 4)
+
+
+async def test_the_card_says_your_own_temperatures(tmp_path: Path) -> None:
+    """The administrator of the real house saw "op 17,5 °C" on the card while the Temperaturen
+    window said 20,5° (jouw eigen): the card took a bedroom's start value. With temperatures of
+    its own the cards say those – Thuis, Slapen, Weg and 'Pas na' – as the heating does, and
+    no longer that HouseMind is still learning which temperature you like."""
+    hm, _ha = await _house(tmp_path)
+    assert "leer ik nog" in _card(hm, "heat_on_presence")["when"]  # only start values yet
+    assert await hm.room_temps_save(
+        "living", {"heat": {"home": 20.5, "sleep": 18.5, "away": 16.5}, "after_h": 24}
+    )
+    home = _card(hm, "heat_on_presence")
+    assert "op 20,5 °C mag zetten als er iemand thuis en wakker is" in home["when"], home
+    assert "leer ik nog" not in home["when"]
+    assert "temperatuur 20,5 °C (jouw eigen)" in home["whenDetail"], home
+    sleep = _card(hm, "setback_sleep")["when"]
+    assert "op 18,5 °C mag zetten als het huis slaapt" in sleep, sleep
+    away = _card(hm, "setback_away")["when"]
+    assert "op 16,5 °C, als iedereen langer dan 24 uur weg is" in away, away
+    assert "nooit lager dan" not in away  # the own Weg is what was chosen
+    assert "op 20,5 °C" in _card(hm, "wake_warmth")["when"]
+    await hm.stop()
+
+
+async def test_the_card_says_pas_na_meteen(tmp_path: Path) -> None:
+    """'Pas na' at once: the card says lower as soon as everyone is away, not "longer than 0
+    minutes"."""
+    hm, _ha = await _house(tmp_path)
+    assert await hm.room_temps_save(
+        "living", {"heat": {"home": 21.0, "sleep": 17.0, "away": 16.0}, "after_h": 0}
+    )
+    away = _card(hm, "setback_away")["when"]
+    assert "op 16 °C, zodra iedereen weg is of op vakantie" in away, away
+    await hm.stop()
+
+
+async def test_back_to_what_it_learns_the_card_says_so_too(tmp_path: Path) -> None:
+    """'Terug naar wat ik leer': the card takes the start value again, and says it is still
+    learning."""
+    hm, _ha = await _house(tmp_path)
+    assert await hm.room_temps_save(
+        "living", {"heat": {"home": 22.0, "sleep": 17.0, "away": 16.0}, "after_h": 24}
+    )
+    assert await hm.room_temps_save("living", None)
+    home = _card(hm, "heat_on_presence")
+    assert "22 °C" not in home["when"] and "leer ik nog" in home["when"], home
     await hm.stop()

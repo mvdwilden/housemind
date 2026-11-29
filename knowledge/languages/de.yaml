@@ -3136,6 +3136,10 @@ when:
     do: "Ich stelle {heating} niedriger, auf {temp}, wenn alle länger als {hours} weg oder im Urlaub sind"
     ask: "Ich frage, ob ich {heating} niedriger stellen darf, auf {temp}, wenn alle länger als {hours} weg oder im Urlaub sind"
     would: "Ich würde {heating} niedriger stellen, auf {temp}, wenn alle länger als {hours} weg oder im Urlaub sind"
+  setback_away_now:
+    do: "Ich stelle {heating} niedriger, auf {temp}, sobald alle weg oder im Urlaub sind"
+    ask: "Ich frage, ob ich {heating} niedriger stellen darf, auf {temp}, sobald alle weg oder im Urlaub sind"
+    would: "Ich würde {heating} niedriger stellen, auf {temp}, sobald alle weg oder im Urlaub sind"
   setback_sleep:
     do: "Ich stelle {heating} auf {temp}, wenn das Haus schläft"
     ask: "Ich frage, ob ich {heating} auf {temp} stellen darf, wenn das Haus schläft"
@@ -3272,6 +3276,7 @@ when:
     devices: "Geräte: {names}"
     levels: "Helligkeit: {list}"
     learned: "gelernt"
+    own: "deine eigene"
     temp: "Temperatur {temp} ({how})"
     measure:
       sun: "Sonne"

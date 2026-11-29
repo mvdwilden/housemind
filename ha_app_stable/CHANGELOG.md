@@ -13,6 +13,14 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.10 – 29-11-2026
+
+The cards show your own temperatures.
+
+- When a room has its own Temperatures, the cards for heating, cooling, sleeping, away and waking up show those numbers, no longer a usual start value.
+- The details say ‘your own’, and the card no longer says HouseMind is still learning which temperature you like.
+- With ‘Only after’ set to at once, the card says: lower as soon as everyone is away.
+
 ## 0.4.9 – 28-11-2026
 
 Energy only shows the sun, the grid and the house.

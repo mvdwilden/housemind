@@ -1,5 +1,11 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.10":
+  one: "Les cartes indiquent tes propres températures."
+  list:
+    - "Quand une pièce a ses propres Températures, les cartes pour chauffer, refroidir, dormir, absent et le réveil indiquent ces valeurs, et non plus une valeur de départ habituelle."
+    - "Les détails indiquent « la tienne », et la carte ne dit plus que HouseMind apprend encore quelle température tu aimes."
+    - "Si « Seulement après » est sur tout de suite, la carte dit : plus bas dès que tout le monde est parti."
 "0.4.9":
   one: "Énergie ne montre plus que le soleil, le réseau et la maison."
   list:

@@ -3135,6 +3135,10 @@ when:
     do: "I set {heating} lower, to {temp}, when everyone has been away for more than {hours} or is on vacation"
     ask: "I ask whether I may set {heating} lower, to {temp}, when everyone has been away for more than {hours} or is on vacation"
     would: "I would set {heating} lower, to {temp}, when everyone has been away for more than {hours} or is on vacation"
+  setback_away_now:
+    do: "I set {heating} lower, to {temp}, as soon as everyone is away or on vacation"
+    ask: "I ask whether I may set {heating} lower, to {temp}, as soon as everyone is away or on vacation"
+    would: "I would set {heating} lower, to {temp}, as soon as everyone is away or on vacation"
   setback_sleep:
     do: "I set {heating} to {temp} when the house sleeps"
     ask: "I ask whether I may set {heating} to {temp} when the house sleeps"
@@ -3271,6 +3275,7 @@ when:
     devices: "devices: {names}"
     levels: "brightness: {list}"
     learned: "learned"
+    own: "your own"
     temp: "temperature {temp} ({how})"
     measure:
       sun: "sun"

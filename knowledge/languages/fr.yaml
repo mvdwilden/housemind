@@ -3135,6 +3135,10 @@ when:
     do: "Je baisse {heating}, à {temp}, quand tout le monde est parti depuis plus de {hours} ou en vacances"
     ask: "Je demande si je peux baisser {heating}, à {temp}, quand tout le monde est parti depuis plus de {hours} ou en vacances"
     would: "Je baisserais {heating}, à {temp}, quand tout le monde est parti depuis plus de {hours} ou en vacances"
+  setback_away_now:
+    do: "Je baisse {heating}, à {temp}, dès que tout le monde est parti ou en vacances"
+    ask: "Je demande si je peux baisser {heating}, à {temp}, dès que tout le monde est parti ou en vacances"
+    would: "Je baisserais {heating}, à {temp}, dès que tout le monde est parti ou en vacances"
   setback_sleep:
     do: "Je règle {heating} sur {temp} quand la maison dort"
     ask: "Je demande si je peux régler {heating} sur {temp} quand la maison dort"
@@ -3271,6 +3275,7 @@ when:
     devices: "appareils : {names}"
     levels: "luminosité : {list}"
     learned: "appris"
+    own: "la tienne"
     temp: "température {temp} ({how})"
     measure:
       sun: "soleil"

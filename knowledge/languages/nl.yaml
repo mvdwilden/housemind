@@ -3131,6 +3131,10 @@ when:
     do: "Ik zet {heating} lager, op {temp}, als iedereen langer dan {hours} weg is of op vakantie"
     ask: "Ik vraag of ik {heating} lager mag zetten, op {temp}, als iedereen langer dan {hours} weg is of op vakantie"
     would: "Ik zou {heating} lager zetten, op {temp}, als iedereen langer dan {hours} weg is of op vakantie"
+  setback_away_now:
+    do: "Ik zet {heating} lager, op {temp}, zodra iedereen weg is of op vakantie"
+    ask: "Ik vraag of ik {heating} lager mag zetten, op {temp}, zodra iedereen weg is of op vakantie"
+    would: "Ik zou {heating} lager zetten, op {temp}, zodra iedereen weg is of op vakantie"
   setback_sleep:
     do: "Ik zet {heating} op {temp} als het huis slaapt"
     ask: "Ik vraag of ik {heating} op {temp} mag zetten als het huis slaapt"
@@ -3267,6 +3271,7 @@ when:
     devices: "apparaten: {names}"
     levels: "helderheid: {list}"
     learned: "geleerd"
+    own: "jouw eigen"
     temp: "temperatuur {temp} ({how})"
     measure:
       sun: "zon"
