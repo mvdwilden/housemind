@@ -7,6 +7,7 @@ import type { T } from "./ui";
 export function tidyTitle(item: TidyItem, t: T): string {
   const key = `ui.tidy.kind.${item.kind}`;
   if (item.kind === "energy_issues") return t(key, {}, item.issues?.length ?? 0);
+  if (item.kind === "energy_missing") return t(key, {}, item.energyMissing?.length ?? 0);
   return t(key, { name: item.name, count: item.followsCount });
 }
 
@@ -31,6 +32,15 @@ export function tidyLines(item: TidyItem, t: T): string[] {
     const found = item.candidates ?? [];
     for (const c of found) lines.push(t("ui.tidy.like", { name: `${c.name} (${c.entityId})` }));
     if (!found.length) lines.push(t("ui.tidy.no_grid_none"));
+    return lines;
+  }
+  if (item.kind === "energy_missing") {
+    // What Energie misses to make its sum exact (E8.21), one calm line each.
+    lines.push(t("ui.tidy.what.energy_missing"));
+    for (const m of item.energyMissing ?? []) {
+      const kwh = (m.kwh ?? "").replace(".", t("format.decimal"));
+      lines.push(t(`ui.tidy.missing.${m.what}`, { name: m.name, kwh }));
+    }
     return lines;
   }
   if (item.kind === "energy_issues") {

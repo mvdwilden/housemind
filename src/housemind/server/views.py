@@ -54,7 +54,6 @@ from housemind.brain.room_temps import AFTER_HOURS, MODES, MOMENTS, START_AFTER
 from housemind.brain.rules import rule_text
 from housemind.brain.skills import light_off_hold
 from housemind.core.model import Entity
-from housemind.energy.battery import empty as battery_empty
 from housemind.energy.tips import tips
 from housemind.knowledge import updates
 from housemind.knowledge.area_roles import ROLE_ORDER
@@ -2357,10 +2356,10 @@ def _why(hm: HouseMind, lang: str, step: Any) -> str:
     return hm.languages.text(lang, "explain.because", reason=reason)
 
 
-def _clock(hm: HouseMind, lang: str, plan: Any) -> dict[str, Any] | None:
+def _clock(hm: HouseMind, lang: str, plan: Any, soc: float | None) -> dict[str, Any] | None:
     """The day clock (B-223, B-253): the coming 24 hours per quarter – price, sun, what
-    HouseMind does – with the now in the middle, and a sentence for who cannot see the colours.
-    No home battery: HouseMind does not show it (E8.4)."""
+    HouseMind does – with the now, how full the home battery is (measured, only shown: E8.4)
+    and what HouseMind does in the middle, and a sentence for who cannot see the colours."""
     t = hm.languages.text
     slots = plan.slots[:96]
     if not slots:
@@ -2422,6 +2421,7 @@ def _clock(hm: HouseMind, lang: str, plan: Any) -> dict[str, Any] | None:
     return {
         "start": first.hour * 60 + first.minute,
         "now": t(lang, "ui.energy.clock.now", time=first.strftime("%H:%M")),
+        "soc": round(soc) if soc is not None else None,
         "doing": doing,
         "summary": " ".join(summary),
         "points": points,
@@ -2501,15 +2501,16 @@ def _device_name(hm: HouseMind, entity_id: str) -> str:
 
 
 def _battery_or_car(hm: HouseMind) -> Callable[[str], bool]:
-    """Whether a sensor belongs to a home battery, the charger or the car: Energie never shows
-    them, not even as a big user (E8.4, E11.52)."""
+    """Whether a sensor belongs to a home battery, a charge point or the car: they have their
+    own place in Nu en vandaag and Vandaag (E8.17), so they are no "biggest user" as well."""
     assert hm.energy is not None
     s = hm.energy.setup
     single = (s.battery_soc, s.battery_power, s.charger_power, s.car_soc, s.car_plugged)
-    own = {e for e in (*single, *s.battery_in, *s.battery_out) if e}
-    devices = {b.device_id for b in s.batteries if b.device_id} | {
-        hm.model.entities[e].device_id for e in own if e in hm.model.entities
-    }
+    own = {e for e in (*single, *s.battery_in, *s.battery_out, *s.car_socs) if e}
+    own |= {e for c in s.chargers for e in (*c.energy, *c.sensors)}
+    devices = {b.device_id for b in s.batteries if b.device_id}
+    devices |= {c.device_id for c in s.chargers if c.device_id}
+    devices |= {hm.model.entities[e].device_id for e in own if e in hm.model.entities}
     devices.discard(None)
 
     def check(entity_id: str) -> bool:
@@ -2523,12 +2524,11 @@ async def energy(
     hm: HouseMind, lang: str, level: int, admin: bool = False
 ) -> dict[str, Any] | None:
     """The Energy tab (E8.17): now and today, prices and the forecast, tips without steering,
-    costs and base load. The home battery and the car are not on it (E8.4, E11.52): what Home
-    Assistant measures of them only counts in the house's own use."""
+    costs and base load. The home batteries and the car are shown, never steered (E8.4), and
+    in and out add up everywhere: the house is the rest (E8.21)."""
     if hm.energy is None or not hm.energy.setup.has_any or level < 2 or hm.world is None:
         return None
     from housemind.energy.manager import CURRENCY_SIGNS
-    from housemind.energy.meter import live as live_power
 
     e = hm.energy
     t = hm.languages.text
@@ -2574,22 +2574,11 @@ async def energy(
             if now - datetime.fromisoformat(at) < timedelta(hours=24):
                 lines.append(t(lang, "energy.ui.other_set", device=_device_name(hm, entity_id)))
 
-    # Now and today (B-252): the sun, the grid and the house. A home battery is only read, so the
-    # house's own use is right; it is not shown, and neither is the car (E8.4, E11.52).
-    grid = live_power(states, s.readings("grid"))
-    solar = live_power(states, s.readings("solar"))
-    battery_total: float | None = None
-    for battery in s.batteries:
-        if battery_empty(battery, states):
-            continue  # storage sensors without a battery (a50f11d)
-        watts = live_power(states, battery.readings())
-        if watts is not None:
-            battery_total = (battery_total or 0.0) + watts
-    if not s.batteries and s.battery_soc:
-        battery_total = live_power(states, s.readings("battery"))
-    house = None
-    if grid is not None:
-        house = max(0.0, grid + (solar or 0.0) - (battery_total or 0.0))
+    # Now and today (B-252, E8.21): the sun, the grid, each home battery and each car – only
+    # shown (E8.4) – with the house as the rest and the sum under it.
+    flows = e.flows_now(states)
+    grid = flows.grid.watts
+    live = _live(flows, states)
     from housemind.energy.manager import BASELINE
 
     out: dict[str, Any] = {
@@ -2606,27 +2595,22 @@ async def energy(
         if savings["measuring"]
         else "energie-wat-housemind-plant",
         "has": s.summary(),
-        "live": {
-            "solar": round(solar) if solar is not None else None,
-            "grid": round(grid) if grid is not None else None,
-            "house": round(house) if house is not None else None,
-        },
-        "today": {
-            key: round(today[key], 1)
-            for key in ("import_kwh", "export_kwh", "solar_kwh")
-            if today["n"] and any(today[k] for k in ("import_kwh", "export_kwh", "solar_kwh"))
-        },
+        "live": live,
+        **_today(s, today),
     }
+    socs = [b["pct"] for b in live["batteries"] if b["pct"] is not None]
     if plan is not None:  # the day clock, from level 2 (E8.20, B-223)
-        out["clock"] = _clock(hm, lang, plan)
+        soc = sum(socs) / len(socs) if socs else None
+        out["clock"] = _clock(hm, lang, plan, soc)
         out["currency"] = CURRENCY_SIGNS.get(e.country.currency, e.country.currency)
     if level < 3:
         return out
 
     # The plan for the coming 24–48 hours (level 3): Betrokken per half hour, Expert per
     # quarter, with the margin of the sun and the price for giving back (E8.20, B-222, B-225).
-    # Before it, what was measured today (B-253). No home battery or car (E8.4): in and out need
-    # not add up while a battery gives to the house.
+    # Before it, what was measured today, with the batteries and the car (B-253); after now
+    # what HouseMind plans, without them – it does not steer them and cannot tell what they
+    # will do, and the chart says so (E8.4, E8.21). In and out add up on both sides.
     if plan is not None:
         every = 1 if level >= 4 else 2
         band = e.solar_margin.band() if level >= 4 and e.solar_margin is not None else None
@@ -2640,6 +2624,7 @@ async def energy(
                 "solar": round(slot.solar_w),
                 "house": round(slot.house_w),
                 "boiler": round(plan.boiler_w[j]),
+                "extra": round(plan.extra_w[j]) if j < len(plan.extra_w) else 0,
                 "grid": round(plan.grid_w[j]),
                 "past": False,
             }
@@ -2650,6 +2635,13 @@ async def energy(
                     point["solarHigh"] = round(slot.solar_w * band[1])
             chart.append(point)
         out["chart"] = chart
+        without = [
+            k
+            for k, there in (("battery", bool(live["batteries"])), ("car", bool(live["cars"])))
+            if there
+        ]
+        if without:  # what the plan leaves out, said on the chart (E8.21)
+            out["without"] = t(lang, f"ui.energy.without.{'_'.join(without)}")
         out["blocks"] = [
             {**b, "from": b["from"] + past, "to": b["to"] + past}
             for b in _blocks(hm, lang, plan, now, every)
@@ -2769,9 +2761,93 @@ async def energy(
     return out
 
 
+def _live(flows: Any, states: dict[str, Any]) -> dict[str, Any]:
+    """Nu en vandaag (E8.17, E8.21): every box of the flow with its power – + charging for a
+    battery, + from the grid –, how full each battery and the car are, and the sum. A box whose
+    power comes from a kWh counter is ``about``. With one battery or one car the screen calls it
+    by its kind; with more, each by its own name."""
+    from housemind.energy.meter import power
+
+    def w(value: float | None) -> int | None:
+        return round(value) if value is not None else None
+
+    def pct(entity_id: str | None) -> int | None:
+        value = power(states, entity_id)
+        return round(max(0.0, min(100.0, value))) if value is not None else None
+
+    found = flows.sum()
+    several = len(flows.batteries) > 1
+    batteries = [
+        {
+            "name": battery.name if several else None,
+            "pct": pct(battery.soc),
+            "watts": w(flow.watts),
+            **({"about": True} if flow.about else {}),
+        }
+        for battery, flow in flows.batteries
+    ]
+    cars = []
+    for charger, flow in flows.chargers:
+        plug = states.get(charger.plugged or "")
+        cars.append(
+            {
+                "name": charger.name if len(flows.chargers) > 1 else None,
+                "watts": w(flow.watts),
+                "plugged": plug.state == "on" if plug is not None else None,
+                "pct": pct(charger.car_soc),
+                **({"about": True} if flow.about else {}),
+            }
+        )
+    about = [k for k, f in (("solar", flows.solar), ("grid", flows.grid)) if f.about]
+    return {
+        "solar": w(flows.solar.watts),
+        "grid": w(flows.grid.watts),
+        "house": w(found.house) if found is not None else None,
+        "batteries": batteries,
+        "cars": cars,
+        "about": about,
+        "sum": {"in": round(found.into), "out": round(found.out), "gap": round(found.gap)}
+        if found is not None
+        else None,
+    }
+
+
+def _today(setup: Any, today: dict[str, Any]) -> dict[str, Any]:
+    """Vandaag in kWh (E8.17, E8.21): what came in, what went out, the house among it, and the
+    sum – with what went out without coming in, when a measurement was missing."""
+    from housemind.energy.flows import FLOOR_DAY_KWH, SHARE
+
+    if not today.get("n") or not any(
+        today.get(k) for k in ("import_kwh", "export_kwh", "solar_kwh")
+    ):
+        return {"today": {}}
+    batteries = bool(setup.batteries or setup.battery_in or setup.battery_out)
+    sun = bool(setup.solar_parts or setup.solar_energy)
+    keys = ["import_kwh", "house_kwh"]
+    if sun or today.get("solar_kwh"):
+        keys.append("solar_kwh")
+    if sun or batteries or today.get("export_kwh"):
+        keys.append("export_kwh")
+    if batteries:
+        keys += ["battery_in_kwh", "battery_out_kwh"]
+    if setup.chargers or setup.charger_power:
+        keys.append("car_kwh")
+    shown = {k: round(float(today.get(k) or 0.0), 1) for k in keys}
+    into = sum(float(today.get(k) or 0.0) for k in ("solar_kwh", "import_kwh", "battery_out_kwh"))
+    out = sum(
+        float(today.get(k) or 0.0) for k in ("export_kwh", "battery_in_kwh", "car_kwh", "house_kwh")
+    )
+    short = out - into
+    gap = short if short > max(SHARE * max(into, out), FLOOR_DAY_KWH) else 0.0
+    return {
+        "today": shown,
+        "todaySum": {"in": round(into, 1), "out": round(out, 1), "gap": round(gap, 1)},
+    }
+
+
 def _measured_points(hm: HouseMind, quarters: list[dict[str, Any]], every: int) -> list[Any]:
-    """Today before now, as it was measured (B-253): per half hour or per quarter. The home
-    battery and the car are not in it (E8.4)."""
+    """Today before now, as it was measured (B-253): per half hour or per quarter, with the home
+    batteries (+ charging) and the car, and what went out without coming in (E8.21)."""
     out: list[dict[str, Any]] = []
     for k in range(0, len(quarters), every):
         group = quarters[k : k + every]
@@ -2786,7 +2862,11 @@ def _measured_points(hm: HouseMind, quarters: list[dict[str, Any]], every: int) 
                 "price": round(sum(prices) / len(prices), 4) if prices else None,
                 "solar": round(mean("solar")),
                 "house": round(mean("house")),
+                "battery": round(mean("battery")),
+                "car": round(mean("car")),
                 "boiler": 0,
+                "extra": 0,
+                "gap": round(mean("gap")),
                 "grid": round(mean("grid")),
                 "past": True,
             }

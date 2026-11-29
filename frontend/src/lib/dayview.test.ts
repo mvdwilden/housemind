@@ -15,13 +15,43 @@ describe("the day in pictures (E11.12, E11.27, E11.30)", () => {
     expect(partScore({ skills: [] } as unknown as ReadyPart)).toBeNull();
   });
 
-  it("shows what flows into the house and out of it: the sun and the grid, never a battery or the car", () => {
-    const flow = powerFlow({ solar: 1500, grid: -600 });
-    expect(flow.into.map((p) => [p.key, p.active])).toEqual([["solar", true]]);
-    expect(flow.out.map((p) => [p.key, p.watts, p.active])).toEqual([["to_grid", 600, true]]);
-    // At night nothing goes out: the flow ends at the house (E8.4, E11.52).
-    const night = powerFlow({ solar: 0, grid: 400 });
-    expect(night.into.map((p) => [p.key, p.active])).toEqual([["solar", false], ["from_grid", true]]);
-    expect(night.out).toEqual([]);
+  it("shows what flows into the house and out of it: the sun, the grid, each battery and the car", () => {
+    const flow = powerFlow({
+      solar: 5600,
+      grid: -300,
+      house: 900,
+      batteries: [{ name: null, pct: 62, watts: 1200 }],
+      cars: [{ name: null, watts: 3200, plugged: true, pct: null }],
+    });
+    // The grid stands on both sides; the side that stands still is idle (dashed).
+    expect(flow.into.map((p) => [p.key, p.watts, p.active])).toEqual([["solar", 5600, true], ["from_grid", 0, false]]);
+    expect(flow.out.map((p) => [p.key, p.watts, p.active, p.state])).toEqual([
+      ["car", 3200, true, "charging"],
+      ["battery", 1200, true, "charging"],
+      ["to_grid", 300, true, undefined],
+    ]);
+    expect(flow.out[1].pct).toBe(62);
+    // In the evening the battery gives: it moves to the left. A car that waits is "plugged".
+    const evening = powerFlow({
+      solar: 0,
+      grid: 400,
+      house: 1100,
+      batteries: [{ name: "Garage", pct: 40, watts: -700 }, { name: "Zolder", pct: 55, watts: 0 }],
+      cars: [{ name: null, watts: 0, plugged: true, pct: 55 }],
+      about: ["grid"],
+    });
+    expect(evening.into.map((p) => [p.key, p.name ?? null, p.state])).toEqual([
+      ["solar", null, undefined],
+      ["from_grid", null, undefined],
+      ["battery", "Garage", "giving"],
+    ]);
+    expect(evening.into[1].about).toBe(true); // roughly, from the kWh counters
+    expect(evening.out.map((p) => [p.key, p.name ?? null, p.state, p.active])).toEqual([
+      ["car", null, "plugged", false],
+      ["battery", "Zolder", "idle", false],
+      ["to_grid", null, undefined, false],
+    ]);
+    // Without a grid and nothing going out, the flow ends at the house.
+    expect(powerFlow({ solar: 800, grid: null, house: null }).out).toEqual([]);
   });
 });

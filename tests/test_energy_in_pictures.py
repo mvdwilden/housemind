@@ -1,9 +1,9 @@
 """The energy plan in pictures (E8.20, B-222 – B-225) and Energie on "Klaar voor autonomie?"
 (E8.9, B-226), asked for in the real house: "meer informatie in de grafiek qua (positieve/
 negatieve) stroomprijzen, forecast, mogelijke acties – geen tabellen, maar grafieken", and "is
-Energie ook een domein, net zoals deze?". Since E8.4 the home battery and the car are not
-shown at all, not even as measured (E11.52). Each test fails without it; what it checks is its
-docstring."""
+Energie ook een domein, net zoals deze?". The home battery and the car are shown as measured,
+before now; HouseMind does not steer them (E8.4, E8.21). Each test fails without it; what it
+checks is its docstring."""
 
 from __future__ import annotations
 
@@ -38,16 +38,16 @@ def _day_with_negative_prices(hm: HouseMind, ha: Any) -> None:
 
 async def test_the_day_clock_from_informed(tmp_path: Path) -> None:
     """Geïnformeerd sees the day clock under the one sentence: the coming 24 hours per quarter
-    (price, sun, what HouseMind does), the now in the middle – not how full the home battery
-    is (E8.4) – and the clock in words for who cannot see the colours. Carefree sees no energy
-    at all; the plan itself starts at Betrokken."""
+    (price, sun, what HouseMind does), the now and how full the home battery is in the middle
+    (measured, only shown: E8.4), and the clock in words for who cannot see the colours.
+    Carefree sees no energy at all; the plan itself starts at Betrokken."""
     hm, _, _ = await start(tmp_path)
     one, two = await _snap(hm, 1), await _snap(hm, 2)
     assert "energy" not in one
     clock = two["energy"]["clock"]
     assert len(clock["points"]) == 96 and clock["now"].startswith("nu ")
     assert {"price", "solar", "doing"} <= set(clock["points"][0])
-    assert "battery" not in clock["points"][0] and "soc" not in clock
+    assert "battery" not in clock["points"][0] and clock["soc"] is not None
     assert clock["summary"].startswith("Goedkoopst ") and "duurst" in clock["summary"]
     assert "chart" not in two["energy"]
     await hm.stop()
@@ -55,7 +55,8 @@ async def test_the_day_clock_from_informed(tmp_path: Path) -> None:
 
 async def test_the_plan_shows_more_at_expert(tmp_path: Path) -> None:
     """Betrokken gets the plan per half hour with the timeline; Expert per quarter, with the
-    price for giving back. Before now what was measured today, without the battery or the car."""
+    price for giving back. Before now what was measured today, with the battery and the car;
+    after now the plan without them, said beside it (E8.21)."""
     hm, _, _ = await start(tmp_path)
     three, four = (await _snap(hm, 3))["energy"], (await _snap(hm, 4))["energy"]
     ahead = [p for p in three["chart"] if not p["past"]]
@@ -66,7 +67,9 @@ async def test_the_plan_shows_more_at_expert(tmp_path: Path) -> None:
     assert past and len(past) >= 2 * len([p for p in three["chart"] if p["past"]]) - 1
     assert "reserve" not in three and three["currency"] == "€"
     assert isinstance(three["blocks"], list) and "managed" not in three
-    assert past and all("battery" not in p and "car" not in p for p in past)
+    assert past and all("battery" in p and "car" in p for p in past)
+    assert all("battery" not in p and "car" not in p for p in ahead)
+    assert three["without"] == "zonder batterij en auto"
     await hm.stop()
 
 

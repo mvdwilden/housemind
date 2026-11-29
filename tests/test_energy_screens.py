@@ -47,14 +47,16 @@ async def test_energy_per_level(tmp_path: Path) -> None:
     assert one["features"]["energy"] is True and "energy" not in one  # Carefree sees nothing
     assert two["energy"]["sentence"].startswith("Ik meet nog 14 dagen")  # one sentence
     assert "chart" not in two["energy"]
-    # Now and today from Informed (E8.17): the sun, the grid and the house – this house has a
-    # home battery and a car, and neither is shown (E8.4).
+    # Now and today from Informed (E8.17): each battery and the car, only shown (E8.4), and
+    # the sum (E8.21).
     live = two["energy"]["live"]
-    assert set(live) == {"solar", "grid", "house"} and live["house"] is not None
+    assert live["batteries"] and live["batteries"][0]["pct"] is not None
+    assert live["cars"] and live["cars"][0]["plugged"] is True
+    assert live["sum"] is not None and live["sum"]["in"] == live["sum"]["out"]
     assert "charging" not in three["energy"] and "batteries" not in three["energy"]
     chart = three["energy"]["chart"]
     assert len([p for p in chart if not p["past"]]) == 72
-    assert all("battery" not in p and "car" not in p for p in chart)
+    assert all("battery" not in p and "car" not in p for p in chart if not p["past"])
     assert {"today", "month"} <= set(three["energy"]["costs"]) and "tips" in three["energy"]
     assert "table" not in three["energy"]
     # The table per quarter is gone (QA 3, schermen 4): the chart shows the plan.

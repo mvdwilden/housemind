@@ -1,7 +1,7 @@
 // The energy plan in pictures (E8.20, B-223 – B-225, B-253): what the day clock and the plan
 // draw – price bands, the stretches with a negative price, power in and out, the line when
-// touched. Never the home battery or the car (E8.4, E11.52). Showing only: nothing here
-// changes the house.
+// touched. The home battery and the car only before now, as measured (E8.4); in and out add up
+// on both sides of now (E8.21). Showing only: nothing here changes the house.
 
 import type { EnergyBlock, EnergyPoint } from "./types";
 import type { T } from "./ui";
@@ -32,19 +32,37 @@ export function negativeRuns(points: { price: number | null }[]): [number, numbe
   return out;
 }
 
-export type Flow = "solar" | "from_grid" | "house" | "boiler" | "to_grid";
+export type Flow =
+  | "solar"
+  | "from_battery"
+  | "gap"
+  | "from_grid"
+  | "house"
+  | "boiler"
+  | "extra"
+  | "car"
+  | "to_battery"
+  | "to_grid";
 
-/** What comes in (above the line) and what goes out (below it), in watts. No home battery or
- * car (E8.4): while a battery gives to the house, less comes in than goes out. */
+/** What comes in (above the line) and what goes out (below it), in watts; the two add up
+ * (E8.21). Before now what was measured, with the batteries, the car and what went out without
+ * coming in (``gap``); after now the plan, with what HouseMind starts itself (``extra``), and
+ * no battery or car: HouseMind does not steer them and cannot tell what they will do. */
 export function flows(p: EnergyPoint): { up: [Flow, number][]; down: [Flow, number][] } {
+  const battery = p.battery ?? 0;
   return {
     up: [
       ["solar", p.solar],
+      ["from_battery", Math.max(-battery, 0)],
+      ["gap", p.gap ?? 0],
       ["from_grid", Math.max(p.grid, 0)],
     ],
     down: [
       ["house", p.house],
       ["boiler", p.boiler],
+      ["extra", p.extra ?? 0],
+      ["car", p.car ?? 0],
+      ["to_battery", Math.max(battery, 0)],
       ["to_grid", Math.max(-p.grid, 0)],
     ],
   };
@@ -73,8 +91,16 @@ export function readout(p: EnergyPoint, currency: string, t: T, expert = false):
   if (expert && p.sell != null && Math.abs(p.sell - (p.price ?? 0)) > 0.0005) {
     parts.push(`${t("ui.energy.legend.sell")} ${price(p.sell, currency, t)}`);
   }
+  // Every stream at that moment, in one line (E8.21).
+  const battery = p.battery ?? 0;
   parts.push(t("ui.energy.readout.solar", { kw: kw(p.solar, t) }));
+  if (battery < -50) parts.push(t("ui.energy.readout.from_battery", { kw: kw(battery, t) }));
   parts.push(t("ui.energy.readout.house", { kw: kw(p.house, t) }));
+  if ((p.car ?? 0) > 50) parts.push(t("ui.energy.readout.car", { kw: kw(p.car ?? 0, t) }));
+  if (battery > 50) parts.push(t("ui.energy.readout.to_battery", { kw: kw(battery, t) }));
+  if (p.boiler > 50) parts.push(t("ui.energy.readout.boiler", { kw: kw(p.boiler, t) }));
+  if ((p.extra ?? 0) > 50) parts.push(t("ui.energy.readout.extra", { kw: kw(p.extra ?? 0, t) }));
+  if ((p.gap ?? 0) > 50) parts.push(t("ui.energy.readout.gap", { kw: kw(p.gap ?? 0, t) }));
   if (p.grid > 50) parts.push(t("ui.energy.readout.from_grid", { kw: kw(p.grid, t) }));
   else if (p.grid < -50) parts.push(t("ui.energy.readout.to_grid", { kw: kw(p.grid, t) }));
   return parts.join(" · ");

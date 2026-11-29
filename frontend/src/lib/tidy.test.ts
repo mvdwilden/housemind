@@ -75,6 +75,22 @@ describe("the lines under a card of Home Assistant netjes (B-245)", () => {
     ]);
     expect(tidyTitle(item, t)).toBe("ui.tidy.kind.energy_issues#2");
   });
+
+  it("says calmly what Energie misses for its sum, one line each (E8.21)", () => {
+    const energyMissing = [
+      { what: "battery_power", name: "Thuisbatterij" },
+      { what: "charger_settings", name: "Laadpaal" },
+      { what: "sum", name: "", kwh: "1.2" },
+    ];
+    const item = { ...base, kind: "energy_missing" as const, energyMissing };
+    expect(tidyLines(item, t)).toEqual([
+      "ui.tidy.what.energy_missing",
+      'ui.tidy.missing.battery_power{"name":"Thuisbatterij","kwh":""}',
+      'ui.tidy.missing.charger_settings{"name":"Laadpaal","kwh":""}',
+      'ui.tidy.missing.sum{"name":"","kwh":"1format.decimal2"}', // the decimal of the language
+    ]);
+    expect(tidyTitle(item, t)).toBe("ui.tidy.kind.energy_missing#3");
+  });
 });
 
 describe("part C of Home Assistant netjes (B-240 – B-242)", () => {

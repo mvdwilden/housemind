@@ -131,7 +131,7 @@ from housemind.core.model import Entity, HouseModel
 from housemind.energy.country import load_country
 from housemind.energy.integrations import load_integrations
 from housemind.energy.manager import CURRENCY_SIGNS, EnergyManager
-from housemind.energy.meter import live, power
+from housemind.energy.meter import power
 from housemind.energy.model import EnergySettings
 from housemind.energy.prices import load_price_words
 from housemind.energy.setup import energy_words, load_managers
@@ -4052,10 +4052,11 @@ class HouseMind(
         }
         if self.energy is not None and self.energy.setup.has_any:
             setup, states = self.energy.setup, self.world.states
+            flows = self.energy.flows_now(states)
             energy: dict[str, float] = {}
             for key, reading in (
-                ("grid_w", live(states, setup.readings("grid"))),
-                ("solar_w", live(states, setup.readings("solar"))),
+                ("grid_w", flows.grid.watts),
+                ("solar_w", flows.solar.watts),
                 ("battery_pct", power(states, setup.battery_soc)),
             ):
                 if reading is not None:

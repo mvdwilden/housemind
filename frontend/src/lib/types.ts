@@ -299,6 +299,10 @@ export interface EnergyPoint {
   house: number;
   boiler: number;
   grid: number; // + from the grid, − to the grid
+  battery?: number; // measured, before now only: + charging, − giving (E8.4, E8.21)
+  car?: number; // measured, before now only
+  extra?: number; // after now: what HouseMind plans besides the boiler (preheating, an appliance)
+  gap?: number; // measured: what went out without coming in – a measurement is missing (E8.21)
   past: boolean; // before now: what was measured today
   sell?: number | null; // Expert: the price for giving back (B-225)
   solarLow?: number; // Expert: the margin of the sun, when HouseMind measured enough (B-225)
@@ -309,6 +313,7 @@ export interface EnergyPoint {
 export interface EnergyClock {
   start: number; // minutes after midnight of the first quarter
   now: string;
+  soc?: number | null; // how full the home battery is now, measured (E8.4)
   doing: string | null;
   summary: string; // the clock in words, for who cannot see the colours
   points: { at: string; price: number | null; solar: number; doing: string | null }[];
@@ -328,18 +333,42 @@ export interface EnergyBlock {
   expected?: string | null; // what it should bring (E8.15)
 }
 
+// The sum (E8.21): in and out, and what went out without coming in.
+export interface EnergySum {
+  in: number;
+  out: number;
+  gap: number;
+}
+
+export type EnergyTodayKey =
+  | "solar_kwh"
+  | "import_kwh"
+  | "battery_out_kwh"
+  | "house_kwh"
+  | "car_kwh"
+  | "battery_in_kwh"
+  | "export_kwh";
+
+export interface EnergyLive {
+  solar: number | null;
+  grid: number | null; // + from the grid, − to the grid
+  house: number | null; // the rest
+  batteries?: { name: string | null; pct: number | null; watts: number | null; about?: boolean }[]; // + charging
+  cars?: { name: string | null; watts: number | null; plugged: boolean | null; pct: number | null; about?: boolean }[];
+  about?: string[]; // "solar", "grid": roughly, from a kWh counter
+  sum?: EnergySum | null;
+}
+
 export interface EnergyView {
   sentence: string;
   more?: string; // Lees meer: the manual's part that explains the sentence (E8.6)
   has: Record<string, boolean | number>;
-  // Now and today (E8.17, B-252): the sun, the grid and the house – never a home battery or the
-  // car (E8.4, E11.52).
-  live?: {
-    solar: number | null;
-    grid: number | null;
-    house: number | null;
-  };
-  today?: Partial<Record<"import_kwh" | "export_kwh" | "solar_kwh", number>>;
+  // Now and today (E8.17, B-252, E8.21): the sun, the grid, each home battery and each car –
+  // only shown (E8.4) – and the house as the rest, with the sum.
+  live?: EnergyLive;
+  today?: Partial<Record<EnergyTodayKey, number>>;
+  todaySum?: EnergySum;
+  without?: string; // what the plan after now leaves out ("zonder batterij en auto")
   chart?: EnergyPoint[];
   clock?: EnergyClock | null;
   blocks?: EnergyBlock[];
@@ -848,6 +877,7 @@ export interface TidyItem {
     | "integration_silent"
     | "energy_no_grid"
     | "energy_issues"
+    | "energy_missing"
     | "unused_on"
     | "unused_off";
   name: string;
@@ -869,6 +899,7 @@ export interface TidyItem {
   meter?: { role: string; value: string; unit: string | null; expected_wh: number | null }; // B-265
   candidates?: { entityId: string; name: string; room: string | null }[]; // B-267
   issues?: { type: string; entityId: string; name: string; room: string | null }[]; // B-267
+  energyMissing?: { what: string; name: string; kwh?: string | null }[]; // E8.21
   can: ("off" | "off_all" | "not_duplicate" | "leave" | "mark" | "review" | "keep_on" | "keep")[]; // B-239, B-243, B-244
   markTarget: string | null; // what 'Bewust uit' goes on
   suggestMark?: { how: "hours" | "dark"; start?: string; end?: string }; // 'Meestal uit … – bewust?'

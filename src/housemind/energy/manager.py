@@ -12,8 +12,9 @@ from zoneinfo import ZoneInfo
 
 from housemind.core.clock import Clock
 from housemind.core.model import WHOLE_HOUSE, Area, HouseModel, State
-from housemind.energy.battery import find_batteries
+from housemind.energy.battery import Signs, find_batteries
 from housemind.energy.country import CountryRules
+from housemind.energy.flows import Now, read_now
 from housemind.energy.heat import (
     BOILER_KWH_PER_C,
     BOILER_LOSS,
@@ -62,6 +63,7 @@ LEGACY_SETTINGS = (
 )
 INFO_ONLY = "energy_info_only"
 DAY_START = "energy_day_start"
+SIGNS = "energy_battery_signs"  # which way each battery's power counts, learned (E8.22)
 DEFAULT_HOUSE_W = 400.0
 
 
@@ -107,6 +109,7 @@ class EnergyManager:
     ledger: Ledger | None = None
     # The device meters at the start of the day, for what each used today (E8.17, B-255).
     _day_start: dict[str, Any] = field(default_factory=dict)
+    signs: Signs = field(default_factory=Signs)
 
     async def start(
         self,
@@ -138,6 +141,12 @@ class EnergyManager:
         old = await self.db.get_setting("energy_own") or {}
         self._saved = (self._legionella_at,)
         self._day_start = await self.db.get_setting(DAY_START) or {}
+        votes = await self.db.get_setting(SIGNS) or {}
+        self.signs = Signs(
+            {str(k): int(v) for k, v in votes.items() if isinstance(v, int)}
+            if isinstance(votes, dict)
+            else {}
+        )
         await self.refresh(model, states, words)
         self.own = Ownership(self.db)
         first = None
@@ -285,11 +294,12 @@ class EnergyManager:
             return None
         await self._read_solar(now)
         await self._start_of_day(now, states)
-        self.meter.sample(self.setup, states)
+        self.meter.sample(self.setup, states, now, self.signs)
         current = quarter_floor(now)
         if self.quarter_start is None:
             self.quarter_start = current
             self.meter.counters = self.meter._counters(self.setup, states)
+            self.meter.counted_at = now
             self.meter.samples = []
             return None
         if current <= self.quarter_start:
@@ -298,7 +308,7 @@ class EnergyManager:
         raw = self.raw_prices(states, start, 1)[0]
         market = self._market(states)
         buy, sell = prices_for(self.country, raw, market, start, None)
-        quarter = self.meter.close(self.setup, states, start, buy, sell)
+        quarter = self.meter.close(self.setup, states, start, buy, sell, now)
         local = start.astimezone(self._tz)
         dtype = day_type(local.date(), self.country_code).value
         index = local.hour * 4 + local.minute // 15
@@ -308,7 +318,10 @@ class EnergyManager:
         await self.meter.store(
             quarter, local.date().isoformat(), self.outdoor(states), self.planning(start)
         )
-        await self.profiles.learn("house", dtype, index, quarter.house_w)
+        if not quarter.gap_kwh:  # a quarter with a missing measurement teaches nothing
+            await self.profiles.learn("house", dtype, index, quarter.house_w)
+        if any([self.signs.learn(*found) for found in quarter.learn]):
+            await self.db.set_setting(SIGNS, dict(self.signs.votes))
         await self._learn_heat(current, states, dtype, index)
         await self._book(current, states)
         if self.setup.solar_energy or self.setup.solar_power:
@@ -536,6 +549,43 @@ class EnergyManager:
 
     # -- now and today (E8.17, B-252, B-255) ------------------------------------------------
 
+    async def missing(self, states: dict[str, State], now: datetime) -> list[dict[str, str]]:
+        """What Energie misses to make its sum exact, for Check-up (E8.21): a meter in the
+        energy settings without any power, a home battery or charge point that is not in the
+        energy settings, and a day so far whose sum did not add up. Only said: HouseMind
+        changes nothing in Home Assistant."""
+        from housemind.energy.battery import empty
+        from housemind.energy.flows import FLOOR_DAY_KWH
+
+        s = self.setup
+        found: list[dict[str, str]] = []
+        if (s.grid_import or s.grid_export) and not s.grid_readings:
+            found.append({"what": "grid_power", "name": ""})
+        for part in s.solar_parts:
+            if part.named and part.energy and not part.readings:
+                found.append({"what": "solar_power", "name": part.name})
+        for battery in s.batteries:
+            if empty(battery, states):
+                continue
+            if not battery.named:
+                found.append({"what": "battery_settings", "name": battery.name})
+            elif not battery.powers and not battery.rate:
+                found.append({"what": "battery_power", "name": battery.name})
+        for charger in s.chargers:
+            if not charger.named:
+                found.append({"what": "charger_settings", "name": charger.name})
+            elif not charger.powers:
+                found.append({"what": "charger_power", "name": charger.name})
+        today = await self.today(now)
+        if float(today.get("gap_kwh") or 0.0) > FLOOR_DAY_KWH:
+            found.append({"what": "sum", "name": "", "kwh": f"{float(today['gap_kwh']):.1f}"})
+        return found
+
+    def flows_now(self, states: dict[str, State]) -> Now:
+        """What flows now: the sun, the grid, each battery and each charge point (E8.21)."""
+        rates = self.meter.rates if self.meter is not None else None
+        return read_now(self.setup, states, self.signs, rates)
+
     def _midnight(self, now: datetime) -> datetime:
         local = now.astimezone(self._tz)
         return local.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -549,6 +599,8 @@ class EnergyManager:
             "SELECT SUM(import_kwh) AS import_kwh, SUM(export_kwh) AS export_kwh, "
             "SUM(solar_kwh) AS solar_kwh, SUM(battery_in_kwh) AS battery_in_kwh, "
             "SUM(battery_out_kwh) AS battery_out_kwh, SUM(car_kwh) AS car_kwh, "
+            "SUM(COALESCE(NULLIF(house_kwh, 0), house_w / 4000.0)) AS house_kwh, "
+            "SUM(gap_kwh) AS gap_kwh, "
             "SUM(cost) AS cost, COUNT(*) AS n FROM energy_quarters WHERE start >= ?",
             (self._midnight(now).astimezone(UTC).isoformat(),),
         )
@@ -574,10 +626,11 @@ class EnergyManager:
                 "start": datetime.fromisoformat(r["start"]),
                 "price": r["price"],
                 "solar": float(r["solar_kwh"]) * 4000,
-                "house": float(r["house_w"]),
+                "house": float(r["house_kwh"]) * 4000 if r["house_kwh"] else float(r["house_w"]),
                 "battery": (float(r["battery_in_kwh"]) - float(r["battery_out_kwh"])) * 4000,
                 "car": float(r["car_kwh"]) * 4000,
                 "grid": (float(r["import_kwh"]) - float(r["export_kwh"])) * 4000,
+                "gap": float(r["gap_kwh"] or 0.0) * 4000,
             }
             for r in rows
         ]

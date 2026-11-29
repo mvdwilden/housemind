@@ -182,5 +182,5 @@ async def test_today_costs_and_the_biggest_users(tmp_path: Path) -> None:
     assert nothing is not None and "kostte" not in nothing["sentence"]  # nothing measured
     view = await energy(hm, "nl", 3)
     assert view is not None and view["costs"]["month"].endswith("3,25")
-    assert "tips" in view and "batteries" not in view["live"]  # read, never shown (E8.4)
+    assert "tips" in view and view["live"]["batteries"]  # shown, never steered (E8.4)
     await hm.stop()

@@ -1,8 +1,9 @@
 <script lang="ts">
   // The day clock (E8.20, B-223, B-253): the coming 24 hours as a clock. Outside the price per
   // quarter (blue when negative, orange when dear), in the middle the sun, inside what HouseMind
-  // does; the now in the centre. No home battery (E8.4, E11.52). Touching a quarter says it in
-  // words; the sentence below says it all.
+  // does; in the centre the now, how full the home battery is (measured: HouseMind does not
+  // steer it, E8.4) and what HouseMind does. Touching a quarter says it in words; the sentence
+  // below says it all.
   import { kw, price, priceBand } from "../lib/energyplan";
   import type { EnergyClock } from "../lib/types";
   import type { T } from "../lib/ui";
@@ -66,8 +67,15 @@
       <line x1={C} y1={C} x2={px} y2={py} class="hand picked" />
     {/if}
     <circle cx={C} cy={C} r="54" class="middle" />
-    <text x={C} y={clock.doing ? C - 6 : C + 4} class="small">{clock.now}</text>
-    {#if clock.doing}<text x={C} y={C + 14} class="small">{clock.doing}</text>{/if}
+    {#if clock.soc !== null && clock.soc !== undefined}
+      <text x={C} y={C - 22} class="small">{clock.now}</text>
+      <text x={C} y={C + 6} class="big">{clock.soc} %</text>
+      <text x={C} y={C + 22} class="small">{t("ui.energy.clock.battery")}</text>
+      {#if clock.doing}<text x={C} y={C + 38} class="small doing">{clock.doing}</text>{/if}
+    {:else}
+      <text x={C} y={clock.doing ? C - 6 : C + 4} class="small">{clock.now}</text>
+      {#if clock.doing}<text x={C} y={C + 14} class="small">{clock.doing}</text>{/if}
+    {/if}
   </svg>
   <div class="side">
     <p class="line" aria-live="polite">{line}</p>
@@ -100,7 +108,9 @@
   .hand { stroke: var(--muted); stroke-width: 1.5; }
   .hand.picked { stroke: var(--text); }
   .middle { fill: var(--surface); stroke: var(--line); }
-  .hour, .small { text-anchor: middle; fill: var(--muted); font-size: 12px; }
+  .hour, .small, .big { text-anchor: middle; fill: var(--muted); font-size: 12px; }
+  .big { fill: var(--text); font-size: 26px; font-family: var(--font-display); font-weight: 700; }
+  .small.doing { fill: var(--text); font-size: 11px; }
   .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: calc(13px * var(--text-scale)); }
   .legend i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
   .summary { margin: 4px 0 0; color: var(--muted); font-size: calc(14px * var(--text-scale)); }

@@ -125,7 +125,7 @@ async def huis_expert(page: Page) -> bytes:
 
 async def energie_meten(page: Page) -> bytes:
     """Energie in the first days: the sentence, the days measured and Nu en vandaag, with the
-    demo house's sun and use of a minute – down to the end of the flow."""
+    demo house's sun, battery, car and use of a minute – down to the sum under the flow."""
     hm, ha = _HOUSE["hm"], _HOUSE["ha"]
     sim = EnergySim(ha, ZoneInfo("Europe/Amsterdam"))  # the zone of AT
     await sim.step(hm.clock.now() - timedelta(minutes=1))  # the prices
@@ -137,6 +137,8 @@ async def energie_meten(page: Page) -> bytes:
     await _tab(page, "energy")
     card, flow = page.locator("main section.card").first, page.locator("main .flow").first
     await flow.wait_for(timeout=10000)
+    if await page.locator("main .flow + .sum").count():  # the sum, under the flow (E8.21)
+        flow = page.locator("main .flow + .sum").first
     await card.scroll_into_view_if_needed()
     await page.evaluate(SETTLE)
     top, end = await card.bounding_box(), await flow.bounding_box()

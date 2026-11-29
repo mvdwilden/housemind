@@ -13,9 +13,9 @@ Explainable rules instead of a black box, fast enough for a small computer:
 - the administrator's goal (E8.2): lowest cost (default), own power first, least CO₂ (own sun
   first as well: Home Assistant has no forecast of the grid's CO₂), or a mix
 
-The home battery and the car are not in it: HouseMind only watches them (E8.4, B-250). A
-battery that steers itself is not in the expected grid either – HouseMind does not know what it
-will do.
+The home battery and the car are not in it: HouseMind only watches them (E8.4, B-250), and
+cannot tell what they will do. A battery that steers itself is not in the expected grid either;
+the chart says so ("without battery and car").
 
 The plan is pure: the same forecast gives the same plan. Each step carries a reason key and
 values for the plain-language explanation (E8.18).
@@ -87,6 +87,9 @@ class Plan:
     steps: list[Step]
     boiler_w: list[float]
     grid_w: list[float]
+    # What else HouseMind plans to use per quarter – preheating, an appliance it starts – so
+    # the chart can draw it and in and out add up after now too (E8.21).
+    extra_w: list[float] = field(default_factory=list)
 
     def now(self, moment: datetime) -> dict[str, Step]:
         """The step of every device at this moment."""
@@ -272,7 +275,7 @@ def make_plan(slots: list[Slot], start: Start, settings: EnergySettings, made: d
                 )
             )
     steps.sort(key=lambda s: s.start)
-    return Plan(made, slots, steps, boiler_w, grid)
+    return Plan(made, slots, steps, boiler_w, grid, extra_w)
 
 
 def _boiler(

@@ -592,7 +592,8 @@
               period={logPeriod.period} day={logPeriod.day} onperiod={(period, day) => { logPeriod = { period, day }; getLog(); }}
               focus={logFocus} onfocused={() => (logFocus = null)} />
           {:else if activeTab === "energy" && snap.energy}
-            <Energy energy={snap.energy} {level} {t} onmore={(id) => { helpFocus = { kind: "manual", id }; open("help"); }} />
+            <Energy energy={snap.energy} {level} {t} onmore={(id) => { helpFocus = { kind: "manual", id }; open("help"); }}
+              ontidy={snap.user.isAdmin ? showTidy : undefined} />
           {:else if activeTab === "brain"}
             <Brain {snap} {t} send={(m) => conn.send(m)} onmore={(id) => { helpFocus = { kind: "manual", id }; open("help"); }}
               onlimit={snap.user.isAdmin ? () => conn.onopen?.({ sheet: "settings", section: "max_step" }) : undefined}

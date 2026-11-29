@@ -1,20 +1,26 @@
 """The energy meter: what the house took, gave back, made and paid per quarter and per day.
 
-Counters come from the meters in HA's energy settings (kWh, always increasing). Without
-counters the live power is integrated. The cost uses the quarter's price, with tax and VAT from
+Counters come from the meters in HA's energy settings (kWh, always increasing): the grid, every
+meter of the sun, every home battery and every charge point. Without a counter the live power
+is integrated. The house is the rest, and a quarter or a day where more went out than came in
+keeps that difference apart (E8.21). The cost uses the quarter's price, with tax and VAT from
 the country file when the price entity gives market prices (E8.3).
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import datetime
-from typing import Any
+from datetime import datetime, timedelta
+from typing import TYPE_CHECKING, Any
 
 from housemind.core.model import State
 from housemind.energy.country import CountryRules
 from housemind.energy.setup import EnergySetup, Reading
 from housemind.memory.database import Database
+
+if TYPE_CHECKING:
+    from housemind.energy.battery import Signs
 
 
 def _number(state: State | None) -> float | None:
@@ -46,12 +52,57 @@ def power(states: dict[str, State], entity_id: str | None) -> float | None:
 
 def live(states: dict[str, State], readings: list[Reading]) -> float | None:
     """The first reading that has a value now, in W; the phases of a meter only when each has
-    one, so a missing phase never makes the grid look smaller."""
+    one, so a missing phase never makes the grid look smaller. A part that starts with "-"
+    counts the other way (E8.22)."""
     for reading in readings:
-        values = [v for e in reading if (v := power(states, e)) is not None]
+        values = [v for e in reading if (v := _signed(states, e)) is not None]
         if reading and len(values) == len(reading):
             return sum(values)
     return None
+
+
+def _signed(states: dict[str, State], part: str) -> float | None:
+    if part.startswith("-"):
+        value = power(states, part[1:])
+        return -value if value is not None else None
+    return power(states, part)
+
+
+RATE_WINDOW = timedelta(minutes=10)  # a counter's last minutes, for a power without a sensor
+RATE_SPAN = timedelta(minutes=2)  # at least this long, or it says nothing yet
+
+
+@dataclass(slots=True)
+class Rates:
+    """How fast kWh counters went up over the last minutes, as power: 'now' for what has no
+    power sensor – roughly, and the screen says so (E8.22)."""
+
+    seen: dict[str, list[tuple[datetime, float]]] = field(default_factory=dict)
+
+    def note(self, now: datetime, states: dict[str, State], entity_ids: Iterable[str]) -> None:
+        for entity_id in entity_ids:
+            value = _number(states.get(entity_id))
+            if value is None:
+                continue
+            rows = self.seen.setdefault(entity_id, [])
+            if rows and (now <= rows[-1][0] or value < rows[-1][1]):
+                if value < rows[-1][1]:
+                    rows.clear()  # a counter that started again
+                else:
+                    continue
+            rows.append((now, value))
+            while len(rows) > 2 and now - rows[1][0] >= RATE_WINDOW:
+                rows.pop(0)
+
+    def watts(self, entity_ids: Iterable[str]) -> float | None:
+        total = 0.0
+        for entity_id in entity_ids:
+            rows = self.seen.get(entity_id) or []
+            if len(rows) < 2 or rows[-1][0] - rows[0][0] < RATE_SPAN:
+                return None
+            hours = (rows[-1][0] - rows[0][0]).total_seconds() / 3600
+            total += (rows[-1][1] - rows[0][1]) / hours * 1000
+        return total
 
 
 @dataclass(slots=True)
@@ -66,6 +117,16 @@ class Quarter:
     house_w: float = 0.0
     price: float | None = None
     export_price: float | None = None
+    gap_kwh: float = 0.0  # more went out than came in: a measurement is missing (E8.21)
+    # Per battery power sensor: its average as it reads, and the kWh charged and given – for
+    # learning which way it counts (E8.22). Not stored.
+    learn: list[tuple[str, float, float, float]] = field(default_factory=list)
+
+    hours: float = 0.25  # how long it was measured: the first after a start is shorter
+
+    @property
+    def house_kwh(self) -> float:
+        return self.house_w * self.hours / 1000
 
     @property
     def cost(self) -> float:
@@ -80,32 +141,50 @@ class Meter:
     samples: list[dict[str, float]] = field(default_factory=list)
     counters: dict[str, float] = field(default_factory=dict)
     quarter_start: datetime | None = None
+    rates: Rates = field(default_factory=Rates)
+    counted_at: datetime | None = None  # when ``counters`` were read
 
-    def sample(self, setup: EnergySetup, states: dict[str, State]) -> None:
+    def sample(
+        self,
+        setup: EnergySetup,
+        states: dict[str, State],
+        now: datetime | None = None,
+        signs: Signs | None = None,
+    ) -> None:
         """Called every tick: live power, for quarters without counters and the profiles."""
+        from housemind.energy.flows import read_now
+
+        if now is not None:
+            self.rates.note(now, states, _all_counters(setup))
+        flows = read_now(setup, states, signs, self.rates)
         row: dict[str, float] = {}
-        for key, value in (
-            ("grid", live(states, setup.readings("grid"))),
-            ("solar", live(states, setup.readings("solar"))),
-            ("battery", live(states, setup.readings("battery"))),
-            ("car", power(states, setup.charger_power)),
-        ):
+        if flows.grid.watts is not None:
+            row["grid"] = flows.grid.watts
+        if flows.solar.watts is not None:
+            row["solar"] = flows.solar.watts
+        for i, value in enumerate(flows.solar_parts):
+            if value is not None:
+                row[f"solar:{i}"] = value
+        for battery, flow in flows.batteries:
+            if flow.watts is not None:
+                row[f"battery:{battery.key}"] = flow.watts
+        for key, (sensor, raw) in flows.sensors.items():
+            row[f"raw:{key}:{sensor}"] = raw
+        for charger, flow in flows.chargers:
+            if flow.watts is not None:
+                row[f"car:{charger.key}"] = flow.watts
+        for key, value in (("battery", flows.battery_w), ("car", flows.car_w)):
             if value is not None:
                 row[key] = value
         self.samples.append(row)
 
     def _counters(self, setup: EnergySetup, states: dict[str, State]) -> dict[str, float]:
+        """What every counter shows now, per entity."""
         found = {}
-        for key, entities in (
-            ("import", setup.grid_import),
-            ("export", setup.grid_export),
-            ("solar", setup.solar_energy),
-            ("battery_in", setup.battery_in),
-            ("battery_out", setup.battery_out),
-        ):
-            value = total(states, entities)
+        for entity_id in _all_counters(setup):
+            value = _number(states.get(entity_id))
             if value is not None:
-                found[key] = value
+                found[entity_id] = value
         return found
 
     def close(
@@ -115,49 +194,98 @@ class Meter:
         start: datetime,
         price: float | None,
         export_price: float | None,
+        now: datetime | None = None,
     ) -> Quarter:
-        """End the quarter that began at ``start`` and start the next one."""
+        """End the quarter that began at ``start`` and start the next one. Power without a
+        counter counts for as long as the counters counted – the first quarter after a start
+        is shorter – so the two always cover the same time (E8.21)."""
+        from housemind.energy.flows import FLOOR_QUARTER_KWH, balance, solar_total
+
         quarter = Quarter(start, price=price, export_price=export_price)
         now_counters = self._counters(setup, states)
         hours = 0.25
+        if now is not None and self.counted_at is not None and now > self.counted_at:
+            hours = min(1.0, (now - self.counted_at).total_seconds() / 3600)
 
         def mean(key: str) -> float | None:
             values = [s[key] for s in self.samples if key in s]
             return sum(values) / len(values) if values else None
 
-        def delta(key: str) -> float | None:
-            if key in now_counters and key in self.counters:
-                return max(0.0, now_counters[key] - self.counters[key])
-            return None
+        def delta(entity_ids: list[str]) -> float | None:
+            """What these counters counted this quarter; nothing known when one of them has
+            no value at either end."""
+            if not entity_ids:
+                return None
+            if any(e not in now_counters or e not in self.counters for e in entity_ids):
+                return None
+            return sum(max(0.0, now_counters[e] - self.counters[e]) for e in entity_ids)
 
-        grid, solar, battery, car = mean("grid"), mean("solar"), mean("battery"), mean("car")
-        quarter.import_kwh = delta("import") or (
-            max(0.0, grid) * hours / 1000 if grid is not None else 0.0
-        )
-        quarter.export_kwh = delta("export") or (
-            max(0.0, -grid) * hours / 1000 if grid is not None else 0.0
-        )
-        quarter.solar_kwh = delta("solar") or (
-            max(0.0, solar) * hours / 1000 if solar is not None else 0.0
-        )
-        quarter.battery_in_kwh = delta("battery_in") or (
-            max(0.0, battery) * hours / 1000 if battery is not None else 0.0
-        )
-        quarter.battery_out_kwh = delta("battery_out") or (
-            max(0.0, -battery) * hours / 1000 if battery is not None else 0.0
-        )
-        quarter.car_kwh = max(0.0, car) * hours / 1000 if car is not None else 0.0
-        # What the house itself used, without battery and car (for the profile).
-        house_kwh = (
-            quarter.import_kwh
-            - quarter.export_kwh
-            + quarter.solar_kwh
-            - quarter.battery_in_kwh
-            + quarter.battery_out_kwh
-            - quarter.car_kwh
-        )
-        quarter.house_w = max(0.0, house_kwh * 1000 / hours)
+        def kwh(watts: float | None, sign: float = 1.0) -> float:
+            return max(0.0, sign * watts) * hours / 1000 if watts is not None else 0.0
+
+        grid = mean("grid")
+        imported, exported = delta(setup.grid_import), delta(setup.grid_export)
+        quarter.import_kwh = imported if imported is not None else kwh(grid)
+        quarter.export_kwh = exported if exported is not None else kwh(grid, -1.0)
+
+        # The sun: every meter, its counter where it has one (E8.22) – never one that is only
+        # the total of the others twice.
+        if setup.solar_parts:
+            counted = [delta(p.energy) for p in setup.solar_parts]
+            means = [mean(f"solar:{i}") for i in range(len(setup.solar_parts))]
+            powers = [
+                m if m is not None else (c * 4000 if c is not None else None)
+                for c, m in zip(counted, means, strict=True)
+            ]
+            _, used = solar_total(powers, [p.entry for p in setup.solar_parts])
+            for i in used:
+                part = counted[i]
+                quarter.solar_kwh += part if part is not None else kwh(means[i])
+        else:
+            solar = mean("solar")
+            quarter.solar_kwh = solar * hours / 1000 if solar is not None else 0.0
+
+        # Every home battery and every charge point, each with its own counters.
+        if setup.batteries:
+            for battery in setup.batteries:
+                watts = mean(f"battery:{battery.key}")
+                charged, given = delta(battery.energy_in), delta(battery.energy_out)
+                quarter.battery_in_kwh += charged if charged is not None else kwh(watts)
+                quarter.battery_out_kwh += given if given is not None else kwh(watts, -1.0)
+                if charged is not None and given is not None:
+                    prefix = f"raw:{battery.key}:"
+                    raws = [
+                        (k, [s[k] for s in self.samples if k in s])
+                        for k in sorted({k for s in self.samples for k in s})
+                        if k.startswith(prefix)
+                    ]
+                    if raws:
+                        sensor, values = max(raws, key=lambda r: len(r[1]))
+                        raw = sum(values) / len(values)
+                        quarter.learn.append((sensor[len(prefix) :], raw, charged, given))
+        else:  # a setup made by hand
+            watts = mean("battery")
+            charged, given = delta(setup.battery_in), delta(setup.battery_out)
+            quarter.battery_in_kwh = charged if charged is not None else kwh(watts)
+            quarter.battery_out_kwh = given if given is not None else kwh(watts, -1.0)
+        if setup.chargers:
+            for charger in setup.chargers:
+                charged = delta(charger.energy)
+                quarter.car_kwh += (
+                    charged if charged is not None else kwh(mean(f"car:{charger.key}"))
+                )
+        else:
+            quarter.car_kwh = kwh(mean("car"))
+
+        # The house is the rest; what went out without coming in stays apart (E8.21).
+        into = quarter.import_kwh + quarter.solar_kwh + quarter.battery_out_kwh
+        out = quarter.export_kwh + quarter.battery_in_kwh + quarter.car_kwh
+        found = balance(into, out, FLOOR_QUARTER_KWH)
+        quarter.house_w = found.house * 1000 / hours
+        quarter.hours = hours
+        quarter.gap_kwh = found.gap
         self.counters = now_counters
+        self.counted_at = now
         self.samples = []
         return quarter
 
@@ -166,8 +294,8 @@ class Meter:
     ) -> None:
         await self.db.execute(
             "INSERT OR REPLACE INTO energy_quarters(start, import_kwh, export_kwh, solar_kwh, "
-            "battery_in_kwh, battery_out_kwh, car_kwh, house_w, price, export_price, cost) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            "battery_in_kwh, battery_out_kwh, car_kwh, house_w, price, export_price, cost, "
+            "house_kwh, gap_kwh) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
                 quarter.start.isoformat(),
                 quarter.import_kwh,
@@ -180,19 +308,28 @@ class Meter:
                 quarter.price,
                 quarter.export_price,
                 quarter.cost,
+                quarter.house_kwh,
+                quarter.gap_kwh,
             ),
         )
+        # Per day also the house, the batteries and the car, so the day's sum can be told
+        # (E8.21).
         await self.db.execute(
             "INSERT INTO energy_days(day, import_kwh, export_kwh, solar_kwh, car_kwh, cost, "
-            "outdoor_sum, outdoor_n, price_sum, price_n, planning) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(day) DO UPDATE SET "
+            "outdoor_sum, outdoor_n, price_sum, price_n, planning, house_kwh, battery_in_kwh, "
+            "battery_out_kwh, gap_kwh) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(day) DO UPDATE SET "
             "import_kwh = import_kwh + excluded.import_kwh, "
             "export_kwh = export_kwh + excluded.export_kwh, "
             "solar_kwh = solar_kwh + excluded.solar_kwh, car_kwh = car_kwh + excluded.car_kwh, "
             "cost = cost + excluded.cost, outdoor_sum = outdoor_sum + excluded.outdoor_sum, "
             "outdoor_n = outdoor_n + excluded.outdoor_n, "
             "price_sum = price_sum + excluded.price_sum, price_n = price_n + excluded.price_n, "
-            "planning = max(planning, excluded.planning)",
+            "planning = max(planning, excluded.planning), "
+            "house_kwh = house_kwh + excluded.house_kwh, "
+            "battery_in_kwh = battery_in_kwh + excluded.battery_in_kwh, "
+            "battery_out_kwh = battery_out_kwh + excluded.battery_out_kwh, "
+            "gap_kwh = gap_kwh + excluded.gap_kwh",
             (
                 day,
                 quarter.import_kwh,
@@ -205,6 +342,10 @@ class Meter:
                 quarter.price or 0.0,
                 1 if quarter.price is not None else 0,
                 int(planning),
+                quarter.house_kwh,
+                quarter.battery_in_kwh,
+                quarter.battery_out_kwh,
+                quarter.gap_kwh,
             ),
         )
 
@@ -242,3 +383,15 @@ def prices_for(
     else:
         sell = raw if market else raw / (1 + country.vat) - country.energy_tax_per_kwh
     return buy, sell  # at a negative price giving back costs money
+
+
+def _all_counters(setup: EnergySetup) -> list[str]:
+    """Every kWh counter the meter follows: the grid, the sun, each battery and each charge
+    point (E8.22)."""
+    found = [*setup.grid_import, *setup.grid_export]
+    found += [e for p in setup.solar_parts for e in p.energy] or setup.solar_energy
+    found += [e for b in setup.batteries for e in (*b.energy_in, *b.energy_out)]
+    if not setup.batteries:
+        found += [*setup.battery_in, *setup.battery_out]
+    found += [e for c in setup.chargers for e in c.energy]
+    return list(dict.fromkeys(found))

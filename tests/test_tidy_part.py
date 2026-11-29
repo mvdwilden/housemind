@@ -65,11 +65,13 @@ async def test_the_round_waits_for_home_assistant_and_finds_what_is_broken(
         "meter_still",
         "integration_silent",
         "energy_issues",
+        "energy_missing",  # E8.21: the attic battery and the charge point are not in Energie
     }
-    assert len(view["broken"]) == 9
+    assert len(view["broken"]) == 10
+    assert not kinds["energy_missing"]["heavy"]  # a calm line
     # B-240, B-241: two automations that have not run for long, and a backup of 9 days old;
     # E14.9: one card for the old loose backups.
-    assert view["count"] == 9 + len(view["unused"]) + 2 == 13
+    assert view["count"] == 10 + len(view["unused"]) + 2 == 14
     down = kinds["integration_down"]
     assert down["name"] == "Weerstation" and down["state"] == "setup_retry"
     assert down["followsCount"] == 2
@@ -123,7 +125,7 @@ async def test_only_administrators_see_it_and_check_now_waits_a_minute(tmp_path:
         await ws.send_json({"type": "hello", "browserLanguage": "nl"})
         await ws.send_json({"type": "get", "what": "tidy"})
         data = await _next(ws, "tidy")
-        assert data["count"] == 13 and data["checkedAt"]  # 9 broken, 2 old automations, 2 backup
+        assert data["count"] == 14 and data["checkedAt"]  # 10 broken, 2 old automations, 2 backup
         await clock.advance(120)
         await ws.send_json({"type": "tidy", "do": "check"})
         again = await _next(ws, "tidy")

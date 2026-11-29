@@ -377,4 +377,14 @@ MIGRATIONS: list[list[str]] = [
         )""",
         "CREATE INDEX IF NOT EXISTS alarm_log_at ON alarm_log(at)",
     ],
+    # 25 -> 26: one sum for Energie (E8.21): per quarter the house in kWh and what went out
+    # without coming in, and per day also the house, the home batteries and that difference.
+    [
+        "ALTER TABLE energy_quarters ADD COLUMN house_kwh REAL NOT NULL DEFAULT 0",
+        "ALTER TABLE energy_quarters ADD COLUMN gap_kwh REAL NOT NULL DEFAULT 0",
+        "ALTER TABLE energy_days ADD COLUMN house_kwh REAL NOT NULL DEFAULT 0",
+        "ALTER TABLE energy_days ADD COLUMN battery_in_kwh REAL NOT NULL DEFAULT 0",
+        "ALTER TABLE energy_days ADD COLUMN battery_out_kwh REAL NOT NULL DEFAULT 0",
+        "ALTER TABLE energy_days ADD COLUMN gap_kwh REAL NOT NULL DEFAULT 0",
+    ],
 ]

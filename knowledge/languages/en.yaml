@@ -388,6 +388,7 @@ ui:
         preheat: "preheating until {time}"
         limit: "feeding back limited until {time}"
         start: "appliance starts, until {time}"
+      battery: "battery"
     block:
       heat: "extra hot"
       preheat: "preheat"
@@ -408,6 +409,12 @@ ui:
       house: "house {kw}"
       from_grid: "from the grid {kw}"
       to_grid: "to the grid {kw}"
+      from_battery: "from the battery {kw}"
+      to_battery: "into the battery {kw}"
+      car: "car {kw}"
+      boiler: "boiler {kw}"
+      extra: "appliance or preheating {kw}"
+      gap: "not measured {kw}"
     legend:
       price: price
       solar: sun
@@ -420,6 +427,11 @@ ui:
       expensive: "expensive"
       margin: "margin of the sun"
       sell: "feed-in price"
+      from_battery: "from the battery"
+      to_battery: "into the battery"
+      car: "car"
+      extra: "appliance or preheating"
+      gap: "not measured"
     savings: Saving
     cost: cost
     expected: without HouseMind
@@ -446,11 +458,24 @@ ui:
       from_grid: "From the grid"
       to_grid: "To the grid"
       house: "House"
+      battery: "Battery"
+      car: "Car"
+      charging: "charging"
+      giving: "supplying"
+      idle: "waiting"
+      plugged: "plugged in"
+      about: "about {kw}"
     today:
       title: "Today"
       solar_kwh: "Produced"
       import_kwh: "From the grid"
       export_kwh: "To the grid"
+      house_kwh: "House"
+      battery_in_kwh: "Into the battery"
+      battery_out_kwh: "From the battery"
+      car_kwh: "Car"
+      into: "In"
+      out: "Out"
     measured: "measured"
     tips: "Tips"
     costs:
@@ -472,6 +497,17 @@ ui:
       resting: "resting: it did not pay, I will try again later"
     block_expected: "expected to bring {saving}"
     calc: "Now {now}/kWh, later {later}/kWh, {kept}% is left: {saving}"
+    sum:
+      line: "In {in} · out {out}"
+      ok: "It adds up"
+      wrong: "It does not add up"
+      gap_now: "{kw} more goes out than comes in. A measurement is probably missing."
+      gap_today: "Today {kwh} more went out than came in. A measurement is probably missing."
+      check_up: "See Check-up"
+    without:
+      battery_car: "without battery and car"
+      battery: "without battery"
+      car: "without car"
   coming_later: This part comes in a next version.
   menu: Menu
   level: Level
@@ -1007,6 +1043,9 @@ ui:
       energy_issues:
         one: "Energy settings: 1 point"
         other: "Energy settings: {count} points"
+      energy_missing:
+        one: "Energy: 1 measurement is missing"
+        other: "Energy: {count} measurements are missing"
     what:
       integration_down: "Home Assistant says: {state}. It is one cause, so you get one notice about it."
       device_down: "None of its entities has a value. It is one cause, so you get one notice about it."
@@ -1023,6 +1062,7 @@ ui:
       missing_ref:
         one: "It points to {ids}. That no longer exists."
         other: "It points to {count} things that no longer exist: {ids}."
+      energy_missing: "HouseMind adds up what comes in and what goes out. Without these measurements that is less exact. HouseMind changes nothing in Home Assistant."
     members: "Which entities ({count})"
     source: "Integration"
     search: "Search by name"
@@ -1235,6 +1275,14 @@ ui:
       not_loaded: "not loaded"
       migration_error: "error while updating"
       failed_unload: "could not stop"
+    missing:
+      grid_power: "In Energy in Home Assistant, the grid has no power. ‘Now’ is then approximate."
+      solar_power: "In Energy in Home Assistant, the solar panels ({name}) have no power. ‘Now’ is then approximate."
+      battery_power: "In Energy in Home Assistant, the battery ({name}) has no power. ‘Now’ is then approximate."
+      charger_power: "In Energy in Home Assistant, the charge point ({name}) has no power. ‘Now’ is then approximate."
+      battery_settings: "The home battery {name} is not in Home Assistant's energy settings."
+      charger_settings: "The charge point {name} is not in Home Assistant's energy settings."
+      sum: "Today {kwh} kWh more went out than came in. A measurement is probably missing."
   automations:
     count:
       one: "1 automation in Home Assistant."

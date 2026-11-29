@@ -1,9 +1,11 @@
 <script lang="ts">
   // The plan in one chart (E8.20, B-224, B-225, B-253), on one time axis: the price per point
   // (blue when negative, below the line), power in above the line and out below it, and a
-  // timeline of what HouseMind does per device. Before now what was measured today, lighter.
-  // Never the home battery or the car (E8.4, E11.52). Stretches with a negative price are
-  // light blue all the way down. Touching shows that moment in words.
+  // timeline of what HouseMind does per device. Before now what was measured today, lighter,
+  // with the home batteries and the car; after now the plan, without them – HouseMind does not
+  // steer them and cannot tell what they will do, and the chart says so (E8.4, E8.21). Above
+  // and below the line are as large. Stretches with a negative price are light blue all the
+  // way down. Touching shows every stream of that moment in one line.
   import { flows, hourTicks, negativeRuns, nowIndex, price, priceBand, readout, timelineRows, total, type Flow } from "../lib/energyplan";
   import type { EnergyBlock, EnergyPoint } from "../lib/types";
   import type { T } from "../lib/ui";
@@ -14,11 +16,17 @@
     measuring: boolean;
     expert: boolean;
     currency: string;
+    without?: string; // "zonder batterij en auto": what the plan after now leaves out
     t: T;
   }
-  let { points, blocks, measuring, expert, currency, t }: Props = $props();
-  const UP: Flow[] = ["solar", "from_grid"];
-  const DOWN: Flow[] = ["house", "boiler", "to_grid"];
+  let { points, blocks, measuring, expert, currency, without, t }: Props = $props();
+  const UP: Flow[] = ["solar", "from_battery", "gap", "from_grid"];
+  const DOWN: Flow[] = ["house", "boiler", "extra", "car", "to_battery", "to_grid"];
+  // The legend names what is in this chart: the sun, the grid and the house always.
+  const ALWAYS: Flow[] = ["solar", "from_grid", "house", "to_grid"];
+  const shown = $derived(
+    [...UP, ...DOWN].filter((f) => ALWAYS.includes(f) || points.some((p) => [...flows(p).up, ...flows(p).down].some(([k, w]) => k === f && w > 1))),
+  );
 
   let width = $state(720);
   const L = 44;
@@ -80,8 +88,7 @@
 <ul class="legend">
   <li><i class="negative"></i>{t("ui.energy.legend.negative")}</li>
   <li><i class="peak"></i>{t("ui.energy.legend.expensive")}</li>
-  {#each UP as f (f)}<li><i class={f}></i>{t(`ui.energy.legend.${f}`)}</li>{/each}
-  {#each DOWN as f (f)}<li><i class={f}></i>{t(`ui.energy.legend.${f}`)}</li>{/each}
+  {#each shown as f (f)}<li><i class={f}></i>{t(`ui.energy.legend.${f}`)}</li>{/each}
   {#if expert && marginPath()}<li><i class="margin"></i>{t("ui.energy.legend.margin")}</li>{/if}
   {#if expert && sellPath()}<li><i class="sell"></i>{t("ui.energy.legend.sell")}</li>{/if}
 </ul>
@@ -139,6 +146,7 @@
 
     {#each ticks as i (i)}<text x={x(i)} y={H - 6} class="axis-label {i === 0 ? '' : 'mid'}">{points[i].at}</text>{/each}
     <text x={past > 0 ? x(past) : L} y={12} class="axis-label">{t("ui.energy.now_line")}</text>
+    {#if without}<text x={width - R - 4} y={12} class="axis-label end">{without}</text>{/if}
     {#if picked !== null}<line x1={x(picked) + dx / 2} x2={x(picked) + dx / 2} y1={P.top - 6} y2={H - 18} class="cross" />{/if}
   </svg>
 </div>
@@ -158,6 +166,11 @@
   .solar, .legend i.solar { fill: #f3b65b; background: #f3b65b; }
   .from_grid, .legend i.from_grid { fill: var(--muted); background: var(--muted); opacity: 0.7; }
   .house, .legend i.house { fill: var(--text); background: var(--text); opacity: 0.45; }
+  .from_battery, .legend i.from_battery { fill: #9c8cff; background: #9c8cff; }
+  .to_battery, .legend i.to_battery { fill: #5ed4c4; background: #5ed4c4; }
+  .car, .legend i.car { fill: #f06595; background: #f06595; }
+  .extra, .legend i.extra { fill: #69db7c; background: #69db7c; }
+  .gap, .legend i.gap { fill: #ff6b6b; background: #ff6b6b; opacity: 0.6; }
   .boiler, .legend i.boiler { fill: #ff9150; background: #ff9150; }
   .to_grid, .legend i.to_grid { fill: #74c0fc; background: #74c0fc; }
   .margin-band, .legend i.margin { fill: #f3b65b; background: #f3b65b; opacity: 0.22; }

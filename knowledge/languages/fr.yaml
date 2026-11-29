@@ -388,6 +388,7 @@ ui:
         preheat: "préchauffage jusqu'à {time}"
         limit: "injection limitée jusqu'à {time}"
         start: "l'appareil démarre, jusqu'à {time}"
+      battery: "batterie"
     block:
       heat: "extra chaud"
       preheat: "préchauffer"
@@ -408,6 +409,12 @@ ui:
       house: "maison {kw}"
       from_grid: "du réseau {kw}"
       to_grid: "vers le réseau {kw}"
+      from_battery: "de la batterie {kw}"
+      to_battery: "dans la batterie {kw}"
+      car: "voiture {kw}"
+      boiler: "chauffe-eau {kw}"
+      extra: "appareil ou préchauffage {kw}"
+      gap: "non mesuré {kw}"
     legend:
       price: "prix"
       solar: "soleil"
@@ -420,6 +427,11 @@ ui:
       expensive: "cher"
       margin: "marge du soleil"
       sell: "prix d'injection"
+      from_battery: "de la batterie"
+      to_battery: "dans la batterie"
+      car: "voiture"
+      extra: "appareil ou préchauffage"
+      gap: "non mesuré"
     savings: "Économie"
     cost: "coût"
     expected: "sans HouseMind"
@@ -446,11 +458,24 @@ ui:
       from_grid: "Du réseau"
       to_grid: "Vers le réseau"
       house: "Maison"
+      battery: "Batterie"
+      car: "Voiture"
+      charging: "se charge"
+      giving: "fournit"
+      idle: "attend"
+      plugged: "branchée"
+      about: "environ {kw}"
     today:
       title: "Aujourd'hui"
       solar_kwh: "Produit"
       import_kwh: "Du réseau"
       export_kwh: "Vers le réseau"
+      house_kwh: "Maison"
+      battery_in_kwh: "Dans la batterie"
+      battery_out_kwh: "De la batterie"
+      car_kwh: "Voiture"
+      into: "Entrée"
+      out: "Sortie"
     measured: "mesuré"
     tips: "Conseils"
     costs:
@@ -472,6 +497,17 @@ ui:
       resting: "en pause : cela n'a pas rapporté, je réessaierai plus tard"
     block_expected: "devrait rapporter {saving}"
     calc: "Maintenant {now}/kWh, plus tard {later}/kWh, il reste {kept} % : {saving}"
+    sum:
+      line: "Entrée {in} · sortie {out}"
+      ok: "Le compte est bon"
+      wrong: "Le compte n’est pas bon"
+      gap_now: "Il sort {kw} de plus qu’il n’entre. Il manque sans doute une mesure."
+      gap_today: "Aujourd’hui, il est sorti {kwh} de plus qu’il n’est entré. Il manque sans doute une mesure."
+      check_up: "Voir le Check-up"
+    without:
+      battery_car: "sans batterie ni voiture"
+      battery: "sans batterie"
+      car: "sans voiture"
   coming_later: "Cette partie arrive dans une prochaine version."
   menu: "Menu"
   level: "Niveau"
@@ -1007,6 +1043,9 @@ ui:
       energy_issues:
         one: "Paramètres d’énergie : 1 point"
         other: "Paramètres d’énergie : {count} points"
+      energy_missing:
+        one: "Énergie : il manque 1 mesure"
+        other: "Énergie : il manque {count} mesures"
     what:
       integration_down: "Home Assistant dit : {state}. C’est une seule cause, tu reçois donc un seul avis."
       device_down: "Aucune de ses entités n’a de valeur. C’est une seule cause, tu reçois donc un seul avis."
@@ -1023,6 +1062,7 @@ ui:
       missing_ref:
         one: "Il renvoie à {ids}. Cela n’existe plus."
         other: "Il renvoie à {count} éléments qui n’existent plus : {ids}."
+      energy_missing: "HouseMind additionne ce qui entre et ce qui sort. Sans ces mesures, c’est moins précis. HouseMind ne change rien dans Home Assistant."
     members: "Quelles entités ({count})"
     source: "Intégration"
     search: "Chercher par nom"
@@ -1235,6 +1275,14 @@ ui:
       not_loaded: "non chargée"
       migration_error: "erreur de mise à jour"
       failed_unload: "n’a pas pu s’arrêter"
+    missing:
+      grid_power: "Dans Énergie de Home Assistant, le réseau n’a pas de puissance. « Maintenant » est alors approximatif."
+      solar_power: "Dans Énergie de Home Assistant, les panneaux solaires ({name}) n’ont pas de puissance. « Maintenant » est alors approximatif."
+      battery_power: "Dans Énergie de Home Assistant, la batterie ({name}) n’a pas de puissance. « Maintenant » est alors approximatif."
+      charger_power: "Dans Énergie de Home Assistant, la borne de recharge ({name}) n’a pas de puissance. « Maintenant » est alors approximatif."
+      battery_settings: "La batterie domestique {name} n’est pas dans les paramètres d’énergie de Home Assistant."
+      charger_settings: "La borne de recharge {name} n’est pas dans les paramètres d’énergie de Home Assistant."
+      sum: "Aujourd’hui, il est sorti {kwh} kWh de plus qu’il n’est entré. Il manque sans doute une mesure."
   automations:
     count:
       one: "1 automatisation dans Home Assistant."

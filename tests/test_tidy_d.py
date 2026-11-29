@@ -61,8 +61,11 @@ async def test_an_old_backup_at_once_and_one_line_with_how_many(tmp_path: Path) 
     text = hm.languages.text("nl", backup["text_key"], **backup["params"])
     assert "9 dagen geen nieuwe back-up" in text
     overview = rows["tidy:overview"]  # not one message per thing that was already there
-    # The findings and the card of old loose backups (E14.9); the old backup is important.
-    assert overview["kind"] == "info" and overview["params"]["count"] == len(hm.tidy_findings) + 1
+    # The findings and the card of old loose backups (E14.9); the old backup is important. What
+    # Energie misses for its sum is a calm line on the page, never a message (E8.21).
+    told = [f for f in hm.tidy_findings if f.kind != "energy_missing"]
+    assert len(told) == len(hm.tidy_findings) - 1
+    assert overview["kind"] == "info" and overview["params"]["count"] == len(told) + 1
     assert len(rows) == 2
     await _tick(hm, clock, 3600)  # the next round the same day: nothing new
     assert len(await _tidy(hm)) == 2

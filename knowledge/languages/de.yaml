@@ -388,6 +388,7 @@ ui:
         preheat: "vorheizen bis {time}"
         limit: "Einspeisen begrenzt bis {time}"
         start: "Gerät startet, bis {time}"
+      battery: "Batterie"
     block:
       heat: "extra warm"
       preheat: "vorheizen"
@@ -408,6 +409,12 @@ ui:
       house: "Haus {kw}"
       from_grid: "aus dem Netz {kw}"
       to_grid: "ins Netz {kw}"
+      from_battery: "aus der Batterie {kw}"
+      to_battery: "in die Batterie {kw}"
+      car: "Auto {kw}"
+      boiler: "Warmwasser {kw}"
+      extra: "Gerät oder Vorheizen {kw}"
+      gap: "nicht gemessen {kw}"
     legend:
       price: Preis
       solar: Sonne
@@ -420,6 +427,11 @@ ui:
       expensive: "teuer"
       margin: "Spanne der Sonne"
       sell: "Einspeisepreis"
+      from_battery: "aus der Batterie"
+      to_battery: "in die Batterie"
+      car: "Auto"
+      extra: "Gerät oder Vorheizen"
+      gap: "nicht gemessen"
     savings: Ersparnis
     cost: Kosten
     expected: "ohne HouseMind"
@@ -446,11 +458,24 @@ ui:
       from_grid: "Aus dem Netz"
       to_grid: "Ins Netz"
       house: "Haus"
+      battery: "Batterie"
+      car: "Auto"
+      charging: "lädt"
+      giving: "liefert"
+      idle: "wartet"
+      plugged: "angeschlossen"
+      about: "etwa {kw}"
     today:
       title: "Heute"
       solar_kwh: "Erzeugt"
       import_kwh: "Aus dem Netz"
       export_kwh: "Ins Netz"
+      house_kwh: "Haus"
+      battery_in_kwh: "In die Batterie"
+      battery_out_kwh: "Aus der Batterie"
+      car_kwh: "Auto"
+      into: "Rein"
+      out: "Raus"
     measured: "gemessen"
     tips: "Tipps"
     costs:
@@ -472,6 +497,17 @@ ui:
       resting: "ruht: hat sich nicht gelohnt, ich versuche es später wieder"
     block_expected: "bringt voraussichtlich {saving}"
     calc: "Jetzt {now}/kWh, später {later}/kWh, {kept} % bleibt übrig: {saving}"
+    sum:
+      line: "Rein {in} · raus {out}"
+      ok: "Die Summe stimmt"
+      wrong: "Die Summe stimmt nicht"
+      gap_now: "Es geht {kw} mehr raus als reinkommt. Wahrscheinlich fehlt eine Messung."
+      gap_today: "Heute ging {kwh} mehr raus als reinkam. Wahrscheinlich fehlt eine Messung."
+      check_up: "Im Check-up ansehen"
+    without:
+      battery_car: "ohne Batterie und Auto"
+      battery: "ohne Batterie"
+      car: "ohne Auto"
   coming_later: "Dieser Teil kommt in einer späteren Version."
   menu: Menü
   level: Stufe
@@ -1007,6 +1043,9 @@ ui:
       energy_issues:
         one: "Energieeinstellungen: 1 Punkt"
         other: "Energieeinstellungen: {count} Punkte"
+      energy_missing:
+        one: "Energie: 1 Messung fehlt"
+        other: "Energie: {count} Messungen fehlen"
     what:
       integration_down: "Home Assistant sagt: {state}. Es ist eine Ursache, also bekommst du dazu eine Meldung."
       device_down: "Keine seiner Entitäten hat einen Wert. Es ist eine Ursache, also bekommst du dazu eine Meldung."
@@ -1023,6 +1062,7 @@ ui:
       missing_ref:
         one: "Es verweist auf {ids}. Das gibt es nicht mehr."
         other: "Es verweist auf {count} Dinge, die es nicht mehr gibt: {ids}."
+      energy_missing: "HouseMind zählt zusammen, was reinkommt und was rausgeht. Ohne diese Messungen ist das weniger genau. HouseMind ändert nichts in Home Assistant."
     members: "Welche Entitäten ({count})"
     source: "Integration"
     search: "Nach Namen suchen"
@@ -1235,6 +1275,14 @@ ui:
       not_loaded: "nicht geladen"
       migration_error: "Fehler beim Aktualisieren"
       failed_unload: "konnte nicht stoppen"
+    missing:
+      grid_power: "Unter Energie in Home Assistant hat das Netz keine Leistung. ‚Jetzt‘ ist dann ungefähr."
+      solar_power: "Unter Energie in Home Assistant haben die Solarmodule ({name}) keine Leistung. ‚Jetzt‘ ist dann ungefähr."
+      battery_power: "Unter Energie in Home Assistant hat die Batterie ({name}) keine Leistung. ‚Jetzt‘ ist dann ungefähr."
+      charger_power: "Unter Energie in Home Assistant hat die Ladestation ({name}) keine Leistung. ‚Jetzt‘ ist dann ungefähr."
+      battery_settings: "Der Hausspeicher {name} steht nicht in den Energieeinstellungen von Home Assistant."
+      charger_settings: "Die Ladestation {name} steht nicht in den Energieeinstellungen von Home Assistant."
+      sum: "Heute ging {kwh} kWh mehr raus als reinkam. Wahrscheinlich fehlt eine Messung."
   automations:
     count:
       one: "1 Automatisierung in Home Assistant."

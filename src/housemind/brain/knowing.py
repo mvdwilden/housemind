@@ -21,7 +21,6 @@ import yaml
 from housemind.brain.readiness import readiness
 from housemind.brain.talk import normalise
 from housemind.core.model import Entity
-from housemind.energy.meter import live
 
 if TYPE_CHECKING:
     from housemind.runtime import HouseMind
@@ -401,12 +400,12 @@ class Knowing:
         assert self.hm.world is not None
         if energy is None or not energy.setup.has_any:
             return self._say(lang, "know_energy_none", user_id)
-        states = self.hm.world.states
-        grid = live(states, energy.setup.readings("grid"))
-        solar = live(states, energy.setup.readings("solar"))
+        flows = energy.flows_now(self.hm.world.states)
+        solar = flows.solar.watts
+        found = flows.sum()  # the house is the rest, as on Energie (E8.21)
         said = []
-        if grid is not None or solar is not None:
-            use = max(0.0, (grid or 0.0) + (solar or 0.0))
+        if found is not None:
+            use = found.house
             said.append(self._say(lang, "know_energy_use", user_id, power=self._power(use, lang)))
         if solar is not None and solar > 0:
             said.append(self._say(lang, "know_energy_sun", user_id, power=self._power(solar, lang)))

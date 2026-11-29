@@ -13,6 +13,16 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.11 – 29-11-2026
+
+Energy shows the home battery and the car again, and the sum adds up.
+
+- ‘Now and today’ shows the home battery and the car again, with how full they are. Each battery has its own box. HouseMind does not steer them.
+- What comes in also goes out: the sum stands below the flow and below Today, and the house is the rest. If a measurement is missing, HouseMind says so, and Check-up says what is missing.
+- The day clock shows again how full the battery is. Before now, the chart shows the battery and the car as measured.
+- HouseMind reads everything from Home Assistant's energy settings, also the power. Phases add up, and HouseMind learns by itself which way is ‘charging’.
+- On a phone, long names run over two lines instead of being cut off.
+
 ## 0.4.10 – 29-11-2026
 
 The cards show your own temperatures.

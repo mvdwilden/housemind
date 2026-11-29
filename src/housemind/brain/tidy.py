@@ -26,7 +26,14 @@ SHOWN_AFTER = timedelta(hours=1)  # B-238: even away is no fault
 HEAVY_AFTER = timedelta(hours=24)
 # What does not pass by itself shows at once: its own rule already waited (B-238, B-265 – B-267).
 AT_ONCE = frozenset(
-    {"missing_ref", "meter_still", "integration_silent", "energy_no_grid", "energy_issues"}
+    {
+        "missing_ref",
+        "meter_still",
+        "integration_silent",
+        "energy_no_grid",
+        "energy_issues",
+        "energy_missing",
+    }
 )
 SILENT_AFTER = timedelta(hours=24)  # B-266: a whole integration without a value this long
 SILENT_MIN = 3  # entities, so one odd sensor is no 'integration that measures nothing'
@@ -507,6 +514,8 @@ def _weigh(finding: Finding, now: datetime) -> Finding:
     heavy = now - finding.since >= HEAVY_AFTER or bool(finding.depends) or finding.used > 0
     if finding.kind == "missing_ref":
         heavy = now - finding.since >= HEAVY_AFTER
+    if finding.kind == "energy_missing":
+        heavy = False  # a calm line: Energie still works, its sum is only less exact (E8.21)
     return finding if heavy == finding.heavy else replace(finding, heavy=heavy)
 
 
@@ -555,6 +564,8 @@ def meters_of(prefs: dict[str, Any]) -> list[Meter]:
         elif kind == "battery":
             add(source.get("stat_energy_from"), "battery")
             add(source.get("stat_energy_to"), "battery")
+            for direction in ("from_grid", "from_solar", "to_home", "to_grid"):  # per direction
+                add(source.get(f"stat_energy_{direction}"), "battery")
         elif kind in ("solar", "gas", "water"):
             add(source.get("stat_energy_from"), str(kind))
     for key in ("device_consumption", "device_consumption_water"):
@@ -734,6 +745,24 @@ def energy_settings(
             )
         )
     return findings
+
+
+def energy_missing(missing: list[dict[str, str]], now: datetime) -> list[Finding]:
+    """What Energie misses to make its sum exact (E8.21): a meter without its power, a home
+    battery or charge point that is not in the energy settings, a day whose sum did not add up.
+    One calm card; HouseMind changes nothing in Home Assistant."""
+    if not missing:
+        return []
+    return [
+        Finding(
+            "energy_missing:energy",
+            "energy_missing",
+            "energy",
+            "",
+            now,
+            detail={"missing": [dict(m) for m in missing]},
+        )
+    ]
 
 
 def _grid_candidates(

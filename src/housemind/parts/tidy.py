@@ -53,6 +53,7 @@ if TYPE_CHECKING:
     from housemind.brain.automations import Automations
     from housemind.core.clock import Clock
     from housemind.core.model import HouseModel, State, StateChange
+    from housemind.energy.manager import EnergyManager
     from housemind.ha.adapter import HAConfig, HAConfigEntry, HAScript, HomeAssistant
     from housemind.i18n.catalog import Languages
     from housemind.memory.database import Database
@@ -97,6 +98,7 @@ class TidyPart(Part):
         _started_at: datetime
         languages: Languages
         gate: SafetyGate | None
+        energy: EnergyManager | None
 
         def _followed(self) -> set[str]: ...
         def _beside(self, work: Coroutine[Any, Any, Any], name: str) -> asyncio.Task[Any]: ...
@@ -345,6 +347,8 @@ class TidyPart(Part):
         """Everything on the page that may be news, with how heavy it is and its words."""
         out: dict[str, tuple[tuple[int, ...], str, dict[str, Any]]] = {}
         for f in self.tidy_findings:
+            if f.kind == "energy_missing":
+                continue  # a calm line on the page, never a message (E8.21)
             count = (
                 int(f.detail.get("days") or 0) if f.kind.startswith("unused") else len(f.follows)
             )
@@ -461,14 +465,19 @@ class TidyPart(Part):
             self._tidy_sun_hours if self.world.location is not None else None,
             away=mode in (HouseMode.AWAY, HouseMode.VACATION),
         )
-        return found + tidy.energy_settings(
-            prefs,
-            validation,
-            self.model,
-            states,
-            daily_words(self.languages, "grid_meter"),
-            daily_words(self.languages, "not_grid_meter"),
-            now,
+        missing = await self.energy.missing(states, now) if self.energy is not None else []
+        return (
+            found
+            + tidy.energy_settings(
+                prefs,
+                validation,
+                self.model,
+                states,
+                daily_words(self.languages, "grid_meter"),
+                daily_words(self.languages, "not_grid_meter"),
+                now,
+            )
+            + tidy.energy_missing(missing, now)
         )
 
     async def _tidy_seed_meters(

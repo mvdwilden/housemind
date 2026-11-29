@@ -1,5 +1,13 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.11":
+  one: "Energie toont de thuisbatterij en de auto weer, en de som klopt."
+  list:
+    - "Bij ‘Nu en vandaag’ staan de thuisbatterij en de auto weer, met hoe vol ze zijn. Elke batterij heeft een eigen vak. HouseMind stuurt ze niet."
+    - "Wat erin komt, gaat er ook uit: onder de stroom en onder Vandaag staat de som, en het huis is de rest. Mist er een meting, dan zegt HouseMind dat, en Check-up zegt wat er mist."
+    - "De dagklok toont weer hoe vol de batterij is. De grafiek toont vóór nu de batterij en de auto zoals gemeten."
+    - "HouseMind leest alles uit de energie-instellingen van Home Assistant, ook het vermogen. Fasen tellen op, en welke kant ‘laden’ is, leert HouseMind zelf."
+    - "Op een telefoon lopen lange namen over twee regels, in plaats van afgekapt te worden."
 "0.4.10":
   one: "De kaarten noemen je eigen temperaturen."
   list:

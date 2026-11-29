@@ -1,5 +1,13 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.11":
+  one: "Energie zeigt den Heimspeicher und das Auto wieder, und die Summe stimmt."
+  list:
+    - "‚Jetzt und heute‘ zeigt den Heimspeicher und das Auto wieder, mit ihrem Ladestand. Jeder Speicher hat ein eigenes Feld. HouseMind steuert sie nicht."
+    - "Was hineinkommt, geht auch hinaus: Unter dem Fluss und unter Heute steht die Summe, und das Haus ist der Rest. Fehlt eine Messung, sagt HouseMind das, und der Check-up sagt, was fehlt."
+    - "Die Tagesuhr zeigt wieder den Ladestand des Speichers. Das Diagramm zeigt vor jetzt den Speicher und das Auto wie gemessen."
+    - "HouseMind liest alles aus den Energie-Einstellungen von Home Assistant, auch die Leistung. Phasen werden addiert, und welche Richtung ‚Laden‘ ist, lernt HouseMind selbst."
+    - "Auf einem Telefon laufen lange Namen über zwei Zeilen, statt abgeschnitten zu werden."
 "0.4.10":
   one: "Die Karten nennen deine eigenen Temperaturen."
   list:

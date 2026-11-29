@@ -1,13 +1,15 @@
 <script lang="ts">
   // Energy per level (E8.17, E8.18, E8.20): a sentence, now and today and the day clock (level
   // 2); the plan in one chart with a timeline, tips, costs and base load (level 3); more detail
-  // and the calculation per quarter (level 4). The home battery and the car are not on it (E8.4,
-  // E11.52): HouseMind does not steer them, and Home Assistant's Energy dashboard shows them.
+  // and the calculation per quarter (level 4). The home batteries and the car are shown, never
+  // steered (E8.4): there is nothing here to steer them with. In and out add up – the house is
+  // the rest – and the line under Nu en vandaag and Vandaag says so (E8.21).
   import DeviceIcon from "../components/DeviceIcon.svelte";
   import EnergyClock from "../components/EnergyClock.svelte";
   import EnergyFlow from "../components/EnergyFlow.svelte";
   import EnergyPlan from "../components/EnergyPlan.svelte";
-  import type { EnergyView } from "../lib/types";
+  import { kw } from "../lib/energyplan";
+  import type { EnergySum, EnergyTodayKey, EnergyView } from "../lib/types";
   import type { T } from "../lib/ui";
 
   interface Props {
@@ -15,16 +17,31 @@
     level: number;
     t: T;
     onmore?: (id: string) => void; // Lees meer: the manual at that part (E8.6)
+    ontidy?: () => void; // Check-up, for an administrator: what measurement is missing (E8.21)
   }
-  let { energy, level, t, onmore }: Props = $props();
-  const TODAY = ["solar_kwh", "import_kwh", "export_kwh"] as const;
+  let { energy, level, t, onmore, ontidy }: Props = $props();
+  // Vandaag in two columns: what came in, what went out (the house among it).
+  const INTO: EnergyTodayKey[] = ["solar_kwh", "import_kwh", "battery_out_kwh"];
+  const OUT: EnergyTodayKey[] = ["house_kwh", "car_kwh", "battery_in_kwh", "export_kwh"];
 
   function kwh(value: number): string {
     return `${value.toFixed(1).replace(".", t("format.decimal"))} kWh`;
   }
   const live = $derived(energy.live);
-  const today = $derived(TODAY.filter((k) => energy.today?.[k] !== undefined && (energy.today?.[k] ?? 0) > 0.05));
+  const into = $derived(INTO.filter((k) => energy.today?.[k] !== undefined));
+  const out = $derived(OUT.filter((k) => energy.today?.[k] !== undefined));
 </script>
+
+{#snippet sum(found: EnergySum, unit: (v: number) => string, gap: string)}
+  <div class="sum">
+    <span>{t("ui.energy.sum.line", { in: unit(found.in), out: unit(found.out) })}</span>
+    <span class:ok={!found.gap} class:wrong={found.gap > 0}>{t(found.gap > 0 ? "ui.energy.sum.wrong" : "ui.energy.sum.ok")}</span>
+  </div>
+  {#if found.gap > 0}
+    <!-- One line, never a silent rounding (E8.21); Check-up says what is missing. -->
+    <p class="gap" role="status">{gap}{#if ontidy} <button class="more" onclick={ontidy}>{t("ui.energy.sum.check_up")}</button>{/if}</p>
+  {/if}
+{/snippet}
 
 <section class="card">
   <p class="sentence">{energy.sentence}</p>
@@ -47,11 +64,30 @@
     <h2>{t("ui.energy.now.title")}</h2>
     <!-- Where the power flows now, as lines (E11.30, design 52). -->
     <EnergyFlow {live} {t} />
-    {#if today.length}
+    {#if live.sum}
+      {@const s = live.sum}
+      {@render sum(s, (v) => kw(v, t), t("ui.energy.sum.gap_now", { kw: kw(s.gap, t) }))}
+    {/if}
+    {#if into.length || out.length}
       <h3>{t("ui.energy.today.title")}</h3>
-      <ul class="tiles">
-        {#each today as key (key)}<li><span>{t(`ui.energy.today.${key}`)}</span><b class="mono">{kwh(energy.today?.[key] ?? 0)}</b></li>{/each}
-      </ul>
+      <div class="today">
+        <div>
+          <h4>{t("ui.energy.today.into")}</h4>
+          <ul class="tiles">
+            {#each into as key (key)}<li><span>{t(`ui.energy.today.${key}`)}</span><b class="mono">{kwh(energy.today?.[key] ?? 0)}</b></li>{/each}
+          </ul>
+        </div>
+        <div>
+          <h4>{t("ui.energy.today.out")}</h4>
+          <ul class="tiles">
+            {#each out as key (key)}<li><span>{t(`ui.energy.today.${key}`)}</span><b class="mono">{kwh(energy.today?.[key] ?? 0)}</b></li>{/each}
+          </ul>
+        </div>
+      </div>
+      {#if energy.todaySum}
+        {@const s = energy.todaySum}
+        {@render sum(s, kwh, t("ui.energy.sum.gap_today", { kwh: kwh(s.gap) }))}
+      {/if}
     {/if}
   </section>
 {/if}
@@ -72,6 +108,7 @@
       measuring={energy.savings?.measuring ?? false}
       expert={level >= 4}
       currency={energy.currency ?? "€"}
+      without={energy.without}
       {t}
     />
     {#if energy.priceRange}<p>{energy.priceRange}</p>{/if}
@@ -142,6 +179,14 @@
   .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
   .tiles li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--muted); font-size: calc(13px * var(--text-scale)); }
   .tiles b { color: var(--text); font-size: calc(16px * var(--text-scale)); font-weight: 600; }
+  .today { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .today .tiles { grid-template-columns: minmax(0, 1fr); }
+  h4 { margin: 0 0 6px; font-size: calc(12px * var(--text-scale)); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .sum { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding-top: 8px; border-top: 1px solid var(--line); font-size: calc(14px * var(--text-scale)); font-variant-numeric: tabular-nums; }
+  .sum .ok { color: var(--accent); }
+  .sum .wrong { color: var(--learning); }
+  .gap { margin: 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--learning) 14%, transparent); font-size: calc(14px * var(--text-scale)); }
+  .gap .more { min-height: 24px; }
   .tips li::before { content: "→ "; color: var(--muted); }
   .block { display: flex; flex-direction: column; gap: 8px; }
   h2 { margin: 0; font-family: var(--font-display); font-size: calc(17px * var(--text-scale)); }

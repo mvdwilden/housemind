@@ -387,6 +387,7 @@ ui:
         preheat: "voorverwarmen tot {time}"
         limit: "teruglevering beperkt tot {time}"
         start: "apparaat start, tot {time}"
+      battery: "batterij"
     block:
       heat: "extra warm"
       preheat: "voorverwarmen"
@@ -407,6 +408,12 @@ ui:
       house: "huis {kw}"
       from_grid: "uit het net {kw}"
       to_grid: "naar het net {kw}"
+      from_battery: "uit de batterij {kw}"
+      to_battery: "in de batterij {kw}"
+      car: "auto {kw}"
+      boiler: "boiler {kw}"
+      extra: "apparaat of voorverwarmen {kw}"
+      gap: "niet gemeten {kw}"
     legend:
       price: prijs
       solar: zon
@@ -419,6 +426,11 @@ ui:
       expensive: "duur"
       margin: "marge van de zon"
       sell: "terugleverprijs"
+      from_battery: "uit de batterij"
+      to_battery: "in de batterij"
+      car: "auto"
+      extra: "apparaat of voorverwarmen"
+      gap: "niet gemeten"
     savings: Besparing
     cost: kosten
     expected: zonder HouseMind
@@ -445,11 +457,24 @@ ui:
       from_grid: "Van het net"
       to_grid: "Naar het net"
       house: "Huis"
+      battery: "Batterij"
+      car: "Auto"
+      charging: "laadt"
+      giving: "levert"
+      idle: "wacht"
+      plugged: "aangesloten"
+      about: "ongeveer {kw}"
     today:
       title: "Vandaag"
       solar_kwh: "Opgewekt"
       import_kwh: "Van het net"
       export_kwh: "Naar het net"
+      house_kwh: "Huis"
+      battery_in_kwh: "In de batterij"
+      battery_out_kwh: "Uit de batterij"
+      car_kwh: "Auto"
+      into: "Erin"
+      out: "Eruit"
     measured: "gemeten"
     tips: "Tips"
     costs:
@@ -471,6 +496,17 @@ ui:
       resting: "rust: leverde niet op, ik probeer het later opnieuw"
     block_expected: "levert naar verwachting {saving} op"
     calc: "Nu {now}/kWh, later {later}/kWh, {kept}% blijft over: {saving}"
+    sum:
+      line: "Erin {in} · eruit {out}"
+      ok: "De som klopt"
+      wrong: "Klopt niet"
+      gap_now: "Er gaat {kw} meer uit dan erin komt. Waarschijnlijk mist een meting."
+      gap_today: "Er ging vandaag {kwh} meer uit dan erin kwam. Waarschijnlijk mist een meting."
+      check_up: "Bekijk in Check-up"
+    without:
+      battery_car: "zonder batterij en auto"
+      battery: "zonder batterij"
+      car: "zonder auto"
   coming_later: Dit onderdeel komt in een volgende versie.
   menu: Menu
   level: Niveau
@@ -1006,6 +1042,9 @@ ui:
       energy_issues:
         one: "Energie-instellingen: 1 punt"
         other: "Energie-instellingen: {count} punten"
+      energy_missing:
+        one: "Energie: er mist 1 meting"
+        other: "Energie: er missen {count} metingen"
     what:
       integration_down: "Home Assistant zegt: {state}. Het is één oorzaak, dus je krijgt er één melding van."
       device_down: "Geen van zijn entiteiten heeft een waarde. Het is één oorzaak, dus je krijgt er één melding van."
@@ -1022,6 +1061,7 @@ ui:
       missing_ref:
         one: "Het verwijst naar {ids}. Dat bestaat niet meer."
         other: "Het verwijst naar {count} dingen die niet meer bestaan: {ids}."
+      energy_missing: "HouseMind telt op wat erin komt en wat eruit gaat. Zonder deze metingen klopt dat minder precies. HouseMind verandert niets in Home Assistant."
     members: "Welke entiteiten ({count})"
     source: "Koppeling"
     search: "Zoek op naam"
@@ -1234,6 +1274,14 @@ ui:
       not_loaded: "niet geladen"
       migration_error: "fout bij het bijwerken"
       failed_unload: "kon niet stoppen"
+    missing:
+      grid_power: "Bij Energie in Home Assistant staat bij het net geen vermogen. ‘Nu’ is dan ongeveer."
+      solar_power: "Bij Energie in Home Assistant staat bij de zonnepanelen ({name}) geen vermogen. ‘Nu’ is dan ongeveer."
+      battery_power: "Bij Energie in Home Assistant staat bij de batterij ({name}) geen vermogen. ‘Nu’ is dan ongeveer."
+      charger_power: "Bij Energie in Home Assistant staat bij de laadpaal ({name}) geen vermogen. ‘Nu’ is dan ongeveer."
+      battery_settings: "De thuisbatterij {name} staat niet in de energie-instellingen van Home Assistant."
+      charger_settings: "De laadpaal {name} staat niet in de energie-instellingen van Home Assistant."
+      sum: "Vandaag ging er {kwh} kWh meer uit dan erin kwam. Waarschijnlijk mist een meting."
   automations:
     count:
       one: "1 automatisering in Home Assistant."
@@ -2288,7 +2336,7 @@ area_roles:
 energy_words:
   home_battery: "thuisbatterij, thuisaccu, accu, batterijopslag"
   car: "auto, wagen, elektrische auto"
-  charger: "laadpaal, laadpunt, laadstation"
+  charger: "laadpaal, laadpunt, laadstation, wallbox"
   export_limit: "terugleverlimiet, teruglevergrens, teruglevering beperken, terugleveren"
   heat_pump: "warmtepomp"
   remote_start: "start op afstand, op afstand starten"

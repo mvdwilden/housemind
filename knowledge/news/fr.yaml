@@ -1,5 +1,13 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.11":
+  one: "Énergie montre de nouveau la batterie domestique et la voiture, et la somme est juste."
+  list:
+    - "‘Maintenant et aujourd'hui’ montre de nouveau la batterie domestique et la voiture, avec leur niveau de charge. Chaque batterie a sa propre case. HouseMind ne les pilote pas."
+    - "Ce qui entre sort aussi : la somme est sous le flux et sous Aujourd'hui, et la maison est le reste. S'il manque une mesure, HouseMind le dit, et le Check-up dit ce qui manque."
+    - "L'horloge du jour montre de nouveau le niveau de la batterie. Avant maintenant, le graphique montre la batterie et la voiture comme mesurées."
+    - "HouseMind lit tout dans les réglages d'énergie de Home Assistant, aussi la puissance. Les phases s'additionnent, et HouseMind apprend tout seul quel sens est ‘charger’."
+    - "Sur un téléphone, les noms longs passent sur deux lignes au lieu d'être coupés."
 "0.4.10":
   one: "Les cartes indiquent tes propres températures."
   list:

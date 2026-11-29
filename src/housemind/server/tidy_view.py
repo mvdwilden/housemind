@@ -280,6 +280,11 @@ def _finding(hm: HouseMind, f: Finding) -> dict[str, Any]:
         out["meter"] = {k: f.detail.get(k) for k in ("role", "value", "unit", "expected_wh")}
     if f.kind == "energy_no_grid":  # B-267: what looks like a grid meter
         out["candidates"] = [_entity(hm, e) for e in f.detail.get("candidates") or []]
+    if f.kind == "energy_missing":  # E8.21: what Energie misses, one line each
+        out["energyMissing"] = [
+            {"what": str(m.get("what")), "name": str(m.get("name") or ""), "kwh": m.get("kwh")}
+            for m in f.detail.get("missing") or []
+        ]
     if f.kind == "energy_issues":
         out["issues"] = [
             {"type": i.get("type"), **_entity(hm, i.get("entity") or "")}
