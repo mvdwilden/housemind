@@ -842,7 +842,6 @@ ui:
     source:
       own: "eigen standen"
       group: "standen van de groep {name}"
-      type: "van hetzelfde type als {name}"
       start: "startwaarden · nog niet geproefd"
     what:
       dim: "Rustige avond, nachtlicht, even dimmen voor uit"

@@ -13,6 +13,16 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.13 – 29-11-2026
+
+Every lamp has its own levels, and Vesta names things better.
+
+- A lamp never takes over the levels of another lamp any more, not even one of the same make. Without levels of its own it starts on the start values.
+- A lamp in a group follows the levels of its group, and its row shows the name of that group.
+- Vesta names a group after all its lamps: ‘the lamps in the bedroom’.
+- When more lamps share the same word, Vesta adds a word or says ‘one of the lamps above the dining table’. A spot that is also a room gets the room added.
+- A helper from Home Assistant no longer counts as a device: a curtain next to ‘Curtains automatic’ is simply ‘the curtain in the kitchen’.
+
 ## 0.4.12 – 29-11-2026
 
 Energy no longer shows a second car.

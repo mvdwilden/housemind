@@ -1,5 +1,13 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.13":
+  one: "Jede Lampe hat ihre eigenen Stufen, und Vesta nennt Dinge besser."
+  list:
+    - "Eine Lampe übernimmt nie mehr die Stufen einer anderen Lampe, auch nicht einer Lampe derselben Marke. Ohne eigene Stufen beginnt sie mit den Startwerten."
+    - "Eine Lampe in einer Gruppe folgt den Stufen ihrer Gruppe, und in ihrer Zeile steht der Name dieser Gruppe."
+    - "Vesta nennt eine Gruppe nach all ihren Lampen: ‚die Lampen im Schlafzimmer‘."
+    - "Teilen mehrere Lampen dasselbe Wort, nimmt Vesta ein Wort dazu. Ein Ort, der auch ein Raum ist, bekommt den Raum dazu."
+    - "Ein Helfer aus Home Assistant zählt nicht mehr als Gerät: Ein Vorhang neben ‚Vorhänge automatisch‘ ist einfach ‚der Vorhang in der Küche‘."
 "0.4.12":
   one: "Energie zeigt kein zweites Auto mehr."
   list:

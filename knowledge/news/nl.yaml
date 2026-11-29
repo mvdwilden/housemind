@@ -1,5 +1,13 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.13":
+  one: "Elke lamp heeft zijn eigen standen, en Vesta noemt dingen beter."
+  list:
+    - "Een lamp neemt nooit meer de standen van een andere lamp over, ook niet van een lamp van hetzelfde merk. Zonder eigen standen begint hij op de startwaarden."
+    - "Een lamp in een groep volgt de standen van zijn groep, en in zijn rij staat de naam van die groep."
+    - "Vesta noemt een groep naar al zijn lampen: ‘de lampen in de slaapkamer’."
+    - "Delen meer lampen hetzelfde woord, dan neemt Vesta er een woord bij of zegt ze ‘een van de lampen boven de eettafel’. Een plek die ook een ruimte is, krijgt de ruimte erbij."
+    - "Een hulpje uit Home Assistant telt niet meer als apparaat: een gordijn naast ‘Gordijnen automatisch’ is gewoon ‘het gordijn in de keuken’."
 "0.4.12":
   one: "Op Energie staat niet langer een tweede auto."
   list:

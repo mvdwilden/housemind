@@ -1,5 +1,13 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.13":
+  one: "Chaque lampe a ses propres niveaux, et Vesta nomme mieux les choses."
+  list:
+    - "Une lampe ne reprend plus jamais les niveaux d'une autre lampe, même d'une lampe de la même marque. Sans niveaux à elle, elle commence avec les valeurs de départ."
+    - "Une lampe dans un groupe suit les niveaux de son groupe, et sa ligne indique le nom de ce groupe."
+    - "Vesta nomme un groupe d'après toutes ses lampes : « les lampes dans la chambre »."
+    - "Quand plusieurs lampes partagent le même mot, Vesta en ajoute un. Un endroit qui est aussi une pièce reçoit le nom de la pièce en plus."
+    - "Une aide de Home Assistant ne compte plus comme un appareil : un rideau à côté de « Rideaux automatique » est simplement « le rideau dans la cuisine »."
 "0.4.12":
   one: "Énergie ne montre plus de deuxième voiture."
   list:

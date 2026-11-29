@@ -94,7 +94,9 @@ def test_words_of_the_scale() -> None:
     assert capability(["color_temp", "xy"]) == "colour"
 
 
-def test_a_group_and_the_same_type_give_their_standen() -> None:
+def test_a_group_gives_its_standen_but_a_lamp_of_the_same_type_does_not() -> None:
+    """Each lamp its own standen (the administrator's choice of 29-11-2026): a lamp of the
+    same make never lends its standen; only a group lends them to the lamps it steers."""
     model = HouseModel()
     model.devices["d1"] = _device("d1", "Make", "Bulb 1")
     model.devices["d2"] = _device("d2", "Make", "Bulb 1")
@@ -106,11 +108,10 @@ def test_a_group_and_the_same_type_give_their_standen() -> None:
         model, {"light.a": STEEP, "light.group": replace(STEEP, pct=(5, 10, 20, 30))}
     )
     assert levels.of("light.a")[1] == "own"
-    assert levels.of("light.b")[1:] == ("type", "light.a")  # a new lamp of the same type
+    assert levels.of("light.b") == (Standen(), "start", None)  # not light.a's
+    assert levels.real("light.b", 15) == 15
     assert levels.of("light.c")[1:] == ("group", "light.group")
     assert levels.real("light.c", 15) == 5
-    model.entities["light.d"] = Entity("light.d", "d", "Other")
-    assert levels.of("light.d")[1] == "start"
 
 
 def _device(device_id: str, make: str, model: str):  # type: ignore[no-untyped-def]
@@ -340,7 +341,9 @@ async def test_saved_standen_survive_a_restart(tmp_path: Path) -> None:
     await again.stop()
 
 
-async def test_a_new_lamp_of_the_same_type_takes_the_standen(tmp_path: Path) -> None:
+async def test_a_new_lamp_of_the_same_type_keeps_the_start(tmp_path: Path) -> None:
+    """A lamp of the same make as one with standen keeps the start values until someone
+    gives it standen of its own (B-507); Bewaren is for that lamp only (E5.13)."""
     clock = SimulatedClock(local(19, 20, 0).astimezone(UTC))
     house = load_demo_house("family_home", clock, "nl")
     for lamp in ("light.kitchen", "light.living_reading"):
@@ -350,9 +353,7 @@ async def test_a_new_lamp_of_the_same_type_takes_the_standen(tmp_path: Path) -> 
     await hm.start(autorun=False)
     await hm.levels_save("light.kitchen", STEEP.to_json())
     standen, source, origin = hm.light_levels.of("light.living_reading")
-    assert (source, origin) == ("type", "light.kitchen") and standen.pct == STEEP.pct
-    # Saving is for this lamp only (E5.13): a lamp of the same type with standen of its own
-    # keeps them – no tick box that writes over all the others.
+    assert (source, origin) == ("start", None) and standen.pct == START
     own = Standen((10, 30, 50, 90), STEEP.colour)
     await hm.levels_save("light.living_reading", own.to_json())
     await hm.levels_save("light.kitchen", Standen((3, 8, 14, 20), STEEP.colour).to_json())

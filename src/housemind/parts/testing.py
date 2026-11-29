@@ -1005,9 +1005,8 @@ class TestingPart(Part):
         return said
 
     async def levels_save(self, lamp: str, raw: Any) -> bool:
-        """Bewaren (E5.11): checked against what this lamp can – for this lamp only; a lamp of
-        the same type without standen of its own takes them (E5.13). A lamp in a group that
-        steers follows its group."""
+        """Bewaren (E5.11): checked against what this lamp can – for this lamp only, never
+        another lamp's (E5.13, B-507). A lamp in a group that steers follows its group."""
         levels = self.light_levels
         entity = self.model.entities.get(lamp)
         steered = self.model.steered_by.get(lamp)
@@ -1041,8 +1040,7 @@ class TestingPart(Part):
         return True
 
     async def levels_reset(self, lamp: str) -> None:
-        """Terug naar startwaarden: its own standen go; the group's, the same type's or the
-        start count again."""
+        """Terug naar startwaarden: its own standen go; the start counts again."""
         if self.light_levels.own.pop(lamp, None) is not None:
             await self.db.set_setting(LEVELS_SETTING, self.light_levels.dump())
 

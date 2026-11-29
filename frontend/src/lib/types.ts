@@ -571,7 +571,7 @@ export interface LevelsView {
   pct: number[];
   colour: { rhythm?: boolean; kelvin?: number; name?: string }[];
   dim: "keep" | "off";
-  source: "own" | "group" | "type" | "start";
+  source: "own" | "group" | "start";
   sourceName: string;
   kelvin: [number, number];
   colours: { key: string; name: string }[];

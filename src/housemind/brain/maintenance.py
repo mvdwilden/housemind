@@ -155,6 +155,8 @@ def offline(model: HouseModel, states: dict[str, State], now: datetime) -> list[
             continue
         if entity.domain == "binary_sensor" and entity.device_class not in SAFETY_CLASSES:
             continue
+        if entity.entity_id in model.groups:
+            continue  # a group is its lamps: each of them is told about by itself (B-507)
         state = states.get(entity.entity_id)
         if state is None or state.state != "unavailable":
             continue

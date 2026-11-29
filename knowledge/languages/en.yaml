@@ -843,7 +843,6 @@ ui:
     source:
       own: "own levels"
       group: "levels of the group {name}"
-      type: "same type as {name}"
       start: "start values · not tried yet"
     what:
       dim: "Calm evening, night light, a short dim before off"

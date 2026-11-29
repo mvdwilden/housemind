@@ -197,7 +197,7 @@
   {#if lv.can === "onoff"}
     <span class="muted">{lv.dim === "off" ? t("ui.stands.plain.line_off") : t("ui.stands.plain.line_keep")}</span>
   {:else if !lv.edit}
-    <span class="muted">{t("ui.stands.group_follows", { name: lv.sourceName || device.partOf?.name || "" })}</span>
+    <span class="muted">{t("ui.stands.group_follows", { name: device.partOf?.name || lv.sourceName })}</span>
   {:else}
     <span class="chips">
       {#each STANDS as stand, i (stand)}

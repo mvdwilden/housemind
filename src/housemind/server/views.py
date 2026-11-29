@@ -1795,7 +1795,7 @@ def _cooling_now(hm: HouseMind, area_id: str) -> bool:
 
 def _levels_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any]:
     """A lamp's standen for Brein › Apparaten (B-413): what it can, its four standen and their
-    colours, where they come from, the lamps of the same type, and its day's rhythm."""
+    colours, where they come from, and its day's rhythm."""
     levels = hm.light_levels
     t = hm.languages.text
     standen, source, origin = levels.of(entity_id)
@@ -1825,7 +1825,7 @@ def _levels_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any]:
         "colour": [dict(c) for c in standen.colour],
         "dim": standen.dim,
         "source": source,
-        "sourceName": name(origin) if source in ("group", "type") else "",
+        "sourceName": name(origin) if source == "group" else "",
         "kelvin": [low, high],
         "colours": [{"key": c, "name": t(lang, f"stands.colour.{c}")} for c in COLOURS]
         if can == "colour"

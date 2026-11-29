@@ -843,7 +843,6 @@ ui:
     source:
       own: "eigene Stufen"
       group: "Stufen der Gruppe {name}"
-      type: "gleicher Typ wie {name}"
       start: "Startwerte · noch nicht ausprobiert"
     what:
       dim: "Ruhiger Abend, Nachtlicht, kurz dimmen vor dem Ausschalten"

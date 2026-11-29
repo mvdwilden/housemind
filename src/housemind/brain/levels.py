@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 SETTING = "lamp_stands"  # not "light_levels": that is when it is dark enough (E4.7)
 # How long each lamp waits before it goes off once its room is empty (E5.4): its own, not
-# with the standen, as lamps of the same type share standen but never a wait.
+# with the standen, as a group's lamps share its standen but never a wait.
 WAIT_SETTING = "lamp_off_wait"
 WAIT_MAX = 30  # minutes, as the learned wait (E5.2)
 STANDS = ("dim", "normal", "bright", "full")
@@ -50,7 +50,7 @@ WHITE = 4000  # safety: full and white (E5.8)
 KELVIN = (2200, 6500)  # what a lamp that does not say its range is taken to do
 COLOUR_MODES = frozenset({"hs", "rgb", "rgbw", "rgbww", "xy"})
 DIM_MODES = frozenset({"brightness", "white", "color_temp"}) | COLOUR_MODES
-SOURCES = ("own", "group", "type", "start")
+SOURCES = ("own", "group", "start")
 
 
 @dataclass(frozen=True, slots=True)
@@ -236,32 +236,21 @@ class LightLevels:
             return int(low), int(high)
         return KELVIN
 
-    def type_of(self, entity_id: str) -> tuple[str, str, str] | None:
-        """The same kind of lamp: its make and model in Home Assistant, and what it can."""
-        entity = self.model.entities.get(entity_id)
-        if entity is None or entity.device_id is None:
-            return None
-        device = self.model.devices.get(entity.device_id)
-        if device is None or not (device.manufacturer or device.model):
-            return None
-        return (device.manufacturer or "", device.model or "", self.can(entity_id))
-
     # -- which standen count --------------------------------------------------------------
 
     def of(self, entity_id: str) -> tuple[Standen, str, str | None]:
         """The standen of a lamp, where they come from, and the lamp they come from: its own,
-        the group that steers it, a lamp of the same type, or the start (B-406)."""
+        else the start (B-406, B-507). Never another lamp's: a lamp of the same make does not
+        lend its standen (the administrator's choice of 29-11-2026). Only a lamp that a group
+        steers has the standen of that group, whatever they are: HouseMind switches the group,
+        never that lamp by itself (E3.29)."""
+        group = self.model.steered_by.get(entity_id)
+        if group is not None and group != entity_id:
+            found = self.own.get(group)
+            return (found, "group", group) if found is not None else (Standen(), "start", group)
         found = self.own.get(entity_id)
         if found is not None:
             return found, "own", entity_id
-        group = self.model.steered_by.get(entity_id)
-        if group is not None and group != entity_id and (found := self.own.get(group)):
-            return found, "group", group
-        kind = self.type_of(entity_id)
-        if kind is not None:
-            for other in sorted(self.own):
-                if other != entity_id and self.type_of(other) == kind:
-                    return self.own[other], "type", other
         return Standen(), "start", None
 
     def standen(self, entity_id: str) -> Standen:

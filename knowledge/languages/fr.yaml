@@ -843,7 +843,6 @@ ui:
     source:
       own: "niveaux propres"
       group: "niveaux du groupe {name}"
-      type: "même type que {name}"
       start: "valeurs de départ · pas encore essayées"
     what:
       dim: "Soirée calme, veilleuse, baisser un instant avant d’éteindre"

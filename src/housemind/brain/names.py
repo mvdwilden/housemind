@@ -39,6 +39,21 @@ _MAIN = (
     "binary_sensor",
     "sensor",
 )
+# Helpers made in HA (B-507): a setting, never a thing in a room – "Gordijnen automatisch" is
+# not one curtain more. Vesta says them by their own name.
+_HELPERS = frozenset(
+    {
+        "input_boolean",
+        "input_number",
+        "input_select",
+        "input_text",
+        "input_datetime",
+        "input_button",
+        "counter",
+        "timer",
+    }
+)
+_MEASURES = ("sensor", "binary_sensor")
 _POSTCODES = (
     re.compile(r"\b\d{4}\s?[A-Za-z]{2}\b"),  # 1234 AB
     re.compile(r"\b[A-Za-z]{1,2}\d[A-Za-z\d]?\s?\d[A-Za-z]{2}\b"),  # SW1A 1AA
@@ -242,6 +257,15 @@ class Thing:
     head: str = ""  # the core noun: "lamp" for "bureaulamp", "camera" for "garden camera"
 
 
+@dataclass(frozen=True, slots=True)
+class _Seen:
+    """One thing of a room as counted: its word, and the words that could tell it apart."""
+
+    noun: str
+    first: tuple[str, str] | None
+    full: tuple[str, str] | None
+
+
 class Names:
     """Plain names in every language for one house; rebuilt when the house changes."""
 
@@ -256,7 +280,8 @@ class Names:
         self.lexicons = lexicons
         self.people = _people(people)
         self.brands = brands or {}
-        self._counts: dict[str, dict[tuple[str, str], dict[str, str]]] = {}
+        self._counts: dict[str, dict[tuple[str, str], dict[str, _Seen]]] = {}
+        self._wheres: dict[str, dict[str, str]] = {}
         self._by_name: dict[str, str] | None = None
         self._index: dict[str, list[Entity]] | None = None
         self.generation = 0  # one more at every reset: what others keep of these names is old
@@ -266,6 +291,7 @@ class Names:
         self.people = _people(people)
         self.brands = brands or {}
         self._counts = {}
+        self._wheres = {}
         self._by_name = None
         self._index = None
         self.generation += 1
@@ -337,7 +363,12 @@ class Names:
                 out.extend(p for p in word.split("-") if p and not any(c.isdigit() for c in p))
                 continue
             low = word.lower()
-            if low in lexicon.numbers or (not people and self._person(word)):
+            if not people and self._person(word):
+                # "van der" of "Anna van der Berg" go with the name (B-507).
+                while out and out[-1].lower() in _NOT_NAMES:
+                    out.pop()
+                continue
+            if low in lexicon.numbers:
                 continue
             if low in brands and not (lexicon.noun(word) or lexicon.place(word)):
                 continue
@@ -438,6 +469,8 @@ class Names:
     ) -> tuple[Thing, str, list[str], set[str]] | None:
         """What a thing is and where, before knowing whether it needs a distinction:
         (thing, area id, other words of its name, words of its room)."""
+        if entity.domain in _HELPERS:
+            return None  # a setting: its own name (B-507)
         main = self._main(entity)
         device = self.model.devices.get(main.device_id or "")
         name = main.name or ""
@@ -445,9 +478,14 @@ class Names:
             name = f"{device.name} {name}"
         words = self.tokens(name, lexicon, main.device_id)
         area_id = main.area_id or (device.area_id if device else None) or ""
+        area_id = self._named_room(name, area_id) or area_id
         room, _gender, place = self._room(area_id, lexicon)
         in_room = {w.lower() for w in room}
         nouns = [(i, n) for i, n in ((i, lexicon.noun(w)) for i, w in enumerate(words)) if n]
+        if not nouns and main.domain in _MEASURES and entity.domain not in _MEASURES:
+            # A button or a choice on a device that only measures ("Gong afspelen", "Huisstand
+            # kiezen"): not "de sensor" – its own name says what it is (B-507).
+            return None
         found = nouns[0] if nouns else None
         if len(nouns) > 1:
             # Two things in one name ("TV - Lamp 2"): the one this device is wins – a light
@@ -499,30 +537,111 @@ class Names:
         if found is None:
             return None
         thing, area_id, rest, in_room = found
-        others = self._count(language).get((area_id, thing.head), {})
-        same = sum(1 for shown in others.values() if shown == thing.noun.lower())
-        if len(others) <= 1 or (same <= 1 and thing.noun.lower() != thing.head):
+        counts = self._count(language)
+        others = counts.get((area_id, thing.head), {})
+        noun = thing.noun.lower()
+        same = sum(1 for seen in others.values() if seen.noun == noun)
+        if len(others) <= 1 or (same <= 1 and noun != thing.head):
             return thing  # alone, or its own word already tells it apart ("de bureaulamp")
-        # The same room has more of these: the shortest word that tells them apart.
-        for word in rest:
-            spot = lexicon.place(word)
-            if spot is not None and word.lower() not in in_room:
-                shown = word if lexicon.grammar == "de" else word.lower()
-                where = tidy(
-                    lexicon.grammar, f"{spot[2]} {lexicon.phrase(shown, spot[1], case='dat')}"
-                )
-                return Thing(thing.noun, thing.gender, thing.plural, where, "", True)
-            if word.lower() in lexicon.sides:
-                return Thing(
-                    thing.noun, thing.gender, thing.plural, thing.place, word.lower(), True
-                )
+        # The same room has more of these: the shortest words that tell it apart – a word that
+        # more of them share tells nothing (B-507: eight lamps "boven de eettafel").
+        for full in (False, True):
+            key = self._apart(rest, in_room, lexicon, full)
+            twins = sum(
+                1
+                for seen in others.values()
+                if seen.noun == noun and (seen.full if full else seen.first) == key
+            )
+            if key is not None and twins <= 1:
+                return self._told(thing, key, area_id, lexicon, counts, True)
+        key = self._apart(rest, in_room, lexicon, True)
+        if key is not None:  # one of them, with the words they share
+            return self._told(thing, key, area_id, lexicon, counts, False)
         return Thing(thing.noun, thing.gender, thing.plural, thing.place, "", False)
 
-    def _count(self, language: str) -> dict[tuple[str, str], dict[str, str]]:
-        """How many things of each kind each room has (to know when a distinction is needed)."""
+    def _apart(
+        self, rest: list[str], in_room: set[str], lexicon: Lexicon, full: bool
+    ) -> tuple[str, str] | None:
+        """(place, side) words of a name that tell a thing apart: the first one, or a place and
+        every side ("links boven")."""
+        place, sides = "", []
+        for word in rest:
+            low = word.lower()
+            spot = lexicon.place(word)
+            if spot is not None and low not in in_room:
+                if place:
+                    continue
+                shown = word if lexicon.grammar == "de" else low
+                place = tidy(
+                    lexicon.grammar, f"{spot[2]} {lexicon.phrase(shown, spot[1], case='dat')}"
+                )
+            elif low in lexicon.sides and low not in sides:
+                sides.append(low)
+            else:
+                continue
+            if not full:
+                break
+        return (place, " ".join(sides)) if place or sides else None
+
+    def _told(
+        self,
+        thing: Thing,
+        key: tuple[str, str],
+        area_id: str,
+        lexicon: Lexicon,
+        counts: dict[tuple[str, str], dict[str, _Seen]],
+        unique: bool,
+    ) -> Thing:
+        """The thing with the words that tell it apart. A spot that is also a room ("op de wc"
+        in the bathroom, next to the WC) or that another room has too ("in de kast" in two
+        bedrooms) gets its own room after it (B-507)."""
+        spot, side = key
+        if not spot:
+            return Thing(thing.noun, thing.gender, thing.plural, thing.place, side, unique)
+        rooms = self._where_all(lexicon)
+        elsewhere = any(a != area_id and where == spot for a, where in rooms.items()) or any(
+            a != area_id
+            and head == thing.head
+            and spot in {k[0] for k in (seen.first, seen.full) if k is not None}
+            for (a, head), things in counts.items()
+            for seen in things.values()
+        )
+        if elsewhere and thing.place:
+            spot = f"{spot} {thing.place}"
+        return Thing(thing.noun, thing.gender, thing.plural, spot, side, unique)
+
+    def _where_all(self, lexicon: Lexicon) -> dict[str, str]:
+        """Every room's "in de keuken", once per language."""
+        if lexicon.grammar not in self._wheres:
+            self._wheres[lexicon.grammar] = {a: self._room(a, lexicon)[2] for a in self.model.areas}
+        return self._wheres[lexicon.grammar]
+
+    def _named_room(self, name: str, area_id: str) -> str | None:
+        """Another room whose whole name is in this name, while its own room's is not (B-507):
+        "TERRAS zonwering" in the meter cupboard is the terrace's awning; "Muziekkamer" without
+        a room is in the music room. Only one room: the one with the most words."""
+        said = _words(name)
+        own = self.model.areas.get(area_id)
+        if own is not None and _words(own.name) <= said:
+            return None
+        fits = sorted(
+            (
+                (len(words), area.id)
+                for area in self.model.areas.values()
+                if area.id != area_id and (words := _words(area.name)) and words <= said
+            ),
+            reverse=True,
+        )
+        if not fits or (len(fits) > 1 and fits[0][0] == fits[1][0]):
+            return None  # none, or two rooms that would fit as well: not sure
+        return fits[0][1]
+
+    def _count(self, language: str) -> dict[tuple[str, str], dict[str, _Seen]]:
+        """How many things of each kind each room has (to know when a distinction is needed),
+        with the words each of them could be told apart by."""
         if language in self._counts:
             return self._counts[language]
-        counts: dict[tuple[str, str], dict[str, str]] = {}
+        counts: dict[tuple[str, str], dict[str, _Seen]] = {}
         lexicon = self._lexicon(language)
         if lexicon is not None:
             for entity in self.model.entities.values():
@@ -530,27 +649,41 @@ class Names:
                     continue
                 if self._main(entity).entity_id != entity.entity_id:
                     continue  # one count per device
+                if entity.entity_id in self.model.groups:
+                    continue  # a group is its lamps, not one lamp more (B-507)
                 found = self._what(entity, lexicon)
                 if found is not None:
-                    thing, area_id, _rest, _room = found
+                    thing, area_id, rest, in_room = found
                     key = (area_id, thing.head)
                     thing_id = entity.device_id or entity.entity_id
-                    counts.setdefault(key, {})[thing_id] = thing.noun.lower()
+                    counts.setdefault(key, {})[thing_id] = _Seen(
+                        thing.noun.lower(),
+                        self._apart(rest, in_room, lexicon, False),
+                        self._apart(rest, in_room, lexicon, True),
+                    )
         self._counts[language] = counts
         return counts
 
     # -- what Vesta says -----------------------------------------------------------------
 
     def device(self, entity_id: str, language: str, case: str = "nom") -> str:
-        """A device as Vesta says it: "de lamp in de slaapkamer"; never its HA name."""
+        """A device as Vesta says it: "de lamp in de slaapkamer"; never its HA name. A group
+        is the lamps in it, all of them: "de lampen in de slaapkamer" (B-507)."""
         lexicon = self._lexicon(language)
+        entity = self.model.entities.get(entity_id)
+        main = self._main(entity).entity_id if entity is not None else entity_id
+        if lexicon is not None and self.model.groups.get(main):
+            leaves = self._leaves([main])
+            if leaves != [main]:
+                return self.group(leaves, language, case)
         thing = self.thing(entity_id, language)
         if lexicon is None or thing is None:
             entity = self.model.entities.get(entity_id)
             return self._cleaned(entity.name if entity else entity_id, language)
         if not thing.unique and lexicon.one_of:
             many = lexicon.phrase(thing.plural, thing.gender, plural=True, case=case)
-            text = lexicon.one_of.format(np=f"{many} {thing.place}".strip())
+            np = " ".join(p for p in (many, thing.side, thing.place) if p)
+            text = lexicon.one_of.format(np=np)
             return tidy(lexicon.grammar, text)
         parts = [lexicon.phrase(thing.noun, thing.gender, case=case), thing.side, thing.place]
         return tidy(lexicon.grammar, " ".join(p for p in parts if p))
@@ -563,10 +696,11 @@ class Names:
             "device_dat": self.device(entity_id, language, "dat"),
         }
 
-    def group(self, entity_ids: Iterable[str], language: str) -> str:
-        """More at once, per kind and room: "de lampen in de keuken en de woonkamer"."""
+    def group(self, entity_ids: Iterable[str], language: str, case: str = "nom") -> str:
+        """More at once, per kind and room: "de lampen in de keuken en de woonkamer". A group
+        among them counts as the lamps in it (B-507)."""
         lexicon = self._lexicon(language)
-        ids = list(dict.fromkeys(entity_ids))
+        ids = self._leaves(entity_ids)
         if lexicon is None:
             return ", ".join(self._cleaned(i, language) for i in ids)
         kinds: dict[str, list[Thing]] = {}
@@ -574,7 +708,7 @@ class Names:
         for entity_id in ids:
             thing = self.thing(entity_id, language)
             if thing is None:
-                loose.append(self.device(entity_id, language))
+                loose.append(self.device(entity_id, language, case))
             else:
                 kinds.setdefault(thing.noun, []).append(thing)
         parts: list[str] = []
@@ -582,18 +716,22 @@ class Names:
             first = things[0]
             places = list(dict.fromkeys(t.place for t in things if t.place))
             if len(things) == 1:
-                parts.append(
-                    tidy(
-                        lexicon.grammar,
-                        " ".join(
-                            p for p in (lexicon.phrase(first.noun, first.gender), first.place) if p
-                        ),
-                    )
-                )
+                one = lexicon.phrase(first.noun, first.gender, case=case)
+                parts.append(tidy(lexicon.grammar, " ".join(p for p in (one, first.place) if p)))
                 continue
-            many = lexicon.phrase(first.plural, first.gender, plural=True)
+            many = lexicon.phrase(first.plural, first.gender, plural=True, case=case)
             parts.append(tidy(lexicon.grammar, f"{many} {self._join(places, lexicon)}".strip()))
         return self._join(parts + loose, lexicon)
+
+    def _leaves(self, entity_ids: Iterable[str]) -> list[str]:
+        """These entities, each once and in their order, with a group as the lamps in it that
+        HouseMind knows; a group without any keeps its own place."""
+        out: dict[str, None] = {}
+        for entity_id in entity_ids:
+            members = [m for m in self.model.groups.get(entity_id, ()) if m in self.model.entities]
+            for leaf in members or [entity_id]:
+                out.setdefault(leaf)
+        return list(out)
 
     def _join(self, items: list[str], lexicon: Lexicon) -> str:
         if len(items) <= 1:
@@ -688,3 +826,8 @@ class PlainNames:
         if local_id in self.names.model.entities:
             return self.names.device(local_id, self.language)
         return default
+
+
+def _words(name: str) -> set[str]:
+    """The words of a name as a set, in lower case: to find a room's whole name in it."""
+    return {w.lower().strip(".-'’\"") for w in _TOKEN.findall(name)} - {""}
