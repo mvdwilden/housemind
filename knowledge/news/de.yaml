@@ -1,5 +1,11 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.12":
+  one: "Energie zeigt kein zweites Auto mehr."
+  list:
+    - "Das Ladegerät in einem Wechselrichter, das den Heimspeicher lädt, stand unter Energie als zweites Auto. Das ist behoben."
+    - "Nennen die Energie-Einstellungen von Home Assistant eine Ladestation, dann ist das das Auto. HouseMind sucht dann nicht selbst noch eine nach Namen."
+    - "Ein Ladegerät im selben Energiesystem wie der Speicher ist nie das Auto, auch wenn die Energie-Einstellungen keine Ladestation nennen."
 "0.4.11":
   one: "Energie zeigt den Heimspeicher und das Auto wieder, und die Summe stimmt."
   list:

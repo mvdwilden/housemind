@@ -698,10 +698,15 @@ def _device_of(model: HouseModel, entity_ids: Iterable[str | None]) -> str | Non
 
 def _system(model: HouseModel, setup: EnergySetup) -> set[str]:
     """The devices of the energy system: those of the grid's, the sun's and the batteries'
-    meters in the energy settings."""
+    meters in the energy settings, and of the power and charge HouseMind reads for them – an
+    inverter's own "charger", which charges the home battery, lives there (E8.22)."""
     meters = [*setup.grid_import, *setup.grid_export, *setup.solar_energy]
     meters += [*setup.battery_in, *setup.battery_out]
     meters += [entity_of(e) for b in setup.battery_sources for e in b.rate or ()]
+    readings = [*setup.grid_readings, *setup.solar_readings, *setup.battery_readings]
+    readings += [r for part in setup.solar_parts for r in part.readings]
+    meters += [entity_of(e) for reading in readings for e in reading]
+    meters += [e for e in (setup.battery_soc, setup.grid_power, setup.solar_power) if e]
     found = {model.entities[e].device_id for e in meters if e in model.entities}
     return {d for d in found if d}
 
@@ -839,6 +844,10 @@ def _chargers(
         charger.energy.append(meter)
         if (rate := power_reading(item)) is not None:
             charger.powers.append(rate)
+    if found:
+        # The energy settings name the charge points: Home Assistant is the source (E8.22), so
+        # no other device becomes "the car" by its name.
+        by_name = {}
     system = _system(model, setup)
     for device_id, entities in by_name.items():
         if any(c.device_id == device_id for c in found):

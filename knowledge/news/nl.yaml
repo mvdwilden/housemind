@@ -1,5 +1,11 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.12":
+  one: "Op Energie staat niet langer een tweede auto."
+  list:
+    - "De lader in een omvormer, die de thuisbatterij laadt, stond op Energie als een tweede auto. Dat is hersteld."
+    - "Staat er in Home Assistant bij Energie een laadpaal, dan is dat de auto. HouseMind zoekt er dan niet nog zelf een bij op naam."
+    - "Een lader in hetzelfde energiesysteem als de batterij is nooit de auto, ook niet als er geen laadpaal in de energie-instellingen staat."
 "0.4.11":
   one: "Energie toont de thuisbatterij en de auto weer, en de som klopt."
   list:

@@ -13,6 +13,14 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.12 – 29-11-2026
+
+Energy no longer shows a second car.
+
+- The charger inside an inverter, which charges the home battery, stood on Energy as a second car. That is fixed.
+- If Home Assistant's Energy settings name a charge point, that is the car. HouseMind then does not look for another one by name.
+- A charger in the same energy system as the battery is never the car, also when the energy settings name no charge point.
+
 ## 0.4.11 – 29-11-2026
 
 Energy shows the home battery and the car again, and the sum adds up.

@@ -1,5 +1,11 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.12":
+  one: "Énergie ne montre plus de deuxième voiture."
+  list:
+    - "Le chargeur d'un onduleur, qui charge la batterie domestique, apparaissait dans Énergie comme une deuxième voiture. C'est corrigé."
+    - "Si les réglages d'énergie de Home Assistant nomment une borne de recharge, c'est la voiture. HouseMind n'en cherche alors pas d'autre par son nom."
+    - "Un chargeur dans le même système d'énergie que la batterie n'est jamais la voiture, même si les réglages d'énergie ne nomment aucune borne."
 "0.4.11":
   one: "Énergie montre de nouveau la batterie domestique et la voiture, et la somme est juste."
   list:

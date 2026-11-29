@@ -144,6 +144,8 @@ REAL = [
     Sensor("sensor.pv_inverter_energy", "pv", "Opgewekt", "energy", "kWh", "900", "pvi"),
     Sensor("sensor.pv_inverter_power", "pv", "Vermogen", "power", "W", "0", "pvi"),
     Sensor("sensor.system_dc_pv_power", "system", "DC PV-vermogen", "power", "W", "0", "sys"),
+    # The energy system's own charger, which charges the home battery: never the car.
+    Sensor("sensor.system_charger_power", "system", "Charger power", "power", "W", "0", "sys"),
     # The battery: charged and discharged kWh and how full it is in the energy settings; its
     # power apart, + is charging.
     Sensor("sensor.battery_charged", "battery", "Geladen", "energy", "kWh", "300", "sys"),
@@ -247,6 +249,19 @@ async def test_a_house_like_the_administrators(tmp_path: Path) -> None:
     assert view["clock"]["soc"] == 62
     assert await hm.energy.missing(hm.world.states, hm.clock.now()) == []  # type: ignore[union-attr]
     await hm.stop()
+
+
+async def test_the_energy_systems_own_charger_is_never_the_car(tmp_path: Path) -> None:
+    """Found in the administrator's house (0.4.11): the inverter's own "Charger power", which
+    charges the home battery, stood as a second car. Without a charge point in the energy
+    settings, the real charge point is still found by its name, and the system's charger is
+    not; with one in the settings, nothing else is looked for by name."""
+    prefs = {k: v for k, v in REAL_PREFS.items() if k != "device_consumption"}
+    house = await build(tmp_path, REAL_DEVICES, REAL, prefs)
+    assert house.hm.energy is not None
+    [charger] = house.hm.energy.setup.chargers
+    assert charger.powers[0] == ("sensor.charger_evcharger_total_power",)
+    await house.hm.stop()
 
 
 async def test_a_battery_whose_power_counts_the_other_way_is_learned(tmp_path: Path) -> None:
