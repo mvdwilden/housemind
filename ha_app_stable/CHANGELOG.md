@@ -13,6 +13,14 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.17 – 30-11-2026
+
+On Expert the Logbook shows the checks of a decision as a bar.
+
+- Six segments: green passed, orange is where it stopped, grey was not reached.
+- Under it you read ‘6 of 6 passed’ or ‘Stopped at Now.’; the reason is said once.
+- Tap a check to read in one sentence what it means.
+
 ## 0.4.16 – 30-11-2026
 
 Choosing for the alarm is clear now: per room, with short names.

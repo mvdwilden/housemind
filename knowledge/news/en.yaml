@@ -1,5 +1,11 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.4.17":
+  one: "On Expert the Logbook shows the checks of a decision as a bar."
+  list:
+    - "Six segments: green passed, orange is where it stopped, grey was not reached."
+    - "Under it you read ‘6 of 6 passed’ or ‘Stopped at Now.’; the reason is said once."
+    - "Tap a check to read in one sentence what it means."
 "0.4.16":
   one: "Choosing for the alarm is clear now: per room, with short names."
   list:

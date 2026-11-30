@@ -257,6 +257,13 @@ ui:
     4_step: "Stap"
     5_sensible: "Zinvol"
     6_done: "Gedaan"
+  gate_means:  # what each check means, one sentence for a tap on the bar (30-11-2026)
+    1_valid: "Het apparaat bestaat, de opdracht past erbij en wat ik zag is nog actueel."
+    2_allowed: "Dit apparaat mag dit, binnen de vaste grenzen en jullie eigen keuzes."
+    3_now: "Het is een goed moment: geen pauze, niemand bediende het zelf, en geen huisregel of alarm houdt het tegen."
+    4_step: "De stap staat het toe; anders vraag ik het eerst of kijk ik alleen."
+    5_sensible: "Niet te vaak achter elkaar schakelen, en zuinig met apparaten op een batterij."
+    6_done: "Home Assistant meldt dat het gelukt is."
   flow:  # one decision as a stream (E11.12, design 52)
     ring:
       one: "Vandaag deed ik 1 keer iets"
@@ -1729,6 +1736,9 @@ ui:
     check_ok: "goed"
     check_stop: "hier gestopt"
     check_none: "niet bereikt"
+    checks_of: "{n} van {total} goed"
+    checks_stopped: "Gestopt bij {step}."
+    checks_bar: "De controles: {summary}"
     waiting: "Wacht op jou"  # on top of Logboek: what the number at Logboek counts (E11.35)
     time: "Tijd"
     text: "Tekst"

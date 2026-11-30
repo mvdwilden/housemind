@@ -415,7 +415,7 @@ export interface MindItem extends IconLook {
   thought?: string;
   did?: string;
   details?: string[];
-  checks?: { name: string; state: "ok" | "stop" | "none" }[]; // the gate's checks, Expert (QA 3)
+  checks?: { name: string; state: "ok" | "stop" | "none"; means?: string }[]; // the gate's checks, Expert (QA 3), as a bar
   cause?: string; // from level 2: what it saw and what it did, for the flow (E11.30)
   effect?: string;
 }

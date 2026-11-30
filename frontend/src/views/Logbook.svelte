@@ -12,6 +12,7 @@
   // (E12.12); Soort › AI shows only those. Above it all "Wacht op jou" (E11.35): the messages the
   // number at Logboek counts, with their answers; once handled, a message is in the timeline.
   import DeviceIcon from "../components/DeviceIcon.svelte";
+  import GateBar from "../components/GateBar.svelte";
   import { tone } from "../lib/deviceicons";
   import { untrack } from "svelte";
   import Cells from "../components/Cells.svelte";
@@ -168,15 +169,8 @@
         <div class="details">{#each item.details as detail, j (j)}<p>{detail}</p>{/each}</div>
       {/if}
       {#if level >= 4 && item.checks?.length}
-        <!-- The gate's checks in words (QA 3): what the decision trail showed, at the line itself. -->
-        <details class="checks">
-          <summary>{t("ui.logbook.checks")}</summary>
-          <ol>
-            {#each item.checks as check, j (j)}
-              <li class={check.state}><span aria-hidden="true">{check.state === "ok" ? "✓" : check.state === "stop" ? "✕" : "–"}</span> {check.name}<span class="sr"> – {t(`ui.logbook.check_${check.state}`)}</span></li>
-            {/each}
-          </ol>
-        </details>
+        <!-- The gate's checks as a bar (30-11-2026): how far it came; why it stopped is said above. -->
+        <GateBar checks={item.checks} {t} />
       {/if}
       {#if item.id !== null && (level < 3 || item.undo)}
         <div class="row">
@@ -313,12 +307,6 @@
 
 <style>
   .answered { margin: 0; color: var(--muted); font-size: calc(13px * var(--text-scale)); }
-  .checks { font-size: calc(13px * var(--text-scale)); color: var(--muted); }
-  .checks summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
-  .checks ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; }
-  .checks li.ok span:first-child { color: var(--accent); }
-  .checks li.stop { color: var(--important); font-weight: 600; }
-  .checks .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .with-icon { display: flex; gap: 10px; align-items: flex-start; }
   .dev-icon { display: inline-flex; flex: none; color: var(--muted); margin-top: 2px; }
   .dev-icon.lamp { color: var(--learning); }

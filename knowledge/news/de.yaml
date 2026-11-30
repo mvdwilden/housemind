@@ -1,5 +1,11 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.17":
+  one: "Bei Experte zeigt das Logbuch die Prüfungen einer Entscheidung als Balken."
+  list:
+    - "Sechs Felder: grün bestanden, orange ist, wo es angehalten hat, grau nicht erreicht."
+    - "Darunter steht ‚6 von 6 bestanden‘ oder ‚Angehalten bei Jetzt.‘; der Grund steht einmal da."
+    - "Tippe auf eine Prüfung, und du liest in einem Satz, was sie bedeutet."
 "0.4.16":
   one: "Die Auswahl für den Alarm ist jetzt übersichtlich: nach Räumen, mit kurzen Namen."
   list:

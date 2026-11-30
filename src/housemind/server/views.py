@@ -1431,6 +1431,7 @@ def gate_checks(hm: HouseMind, lang: str, decision: Decision) -> list[dict[str, 
         {
             "name": t(lang, f"ui.gate_step.{name}"),
             "state": "none" if (c := done.get(name)) is None else "ok" if c.ok else "stop",
+            "means": t(lang, f"ui.gate_means.{name}"),  # one sentence, a tap on the bar
         }
         for name in GATE_STEPS
     ]
@@ -1639,7 +1640,14 @@ def _thought(
             item["thought"] = reason
             item["did"] = did
     if level >= 4:
-        item["details"] = hm.explainer.explain(decision, 4, lang, now)[1:]
+        # The gate's checks as a bar (the administrator, 30-11-2026): the line "all 6 checks
+        # passed" or "stopped at" is the bar's own, and why it stopped is said once – in the
+        # line above ("Niet gedaan … Ik sta op pauze."), not again in the details.
+        details = hm.explainer.explain(decision, 4, lang, now, checks_line=False)[1:]
+        if decision.outcome not in (Outcome.EXECUTED, Outcome.PROPOSED):
+            why = hm.explainer.why_not(decision, lang)
+            details = [line for line in details if line != why]
+        item["details"] = details
         item["checks"] = gate_checks(hm, lang, decision)
     return item
 

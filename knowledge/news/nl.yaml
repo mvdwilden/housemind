@@ -1,5 +1,11 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.17":
+  one: "Op Expert staan de controles van een besluit in het Logboek als een balk."
+  list:
+    - "Zes vakjes: groen ging goed, oranje is waar het stopte, grijs werd niet bereikt."
+    - "Eronder staat ‘6 van 6 goed’ of ‘Gestopt bij Nu.’; de reden staat er één keer."
+    - "Tik op een controle en je leest in één zin wat die betekent."
 "0.4.16":
   one: "Kiezen voor het alarm is overzichtelijk: per ruimte, met korte namen."
   list:

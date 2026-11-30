@@ -274,9 +274,13 @@ class Explainer:
         said = self._t(lang, "explain.evidence", when=when, hits=round(hits), total=round(total))
         return f"{said} {told}" if told else said
 
-    def explain(self, decision: Decision, level: int, lang: str, now: datetime) -> list[str]:
+    def explain(
+        self, decision: Decision, level: int, lang: str, now: datetime, checks_line: bool = True
+    ) -> list[str]:
         """Lines of explanation for an action HouseMind took – or wanted to take: then what it
-        wanted and why, and what stopped it – not only the reason for wanting it."""
+        wanted and why, and what stopped it – not only the reason for wanting it. Without
+        ``checks_line`` the line about the gate's checks is left out: the Logboek shows them as
+        a bar of its own (the administrator, 30-11-2026)."""
         reason = self.reason_phrase(lang, decision)
         if decision.outcome is Outcome.EXECUTED:
             sentence = (
@@ -309,10 +313,10 @@ class Explainer:
                 sure = self.learning.confidence(r.skill, r.area_id, now)
                 lines.append(self._t(lang, "explain.confidence", value=round(sure * 100)))
             stopped = next((c for c in decision.checks if not c.ok), None)
-            if stopped is not None:
+            if checks_line and stopped is not None:
                 step = self._t(lang, f"ui.gate_step.{stopped.name}")
                 lines.append(self._t(lang, "explain.checks_stop", step=step))
-            elif decision.checks:
+            elif checks_line and decision.checks:
                 lines.append(self._t(lang, "explain.checks_ok", count=len(decision.checks)))
         return lines
 

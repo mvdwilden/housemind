@@ -1,5 +1,11 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.17":
+  one: "En Expert, le Journal montre les contrôles d'une décision sous forme de barre."
+  list:
+    - "Six cases : vert est réussi, orange est l'endroit où cela s'est arrêté, gris n'a pas été atteint."
+    - "En dessous, tu lis « 6 sur 6 réussies » ou « Arrêté à Maintenant. » ; la raison n'apparaît qu'une fois."
+    - "Touche un contrôle pour lire en une phrase ce qu'il veut dire."
 "0.4.16":
   one: "Choisir pour l'alarme est clair maintenant : par pièce, avec des noms courts."
   list:

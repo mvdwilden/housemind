@@ -152,3 +152,33 @@ async def test_why_beside_the_moving_line(tmp_path: Path) -> None:
     assert stored is not None and stored.request.entity_id == live["entity"]
     assert await hm.why_stored(live["id"], 4, "nl", plain=True)
     await hm.stop()
+
+
+async def test_expert_sees_the_checks_as_a_bar_with_the_reason_once(tmp_path: Path) -> None:
+    """The administrator (30-11-2026): the checks could be "een balkje met een soort
+    voortgang". Each check says in one sentence what it means, for a tap on the bar; why it
+    stopped is said once, in the line itself – no longer again as a line of the details – and
+    the lines 'Alle 6 controles goed' and 'Gestopt bij de controle' are the bar's now."""
+    hm = await _house(tmp_path)
+    # Paused: someone coming into the living room is stopped at Nu.
+    await hm.pause(30)
+    await hm.ha.simulate("binary_sensor.living_presence", "off")
+    await hm.clock.advance(20 * 60)
+    await hm.tick()
+    await hm.ha.simulate("binary_sensor.living_presence", "on")
+    await hm.tick()
+    four = await _mind(hm, 4)
+    checked = [item for item in four if item.get("checks")]
+    assert all(c["means"] for i in checked for c in i["checks"])
+    now = next(c for c in checked[0]["checks"] if c["name"] == "Nu")
+    assert "goed moment" in now["means"]
+    stopped = [i for i in checked if any(c["state"] == "stop" for c in i["checks"])]
+    assert stopped
+    for item in stopped:
+        assert "pauze" in str(item["text"]) and not any("pauze" in x for x in item["details"])
+    watched = next(i for i in checked if i["outcome"] == "observed")  # only watched: also once
+    assert "kijk nog mee" in str(watched["text"])
+    assert not any("kijk nog mee" in x for x in watched["details"])
+    lines = [line for i in checked for line in i.get("details", [])]
+    assert not any("controles goed" in x or "Gestopt bij de controle" in x for x in lines)
+    await hm.stop()
