@@ -1895,6 +1895,18 @@ ui:
       fire_covers_note: "Deze rolluiken en gordijnen gaan omhoog bij rook of koolmonoxide, zodat je naar buiten kunt. Nooit een garagedeur, poort of deur."
     search: "Zoek een instelling"
     search_none: "Niets gevonden. Probeer een ander woord."
+    # Choosing per room: a short line, and a window with one Save (30-11-2026).
+    choose:
+      button: "Kiezen"
+      button_for: "Kiezen: {what}"
+      none: "Nog niets gekozen"
+      more: "+{n} meer"
+      search: "Zoek een naam of ruimte"
+      all_in: "Alles in {room}"
+      all_of: "Alle {name}"
+      of: "{n} van {total}"
+      cancel: "Annuleren"
+      save: "Bewaren"
     group:
       learning: "Leren en stappen"
       learning_hint: "Leren, historie, onderdelen aan en uit"

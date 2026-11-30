@@ -35,6 +35,12 @@ function onkey(event: KeyboardEvent): void {
   }
 }
 
+/** Whether this window is the one opened last: only that one closes on Escape, so a window
+ * on top of a sheet does not close the sheet too. */
+export function isTop(node: HTMLElement | undefined): boolean {
+  return !!node && open[open.length - 1] === node;
+}
+
 /** `use:trap` on a window's own element (it needs tabindex="-1"). */
 export function trap(node: HTMLElement): { destroy: () => void } {
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import { trap } from "../lib/focus";
+  import { isTop, trap } from "../lib/focus";
 
   interface Props {
     title: string;
@@ -12,15 +12,17 @@
     children: Snippet;
     foot?: Snippet; // short messages at the foot of the sheet, never over it (E11.3, B-107)
     brief?: Snippet; // "Bewaard" as plain text in the head, next to Close (E11.25)
+    over?: boolean; // a window on top of another sheet: above it, and it alone closes on Escape
   }
 
-  let { title, closeLabel, onclose, wide = false, full = false, whole = false, children, foot, brief }: Props = $props();
+  let { title, closeLabel, onclose, wide = false, full = false, whole = false, children, foot, brief, over = false }: Props = $props();
+  let me = $state<HTMLElement>();
 </script>
 
-<svelte:window onkeydown={(e) => e.key === "Escape" && onclose()} />
+<svelte:window onkeydown={(e) => e.key === "Escape" && isTop(me) && onclose()} />
 
-<div class="bg" role="presentation" onclick={onclose}></div>
-<div class="sheet" class:wide class:full class:whole role="dialog" aria-modal="true" aria-label={title} tabindex="-1" use:trap>
+<div class="bg" class:over role="presentation" onclick={onclose}></div>
+<div class="sheet" class:wide class:full class:whole class:over bind:this={me} role="dialog" aria-modal="true" aria-label={title} tabindex="-1" use:trap>
   <div class="head">
     <h2>{title}</h2>
     {#if brief}<span class="side">{@render brief()}</span>{/if}
@@ -41,6 +43,8 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
   .sheet.wide { max-width: 760px; }
+  .bg.over { z-index: 30; }
+  .sheet.over { z-index: 31; }
   @media (max-width: 899px) {
     .sheet.full { top: 0; max-height: none; border-radius: 0; border: none; }
   }

@@ -1,5 +1,12 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.16":
+  one: "Kiezen voor het alarm is overzichtelijk: per ruimte, met korte namen."
+  list:
+    - "Bij Huisinstellingen › Huis › Beveiliging staan wat opengaat bij een inbraakalarm, de signaallampen en wat opengaat bij brand elk op één regel: wat je koos, en Kiezen."
+    - "Kiezen opent een venster per ruimte. Het vinkje bij een ruimte kiest alles erin, en Lamp 1 tot Lamp 10 staan samen op één regel."
+    - "Een lamp heet er zonder de naam van zijn ruimte, en bij een lange lijst kun je zoeken."
+    - "Pas met Bewaren wordt het bewaard; sluit je het venster, dan blijft alles zoals het was."
 "0.4.15":
   one: "Jouw keuze blijft staan, 's nachts gaat het licht gedimd aan, en een sensor achter een gordijn doet het licht overdag niet meer aan."
   list:

@@ -8,6 +8,8 @@
   import PartsList from "../components/PartsList.svelte";
   import SettingsGroups, { type SettingsGroup } from "../components/SettingsGroups.svelte";
   import HistoryProgress from "../components/HistoryProgress.svelte";
+  import ChoosePerRoom from "../components/ChoosePerRoom.svelte";
+  import { chosenLabels, type Choice } from "../lib/choose";
   import { historyLine } from "../lib/history";
   import type { EnergySettingsView, HouseSettings, IntegrationView, SchemeProblem } from "../lib/types";
   import type { T } from "../lib/ui";
@@ -32,6 +34,10 @@
   $effect(() => get("muted"));
   // Five groups and a search (E11.50, B-112).
   let query = $state("");
+  // What opens at an alarm, the signal lamps, what goes up at a fire: a short line here, the
+  // choice per room in a window of its own with one Bewaren (the administrator, 30-11-2026).
+  let choosing = $state<null | { key: string; title: string; note: string; items: Choice[]; chosen: string[] }>(null);
+  const LABELS_SHOWN = 8;
   // While the history is read, the bar moves (E4.14).
   $effect(() => {
     if (settings?.history?.state !== "reading") return;
@@ -321,45 +327,15 @@
             {/if}
             {#if security.hasAlarm && security.coverings.length}
               <!-- What opens when the alarm goes off: only what an administrator chose (B-170). -->
-              <p>{t("ui.settings.security.open_covers")}</p>
-              <p class="muted">{t("ui.settings.security.open_covers_note")}</p>
-              <div class="areas">
-                {#each security.coverings as cover (cover.id)}
-                  <label class="check small">
-                    <input type="checkbox" checked={security.open.includes(cover.id)}
-                      onchange={(e) => { const set = new Set(security.open); if (e.currentTarget.checked) set.add(cover.id); else set.delete(cover.id); setting("alarm_open_covers", [...set]); setTimeout(() => get("settings"), 300); }} />
-                    {cover.name}{cover.area ? ` · ${cover.area}` : ""}
-                  </label>
-                {/each}
-              </div>
+              {@render pick("alarm_open_covers", t("ui.settings.security.open_covers"), t("ui.settings.security.open_covers_note"), security.coverings, security.open)}
             {/if}
             {#if security.hasAlarm && security.signalLamps?.length}
               <!-- Signal lamps at a break-in (E9.14): red, flashing; nothing until chosen. -->
-              <p>{t("ui.settings.security.signal")}</p>
-              <p class="muted">{t("ui.settings.security.signal_note")}</p>
-              <div class="areas">
-                {#each security.signalLamps as lamp (lamp.id)}
-                  <label class="check small">
-                    <input type="checkbox" checked={(security.signal ?? []).includes(lamp.id)}
-                      onchange={(e) => { const set = new Set(security.signal ?? []); if (e.currentTarget.checked) set.add(lamp.id); else set.delete(lamp.id); setting("alarm_signal_lamps", [...set]); setTimeout(() => get("settings"), 300); }} />
-                    {lamp.name}{lamp.area ? ` · ${lamp.area}` : ""}{#if lamp.suggested && !(security.signal ?? []).length}<span class="muted"> · {t("ui.settings.security.suggested")}</span>{/if}
-                  </label>
-                {/each}
-              </div>
+              {@render pick("alarm_signal_lamps", t("ui.settings.security.signal"), t("ui.settings.security.signal_note"), security.signalLamps, security.signal ?? [])}
             {/if}
             {#if security.fireCovers?.length}
               <!-- What goes up at a fire, to get out (E9.9): nothing until chosen. -->
-              <p>{t("ui.settings.security.fire_covers")}</p>
-              <p class="muted">{t("ui.settings.security.fire_covers_note")}</p>
-              <div class="areas">
-                {#each security.fireCovers as cover (cover.id)}
-                  <label class="check small">
-                    <input type="checkbox" checked={(security.fireOpen ?? []).includes(cover.id)}
-                      onchange={(e) => { const set = new Set(security.fireOpen ?? []); if (e.currentTarget.checked) set.add(cover.id); else set.delete(cover.id); setting("fire_open_covers", [...set]); setTimeout(() => get("settings"), 300); }} />
-                    {cover.name}{cover.area ? ` · ${cover.area}` : ""}
-                  </label>
-                {/each}
-              </div>
+              {@render pick("fire_open_covers", t("ui.settings.security.fire_covers"), t("ui.settings.security.fire_covers_note"), security.fireCovers, security.fireOpen ?? [])}
             {/if}
             {#if security.cameras}
               <p>{t("ui.settings.security.sounds")}</p>
@@ -567,6 +543,31 @@
   </SettingsGroups>
 {/if}
 
+{#snippet pick(key: string, title: string, note: string, items: Choice[] | undefined, chosen: string[])}
+  {@const labels = chosenLabels(items ?? [], new Set(chosen))}
+  <div class="pick" data-pick={key}>
+    <div class="pick-text">
+      <p class="pick-title">{title}</p>
+      {#if labels.length}
+        <ul class="chips">
+          {#each labels.slice(0, LABELS_SHOWN) as label (label)}<li>{label}</li>{/each}
+          {#if labels.length > LABELS_SHOWN}<li class="more">{t("ui.settings.choose.more", { n: labels.length - LABELS_SHOWN })}</li>{/if}
+        </ul>
+      {:else}
+        <p class="muted">{t("ui.settings.choose.none")}</p>
+      {/if}
+    </div>
+    <button type="button" aria-label={t("ui.settings.choose.button_for", { what: title })} onclick={() => (choosing = { key, title, note, items: items ?? [], chosen })}>{t("ui.settings.choose.button")}</button>
+  </div>
+{/snippet}
+
+{#if choosing}
+  {@const c = choosing}
+  <ChoosePerRoom title={c.title} note={c.note} items={c.items} chosen={c.chosen} {t}
+    onsave={(ids) => { setting(c.key, ids); setTimeout(() => get("settings"), 300); }}
+    onclose={() => (choosing = null)} />
+{/if}
+
 <style>
   details > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; gap: 6px; color: var(--accent); font-weight: 600; }
   .mono { font-family: var(--font-mono); font-size: calc(12px * var(--text-scale)); }
@@ -582,6 +583,13 @@
   .check.small { min-height: 36px; }
   .check input { width: 22px; height: 22px; accent-color: var(--accent); }
   .areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .pick { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .pick-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .pick-title { margin: 0; }
+  .pick > button { flex: none; min-height: 44px; padding: 0 16px; cursor: pointer; }
+  .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips li { padding: 3px 10px; border-radius: 999px; background: var(--raised); border: 1px solid var(--line); font-size: 0.92em; }
+  .chips li.more { color: var(--muted); }
   .field { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: calc(14px * var(--text-scale)); }
   select, input:not([type="checkbox"]) { min-height: 44px; border-radius: 12px; border: 1px solid var(--edge); background: var(--raised); color: var(--text); padding: 0 12px; font: inherit; }
   button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: var(--raised); cursor: pointer; }

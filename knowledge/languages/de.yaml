@@ -1896,6 +1896,18 @@ ui:
       fire_covers_note: "Diese Rollläden und Vorhänge gehen bei Rauch oder Kohlenmonoxid hoch, damit ihr hinauskommt. Nie ein Garagentor, Tor oder eine Tür."
     search: "Einstellung suchen"
     search_none: "Nichts gefunden. Versuch ein anderes Wort."
+    # Choosing per room: a short line, and a window with one Save (30-11-2026).
+    choose:
+      button: "Auswählen"
+      button_for: "Auswählen: {what}"
+      none: "Noch nichts ausgewählt"
+      more: "+{n} weitere"
+      search: "Name oder Raum suchen"
+      all_in: "Alles in {room}"
+      all_of: "Alle {name}"
+      of: "{n} von {total}"
+      cancel: "Abbrechen"
+      save: "Speichern"
     group:
       learning: "Lernen und Stufen"
       learning_hint: "Lernen, Verlauf, Bereiche ein und aus"

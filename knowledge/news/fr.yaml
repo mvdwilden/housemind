@@ -1,5 +1,12 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.16":
+  one: "Choisir pour l'alarme est clair maintenant : par pièce, avec des noms courts."
+  list:
+    - "Dans Paramètres de la maison › Maison › Sécurité, ce qui s'ouvre en cas d'alarme intrusion, les lampes de signal et ce qui s'ouvre en cas d'incendie ont chacun une ligne avec ton choix et Choisir."
+    - "Choisir ouvre une fenêtre par pièce. La case d'une pièce choisit tout ce qu'elle contient, et Lampe 1 à Lampe 10 sont réunies sur une ligne."
+    - "Une lampe y porte son nom sans celui de sa pièce, et dans une longue liste tu peux chercher."
+    - "Seul Enregistrer garde ton choix ; si tu fermes la fenêtre, tout reste comme avant."
 "0.4.15":
   one: "Ton choix reste, la nuit la lumière s'allume tamisée, et un capteur derrière un rideau n'allume plus la lumière en journée."
   list:

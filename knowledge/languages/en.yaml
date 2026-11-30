@@ -1896,6 +1896,18 @@ ui:
       fire_covers_note: "These shutters and curtains go up at smoke or carbon monoxide, so you can get out. Never a garage door, gate or door."
     search: "Search a setting"
     search_none: "Nothing found. Try another word."
+    # Choosing per room: a short line, and a window with one Save (30-11-2026).
+    choose:
+      button: "Choose"
+      button_for: "Choose: {what}"
+      none: "Nothing chosen yet"
+      more: "+{n} more"
+      search: "Search a name or room"
+      all_in: "Everything in {room}"
+      all_of: "All of {name}"
+      of: "{n} of {total}"
+      cancel: "Cancel"
+      save: "Save"
     group:
       learning: "Learning and steps"
       learning_hint: "Learning, history, parts on and off"

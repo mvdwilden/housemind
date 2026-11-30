@@ -94,6 +94,8 @@ def test_every_choice_on_the_screens_has_a_way_in() -> None:
         text = sheet.read_text()
         sent |= set(re.findall(r'\bsetting\("([a-z_]+)"', text))
         sent |= set(re.findall(r'type: "house_setting", key: "([a-z_]+)"', text))
+        # Choosing per room: the line in Huisinstellingen names its setting, Bewaren sends it.
+        sent |= set(re.findall(r'\{@render pick\("([a-z_]+)"', text))
     assert {"alarm_signal_lamps", "fire_open_covers", "history_learning"} <= sent
     handled_apart = {"max_step", "parts", "house_language"}
     assert sent - handled_apart - HOUSE_KEYS == set()

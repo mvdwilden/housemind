@@ -1896,6 +1896,18 @@ ui:
       fire_covers_note: "Ces volets et rideaux remontent en cas de fumée ou de monoxyde de carbone, pour que vous puissiez sortir. Jamais une porte de garage, un portail ou une porte."
     search: "Chercher un réglage"
     search_none: "Rien trouvé. Essaie un autre mot."
+    # Choosing per room: a short line, and a window with one Save (30-11-2026).
+    choose:
+      button: "Choisir"
+      button_for: "Choisir – {what}"
+      none: "Rien de choisi pour l'instant"
+      more: "+{n} de plus"
+      search: "Chercher un nom ou une pièce"
+      all_in: "Tout dans {room}"
+      all_of: "Toute la série {name}"
+      of: "{n} sur {total}"
+      cancel: "Annuler"
+      save: "Enregistrer"
     group:
       learning: "Apprentissage et étapes"
       learning_hint: "Apprentissage, historique, domaines activés et désactivés"

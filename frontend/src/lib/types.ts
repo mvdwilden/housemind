@@ -759,14 +759,14 @@ export interface HouseSettings {
     sounds: string[];
     chosen: string[];
     hasAlarm: boolean;
-    coverings: { id: string; name: string; area: string }[]; // may open at an alarm (B-170)
+    coverings: { id: string; name: string; short?: string; area: string }[]; // may open at an alarm (B-170)
     open: string[]; // chosen by an administrator; nothing by default
     selfArm?: { away: boolean; night: boolean }; // on by itself, the standing yes (E9.11)
     selfCan?: { away: boolean; night: boolean }; // possible: that mode, no code
     // The alarm reaction (E9.9, E9.14): lamps that flash red, what goes up at a fire.
-    signalLamps?: { id: string; name: string; area: string; suggested: boolean }[];
+    signalLamps?: { id: string; name: string; short?: string; area: string; suggested: boolean }[];
     signal?: string[];
-    fireCovers?: { id: string; name: string; area: string }[];
+    fireCovers?: { id: string; name: string; short?: string; area: string }[];
     fireOpen?: string[];
   };
   calendar?: boolean; // one yes to read the calendar (20.19)

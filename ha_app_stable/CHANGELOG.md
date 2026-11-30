@@ -13,6 +13,15 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.16 – 30-11-2026
+
+Choosing for the alarm is clear now: per room, with short names.
+
+- Under House settings › House › Security, what opens at a burglar alarm, the signal lamps and what opens at a fire each have one line: what you chose, and Choose.
+- Choose opens a window per room. The tick on a room chooses everything in it, and Lamp 1 to Lamp 10 share one line.
+- A lamp is named there without the name of its room, and in a long list you can search.
+- Only Save keeps it; if you close the window, everything stays as it was.
+
 ## 0.4.15 – 30-11-2026
 
 Your choice stays, the light goes on dimmed at night, and a sensor behind a curtain no longer turns the light on by day.

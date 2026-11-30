@@ -322,10 +322,7 @@ def settings_view(hm: HouseMind, lang: str) -> dict[str, Any]:
         "chosen": sorted(hm.security.sounds),
         # What opens when the alarm goes off (B-170): nothing until an administrator chooses.
         "hasAlarm": bool(alarms(hm)),
-        "coverings": [
-            {"id": c, "name": _name(hm, c), "area": a.name if (a := hm.model.area_of(c)) else ""}
-            for c in coverings(hm)
-        ],
+        "coverings": [_choice(hm, c) for c in coverings(hm)],
         "open": sorted(hm.security.open_covers & set(coverings(hm))),
         # On by itself (E9.11): per moment, and whether this alarm can – no code, that mode.
         "selfArm": {m: m in hm.security.self_arm for m in MOMENTS},
@@ -333,19 +330,10 @@ def settings_view(hm: HouseMind, lang: str) -> dict[str, Any]:
         # The alarm reaction (E9.9, E9.14): signal lamps (with HouseMind's suggestion) and
         # what goes up at a fire – nothing until an administrator chooses.
         "signalLamps": [
-            {
-                "id": e,
-                "name": _name(hm, e),
-                "area": a.name if (a := hm.model.area_of(e)) else "",
-                "suggested": e in suggested,
-            }
-            for e in alarm_reaction.colour_lamps(hm)
+            {**_choice(hm, e), "suggested": e in suggested} for e in alarm_reaction.colour_lamps(hm)
         ],
         "signal": sorted(hm.security.signal),
-        "fireCovers": [
-            {"id": c, "name": _name(hm, c), "area": a.name if (a := hm.model.area_of(c)) else ""}
-            for c in alarm_reaction.fire_coverings(hm)
-        ]
+        "fireCovers": [_choice(hm, c) for c in alarm_reaction.fire_coverings(hm)]
         if alarm_reaction.detects_fire(hm)
         else [],
         "fireOpen": sorted(hm.security.fire_covers),
@@ -556,6 +544,35 @@ def coverings(hm: HouseMind, classes: frozenset[str] = OPENABLE_CLASSES) -> list
 def _name(hm: HouseMind, entity_id: str) -> str:
     entity = hm.model.entities.get(entity_id)
     return entity.name if entity else entity_id
+
+
+_JOINS = " -–—:·|/_"
+
+
+def short_name(name: str, room: str) -> str:
+    """A device's name without its room, for a list that is already split per room: in
+    Huisinstellingen "Badkamer - Douche Lamp 1" in the room Badkamer is "Douche Lamp 1", and
+    "Gordijnen - Muziekkamer" in the Muziekkamer is "Gordijnen". Only the room's own name from
+    Home Assistant is taken off, at the start or the end; what is left keeps its words. When
+    nothing would be left, the name stays as it is."""
+    text, lower, room_l = name.strip(), name.strip().casefold(), room.strip().casefold()
+    if not room_l or lower == room_l:
+        return text
+    if lower.startswith(room_l) and (len(text) == len(room_l) or text[len(room_l)] in _JOINS):
+        rest = text[len(room_l) :].lstrip(_JOINS)
+    elif lower.endswith(room_l) and text[-len(room_l) - 1] in _JOINS:
+        rest = text[: -len(room_l)].rstrip(_JOINS)
+    else:
+        return text
+    return rest[:1].upper() + rest[1:] if rest else text
+
+
+def _choice(hm: HouseMind, entity_id: str) -> dict[str, Any]:
+    """One device to choose in Huisinstellingen: its name, the name without its room (the
+    window that chooses splits per room), and its room."""
+    name = _name(hm, entity_id)
+    room = a.name if (a := hm.model.area_of(entity_id)) else ""
+    return {"id": entity_id, "name": name, "short": short_name(name, room), "area": room}
 
 
 # -- a change -------------------------------------------------------------------------------

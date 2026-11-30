@@ -1,5 +1,12 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.16":
+  one: "Die Auswahl für den Alarm ist jetzt übersichtlich: nach Räumen, mit kurzen Namen."
+  list:
+    - "Unter Hauseinstellungen › Haus › Sicherheit haben was bei einem Einbruchalarm aufgeht, die Signallampen und was bei einem Brand aufgeht je eine Zeile: was du gewählt hast, und Auswählen."
+    - "Auswählen öffnet ein Fenster nach Räumen. Das Häkchen bei einem Raum wählt alles darin, und Lampe 1 bis Lampe 10 stehen zusammen in einer Zeile."
+    - "Eine Lampe heißt dort ohne den Namen ihres Raums, und in einer langen Liste kannst du suchen."
+    - "Erst Speichern behält die Wahl; schließt du das Fenster, bleibt alles, wie es war."
 "0.4.15":
   one: "Deine Wahl bleibt, nachts geht das Licht gedimmt an, und ein Sensor hinter einem Vorhang schaltet das Licht tagsüber nicht mehr ein."
   list:
