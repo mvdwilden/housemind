@@ -1,6 +1,6 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
-"0.4.14":
+"0.4.15":
   one: "Ton choix reste, la nuit la lumière s'allume tamisée, et un capteur derrière un rideau n'allume plus la lumière en journée."
   list:
     - "Si tu fixes toi-même une étape, comme Autonome ou Observer, elle reste. HouseMind ne la recule plus ; ce que quelqu'un remet comme avant lui apprend l'intensité et la durée."

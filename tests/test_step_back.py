@@ -1,6 +1,6 @@
 """Part D of "Duidelijk en volledig" (20.9 – 20.13): a step back and earning it again, an
 administrator's own step, thresholds per part, forgetting one thing and going back to an
-earlier day. Since 0.4.14 (B-508) a step back takes at least five times put back by a person
+earlier day. Since 0.4.15 (B-508) a step back takes at least five times put back by a person
 in a week, more than a quarter of what HouseMind did there, and a step set by hand stays.
 Each test fails without the build."""
 

@@ -740,7 +740,7 @@ class HouseMind(
         # The meter on Expert keeps its last 50 over a restart (E16.1, L8): it counts only what
         # HouseMind does itself, which can take a day.
         measured = await self.db.get_setting("reactions", []) or []
-        # Before 0.4.14 a wait (a lamp going off after minutes) was measured too: no reaction
+        # Before 0.4.15 a wait (a lamp going off after minutes) was measured too: no reaction
         # takes a minute, so such a number is left out.
         self.status.reactions = [float(ms) for ms in measured if float(ms) < 60_000]
         # What each light sensor saw of the day (B-508), kept over a restart.

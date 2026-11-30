@@ -78,9 +78,12 @@ async def _network(browser: Any, url: str) -> Any:
     return page
 
 
-# What the pointer finds in the middle of a dot: the device it names, and the name it shows.
+# What the pointer finds in the middle of a dot: the device it names, and the name it shows. The
+# dot is first scrolled into view, as the user would: a long What's new above the network can
+# push it under the edge of the screen (0.4.14, which did not come out), and the pointer finds nothing there.
 POINTER = """(id) => {
   const spot = document.querySelector(`.net .spot[data-device="${id}"]`);
+  spot.scrollIntoView({block: 'center', inline: 'center'});
   const r = spot.getBoundingClientRect();
   const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
   const under = hit && hit.closest('.spot');

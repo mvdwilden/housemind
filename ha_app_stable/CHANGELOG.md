@@ -13,7 +13,7 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
-## 0.4.14 – 30-11-2026
+## 0.4.15 – 30-11-2026
 
 Your choice stays, the light goes on dimmed at night, and a sensor behind a curtain no longer turns the light on by day.
 

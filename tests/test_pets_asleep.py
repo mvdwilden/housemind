@@ -7,7 +7,7 @@ lamp, no waking. A sign of a person makes it someone: a camera that sees a perso
 on a switch there, someone who just began to move in a room people walk through without pets
 (coming down the stairs), a door, or a resident who just came home.
 
-Since 0.4.14 (the administrator, 30-11-2026: "Dan moet hij dus niet automatisch aangaan, tenzij
+Since 0.4.15 (the administrator, 30-11-2026: "Dan moet hij dus niet automatisch aangaan, tenzij
 een ander systeem een mens herkent"): where a camera in that room tells a person from an animal,
 that camera decides; and someone stirring in a bedroom or the bathroom is no sign any more.
 Each test fails without it; what it checks is its docstring."""
