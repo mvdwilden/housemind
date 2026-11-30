@@ -77,11 +77,11 @@ async def test_back_to_autonomous_takes_it_over_again(tmp_path: Path) -> None:
 
 
 async def test_a_step_back_by_learning_switches_it_back_on(tmp_path: Path) -> None:
-    """Two corrections in a week: HouseMind no longer does it itself (20.9). Then the
+    """Five corrections in a week: HouseMind no longer does it itself (20.9). Then the
     automation does it again, at the same review – not only once an administrator answers."""
     hm, clock, ha = await _taken_over(tmp_path)
     assert hm.learning is not None
-    for _ in range(2):
+    for _ in range(5):
         hm.learning._add(*PAIR, "workday|19:30", Result.CORRECTION, clock.now(), 2.0)
         await clock.advance(16 * 60)
         await hm.tick()

@@ -1460,7 +1460,7 @@ ui:
       title: "How a step works"
       propose: "Observe → Propose: seen {count} times, right {pct} times out of 100, and at least {days} days."
       autonomous: "Propose → Autonomous: seen {proof} times, right {proof_pct} times out of 100 and at least {proof_days} days gives one question, and one yes is enough. Or {count} answers, yes {pct} times out of 100, and at least {days} days."
-      back: "A step back: when someone undoes something {count} times within {days} days, or says no {count} times."
+      back: "A step back: when someone undoes something at least {count} times within {days} days or says no, and that is more than a quarter of what I did there. An automation undoing it does not count. If you set the step yourself, it stays."
     column: # what a row of Automatiseringen at Klaar voor autonomie? says (E11.43)
       rooms_ready: "Rooms ready"
     corrections: "Times someone stepped in per week, the last 4 weeks: {weeks}."
@@ -1478,6 +1478,7 @@ ui:
       days: days
       answers: answers
       corrections: "put back or no this week"
+      corrections_own: "put back or no this week"
     n:
       situations:
         one: "1 situation"
@@ -1507,10 +1508,10 @@ ui:
     propose_needs: "Another {needs}, then I'll do it myself."
     propose_needs_low: "Another {needs}. You said yes {score}% of the time; {target}% is needed."
     propose_low: "You said yes {score}% of the time; {target}% is needed. I'll keep asking first."
-    autonomous: "I do this myself. If someone puts it back twice in a week, I'll ask first again."
+    autonomous: "I do this myself. If someone often puts it back in a week, at least 5 times and more than a quarter of the times, I'll ask first again."
     autonomous_corrected:
-      one: "I do this myself. This week someone put it back once; at twice I will ask first again."
-      other: "I do this myself. This week someone put it back {count} times; at twice I will ask first again."
+      one: "I do this myself. This week someone put it back once; from 5 times, and more than a quarter of the times, I will ask first again."
+      other: "I do this myself. This week someone put it back {count} times; from 5 times, and more than a quarter of the times, I will ask first again."
     held: "Ready for {step}, but {part} may go up to {cap}."
     rule: "A house rule decides this."
     experimental: "This is a trial part: I only watch until an administrator turns it on."
@@ -1530,7 +1531,7 @@ ui:
       capped: "Your limit is {cap}."
       done: "Saved."
       not_done: "That is not possible."
-      text: "You set this to {step} yourself. If someone puts it back twice in a week or says no twice, I go a step back here."
+      text: "You set this to {step} yourself, and it stays that way. If someone puts it back, I learn from that how bright and how long, but your choice stays."
     watching: "Only watching"  # an automation or another system steers it (E4.9)
     proof:  # proof and one yes (E4.9)
       asked: "This went well often enough. In Waiting for you I ask whether I may do it myself from now on."
@@ -1580,7 +1581,8 @@ ui:
       situations: "{n} seen · {target} needed"
       days: "{n} so far · {target} needed"
       answers: "{n} received · {target} needed"
-      corrections: "put back or no this week: {n} · a step back at {target}"
+      corrections: "put back or no this week: {n} · a step back from {target}, and more than a quarter of the times"
+      corrections_own: "put back or no this week: {n} · your choice stays"
     overview_hint: "Tap a part: you see what it still needs, and only that part in the list below."  # the parts as tiles (E11.7)
     parts: "Parts"
     none_yet: "Nothing yet"  # a tile of a part without a skill yet (E11.7)
@@ -2112,6 +2114,7 @@ ui:
   about_disclaimer: "HouseMind helps with safety, but does not replace a certified smoke detector, CO detector or alarm system. You use HouseMind at your own risk."
   about_facts:  # Over HouseMind, Goed om te weten (E11.51): only what is true
     reaction: "From sensor to action: usually {ms} ms, at most {max} ms (the last 50 times)."
+    reaction_label: "Reaction time"  # the line on Expert (B-508: it had no label)
     reaction_none: "From sensor to action: nothing measured yet. It counts once HouseMind switches something itself."
     title: "Good to know"
     version_label: "Version"
@@ -2272,6 +2275,9 @@ status:
   people_home:
     one: "{count} person home"
     other: "{count} people home"
+  people_home_at_least:  # the sensors see more people than phones say (30-11-2026)
+    one: "at least {count} person home"
+    other: "at least {count} people home"
   nobody_home: Nobody home
   active_rooms:
     one: "{count} room active"
@@ -2468,6 +2474,8 @@ reason:
   night_light: "it is night and someone is in {area}"
   covers_close_dark: "it is getting dark"
   light_off_sleep: "the house is going to sleep"  # Welterusten (E3.48)
+  light_off_sleep_warning: "the house is going to sleep – the light goes off in a moment"  # dimmed first (B-508)
+  light_off_sleep_restored: "someone is still in {area}"
   covers_close_sleep: "the house is going to sleep and they are still open"
   covers_open_morning: "it is morning"
   covers_open_wake: "you are out of bed, nobody sleeps here any more and it is light"
@@ -2597,6 +2605,7 @@ notify:
     offline: "{device} has not answered for a day. Check its power or connection."
     offline_safety: "{device} no longer answers. It is a safety sensor: please look at it soon."
     filter: "The filter of {device} needs replacing soon."
+    lux_blind: "The light sensor {where} sees no daylight by day, perhaps because of a curtain. There I now follow the sun, the weather and the cameras outside. If you would rather it were not read at all, say at Brain › What I know that it measures something else."  # B-508
     boiler_cold: "{device} has not heated the water for more than a day: it is {value}°, while it is set to {target}°. Check the device or its app for a fault, or whether the power is off."  # E7.7
     air_stuffy: "The air {where} is stuffy ({value} ppm CO₂). Open a window or the door for a while."  # E7.6
     water_night: "Last night water ran away every hour, also when nobody used any: about {litres} litres between 1 and 5 o'clock. Perhaps a tap is dripping or the toilet keeps running."  # E9.27
@@ -2764,10 +2773,10 @@ notify:
   ai_budget_warn: "80% of this month's AI budget has been used."
   ai_budget_empty: "This month's AI budget is used up. I carry on with my own rules."
   proposal: "{question}"
-  proof_rule: "May I do this myself from now on: {what}? I watched for {days} days and it went well {pct}% of the time. If someone puts it back twice in a week, I ask again."  # E4.9
+  proof_rule: "May I do this myself from now on: {what}? I watched for {days} days and it went well {pct}% of the time. If someone often puts it back in a week, I ask again."  # E4.9
   proof_automation:
-    one: "May I do this myself from now on: {what}? I watched for {days} days and would almost always have done the same. {names} then goes off. {stops}If someone puts it back twice in a week, I ask again and it goes back on."
-    other: "May I do this myself from now on: {what}? I watched for {days} days and would almost always have done the same. {names} then go off. {stops}If someone puts it back twice in a week, I ask again and they go back on."
+    one: "May I do this myself from now on: {what}? I watched for {days} days and would almost always have done the same. {names} then goes off. {stops}If someone often puts it back in a week, I ask again and it goes back on."
+    other: "May I do this myself from now on: {what}? I watched for {days} days and would almost always have done the same. {names} then go off. {stops}If someone often puts it back in a week, I ask again and they go back on."
   proof_stops: "This stops too: {what}. "
   automation_take_over: 'I can now do what the automation "{name}" does myself. May I turn it off? Nothing is deleted, and you can always undo this.'
   answer:
@@ -3086,10 +3095,9 @@ skills:
   learned_propose: "{skill} in the {area} – I will suggest it from now on"
   stepped_auto: "{skill} in the {area} – I no longer do this myself. {why} I will suggest it again."
   stepped_propose: "{skill} in the {area} – I no longer suggest this. {why} I will watch first again."
-  stepped_admin: "{skill} in the {area} – you set this to {step} yourself. {why} There I go back to {lower}."
-  stepped_why_corrected: "Twice this week someone put it back."
-  stepped_why_rejected: "Twice this week someone said no."
-  stepped_why_mixed: "This week someone put it back and someone said no."
+  stepped_why_corrected: "This week someone often put it back: more than a quarter of the times."
+  stepped_why_rejected: "This week someone often said no: more than a quarter of the times."
+  stepped_why_mixed: "This week someone often put it back or said no: more than a quarter of the times."
   stepped_why_mostly_no: "Mostly someone said no."
 # When do I do what (E4.28, E4.29): per skill in a room one sentence, per step its own words –
 # do: Autonomous 'I turn on …', ask: Propose 'I ask whether …', would: Observe 'I would …'.
@@ -3470,7 +3478,7 @@ help:
     q36: "Does the outside light go on when I come home in the dark?"
     a36: "Yes, at the entrance, once HouseMind may do it by itself. When you come home in the dark, the lamps on the driveway, at the front door or at the carport go on at once, and off again after 5 minutes. If someone is still outside then, they stay on longer. If the light is already on, it stays as it is. If you switch the lamp on again just after, HouseMind keeps it on longer next time."
     q37: "Why does HouseMind ask whether it may do something itself from now on?"
-    a37: "Because it saw it go well often enough. You see the question at ‘Waiting for you’ in Logbook. Choose ‘Yes, from now on’, ‘Not yet’ or ‘Never’. If you later put it back twice in a week, HouseMind asks first again."
+    a37: "Because it saw it go well often enough. You see the question at ‘Waiting for you’ in Logbook. Choose ‘Yes, from now on’, ‘Not yet’ or ‘Never’. If you later often put it back in a week, HouseMind asks first again."
     q38: "I worked a lamp by hand. How long does HouseMind keep off it?"
     a38: "As long as someone is in the room, your choice stands, for a few hours at most. If the room has been empty and someone comes in, that is a new moment: the light goes on again as usual when it is dark. If you come back within 2 minutes, it stays as you left it. If you put a lamp out while nobody is in that room, for example with a button that puts everything out, this applies at once. If you put it on that way, it stays on."
     q39: "Why does the colour of the light change with the day?"
@@ -3523,7 +3531,7 @@ help:
     q23: "People without their own phone live here, such as children."
     a23: "Switch that on in House settings › House. Then everyone is only away when the sensors in the house are quiet too. Fill in their first names too: HouseMind only uses them to leave them out for the AI."
     q24: "Why does HouseMind no longer do something itself?"
-    a24: "If someone puts something back twice in a week, or says no twice, HouseMind goes a step back there and the administrators get a message. Then it earns the step again; ‘Ready for autonomy?’ shows how far it is."
+    a24: "If someone often puts something back in a week or often says no – at least 5 times, and more than a quarter of what HouseMind did there – HouseMind goes a step back there and the administrators get a message. An automation undoing it does not count. If an administrator set the step themselves, it stays. Then it earns the step again; ‘Ready for autonomy?’ shows how far it is."
     q25: "Can I set a step myself, or make HouseMind forget something?"
     a25: "Yes, as an administrator. On ‘Ready for autonomy?’, tap the tile of a part: the card below it has ‘Set a step yourself’. What safety does not allow is grey. ‘Forget this’ erases what HouseMind learned about one skill in one room. You always confirm with yes or no."
     q26: "Which language does {name} speak?"
@@ -3552,7 +3560,7 @@ help:
     q2: What is the thought stream?
     a2: "Everything HouseMind considered, also what it did not do, and why not. In Brain, under More › Stream of thoughts."
     q3: How does learning work?
-    a3: "For every skill, room and half hour HouseMind counts what people do; after 14 days something counts half. Proven is 10 situations and 85% right, over at least a week: then HouseMind asks once whether it may do it itself from now on, and one yes is enough. It also works through answers: 15 answers and 90% yes, over at least a week. Two corrections or two times no in a week: a step back."
+    a3: "For every skill, room and half hour HouseMind counts what people do; after 14 days something counts half. Proven is 10 situations and 85% right, over at least a week: then HouseMind asks once whether it may do it itself from now on, and one yes is enough. It also works through answers: 15 answers and 90% yes, over at least a week. 5 corrections or no in a week, and more than a quarter of what HouseMind did: a step back. A step an administrator set themselves stays."
     q4: What does the safety gate check?
     a4: Real and valid; allowed, including the hard limits in code; may it now (pause, people win, other system, house rules); the step; sensible (switching limits, batteries); and done (Home Assistant confirms).
     q5: Devices and entities
@@ -3602,6 +3610,7 @@ help:
     q28: "How do I set the levels of a lamp?"  # Standen voor lampen (E5.11)
     a28: "Every lamp dims differently: 40% is still bright on one lamp and dusk on another. That is why every lamp has four levels: Dimmed, Normal, Bright and Full. As an administrator on Expert, open the Devices and entities tab in Brain, and tap ‘Levels’ at a lamp. Move each level to the percentage that feels right on that lamp, and choose its colour: it follows the day's rhythm, or you fix it from warm to white. With ‘Try’ the lamp itself goes to that level; ‘Show all four’ goes through them. While the window is open, HouseMind leaves the lamp alone. With ‘Done’ or when you close the window, it is back as it was. Tap ‘Save’: that is only for this lamp. With ‘Try a level’ at a room you see whether all lamps there match. HouseMind then speaks in levels: ‘Shall I set the dining room to Dimmed?’"
 daily_words:
+  camera_dark: "is dark, dark"  # a camera's own sensor that says it is dark (30-11-2026)
   grid_meter: "import, imported, delivered, consumption, consumed, electricity meter, energy meter, smart meter, grid"  # what a grid meter is called (Check-up, B-267)
   not_grid_meter: "daily, heating, cooling, heat pump, cost, price, returned, export, exported, produced, production, solar, battery, discharge, month, today, week, year, gas, water"  # what makes it no grid meter
   season: "christmas, xmas, new year, easter, halloween, holiday, vacation, summer, winter"  # an automation for a season waits a year (Check-up, B-240)

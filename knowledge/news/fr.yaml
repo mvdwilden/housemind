@@ -1,5 +1,15 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.14":
+  one: "Ton choix reste, la nuit la lumière s'allume tamisée, et un capteur derrière un rideau n'allume plus la lumière en journée."
+  list:
+    - "Si tu fixes toi-même une étape, comme Autonome ou Observer, elle reste. HouseMind ne la recule plus ; ce que quelqu'un remet comme avant lui apprend l'intensité et la durée."
+    - "Une étape que HouseMind a gagnée lui-même ne recule que si quelqu'un remet souvent comme avant ou dit souvent non en une semaine : au moins 5 fois, et plus d'un quart des fois. Une automatisation ne compte pas."
+    - "Quand la maison dort, une lampe ne s'allume jamais plus fort que Tamisé. Dans un couloir, aux toilettes ou dans la salle de bain, la lumière en entrant n'est jamais trop sombre."
+    - "Dans une pièce avec des animaux, la nuit, c'est la caméra qui distingue une personne d'un animal qui décide. Sans caméra, seul un signe clair d'une personne compte."
+    - "Un capteur de lumière qui voit peu ou rien en journée reçoit son propre seuil ; s'il ne voit rien, HouseMind regarde le soleil, la météo et les caméras dehors. Tu reçois un message à ce sujet."
+    - "Quand des capteurs voient quelqu'un dans deux pièces en même temps, il est écrit « au moins 2 personnes à la maison »."
+    - "Bonne nuit tamise d'abord une minute, puis éteint. À propos de HouseMind montre le temps de réaction avec un libellé et honnêtement, et Vesta nomme les groupes qui ont un endroit à eux, comme le portemanteau, d'après cet endroit."
 "0.4.13":
   one: "Chaque lampe a ses propres niveaux, et Vesta nomme mieux les choses."
   list:

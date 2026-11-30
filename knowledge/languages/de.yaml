@@ -1460,7 +1460,7 @@ ui:
       title: "Wie ein Schritt funktioniert"
       propose: "Beobachten → Vorschlagen: {count}-mal gesehen, {pct} von 100 Mal richtig und mindestens {days} Tage."
       autonomous: "Vorschlagen → Autonom: {proof}-mal gesehen, {proof_pct} von 100 Mal richtig und mindestens {proof_days} Tage ergibt eine Frage, und ein Ja reicht. Oder {count} Antworten, {pct} von 100 Mal Ja und mindestens {days} Tage."
-      back: "Ein Schritt zurück: Macht jemand etwas {count}-mal innerhalb von {days} Tagen rückgängig oder sagt {count}-mal Nein."
+      back: "Ein Schritt zurück: Macht jemand etwas mindestens {count}-mal innerhalb von {days} Tagen rückgängig oder sagt Nein, und ist das mehr als ein Viertel dessen, was ich dort tat. Eine Automatisierung, die es zurückstellt, zählt nicht. Hast du den Schritt selbst gesetzt, bleibt er."
     column: # what a row of Automatiseringen at Klaar voor autonomie? says (E11.43)
       rooms_ready: "Räume bereit"
     corrections: "Eingriffe pro Woche, die letzten 4 Wochen: {weeks}."
@@ -1478,6 +1478,7 @@ ui:
       days: Tage
       answers: Antworten
       corrections: "zurück oder Nein diese Woche"
+      corrections_own: "zurück oder Nein diese Woche"
     n:
       situations:
         one: "1 Situation"
@@ -1507,10 +1508,10 @@ ui:
     propose_needs: "Noch {needs}, dann mache ich es selbst."
     propose_needs_low: "Noch {needs}. Du hast zu {score} % ja gesagt; nötig sind {target} %."
     propose_low: "Du hast zu {score} % ja gesagt; nötig sind {target} %. Ich frage weiter zuerst."
-    autonomous: "Das mache ich selbst. Stellt es jemand in einer Woche zweimal zurück, frage ich wieder zuerst."
+    autonomous: "Das mache ich selbst. Stellt es jemand in einer Woche oft zurück, mindestens 5-mal und mehr als ein Viertel der Male, frage ich wieder zuerst."
     autonomous_corrected:
-      one: "Das mache ich selbst. Diese Woche hat es jemand 1-mal zurückgestellt; bei 2-mal frage ich wieder zuerst."
-      other: "Das mache ich selbst. Diese Woche hat es jemand {count}-mal zurückgestellt; bei 2-mal frage ich wieder zuerst."
+      one: "Das mache ich selbst. Diese Woche hat es jemand 1-mal zurückgestellt; ab 5-mal, und mehr als ein Viertel der Male, frage ich wieder zuerst."
+      other: "Das mache ich selbst. Diese Woche hat es jemand {count}-mal zurückgestellt; ab 5-mal, und mehr als ein Viertel der Male, frage ich wieder zuerst."
     held: "Bereit für {step}, aber {part} darf bis {cap}."
     rule: "Eine Hausregel bestimmt das."
     experimental: "Das ist ein Testbereich: ich schaue nur zu, bis ein Verwalter ihn einschaltet."
@@ -1530,7 +1531,7 @@ ui:
       capped: "Deine Grenze steht auf {cap}."
       done: "Gespeichert."
       not_done: "Das geht nicht."
-      text: "Du hast das selbst auf {step} gesetzt. Stellt es jemand in einer Woche zweimal zurück oder sagt zweimal Nein, gehe ich hier einen Schritt zurück."
+      text: "Du hast das selbst auf {step} gesetzt, und so bleibt es. Stellt es jemand zurück, lerne ich daraus, wie hell und wie lange, aber deine Wahl bleibt."
     watching: "Nur zuschauen"  # an automation or another system steers it (E4.9)
     proof:  # proof and one yes (E4.9)
       asked: "Das lief oft genug gut. Unter Wartet auf dich frage ich, ob ich es ab jetzt selbst tun darf."
@@ -1580,7 +1581,8 @@ ui:
       situations: "{n} gesehen · {target} nötig"
       days: "{n} bisher · {target} nötig"
       answers: "{n} erhalten · {target} nötig"
-      corrections: "{n}-mal zurück oder Nein diese Woche · bei {target} ein Schritt zurück"
+      corrections: "{n}-mal zurück oder Nein diese Woche · ab {target}, und mehr als ein Viertel der Male, ein Schritt zurück"
+      corrections_own: "{n}-mal zurück oder Nein diese Woche · deine Wahl bleibt"
     overview_hint: "Tippe auf einen Bereich: Dann siehst du, was noch nötig ist, und in der Liste darunter nur diesen."  # the parts as tiles (E11.7)
     parts: "Bereiche"
     none_yet: "Noch nichts"  # a tile of a part without a skill yet (E11.7)
@@ -2112,6 +2114,7 @@ ui:
   about_disclaimer: "HouseMind hilft bei der Sicherheit, ersetzt aber keinen zertifizierten Rauchmelder, CO-Melder oder keine Alarmanlage. Du nutzt HouseMind auf eigenes Risiko."
   about_facts:  # Over HouseMind, Goed om te weten (E11.51): only what is true
     reaction: "Vom Sensor zur Aktion: meist {ms} ms, höchstens {max} ms (die letzten 50 Mal)."
+    reaction_label: "Reaktionszeit"  # the line on Expert (B-508: it had no label)
     reaction_none: "Vom Sensor zur Aktion: noch nichts gemessen. Das zählt erst, wenn HouseMind selbst etwas schaltet."
     title: "Gut zu wissen"
     version_label: "Version"
@@ -2272,6 +2275,9 @@ status:
   people_home:
     one: "{count} Person zu Hause"
     other: "{count} Personen zu Hause"
+  people_home_at_least:  # the sensors see more people than phones say (30-11-2026)
+    one: "mindestens {count} Person zu Hause"
+    other: "mindestens {count} Personen zu Hause"
   nobody_home: "Niemand zu Hause"
   active_rooms:
     one: "{count} Raum aktiv"
@@ -2469,6 +2475,8 @@ reason:
   night_light: "es ist Nacht und jemand ist im Raum {area}"
   covers_close_dark: "es wird dunkel"
   light_off_sleep: "das Haus schlafen geht"  # Welterusten (E3.48)
+  light_off_sleep_warning: "das Haus schlafen geht – das Licht geht gleich aus"  # erst gedimmt (B-508)
+  light_off_sleep_restored: "doch noch jemand im Raum {area} ist"
   covers_close_sleep: "das Haus schlafen geht und sie noch offen sind"
   covers_open_morning: "es ist Morgen"
   covers_open_wake: "du aufgestanden bist, hier niemand mehr schläft und es hell ist"
@@ -2598,6 +2606,7 @@ notify:
     offline: "{device} antwortet seit einem Tag nicht. Prüfe Strom oder Verbindung."
     offline_safety: "{device} antwortet nicht mehr. Das ist ein Sicherheitssensor: schau ihn dir bitte bald an."
     filter: "Der Filter von {device} muss bald gewechselt werden."
+    lux_blind: "Der Lichtsensor {where} sieht tagsüber kein Tageslicht, vielleicht wegen eines Vorhangs. Dort folge ich jetzt der Sonne, dem Wetter und den Kameras draußen. Soll er gar nicht gelesen werden, sag unter Gehirn › Was ich weiß, dass er etwas anderes misst."  # B-508
     boiler_cold: "{device} heizt das Wasser seit über einem Tag nicht mehr auf: Es hat noch {value}°, eingestellt sind {target}°. Schau am Gerät oder in seiner App nach, ob es eine Störung gibt oder der Strom weg ist."  # E7.7
     air_stuffy: "Die Luft {where} ist stickig ({value} ppm CO₂). Mach kurz ein Fenster oder die Tür auf."  # E7.6
     water_night: "Letzte Nacht lief jede Stunde Wasser weg, auch als niemand welches brauchte: zwischen 1 und 5 Uhr etwa {litres} Liter. Vielleicht tropft ein Hahn oder die Toilette läuft nach."  # E9.27
@@ -2765,10 +2774,10 @@ notify:
   ai_budget_warn: "80 % des KI-Budgets für diesen Monat sind verbraucht."
   ai_budget_empty: "Das KI-Budget für diesen Monat ist aufgebraucht. Ich mache mit meinen eigenen Regeln weiter."
   proposal: "{question}"
-  proof_rule: "Darf ich das ab jetzt selbst tun: {what}? Ich habe {days} Tage zugeschaut, und es lief in {pct}% der Fälle gut. Stellt es jemand in einer Woche zweimal zurück, frage ich wieder."  # E4.9
+  proof_rule: "Darf ich das ab jetzt selbst tun: {what}? Ich habe {days} Tage zugeschaut, und es lief in {pct}% der Fälle gut. Stellt es jemand in einer Woche oft zurück, frage ich wieder."  # E4.9
   proof_automation:
-    one: "Darf ich das ab jetzt selbst tun: {what}? Ich habe {days} Tage zugeschaut und hätte es fast immer genauso gemacht. {names} geht dann aus. {stops}Stellt es jemand in einer Woche zweimal zurück, frage ich wieder, und sie geht wieder an."
-    other: "Darf ich das ab jetzt selbst tun: {what}? Ich habe {days} Tage zugeschaut und hätte es fast immer genauso gemacht. {names} gehen dann aus. {stops}Stellt es jemand in einer Woche zweimal zurück, frage ich wieder, und sie gehen wieder an."
+    one: "Darf ich das ab jetzt selbst tun: {what}? Ich habe {days} Tage zugeschaut und hätte es fast immer genauso gemacht. {names} geht dann aus. {stops}Stellt es jemand in einer Woche oft zurück, frage ich wieder, und sie geht wieder an."
+    other: "Darf ich das ab jetzt selbst tun: {what}? Ich habe {days} Tage zugeschaut und hätte es fast immer genauso gemacht. {names} gehen dann aus. {stops}Stellt es jemand in einer Woche oft zurück, frage ich wieder, und sie gehen wieder an."
   proof_stops: "Dann stoppt auch: {what}. "
   automation_take_over: "Ich kann jetzt selbst tun, was die Automatisierung „{name}“ macht. Darf ich sie ausschalten? Es wird nichts gelöscht, und du kannst das jederzeit rückgängig machen."
   answer:
@@ -3087,10 +3096,9 @@ skills:
   learned_propose: "{skill} im Raum {area} – das schlage ich ab jetzt vor"
   stepped_auto: "{skill} im Raum {area} – das mache ich nicht mehr selbst. {why} Ich schlage es wieder vor."
   stepped_propose: "{skill} im Raum {area} – das schlage ich nicht mehr vor. {why} Ich schaue erst wieder zu."
-  stepped_admin: "{skill} im Raum {area} – du hast das selbst auf {step} gesetzt. {why} Dort gehe ich zurück auf {lower}."
-  stepped_why_corrected: "Diese Woche hat es zweimal jemand zurückgestellt."
-  stepped_why_rejected: "Diese Woche hat zweimal jemand Nein gesagt."
-  stepped_why_mixed: "Diese Woche hat es jemand zurückgestellt und jemand Nein gesagt."
+  stepped_why_corrected: "Diese Woche hat es jemand oft zurückgestellt: mehr als ein Viertel der Male."
+  stepped_why_rejected: "Diese Woche hat jemand oft Nein gesagt: mehr als ein Viertel der Male."
+  stepped_why_mixed: "Diese Woche hat es jemand oft zurückgestellt oder Nein gesagt: mehr als ein Viertel der Male."
   stepped_why_mostly_no: "Meistens hat jemand Nein gesagt."
 # Wann mache ich was (E4.28, E4.29): pro Fähigkeit in einem Raum ein Satz, pro Stufe eigene
 # Worte – do: Autonom 'Ich schalte …', ask: Vorschlagen 'Ich frage, ob …', would: Beobachten
@@ -3471,7 +3479,7 @@ help:
     q36: "Geht das Licht draußen an, wenn ich im Dunkeln nach Hause komme?"
     a36: "Ja, am Eingang, sobald HouseMind das selbst tun darf. Kommst du im Dunkeln nach Hause, gehen die Lampen an der Einfahrt, an der Haustür oder am Carport sofort an und nach 5 Minuten wieder aus. Ist dann noch jemand draußen, bleiben sie länger an. Brennt das Licht schon, bleibt es, wie es ist. Schaltest du die Lampe kurz danach wieder ein, lässt HouseMind sie beim nächsten Mal länger brennen."
     q37: "Warum fragt HouseMind, ob es etwas ab jetzt selbst tun darf?"
-    a37: "Weil es gesehen hat, dass es oft genug gut lief. Du siehst die Frage unter ‚Wartet auf dich‘ im Logbuch. Wähle ‚Ja, ab jetzt selbst‘, ‚Noch nicht‘ oder ‚Nie‘. Stellst du es später in einer Woche zweimal zurück, fragt HouseMind wieder zuerst."
+    a37: "Weil es gesehen hat, dass es oft genug gut lief. Du siehst die Frage unter ‚Wartet auf dich‘ im Logbuch. Wähle ‚Ja, ab jetzt selbst‘, ‚Noch nicht‘ oder ‚Nie‘. Stellst du es später in einer Woche oft zurück, fragt HouseMind wieder zuerst."
     q38: "Ich habe eine Lampe von Hand bedient. Wie lange bleibt HouseMind davon weg?"
     a38: "Solange jemand im Raum ist, bleibt deine Wahl bestehen, höchstens ein paar Stunden. War der Raum leer und kommt jemand herein, ist das ein neuer Moment: Das Licht geht wieder wie gewohnt an, wenn es dunkel ist. Kommst du innerhalb von 2 Minuten zurück, bleibt es, wie du es verlassen hast. Schaltest du eine Lampe aus, während niemand in diesem Raum ist, zum Beispiel mit einem Knopf, der alles ausschaltet, gilt das sofort. Schaltest du sie so ein, bleibt sie an."
     q39: "Warum ändert sich die Farbe des Lichts mit dem Tag?"
@@ -3524,7 +3532,7 @@ help:
     q23: "Hier wohnen Menschen ohne eigenes Telefon, zum Beispiel Kinder."
     a23: "Schalte das unter Hauseinstellungen › Haus ein. Dann sind alle erst weg, wenn auch die Sensoren im Haus still sind. Trag auch ihre Vornamen ein: HouseMind nutzt sie nur, um sie bei der KI wegzulassen."
     q24: "Warum macht HouseMind etwas nicht mehr selbst?"
-    a24: "Stellt jemand etwas in einer Woche zweimal zurück oder sagt zweimal Nein, geht HouseMind dort einen Schritt zurück und die Administratoren bekommen eine Nachricht. Danach verdient es sich den Schritt neu; unter ‚Bereit für Selbstständigkeit?‘ siehst du, wie weit."
+    a24: "Stellt jemand etwas in einer Woche oft zurück oder sagt oft Nein – mindestens 5-mal, und mehr als ein Viertel dessen, was HouseMind dort tat –, geht HouseMind dort einen Schritt zurück und die Administratoren bekommen eine Nachricht. Eine Automatisierung, die es zurückstellt, zählt nicht. Hat ein Administrator den Schritt selbst gesetzt, bleibt er. Danach verdient es sich den Schritt neu; unter ‚Bereit für Selbstständigkeit?‘ siehst du, wie weit."
     q25: "Kann ich selbst einen Schritt setzen oder etwas vergessen lassen?"
     a25: "Ja, als Administrator. Tippe unter ‚Bereit für Selbstständigkeit?‘ auf die Kachel eines Bereichs: In der Karte darunter steht ‚Selbst einen Schritt setzen‘. Was die Sicherheit nicht erlaubt, ist grau. ‚Vergiss das‘ löscht, was HouseMind über eine Fähigkeit in einem Raum gelernt hat. Du bestätigst immer mit Ja oder Nein."
     q26: "Welche Sprache spricht {name}?"
@@ -3553,7 +3561,7 @@ help:
     q2: "Was ist der Gedankenstrom?"
     a2: "Alles, was HouseMind erwogen hat, auch was es nicht gemacht hat, und warum nicht. Im Gehirn, unter Mehr › Gedankenstrom."
     q3: "Wie funktioniert das Lernen?"
-    a3: "Für jede Fähigkeit, jeden Raum und jede halbe Stunde zählt HouseMind, was Menschen tun; nach 14 Tagen zählt etwas noch halb. Bewiesen sind 10 Situationen und 85 % richtig, in mindestens einer Woche: dann fragt HouseMind einmal, ob es das ab jetzt selbst tun darf, und ein Ja reicht. Über Antworten geht es auch: 15 Antworten und 90 % Ja, in mindestens einer Woche. Zwei Korrekturen oder zweimal Nein in einer Woche: ein Schritt zurück."
+    a3: "Für jede Fähigkeit, jeden Raum und jede halbe Stunde zählt HouseMind, was Menschen tun; nach 14 Tagen zählt etwas noch halb. Bewiesen sind 10 Situationen und 85 % richtig, in mindestens einer Woche: dann fragt HouseMind einmal, ob es das ab jetzt selbst tun darf, und ein Ja reicht. Über Antworten geht es auch: 15 Antworten und 90 % Ja, in mindestens einer Woche. 5 Korrekturen oder Nein in einer Woche, und mehr als ein Viertel dessen, was HouseMind tat: ein Schritt zurück. Ein Schritt, den ein Administrator selbst gesetzt hat, bleibt."
     q4: "Was prüft die Sicherheitsschranke?"
     a4: "Echt und gültig; erlaubt, auch nach den festen Grenzen im Code; darf es jetzt (Pause, Menschen haben Vorrang, anderes System, Hausregeln); der Schritt; sinnvoll (Schaltgrenzen, Batterien); und erledigt (Home Assistant bestätigt)."
     q5: "Geräte und Entitäten"
@@ -3603,6 +3611,7 @@ help:
     q28: "Wie stelle ich die Stufen einer Lampe ein?"  # Standen voor lampen (E5.11)
     a28: "Jede Lampe dimmt anders: 40 % ist bei der einen Lampe noch hell und bei der anderen schon Dämmerung. Darum hat jede Lampe vier Stufen: Gedimmt, Normal, Hell und Maximal. Öffne als Administrator auf Experte im Gehirn den Reiter Geräte und Entitäten und tippe bei einer Lampe auf ‘Stufen’. Schiebe jede Stufe auf den Prozentwert, der sich bei dieser Lampe richtig anfühlt, und wähle die Farbe: Sie folgt dem Tagesrhythmus, oder du legst sie fest, von warm bis weiß. Mit ‘Ausprobieren’ geht die Lampe selbst auf diese Stufe; ‘Alle vier zeigen’ geht sie nacheinander durch. Solange das Fenster offen ist, lässt HouseMind die Lampe in Ruhe. Mit ‘Fertig’ oder wenn du das Fenster schließt, ist sie wieder, wie sie war. Tippe auf ‘Speichern’: Das gilt nur für diese Lampe. Mit ‘Eine Stufe ausprobieren’ bei einem Raum siehst du, ob alle Lampen dort zusammenpassen. HouseMind spricht danach in Stufen: ‘Darf ich das Esszimmer auf Gedimmt stellen?’"
 daily_words:
+  camera_dark: "ist dunkel, dunkel"  # a camera's own sensor that says it is dark (30-11-2026)
   grid_meter: "bezug, netzbezug, verbrauch, stromzähler, zählerstand"  # what a grid meter is called (Check-up, B-267)
   not_grid_meter: "täglich, heizen, heizung, kühlen, wärmepumpe, kosten, preis, einspeisung, eingespeist, erzeugt, erzeugung, batterie, entladen, monat, heute, woche, jahr, wasser"  # what makes it no grid meter
   season: "weihnacht, nikolaus, silvester, neujahr, ostern, karneval, fasching, halloween, urlaub, ferien, sommer, winter"  # an automation for a season waits a year (Check-up, B-240)

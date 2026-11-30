@@ -168,6 +168,17 @@ class CameraIndex:
                 continue
             self.sources[entity.entity_id] = source
 
+    def person_eyes(self) -> dict[str, set[str]]:
+        """Per room the entities that tell a person from an animal (E3.36): a camera's
+        person detection there."""
+        found: dict[str, set[str]] = {}
+        for source in self.sources.values():
+            if source.area_id is None:
+                continue
+            if "person" in (source.kind, source.default) or "person" in source.kinds:
+                found.setdefault(source.area_id, set()).add(source.entity_id)
+        return found
+
     def _cameras_by_device(self) -> dict[str, list[Entity]]:
         found: dict[str, list[Entity]] = {}
         for entity in self.model.entities.values():

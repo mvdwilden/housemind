@@ -1,5 +1,15 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.4.14":
+  one: "Your choice stays, the light goes on dimmed at night, and a sensor behind a curtain no longer turns the light on by day."
+  list:
+    - "If you set a step yourself, such as Autonomous or Observe, it stays. HouseMind no longer moves it back; what someone puts back teaches it how bright and how long."
+    - "A step HouseMind earned itself only goes back when someone often puts it back or says no in a week: at least 5 times, and more than a quarter of the times. An automation does not count."
+    - "While the house sleeps, a lamp never goes brighter than Dimmed. In a hall, the toilet or the bathroom the light when you come in is never too dark."
+    - "In a room with pets, at night the camera that tells a person from an animal decides. Without a camera, only a clear sign of a person counts."
+    - "A light sensor that sees little or nothing by day gets a line of its own; if it sees nothing, HouseMind looks at the sun, the weather and the cameras outside. You get one message about it."
+    - "When sensors in two rooms see someone at the same time, it says 'at least 2 people home'."
+    - "Good night dims for a minute first and only then turns off. About HouseMind shows the reaction time with a label and honestly, and Vesta names groups with a spot of their own, such as the coat rack, by that spot."
 "0.4.13":
   one: "Every lamp has its own levels, and Vesta names things better."
   list:

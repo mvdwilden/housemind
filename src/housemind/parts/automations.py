@@ -41,7 +41,7 @@ class AutomationsPart(Part):
 
     if TYPE_CHECKING:  # what this part uses of HouseMind (it is mixed into HouseMind)
 
-        def _admin_lift(
+        def _own_step(
             self, skill: str, area_id: str | None, entity_id: str | None = None
         ) -> Step | None: ...
 
@@ -402,7 +402,7 @@ class AutomationsPart(Part):
                 continue
             if not self.ready_to_take_over(reading):
                 continue
-            if any(self._admin_lift(s, a) is Step.AUTONOMOUS for s, a in reading.learned):
+            if any(self._own_step(s, a) is Step.AUTONOMOUS for s, a in reading.learned):
                 # An administrator set it to Autonomous: the question is in the row or in the
                 # conversation with Vesta, where they are – not once more as a message (E4.25).
                 continue

@@ -76,11 +76,16 @@ DAY_RHYTHM = "day_rhythm"  # what people choose beside the day's rhythm (E5.9)
 # The evening light outside (E5.6): a lamp put out from this hour on ends the evening.
 EVENING_OFF_FROM = 21
 # stepping back (E1.7)
-# A step back (E4.8, 20.9): two corrections or "no" within a week give one step back; after
-# it only what came since counts, and the next step up waits at least a week.
+# A step back (E4.8, 20.9): within a week at least five times put back by a person or a "no",
+# and more than a quarter of what HouseMind did or asked there in that week, give one step
+# back; after it only what came since counts, and the next step up waits at least a week. An
+# automation undoing it is no person; a step an administrator set never goes back by itself.
 SETBACK_WINDOW = timedelta(days=7)
-SETBACKS_FOR_STEP = 2
+SETBACKS_FOR_STEP = 5
+SETBACK_SHARE = 0.25
 EARN_AGAIN_DAYS = 7.0
+DONE = "done"  # what HouseMind did or asked, kept with the setbacks for the share
+DONE_ONCE = timedelta(seconds=30)  # the lamps of one moment are done once
 # "Not now" is no step back by itself; a proposal people mostly say no to still goes back to
 # watching (the faded share of yes under half, at least this many no).
 MOSTLY_NO = 3.0
@@ -230,7 +235,6 @@ class StepChange:
     old: Step
     new: Step
     reason: str
-    by_admin: bool = False  # the step an administrator set went back for this pair (20.10)
 
 
 @dataclass(frozen=True, slots=True)
@@ -411,12 +415,11 @@ class Learning:
     # Parts that are off, and since when (E4.3): asleep – nothing counted, no step changes,
     # and when one goes on again its learning goes on where it was, without having faded.
     paused: dict[str, datetime] = field(default_factory=dict)
-    # Stepping back (20.9): when people corrected or said "no" (and which), per skill × room;
-    # since when a pair earns its step again; and how far an administrator's step may still
-    # lift a pair that went back under it (20.10).
+    # Stepping back (20.9): when people corrected or said "no" (and which), and when
+    # HouseMind did or asked something, per skill × room; and since when a pair earns its
+    # step again.
     setbacks: dict[tuple[str, str], list[tuple[datetime, str]]] = field(default_factory=dict)
     earn: dict[tuple[str, str], Earn] = field(default_factory=dict)
-    held: dict[tuple[str, str], Step] = field(default_factory=dict)
     _earn_dirty: set[tuple[str, str]] = field(default_factory=set)
     _lamps_changed: bool = False
     _levels_changed: bool = False
@@ -488,7 +491,7 @@ class Learning:
                     Step(int(row["back_to"] or 0)),
                 )
             if row["held"] is not None:
-                self.held[pair] = Step(int(row["held"]))
+                self._earn_dirty.add(pair)  # an old cap under an administrator's step: gone
         used = await self.db.get_setting("lights_used", {}) or {}
         for area_id, lamps in used.items():
             self.lights_used[area_id] = set(lamps)
@@ -544,8 +547,7 @@ class Learning:
         for pair in sorted(self._earn_dirty):
             setbacks = self.setbacks.get(pair, [])
             again = self.earn.get(pair)
-            held = self.held.get(pair)
-            if not setbacks and again is None and held is None:
+            if not setbacks and again is None:
                 await self.db.execute(
                     "DELETE FROM skill_earn WHERE skill = ? AND area_id = ?", pair
                 )
@@ -563,7 +565,7 @@ class Learning:
                     again.situations if again else None,
                     again.answers if again else None,
                     int(again.back_to) if again else None,
-                    int(held) if held is not None else None,
+                    None,
                 ),
             )
         self._earn_dirty.clear()
@@ -627,20 +629,37 @@ class Learning:
         self.first_seen.setdefault((skill, area_id), now)
 
     def _setback(self, skill: str, area_id: str, kind: str, now: datetime) -> None:
-        """A correction or a "no" (20.9): kept with its time for a week."""
+        """A correction or a "no" (20.9), or what HouseMind did or asked (``DONE``): kept
+        with its time for a week."""
         pair = (skill, area_id)
         kept = [(at, k) for at, k in self.setbacks.get(pair, []) if now - at <= SETBACK_WINDOW]
+        if kind == DONE and any(k == DONE and now - at < DONE_ONCE for at, k in kept):
+            return  # the lamps of one moment: done once
         self.setbacks[pair] = [*kept, (now, kind)]
         self._earn_dirty.add(pair)
 
-    def recent_setbacks(self, skill: str, area_id: str, now: datetime) -> list[str]:
-        """The corrections and "no" of the last week, since the last step back."""
+    def _recent(self, skill: str, area_id: str, now: datetime) -> list[str]:
         again = self.earn.get((skill, area_id))
         return [
             kind
             for at, kind in self.setbacks.get((skill, area_id), [])
             if now - at <= SETBACK_WINDOW and (again is None or at >= again.since)
         ]
+
+    def recent_setbacks(self, skill: str, area_id: str, now: datetime) -> list[str]:
+        """The corrections and "no" of the last week, since the last step back."""
+        return [kind for kind in self._recent(skill, area_id, now) if kind != DONE]
+
+    def step_back_due(self, skill: str, area_id: str, now: datetime) -> list[str]:
+        """The setbacks of the last week when they give a step back (20.9), else nothing:
+        at least ``SETBACKS_FOR_STEP``, and more than a quarter of what HouseMind did or asked
+        there in that week – a rule that acts forty times is not sent back by five."""
+        recent = self._recent(skill, area_id, now)
+        setbacks = [kind for kind in recent if kind != DONE]
+        done = max(len(recent) - len(setbacks), len(setbacks))
+        if len(setbacks) >= SETBACKS_FOR_STEP and len(setbacks) > SETBACK_SHARE * done:
+            return setbacks
+        return []
 
     def earned(
         self,
@@ -879,7 +898,6 @@ class Learning:
             self.first_seen,
             self.setbacks,
             self.earn,
-            self.held,
             self.taught_by,
         ):
             for pair in [p for p in pairs if p[0] in skills]:
@@ -1004,7 +1022,8 @@ class Learning:
     ) -> float | None:
         """The value for a lamp now (E5.26, B-384): what it learned of this half hour, else of
         this part of the day, and only then of the whole day – an evening is no average of the
-        white hours. Live before what the history taught, as the card shows it."""
+        white hours, and the night never takes the day's. Live before what the history taught,
+        as the card shows it."""
         own = self.values.get((skill, area_id, context, key))
         if own is not None and own[1] >= 2.0 - EPS:
             return round(own[0], 1)
@@ -1016,6 +1035,8 @@ class Learning:
             return round(past[0], 1)
         if True in spread:
             return spread[True]
+        if part == "night":
+            return None  # the night is no average of the day: its own start value (30-11-2026)
         return self.value(skill, area_id, "*", key)
 
     def part_value(self, skill: str, area_id: str, part: str, key: str) -> float | None:
@@ -1398,6 +1419,7 @@ class Learning:
             )
         )
         if decision.outcome in (Outcome.PROPOSED, Outcome.EXECUTED):
+            self._setback(request.skill, request.area_id, DONE, now)  # for the share (20.9)
             if request.skill == "light_on_entry":
                 for entry in self.open_entries:
                     if entry.area_id == request.area_id and request.entity_id in entry.lamps:
@@ -1500,6 +1522,8 @@ class Learning:
                     result,
                     now,
                     2.0 * weight,
+                    # An automation undoing it teaches, but is no person putting it back (20.9).
+                    setback=source is not Source.AUTOMATION,
                 )
                 results.append(result)
             else:
@@ -1639,9 +1663,10 @@ class Learning:
     def expire(self, now: datetime) -> list[Result]:
         """Predictions nobody acted on: a miss for observed ones, a good trial for executed ones."""
         for arrival in [a for a in self.arrivals if a.deadline <= now]:
-            # No lamp went on: no light wanted – unless HouseMind lit it and nobody put it out;
-            # after a proposal the answer counts, and an unanswered one teaches nothing.
-            outcome = {"executed": LIGHT, "proposed": None}.get(arrival.housemind, NONE)
+            # No lamp went on: no light wanted. HouseMind's own light that nobody put out teaches
+            # nothing of the dark – it would teach itself that a sunny afternoon behind a
+            # curtain is dark (B-508); after a proposal the answer counts.
+            outcome = None if arrival.housemind else NONE
             self._settle_arrival(arrival, outcome, now)
         for entry in [e for e in self.open_entries if e.deadline <= now]:
             # Still there without this room's own light, the room next door lit: that light
@@ -1771,25 +1796,27 @@ class Learning:
         return Step.OBSERVE
 
     async def review_steps(
-        self, now: datetime, lifted: dict[tuple[str, str], Step] | None = None
+        self, now: datetime, own: Iterable[tuple[str, str]] = ()
     ) -> list[StepChange]:
-        """Move steps up or down (E1.7, E4.8, E4.10, E4.12, 20.9). ``lifted`` is the step an
-        administrator set for a pair, where it is higher than what was earned (20.10): two
-        corrections or "no" within a week also take that one step back, for this pair only."""
+        """Move steps up or down (E1.7, E4.8, E4.10, E4.12, 20.9). ``own``: the pairs with a
+        step an administrator set (20.10) – that step stays as it is, up and down; what people
+        put back there teaches the brightness and the wait, not the step."""
         changes: list[StepChange] = []
-        lifted = lifted or {}
+        chosen = set(own)
         pairs = {(s, a) for (s, a, _, _) in self.counts} | set(self.steps) | set(self.first_seen)
         for skill, area_id in sorted(pairs):
             if self.asleep(skill):
                 continue  # its part is off: its step stays as it was (E4.3)
             pair = (skill, area_id)
+            if pair in chosen:
+                continue  # an administrator's own step: theirs, never moved by HouseMind
             earned = self.step_at(skill, area_id, now)
             if pair not in self.steps and earned is Step.PROPOSE:
                 # Start knowledge proposed: kept as a step, so that falling back is a real
                 # step back with a message, never a silent one (QA 2, B-176).
                 self.steps[pair] = Step.PROPOSE
                 await self._save_step(skill, area_id, Step.PROPOSE, now, "start_knowledge")
-            current = max(earned, lifted.get(pair, Step.OBSERVE))
+            current = earned
             limits = self.thresholds(skill)
             score, _, _ = self.score(skill, area_id, now)
             # The share fades (new habits win); the number of answers is a plain count.
@@ -1798,24 +1825,19 @@ class Learning:
             own_approved, own_rejected, _ = self.approval(skill, area_id, now, shared=False)
             n, answers, days = self.earned(skill, area_id, now)
             again = self.earn.get(pair)
-            setbacks = self.recent_setbacks(skill, area_id, now)
-            if current is not Step.OBSERVE and len(setbacks) >= SETBACKS_FOR_STEP:
+            setbacks = self.step_back_due(skill, area_id, now)
+            if current is not Step.OBSERVE and setbacks:
                 lower = Step(int(current) - 1)
                 kinds = set(setbacks)
                 reason = "mixed" if len(kinds) > 1 else kinds.pop()
-                by_admin = current > earned
-                if by_admin:
-                    self.held[pair] = lower
                 _, plain_n, _ = self.score(skill, area_id, now)
                 _, _, plain_answers = self.approval(skill, area_id, now)
                 self.earn[pair] = Earn(now, plain_n, plain_answers, lower)
                 self.setbacks[pair] = []
                 self._earn_dirty.add(pair)
-                new = min(earned, lower)
-                if new is not earned or pair not in self.steps:
-                    self.steps[pair] = new
-                    await self._save_step(skill, area_id, new, now, reason)
-                changes.append(StepChange(skill, area_id, current, lower, reason, by_admin))
+                self.steps[pair] = lower
+                await self._save_step(skill, area_id, lower, now, reason)
+                changes.append(StepChange(skill, area_id, current, lower, reason))
                 continue
             if again is not None and (now - again.since).total_seconds() / 86400 < EARN_AGAIN_DAYS:
                 continue  # earning it again takes at least a week (20.9)
@@ -1874,7 +1896,7 @@ class Learning:
             self._dirty.discard(key)
         for key in [k for k in self.values if k[:2] == pair]:
             del self.values[key]
-        for found in (self.first_seen, self.setbacks, self.earn, self.held, self.taught_by):
+        for found in (self.first_seen, self.setbacks, self.earn, self.taught_by):
             found.pop(pair, None)
         self.off_seen.pop(area_id, None)
         self.pending = [p for p in self.pending if (p.skill, p.area_id) != pair]

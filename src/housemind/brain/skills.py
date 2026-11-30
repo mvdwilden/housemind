@@ -348,6 +348,8 @@ class SkillEngine:
     _evening_done: dict[str, str] = field(default_factory=dict)  # "on:area" → evening:area
     # Welterusten (E3.48): per skill and room, the going to sleep it was done for.
     _goodnight_done: dict[str, str] = field(default_factory=dict)
+    # Welterusten dims first (B-508): per room when, and each lamp's brightness before.
+    _goodnight_dim: dict[str, tuple[datetime, dict[str, int]]] = field(default_factory=dict)
     # Outside in the evening (E5.6): lamps a camera has on for a few minutes because it saw
     # someone (brain/security.py) – they go out by themselves, so they are not the evening
     # light yet. And when tonight's lamps go out, per outside place, fixed for the evening.
@@ -690,7 +692,7 @@ class SkillEngine:
                 part,
             )
             if ruled is not None:
-                return ruled
+                return self._within_night(world, area_id, entity, skill, ruled)
         # In felt percentages, each lamp its own (B-406, B-408): a rule that uses its start
         # value asks for that stand, and a fixed colour of that stand goes first.
         found: dict[str, tuple[float, bool]] = {}
@@ -721,6 +723,25 @@ class SkillEngine:
             data.update(levels.colour_data(entity.entity_id, stand, allowed.values, None, kelvin))
         elif kelvin is not None:
             data["color_temp_kelvin"] = round(kelvin)
+        return self._within_night(world, area_id, entity, skill, data)
+
+    def _within_night(
+        self, world: WorldState, area_id: str, entity: Entity, skill: str, data: dict[str, Any]
+    ) -> dict[str, Any]:
+        """The light someone walks into, as the administrator asked (30-11-2026): while the
+        house sleeps never brighter than the lamp's own Gedimd; and coming into a hall, toilet
+        or bathroom never so dim that you cannot see – at least its Gedimd, also on the day's
+        rhythm. Elsewhere the rhythm may be dimmer, as people chose it."""
+        pct = data.get("brightness_pct")
+        if skill not in ("night_light", "light_on_entry") or not isinstance(pct, int | float):
+            return data
+        gedimd = self.standen().real(entity.entity_id, FELT[0])
+        role = self.area_roles.get(area_id, "other")
+        see = self.params.get("light_on_entry", {}).get("at_least_dim_in", ())
+        if world.mode is HouseMode.SLEEP and pct > gedimd:
+            return {**data, "brightness_pct": gedimd}
+        if world.mode is not HouseMode.SLEEP and pct < gedimd and role in see:
+            return {**data, "brightness_pct": gedimd}
         return data
 
     def _done(self, key: str, world: WorldState) -> bool:
@@ -938,11 +959,12 @@ class SkillEngine:
         may read) and not outside (the evening light does that, E5.6). And the window
         coverings that are still open, also in summer when it gets dark only after bedtime.
         What people already did themselves counts as done (E4.7)."""
+        # The lamps dimmed a minute ago go off – or back, when someone is there (B-508).
+        out = self._goodnight_after_dim(world, states, area_id)
         if world.mode is not HouseMode.SLEEP or world.mode_since is None:
-            return []
+            return out
         # Once per going to sleep: Doe alsof 'Het huis slaapt' is a going to sleep of its own.
         evening = f"{world.mode_since.isoformat()}:{area_id}"
-        out: list[ActionRequest] = []
         lamps = self.params.get("light_off_sleep", {})
         window = float(lamps.get("window_minutes", 30)) * 60
         since = (world.now - world.mode_since).total_seconds()
@@ -973,18 +995,35 @@ class SkillEngine:
                     world.context_key(),
                     within=window,
                 )
-            out += [
-                self._req(
-                    world,
-                    Layer.PLANNER,
-                    "light_off_sleep",
-                    area_id,
-                    entity,
-                    f"{entity.domain}.turn_off",
-                    {},
+            # First Gedimd for a minute, then off (B-508): a lamp that dims and is brighter
+            # than its Gedimd; one already that low, or one that only goes on and off, goes off.
+            off_params = self.params.get("light_off_leave", {})
+            dim_felt = float(off_params.get("dim_to_pct", FELT[0]))
+            before: dict[str, int] = {}
+            for entity in on:
+                state = states[entity.entity_id]
+                data = self._dim_data(entity, state, dim_felt, world.now)
+                action, sent = f"{entity.domain}.turn_off", {}
+                if data is not None:
+                    before[entity.entity_id] = round(state.attributes["brightness"] * 100 / 255)
+                    action, sent = f"{entity.domain}.turn_on", data
+                extra = {"warning": True} if data is not None else {}
+                out.append(
+                    self._req(
+                        world,
+                        Layer.PLANNER,
+                        "light_off_sleep",
+                        area_id,
+                        entity,
+                        action,
+                        sent,
+                        **extra,
+                    )
                 )
-                for entity in on
-            ]
+            if before:
+                self._goodnight_dim[area_id] = (world.now, before)
+                warning = float(off_params.get("dim_warning_seconds", 60))
+                self._recheck[f"goodnight:{area_id}"] = world.now + timedelta(seconds=warning)
         covers = self.params.get("covers_close_sleep", {})
         window = float(covers.get("window_minutes", 30)) * 60
         if (
@@ -1021,6 +1060,52 @@ class SkillEngine:
                 )
                 for entity in still
             ]
+        return out
+
+    def _goodnight_after_dim(
+        self, world: WorldState, states: dict[str, State], area_id: str
+    ) -> list[ActionRequest]:
+        """Welterusten's lamps that were dimmed a minute ago go off now – asked again each round
+        until they are off – unless someone came into the room: then they get their light back,
+        as when coming back during the dim warning of an empty room (E5.3). A lamp someone put
+        brighter by hand meanwhile stays as they left it."""
+        found = self._goodnight_dim.get(area_id)
+        if found is None:
+            return []
+        started, before = found
+        off_params = self.params.get("light_off_leave", {})
+        warning = float(off_params.get("dim_warning_seconds", 60))
+        if world.now - started < timedelta(seconds=warning):
+            return []
+        back = self._still_up(world, area_id)
+        dim_to = float(off_params.get("dim_to_pct", FELT[0]))
+        out, left = [], {}
+        for lamp, pct in before.items():
+            state, entity = states.get(lamp), self.model.entities.get(lamp)
+            if entity is None or state is None or state.state != "on":
+                self._dim_colour.pop(lamp, None)
+                continue  # out already
+            brightness = state.attributes.get("brightness")
+            now_pct = brightness * 100 / 255 if isinstance(brightness, int | float) else 0.0
+            if now_pct > self.standen().real(lamp, dim_to) + 3:
+                self._dim_colour.pop(lamp, None)
+                continue  # someone made it brighter: theirs (E4.17)
+            if back:
+                data = {"brightness_pct": pct, **self._dim_colour.pop(lamp, {})}
+                action, facts = f"{entity.domain}.turn_on", {"restored": True}
+            else:
+                data, action, facts = {}, f"{entity.domain}.turn_off", {}
+                left[lamp] = pct
+            out.append(
+                self._req(
+                    world, Layer.PLANNER, "light_off_sleep", area_id, entity, action, data, **facts
+                )
+            )
+        if left:
+            self._goodnight_dim[area_id] = (started, left)
+        else:
+            del self._goodnight_dim[area_id]
+            self._recheck.pop(f"goodnight:{area_id}", None)
         return out
 
     @staticmethod

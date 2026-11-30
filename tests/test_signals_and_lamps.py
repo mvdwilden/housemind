@@ -393,7 +393,7 @@ async def test_lamps_only_goes_along_in_the_one_question(tmp_path: Path) -> None
     assert hm.learning is not None
     from housemind.brain.learning import Result
 
-    for _ in range(2):
+    for _ in range(5):  # put back often enough for a step back (20.9)
         hm.learning._add(*OFF, CONTEXT, Result.CORRECTION, clock.now(), 2.0)
     await _review(hm)
     assert ha.states[TV_OFF].state == "on"

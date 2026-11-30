@@ -102,7 +102,11 @@ async def test_counters_say_seen_and_needed_not_a_fraction(tmp_path: Path) -> No
     ]
     living = next(s for s in lighting["skills"] if s["area"] == "living")
     assert [(c["text"], c["met"]) for c in living["counters"]] == [
-        ("1 keer terug of nee deze week · bij 2 een stap terug", False),
+        (
+            "1 keer terug of nee deze week · vanaf 5, en meer dan een kwart van de keren, "
+            "een stap terug",
+            False,
+        ),
     ]
     for lang, said in (
         ("en", "96 situations seen · 10 needed"),
@@ -225,11 +229,11 @@ async def test_held_back_by_the_limit_says_so_and_only_admins_get_the_button(
     curtain = covers["skills"][0]
     assert curtain["step"] == "autonomous"
     assert curtain["text"] == (
-        "Ik doe dit zelf. Deze week zette iemand het 1 keer terug; bij 2 keer vraag ik het weer "
-        "eerst."
+        "Ik doe dit zelf. Deze week zette iemand het 1 keer terug; vanaf 5 keer, en meer dan een "
+        "kwart van de keren, vraag ik het weer eerst."
     )
     assert [(c["key"], c["value"], c["target"]) for c in curtain["counters"]] == [
-        ("corrections", 1, 2)  # two in a week: a step back (20.9)
+        ("corrections", 1, 5)  # five in a week: a step back (20.9)
     ]
     await hm.stop()
 

@@ -1360,7 +1360,7 @@
         </div>
         <ul>
           <li><strong>Een volle stip:</strong> daar is nu iemand, of HouseMind deed daar het afgelopen kwartier iets. De volle stippen staan altijd vooraan: je ziet hoeveel, niet welke.</li>
-          <li><strong>Iemand thuis, maar geen volle stip?</strong> "1 persoon thuis" komt van de personen in Home Assistant, meestal via hun telefoon. Een stip wordt pas vol als een sensor in de ruimte iemand ziet. Een bewegingssensor ziet je niet als je stilzit; een aanwezigheidssensor wel.</li>
+          <li><strong>Iemand thuis, maar geen volle stip?</strong> "1 persoon thuis" komt van de personen in Home Assistant, meestal via hun telefoon. Een stip wordt pas vol als een sensor in de ruimte iemand ziet. Een bewegingssensor ziet je niet als je stilzit; een aanwezigheidssensor wel. Zien aanwezigheidssensoren in twee ruimtes tegelijk een paar minuten iemand, dan staat er "minstens 2 mensen thuis", ook als Home Assistant er één kent.</li>
           <li><strong>Zones</strong> van een aanwezigheidssensor tellen mee voor hun ruimte. Zie <a href="#zones">Zones van een aanwezigheidssensor</a>.</li>
         </ul>
       </div>
@@ -1575,7 +1575,7 @@
             <div class="naam-rij" role="listitem"><span class="nr-ha">Eettafel - Lamp 3<small>een van drie lampen boven de eettafel</small></span><span class="nr-pijl" aria-hidden="true">→</span><span class="nr-zegt">een van de lampen boven de eettafel</span></div>
           </div>
         </div>
-        <p>Alleen als twee ruimtes anders hetzelfde klinken, zoals twee slaapkamers, noemt ze de naam die ze uit elkaar houdt. Een groep noemt ze naar al zijn lampen. Delen meer lampen hetzelfde woord, dan neemt ze er een woord bij, of zegt ze ‘een van de lampen …’. Een hulpje uit Home Assistant, zoals ‘Gordijnen automatisch’, is geen apparaat: dat noemt ze bij zijn eigen naam. Lijsten in de app houden de naam uit Home Assistant.</p>
+        <p>Alleen als twee ruimtes anders hetzelfde klinken, zoals twee slaapkamers, noemt ze de naam die ze uit elkaar houdt. Een groep noemt ze naar al zijn lampen; heeft de groep een eigen plek, zoals een kapstok of een inloopkast, dan noemt ze die plek. Klinken twee groepen hetzelfde, dan zegt ze het woord uit hun eigen naam, zoals boven of beneden. Delen meer lampen hetzelfde woord, dan neemt ze er een woord bij, of zegt ze ‘een van de lampen …’. Een hulpje uit Home Assistant, zoals ‘Gordijnen automatisch’, is geen apparaat: dat noemt ze bij zijn eigen naam. Lijsten in de app houden de naam uit Home Assistant.</p>
       </div>
       <div class="sub" id="vesta-met-of-zonder-ai">
         <h3>Met of zonder AI</h3>
@@ -1865,7 +1865,7 @@
             <li><strong>Jij zet het terug</strong>Met de knop, de schakelaar of in Home Assistant.</li>
             <li><strong>HouseMind blijft eraf</strong>Een paar uur raakt het dat apparaat niet aan.</li>
             <li><strong>Het telt als correctie</strong>HouseMind onthoudt dat dit niet goed was.</li>
-            <li class="poort"><strong>2 keer in een week?</strong>Dan gaat HouseMind daar een stap terug.</li>
+            <li class="poort"><strong>Vaak terug in een week?</strong>Minstens 5 keer, en meer dan een kwart van de keren? Dan gaat HouseMind daar een stap terug.</li>
           </ol>
         </div>
       </div>
@@ -1956,7 +1956,7 @@
           <li class="rij"><span class="vak"><b>Bewezen?</b><span>Net zo vaak goed, en hooguit 1 op de 5 keer teruggezet.</span></span><span class="uit"><span class="nee">ja →</span>één vraag: "Mag ik dit voortaan zelf doen?"</span></li>
           <li class="eind"><span class="vak"><b>Autonoom</b><span>Na één ja doet HouseMind het zelf.</span></span><span></span></li>
         </ol>
-        <figcaption>Algemene kennis, zoals licht als je in het donker binnenkomt, staat al na twee uur op Voorstellen. Zet iemand iets 2 keer in een week terug, of zegt iemand 2 keer nee, dan gaat het een stap terug.</figcaption>
+        <figcaption>Algemene kennis, zoals licht als je in het donker binnenkomt, staat al na twee uur op Voorstellen. Zet iemand iets in een week vaak terug of zegt iemand vaak nee – minstens 5 keer, en meer dan een kwart van de keren – dan gaat het een stap terug.</figcaption>
       </figure>
 
       <ul>
@@ -1977,7 +1977,7 @@
           <li><strong>Geen sensor?</strong> Een deur of schakelaar zegt alleen dat er iemand wás. Daarom doet HouseMind daar het licht niet zelf uit. Zette een beheerder die regel zelf hoger, dan blijft die keuze bewaard; ze geldt zodra er een bewegings- of aanwezigheidssensor is.</li>
           <li><strong>Een wc met alleen een deursensor?</strong> Bij een toilet of badkamer met één deur en verder geen sensor vraagt HouseMind één keer of het een kleine ruimte met één deur is. Zeg je <span class="ui">Klopt</span> bij <a href="#beheer-wat-housemind-weet">Brein › Wat ik weet</a>, dan kijkt het naar de deur. Dicht na binnengaan: er is iemand. Weer open en dicht: weg; het licht gaat eerst gedimd en dan uit. Staat de deur open, dan doet HouseMind niets.</li>
           <li><strong>Alleen binnen.</strong> Iemand in de tuin, op de oprit of in de garage telt niet. Een persoon die een camera binnen ziet, wel.</li>
-          <li><strong>Huisdieren.</strong> In ruimtes die een beheerder kiest, telt wat alleen een sensor ziet niet als een persoon terwijl het huis slaapt of er niemand thuis is – ook een aanwezigheidssensor, want die ziet een hond net zo goed. Er gaat dan geen lamp aan en het huis wordt er niet wakker van. Een teken van een mens telt wel: een camera die er een persoon ziet, iemand die er een schakelaar gebruikt, iemand die net uit een ruimte zonder huisdieren komt (de trap af, uit de badkamer), of een bewoner die net thuiskomt. Vanaf een half uur voor jullie gewone tijd van opstaan maakt beweging het huis weer wakker. Zie <a href="#beheer">Huisinstellingen</a>.</li>
+          <li><strong>Huisdieren.</strong> In ruimtes die een beheerder kiest, telt wat alleen een sensor ziet niet als een persoon terwijl het huis slaapt of er niemand thuis is – ook een aanwezigheidssensor, want die ziet een hond net zo goed. Er gaat dan geen lamp aan en het huis wordt er niet wakker van. Een teken van een mens telt wel: een camera die er een persoon ziet, iemand die er een schakelaar gebruikt, een deur of raam dat opengaat, iemand die net de trap af of door een hal komt, of een bewoner die net thuiskomt. Iemand die zich in een andere kamer omdraait of naar de wc gaat, telt niet. Hangt er in die ruimte een camera die een mens van een dier onderscheidt, dan beslist die camera. Vanaf een half uur voor jullie gewone tijd van opstaan maakt beweging het huis weer wakker. Zie <a href="#beheer">Huisinstellingen</a>.</li>
         </ul>
       </div>
 
@@ -2008,6 +2008,8 @@
         <p>Wanneer is het donker genoeg voor licht? Dat leert HouseMind per ruimte. Komt iemand binnen terwijl er geen lamp brandt, dan noteert het hoe hoog de zon staat, wat de lichtsensor meet, en of er een lamp aanging.</p>
         <ul>
           <li><strong>De zon wint</strong> van een lichtsensor die ook overdag "donker" zegt.</li>
+          <li><strong>Een sensor achter een gordijn.</strong> HouseMind onthoudt per lichtsensor wat die op lichte dagen meet. Ziet hij het daglicht maar zwak, dan krijgt hij een eigen grens. Ziet hij overdag niets, dan kijkt HouseMind naar buiten: de zon, het weer (bij zware bewolking of regen eerder donker) en de camera's buiten die zeggen dat het donker is. Je krijgt daar één bericht over. In een toilet, badkamer of garage blijft de sensor gelden: daar is het misschien echt donker.</li>
+          <li><strong>Eigen licht leert niets.</strong> Licht dat HouseMind zelf aandeed en dat niemand uitdoet, zegt niets over hoe donker het was.</li>
           <li><strong>Elke ruimte zijn eigen licht.</strong> Ruimtes die één aanwezigheidssensor delen, zoals een open keuken met eetkamer, zijn aparte ruimtes. Loop je in het donker de keuken in, dan gaat daar het licht aan, ook als het in de eetkamer al brandt. Doen jullie het keukenlicht dan steeds weer uit, dan leert HouseMind dat het licht van de eetkamer daar genoeg is. Doe je het later zelf weer aan, dan krijgt de keuken weer zijn eigen licht.</li>
           <li><strong>Doorlopen.</strong> Waar jullie vaak zonder licht doorlopen, gaat het licht pas na 10 seconden aan.</li>
           <li><strong>Gordijnen en rolluiken.</strong> Ook wanneer die 's avonds dichtgaan, leert HouseMind per ruimte. In de slaapkamer gaan ze 's ochtends open als je uit bed bent, niemand daar meer slaapt en het buiten licht is. Zonder sensor daar pas als iedereen weg is, of op een tijd die HouseMind van jullie leerde.</li>
@@ -2074,7 +2076,7 @@
         <p>Gaat iets vaak genoeg goed, dan is het bewezen: standaard 85 van de 100 keer goed, 10 keer gezien, in minstens 7 dagen, en hooguit 1 op de 5 keer teruggezet. Dat is gewoon tellen; AI beslist hier niets. Staat de regel op Voorstellen, dan vraagt HouseMind één keer of het dit voortaan zelf mag doen. De vraag staat in <a href="#logboek">Logboek</a> bij <span class="ui">Wacht op jou</span> en verloopt niet.</p>
         <div class="voorbeeld">
           <p class="label">Zo ziet de vraag eruit</p>
-          <div class="gezegd"><p>Mag ik dit voortaan zelf doen: licht bij binnenkomen in de Badkamer? Ik keek 12 dagen mee en het ging 96% van de keren goed. Zet iemand het in een week twee keer terug, dan vraag ik het weer.</p></div>
+          <div class="gezegd"><p>Mag ik dit voortaan zelf doen: licht bij binnenkomen in de Badkamer? Ik keek 12 dagen mee en het ging 96% van de keren goed. Zet iemand het in een week vaak terug, dan vraag ik het weer.</p></div>
           <div class="knoppen" aria-hidden="true"><span class="knop primair">Ja, voortaan zelf</span><span class="knop">Nog niet</span><span class="knop">Nooit</span></div>
         </div>
         <ul>
@@ -2099,13 +2101,13 @@
 
       <div class="sub" id="leren-een-stap-terug">
         <h3>Een stap terug, en zelf een stap zetten</h3>
-        <p><strong>Een stap terug.</strong> Zet iemand iets twee keer in een week terug, ook met Ongedaan maken? Of zegt iemand twee keer nee, met <span class="ui">Nooit zo</span> of nee tegen Vesta? Dan gaat die vaardigheid in die ruimte een stap terug. <span class="ui">Nu niet</span> telt niet. De beheerders krijgen een bericht:</p>
+        <p><strong>Een stap terug.</strong> Zet iemand iets in een week vaak terug, ook met Ongedaan maken? Of zegt iemand vaak nee, met <span class="ui">Nooit zo</span> of nee tegen Vesta? Minstens 5 keer, en meer dan een kwart van wat HouseMind daar deed of vroeg? Dan gaat die vaardigheid in die ruimte een stap terug. <span class="ui">Nu niet</span> telt niet, en een automatisering die het terugzet ook niet. De beheerders krijgen een bericht:</p>
         <div class="voorbeeld">
           <p class="label">Zo ziet het bericht eruit</p>
-          <div class="gezegd"><p>Een stap terug: licht bij binnenkomen in de Keuken – dit doe ik niet meer zelf. Twee keer zette iemand het deze week terug. Ik stel het weer voor.</p></div>
+          <div class="gezegd"><p>Een stap terug: licht bij binnenkomen in de Keuken – dit doe ik niet meer zelf. Deze week zette iemand het vaak terug: meer dan een kwart van de keren. Ik stel het weer voor.</p></div>
         </div>
         <p>Daarna telt alleen wat er na de stap terug gebeurt, en de volgende stap omhoog duurt minstens een week. Zeggen jullie op een voorstel vaker nee dan ja, dan kijkt HouseMind daar eerst weer mee.</p>
-        <p><strong>Zelf een stap zetten.</strong> Vanaf Betrokken kiest een beheerder bij Klaar voor autonomie? zelf een stap voor een onderdeel, met <span class="ui">Zelf een stap zetten</span>. Op Expert kan dat ook voor één vaardigheid in één ruimte.</p>
+        <p><strong>Zelf een stap zetten.</strong> Vanaf Betrokken kiest een beheerder bij Klaar voor autonomie? zelf een stap voor een onderdeel, met <span class="ui">Zelf een stap zetten</span>. Op Expert kan dat ook voor één vaardigheid in één ruimte. Die stap blijft staan, omhoog en omlaag: HouseMind zet hem nooit zelf terug, ook niet als iemand vaak terugzet; dan leert het daarvan hoe fel en hoe lang. Kies je een ruimte anders dan het hele onderdeel, dan telt de keuze voor de ruimte.</p>
         <ul>
           <li>Kies Observeren, Voorstellen of Autonoom en tik op <span class="ui">Ja</span>. Wat niet mag, staat grijs, met de reden. <span class="ui">Weghalen</span> geeft weer de stap die HouseMind zelf verdiende.</li>
           <li>Stuurt een automatisering de regel, dan zet HouseMind haar bij Autonoom uit. Doet ze meer, zoals een bericht sturen, dan vraagt het eerst. Zet je de regel lager, dan gaat ze meteen weer aan.</li>
@@ -2222,7 +2224,7 @@
       <div class="antwoorden">
         <div class="antwoord"><span class="knop primair" aria-hidden="true">Doe het</span><p>HouseMind doet het nu. Dat is een ja.</p></div>
         <div class="antwoord"><span class="knop" aria-hidden="true">Nu niet</span><p>Geen nee. De vraag komt terug na drie uur, dan na een dag, dan na een week.</p></div>
-        <div class="antwoord"><span class="knop" aria-hidden="true">Voortaan zelf</span><p>Nu, en voortaan zonder te vragen in deze ruimte. Zet iemand het twee keer in een week terug, dan vraagt HouseMind weer eerst.</p></div>
+        <div class="antwoord"><span class="knop" aria-hidden="true">Voortaan zelf</span><p>Nu, en voortaan zonder te vragen in deze ruimte. Zet iemand het in een week vaak terug, dan vraagt HouseMind weer eerst.</p></div>
         <div class="antwoord"><span class="knop" aria-hidden="true">Nooit zo</span><p>Een duidelijke nee. Vanaf Betrokken wordt het na jouw ja een <a href="#huisregels">huisregel</a>.</p></div>
       </div>
 
@@ -2419,7 +2421,7 @@
 
       <div class="sub" id="wekken-welterusten">
         <h3>Welterusten</h3>
-        <p>Gaat het huis slapen, dan doet HouseMind uit wat nog aan is en dicht wat nog open is: de lampen in ruimtes waar niemand is, ook in een ruimte zonder bewegingsmelder, en de gordijnen en rolluiken die nog openstaan. Niet de lampen in de slaapkamers, en niet buiten: dat doet het buitenlicht al.</p>
+        <p>Gaat het huis slapen, dan doet HouseMind uit wat nog aan is en dicht wat nog open is: de lampen in ruimtes waar niemand is, ook in een ruimte zonder bewegingsmelder, en de gordijnen en rolluiken die nog openstaan. Niet de lampen in de slaapkamers, en niet buiten: dat doet het buitenlicht al. Een lamp die kan dimmen, gaat eerst een minuut naar haar stand Gedimd en dan pas uit. Is er dan toch nog iemand, dan krijgt ze haar licht terug.</p>
         <p>Eén keer per nacht, in het eerste halfuur. Doe je daarna zelf een lamp aan, dan blijft die aan. Net als elke regel begint dit met kijken, dan vragen, en pas daarna doet HouseMind het zelf. De <a href="#ochtend-de-bedtijdcheck">bedtijdcheck</a> meldt deuren, ramen en sloten; die doet HouseMind nooit zelf. In Test het huis zie je het met <span class="ui">Het huis slaapt</span>: zo gaat het als iedereen net naar bed is, met elke lamp één keer.</p>
       </div>
     </section>
@@ -2962,6 +2964,7 @@
           <li><strong>Zelf bediend?</strong> Zolang er iemand in de ruimte is, blijft jouw keuze staan, hooguit een half uur. Daarna neemt HouseMind het weer over, ook een kleur of helderheid die je zelf koos. Kies je vaak een andere kleur of helderheid, dan onthoudt HouseMind dat.</li>
           <li><strong>Buiten 's avonds</strong> gaan de lampen aan als het donker wordt, ook als niemand thuis is, zodat het huis bewoond lijkt. Ze gaan uit als het huis gaat slapen, uiterlijk op jullie gewone tijd (eerst 23:30). Is niemand thuis, dan rond bedtijd, elke avond iets anders.</li>
           <li><strong>Thuiskomen in het donker:</strong> de lampen bij de ingang, zoals op de oprit, gaan aan en na 5 minuten weer uit, of na hooguit een half uur als er nog iemand buiten is. Een tuin of terras achter het huis blijft donker. Doe je de lamp daarna weer aan, dan brandt hij voortaan langer.</li>
+          <li><strong>'s Nachts gedimd.</strong> Slaapt het huis, dan gaat een lamp nooit feller dan haar stand Gedimd, ook als iemand hem eerder feller zette. In een hal, op de wc of in de badkamer gaat het licht bij binnenkomen nooit zachter dan Gedimd, ook niet op het dagritme.</li>
           <li><strong>Verder</strong> nachtlicht, licht bij het <a href="#wekken">wekken</a>, rustig dimmen voor het slapen en <a href="#momenten">momenten</a>.</li>
           <li><strong>Niet:</strong> buiten licht uitdoen omdat er niemand is, kleuren of knipperen, of het lampje van een apparaat. In een garage alleen licht bij binnenkomen als een automatisering dat al deed.</li>
           <li><strong>Stekkers en schakelaars.</strong> Een stekker of schakelaar die een lamp voedt, bedient HouseMind als lamp als een beheerder dat bevestigde. Je eigen wandschakelaar of knop zet het nooit om; zie <a href="#beheer-bestaande-automatiseringen">Bestaande automatiseringen</a>.</li>
@@ -3367,7 +3370,7 @@
         </div>
         <div class="kader">
           <h3>Huisdieren</h3>
-          <p class="zacht">Vink de ruimtes aan waar huisdieren lopen. Terwijl het huis slaapt of er niemand thuis is, telt wat alleen een sensor daar ziet dan niet als een persoon: er gaat geen lamp aan en het huis wordt er niet wakker van. Een camera die een persoon ziet, een schakelaar, of iemand die net uit een ruimte zonder huisdieren komt, telt wel. Een stofzuigrobot telt nergens als persoon.</p>
+          <p class="zacht">Vink de ruimtes aan waar huisdieren lopen. Terwijl het huis slaapt of er niemand thuis is, telt wat alleen een sensor daar ziet dan niet als een persoon: er gaat geen lamp aan en het huis wordt er niet wakker van. Een camera die een persoon ziet, een schakelaar, een deur, of iemand die net de trap af komt, telt wel; hangt er een camera die een mens van een dier onderscheidt, dan beslist die. Een stofzuigrobot telt nergens als persoon.</p>
         </div>
         <div class="kader">
           <h3>Beveiliging</h3>

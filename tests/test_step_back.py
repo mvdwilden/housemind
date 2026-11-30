@@ -1,6 +1,8 @@
 """Part D of "Duidelijk en volledig" (20.9 – 20.13): a step back and earning it again, an
 administrator's own step, thresholds per part, forgetting one thing and going back to an
-earlier day. Each test fails without the build."""
+earlier day. Since 0.4.14 (B-508) a step back takes at least five times put back by a person
+in a week, more than a quarter of what HouseMind did there, and a step set by hand stays.
+Each test fails without the build."""
 
 from __future__ import annotations
 
@@ -40,25 +42,72 @@ async def _admin(hm: HouseMind, user_id: str = "demo-user-1", level: int = 4) ->
     await hm._refresh_people()
 
 
-async def test_two_corrections_in_a_week_take_one_step_back_and_admins_hear_it(
+async def test_five_corrections_in_a_week_take_one_step_back_and_admins_hear_it(
     tmp_path: Path,
 ) -> None:
+    """The administrator's wish (30-11-2026): "Dat mag echt wel wat ruimer genomen worden."
+    Two times put back was enough for a step back; now it takes at least five in a week."""
     hm, clock, _ = await start(tmp_path)
     assert hm.learning is not None
     await _admin(hm)
     hm.learning.steps[KITCHEN] = Step.AUTONOMOUS
-    hm.learning._add(*KITCHEN, CONTEXT, Result.CORRECTION, clock.now(), 2.0)
+    for _ in range(4):
+        hm.learning._add(*KITCHEN, CONTEXT, Result.CORRECTION, clock.now(), 2.0)
+        await clock.advance(86400)
     await _review(hm)
-    assert hm.learning.steps[KITCHEN] is Step.AUTONOMOUS  # one is not enough
-    await clock.advance(86400)
+    assert hm.learning.steps[KITCHEN] is Step.AUTONOMOUS  # four is not enough
     hm.learning._add(*KITCHEN, CONTEXT, Result.CORRECTION, clock.now(), 2.0)
     await _review(hm)
     assert hm.learning.steps[KITCHEN] is Step.PROPOSE
     texts = await _texts(hm)
     assert texts == [
-        "Een stap terug: licht bij binnenkomen in de Keuken – dit doe ik niet meer zelf. Twee "
-        "keer zette iemand het deze week terug. Ik stel het weer voor."
+        "Een stap terug: licht bij binnenkomen in de Keuken – dit doe ik niet meer zelf. Deze "
+        "week zette iemand het vaak terug: meer dan een kwart van de keren. Ik stel het weer voor."
     ], texts
+    await hm.stop()
+
+
+async def test_a_rule_that_acts_often_is_not_sent_back_by_a_few(tmp_path: Path) -> None:
+    """Five times put back while HouseMind switched the kitchen forty times in that week is
+    no step back: it has to be more than a quarter of what it did there."""
+    from housemind.brain.learning import DONE
+
+    hm, clock, _ = await start(tmp_path)
+    assert hm.learning is not None
+    hm.learning.steps[KITCHEN] = Step.AUTONOMOUS
+    for i in range(40):
+        hm.learning._setback(*KITCHEN, DONE, clock.now())
+        if i % 8 == 0:
+            hm.learning._add(*KITCHEN, CONTEXT, Result.CORRECTION, clock.now(), 2.0)
+        await clock.advance(3 * 3600)
+    assert len(hm.learning.recent_setbacks(*KITCHEN, clock.now())) == 5
+    await _review(hm)
+    assert hm.learning.steps[KITCHEN] is Step.AUTONOMOUS
+    await hm.stop()
+
+
+async def test_an_automation_putting_it_back_is_no_person(tmp_path: Path) -> None:
+    """HouseMind switches the kitchen light on; an automation in Home Assistant switches it
+    off at once. That teaches, but it is no one putting it back: no step back comes of it."""
+    from housemind.core.model import Source
+
+    hm, clock, ha = await start(tmp_path)
+    assert hm.learning is not None
+    hm.learning.steps[KITCHEN] = Step.AUTONOMOUS
+    put_back = 0
+    for _ in range(6):
+        await ha.simulate("binary_sensor.kitchen_motion", "on")
+        if ha.states["light.kitchen"].state == "on":
+            await ha.simulate("light.kitchen", "off", by=Source.AUTOMATION)
+            put_back += 1
+        await ha.simulate("binary_sensor.kitchen_motion", "off")
+        for _ in range(4):
+            await clock.advance(15 * 60)
+            await hm.tick()
+    assert put_back >= 2
+    assert hm.learning.recent_setbacks(*KITCHEN, clock.now()) == []
+    await _review(hm)
+    assert hm.learning.steps[KITCHEN] is Step.AUTONOMOUS
     await hm.stop()
 
 
@@ -66,28 +115,30 @@ async def test_corrections_more_than_a_week_apart_are_no_step_back(tmp_path: Pat
     hm, clock, _ = await start(tmp_path)
     assert hm.learning is not None
     hm.learning.steps[KITCHEN] = Step.AUTONOMOUS
-    hm.learning._add(*KITCHEN, CONTEXT, Result.CORRECTION, clock.now(), 2.0)
+    for _ in range(3):
+        hm.learning._add(*KITCHEN, CONTEXT, Result.CORRECTION, clock.now(), 2.0)
     await clock.advance(8 * 86400)
-    hm.learning._add(*KITCHEN, CONTEXT, Result.CORRECTION, clock.now(), 2.0)
+    for _ in range(3):
+        hm.learning._add(*KITCHEN, CONTEXT, Result.CORRECTION, clock.now(), 2.0)
     await _review(hm)
     assert hm.learning.steps[KITCHEN] is Step.AUTONOMOUS
     await hm.stop()
 
 
-async def test_two_no_answers_take_propose_back_to_observe(tmp_path: Path) -> None:
+async def test_five_no_answers_take_propose_back_to_observe(tmp_path: Path) -> None:
     hm, clock, _ = await start(tmp_path)
     assert hm.learning is not None
     await _admin(hm)
     hm.learning.steps[KITCHEN] = Step.PROPOSE
     for _ in range(10):
         hm.learning.answered(*KITCHEN, CONTEXT, True, clock.now())
-    hm.learning.answered(*KITCHEN, CONTEXT, False, clock.now())
-    hm.learning.answered(*KITCHEN, CONTEXT, False, clock.now())  # "no" twice
+    for _ in range(5):
+        hm.learning.answered(*KITCHEN, CONTEXT, False, clock.now())  # "no" five times
     await _review(hm)
     assert hm.learning.steps[KITCHEN] is Step.OBSERVE
     assert await _texts(hm) == [
-        "Een stap terug: licht bij binnenkomen in de Keuken – dit stel ik niet meer voor. Twee "
-        "keer zei iemand deze week nee. Ik kijk eerst weer mee."
+        "Een stap terug: licht bij binnenkomen in de Keuken – dit stel ik niet meer voor. Deze "
+        "week zei iemand vaak nee: meer dan een kwart van de keren. Ik kijk eerst weer mee."
     ]
     await hm.stop()
 
@@ -101,7 +152,7 @@ async def test_the_step_up_is_earned_again_from_the_step_back(tmp_path: Path) ->
     learning.steps[KITCHEN] = Step.AUTONOMOUS
     for _ in range(20):
         learning.answered(*KITCHEN, CONTEXT, True, clock.now())
-    for _ in range(2):
+    for _ in range(5):
         learning._add(*KITCHEN, CONTEXT, Result.CORRECTION, clock.now(), 2.0)
     await _review(hm)
     assert learning.steps[KITCHEN] is Step.PROPOSE
@@ -123,8 +174,8 @@ async def test_a_step_back_is_kept_over_a_restart(tmp_path: Path) -> None:
     hm, clock, _ = await start(tmp_path)
     assert hm.learning is not None
     hm.learning.steps[KITCHEN] = Step.AUTONOMOUS
-    hm.learning._add(*KITCHEN, CONTEXT, Result.CORRECTION, clock.now(), 2.0)
-    hm.learning._add(*KITCHEN, CONTEXT, Result.CORRECTION, clock.now(), 2.0)
+    for _ in range(5):
+        hm.learning._add(*KITCHEN, CONTEXT, Result.CORRECTION, clock.now(), 2.0)
     await _review(hm)
     since = hm.learning.earn[KITCHEN].since
     await hm.learning.save()
@@ -149,7 +200,14 @@ async def test_undo_counts_as_a_correction(tmp_path: Path) -> None:
     await hm.stop()
 
 
-async def test_an_administrator_sets_a_step_and_it_goes_back_per_room(tmp_path: Path) -> None:
+async def test_an_administrators_step_stays_up_and_down(tmp_path: Path) -> None:
+    """The administrator's wish (30-11-2026): "autonome instellingen worden te vaak weer
+    terug gezet naar voorstellen, zodat ik dat constant weer blijf aanpassen naar autonoom."
+    A step set by hand stays: put back five times, the kitchen stays on Autonoom and nobody
+    gets a step-back message. Observeren set by hand stays Observeren, even where HouseMind
+    earned more. The most precise choice counts: the room above the part."""
+    from housemind.brain.readiness import readiness
+
     hm, clock, _ = await start(tmp_path)
     assert hm.learning is not None
     await _admin(hm)
@@ -158,25 +216,44 @@ async def test_an_administrator_sets_a_step_and_it_goes_back_per_room(tmp_path: 
     assert hm._skill_step(*KITCHEN) is Step.AUTONOMOUS
     assert hm._skill_step("light_on_entry", "hall") is Step.AUTONOMOUS
     assert not await hm.set_admin_step("nonsense", "autonomous", "demo-user-1")
-    # Two corrections in the kitchen: there, and only there, one step back.
-    for _ in range(2):
+    for _ in range(8):
         hm.learning._add(*KITCHEN, CONTEXT, Result.CORRECTION, clock.now(), 2.0)
     await _review(hm)
-    assert hm._skill_step(*KITCHEN) is Step.PROPOSE
-    assert hm._skill_step("light_on_entry", "hall") is Step.AUTONOMOUS
-    texts = await _texts(hm, "demo-user-1")
-    assert texts == [
-        "Een stap terug: licht bij binnenkomen in de Keuken – je zette dit zelf op Autonoom. "
-        "Twee keer zette iemand het deze week terug. Daar ga ik terug naar Voorstellen."
-    ], texts
-    rows = await hm.notifications()
-    row = next(r for r in rows if str(r["topic"]).startswith("stepped_back:"))
-    assert row["concerns"] == "user:demo-user-1"  # to who set it
-    # A new choice starts afresh; taking it away leaves what was earned.
-    assert await hm.set_admin_step("lighting", "autonomous", "demo-user-1")
     assert hm._skill_step(*KITCHEN) is Step.AUTONOMOUS
+    assert await _texts(hm, "demo-user-1") == []
+    expert = next(p for p in await readiness(hm, "nl", 4, True) if p["domain"] == "lighting")
+    card = next(s for s in expert["skills"] if (s["skill"], s["area"]) == KITCHEN)
+    assert card["text"].startswith("Je zette dit zelf op Autonoom, en dat blijft zo.")
+    assert card["counters"][0]["text"].endswith("je keuze blijft staan")
+    # Observeren by hand in one room: that room watches, the others stay on Autonoom.
+    hm.learning.steps[KITCHEN] = Step.PROPOSE  # what HouseMind earned there
+    assert await hm.set_admin_step("light_on_entry@kitchen", "observe", "demo-user-1")
+    assert hm._skill_step(*KITCHEN) is Step.OBSERVE
+    assert hm._skill_step("light_on_entry", "hall") is Step.AUTONOMOUS
+    await _review(hm)
+    assert hm._skill_step(*KITCHEN) is Step.OBSERVE
+    # Taking them away leaves what was earned.
+    assert await hm.set_admin_step("light_on_entry@kitchen", None, "demo-user-1")
     assert await hm.set_admin_step("lighting", None, "demo-user-1")
-    assert hm._skill_step(*KITCHEN) is not Step.AUTONOMOUS
+    assert hm._skill_step(*KITCHEN) is Step.PROPOSE
+    await hm.stop()
+
+
+async def test_a_new_choice_starts_afresh(tmp_path: Path) -> None:
+    """What was put back before an administrator chose a step no longer counts once they
+    take their step away: HouseMind does not step back at once over old corrections."""
+    hm, clock, _ = await start(tmp_path)
+    assert hm.learning is not None
+    await _admin(hm)
+    hm.learning.steps[KITCHEN] = Step.AUTONOMOUS
+    for _ in range(4):
+        hm.learning._add(*KITCHEN, CONTEXT, Result.CORRECTION, clock.now(), 2.0)
+    assert await hm.set_admin_step("lighting", "autonomous", "demo-user-1")
+    assert hm.learning.recent_setbacks(*KITCHEN, clock.now()) == []
+    assert await hm.set_admin_step("lighting", None, "demo-user-1")
+    hm.learning._add(*KITCHEN, CONTEXT, Result.CORRECTION, clock.now(), 2.0)
+    await _review(hm)
+    assert hm.learning.steps[KITCHEN] is Step.AUTONOMOUS
     await hm.stop()
 
 

@@ -133,7 +133,7 @@ async def test_steps_go_up_and_back_down(tmp_path: Path) -> None:
     changes = await learning.review_steps(now)
     assert changes and changes[0].new is Step.AUTONOMOUS
     assert learning.step("light_on_entry", "living") is Step.AUTONOMOUS
-    for i in range(2):
+    for i in range(5):  # five times put back (20.9)
         req = _req()
         learning.predicted(req, _decision(req, Outcome.EXECUTED, now), now)
         learning.observe(

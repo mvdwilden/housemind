@@ -30,8 +30,10 @@ step, one skill and one room at a time – for example "light on when you come i
    question is about the whole automation, for an administrator: after a yes it goes off.
 
 What you change yourself always wins: HouseMind backs off and learns from it. Put something
-back two times in a week, and it goes one step back, asks first again, and an automation it took
-over goes back on. An administrator decides per part how far HouseMind may go.
+back often in a week – at least 5 times, and more than a quarter of what it did there – and it
+goes one step back, asks first again, and an automation it took over goes back on. An automation
+putting it back does not count. An administrator decides per part how far HouseMind may go; a
+step an administrator sets stays, up and down.
 
 ### Parts of the house
 

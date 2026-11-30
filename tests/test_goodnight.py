@@ -131,3 +131,19 @@ async def test_straks_shows_welterusten_at_bedtime(tmp_path: Path) -> None:
     bed = _moment(later(hm, "nl"), "bed")
     assert "Toilet lamp uitdoen." in _texts(bed), "\n".join(_texts(bed))
     await hm.stop()
+
+
+async def test_welterusten_dims_first_and_then_puts_out(tmp_path: Path) -> None:
+    """The administrator (30-11-2026): "eerst teruggaat naar gedimd en daarna pas uitgaat". The
+    kitchen lamp, still on at 80% when the house goes to sleep, first goes to its Gedimd and only
+    a minute later off."""
+    hm, ha = await _evening(tmp_path)
+    await ha.simulate("light.kitchen", "on", {"brightness": 204}, by=Source.PHYSICAL)
+    ha.calls.clear()
+    await _asleep(hm)
+    await _ticks(hm, 3, every=1)
+    kitchen = [(action, data) for action, entity, data in ha.calls if entity == "light.kitchen"]
+    assert kitchen[0] == ("light.turn_on", {"brightness_pct": 15}), kitchen
+    assert kitchen[-1][0] == "light.turn_off", kitchen
+    assert ha.states["light.kitchen"].state == "off"
+    await hm.stop()

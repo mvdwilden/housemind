@@ -1,5 +1,15 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.14":
+  one: "Deine Wahl bleibt, nachts geht das Licht gedimmt an, und ein Sensor hinter einem Vorhang schaltet das Licht tagsüber nicht mehr ein."
+  list:
+    - "Setzt du selbst einen Schritt, etwa Selbstständig oder Beobachten, dann bleibt er. HouseMind setzt ihn nicht mehr zurück; was jemand zurückstellt, nutzt es, um zu lernen, wie hell und wie lange."
+    - "Ein Schritt, den HouseMind selbst verdient hat, geht erst zurück, wenn jemand in einer Woche oft zurückstellt oder Nein sagt: mindestens 5-mal und mehr als ein Viertel der Male. Eine Automatisierung zählt nicht."
+    - "Schläft das Haus, geht eine Lampe nie heller als Gedimmt. In einem Flur, auf der Toilette oder im Bad ist das Licht beim Hereinkommen nie zu dunkel."
+    - "In einem Raum mit Haustieren entscheidet nachts die Kamera, die einen Menschen von einem Tier unterscheidet. Ohne Kamera zählt nur ein deutliches Zeichen eines Menschen."
+    - "Ein Lichtsensor, der tagsüber wenig oder nichts sieht, bekommt eine eigene Grenze; sieht er nichts, schaut HouseMind auf die Sonne, das Wetter und die Kameras draußen. Du bekommst darüber eine Nachricht."
+    - "Sehen Sensoren in zwei Räumen gleichzeitig jemanden, steht dort ‚mindestens 2 Personen zu Hause‘."
+    - "Gute Nacht dimmt erst eine Minute und schaltet dann aus. Über HouseMind zeigt die Reaktionszeit mit Beschriftung und ehrlich, und Vesta nennt Gruppen mit einem eigenen Ort, etwa die Garderobe, nach diesem Ort."
 "0.4.13":
   one: "Jede Lampe hat ihre eigenen Stufen, und Vesta nennt Dinge besser."
   list:

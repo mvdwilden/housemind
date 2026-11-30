@@ -122,8 +122,11 @@ class Lexicon:
             value = raw.get(key) or {}
             out: dict[str, tuple[str, str, str]] = {}
             if isinstance(value, dict):
-                for word, (gender, extra) in value.items():
-                    out[str(word).lower()] = (str(word), str(gender), str(extra))
+                for word, found in value.items():
+                    # [gender, extra] – or [gender, extra, shown]: "walk-in" said "inloopkast".
+                    gender, extra = found[0], found[1]
+                    shown = found[2] if len(found) > 2 else word
+                    out[str(word).lower()] = (str(shown), str(gender), str(extra))
             return out
 
         defaults = raw.get("defaults") or {}
@@ -284,6 +287,7 @@ class Names:
         self._wheres: dict[str, dict[str, str]] = {}
         self._by_name: dict[str, str] | None = None
         self._index: dict[str, list[Entity]] | None = None
+        self._twins: dict[str, set[str]] = {}  # per language: groups that would sound the same
         self.generation = 0  # one more at every reset: what others keep of these names is old
 
     def reset(self, people: Iterable[str] = (), brands: dict[str, set[str]] | None = None) -> None:
@@ -294,6 +298,7 @@ class Names:
         self._wheres = {}
         self._by_name = None
         self._index = None
+        self._twins = {}
         self.generation += 1
 
     def room(self, area_id: str | None, language: str) -> str:
@@ -571,7 +576,9 @@ class Names:
             if spot is not None and low not in in_room:
                 if place:
                     continue
-                shown = word if lexicon.grammar == "de" else low
+                # The word as the lexicon says it ("walk-in" is "inloopkast"), else as named.
+                said = spot[0] if spot[0].lower() != low else word
+                shown = said if lexicon.grammar == "de" else said.lower()
                 place = tidy(
                     lexicon.grammar, f"{spot[2]} {lexicon.phrase(shown, spot[1], case='dat')}"
                 )
@@ -675,7 +682,10 @@ class Names:
         if lexicon is not None and self.model.groups.get(main):
             leaves = self._leaves([main])
             if leaves != [main]:
-                return self.group(leaves, language, case)
+                said = self.group(leaves, language, case)
+                if main in self._group_twins(language):
+                    return self._own_words(main, leaves, said, language, case)
+                return said
         thing = self.thing(entity_id, language)
         if lexicon is None or thing is None:
             entity = self.model.entities.get(entity_id)
@@ -722,6 +732,36 @@ class Names:
             many = lexicon.phrase(first.plural, first.gender, plural=True, case=case)
             parts.append(tidy(lexicon.grammar, f"{many} {self._join(places, lexicon)}".strip()))
         return self._join(parts + loose, lexicon)
+
+    def _group_twins(self, language: str) -> set[str]:
+        """The groups that would sound the same as another group (30-11-2026: "Buiten boven"
+        and "Buiten beneden" were both the lamps on the terrace and in the garden)."""
+        found = self._twins.get(language)
+        if found is None:
+            said: dict[str, list[str]] = {}
+            for group in self.model.groups:
+                leaves = self._leaves([group])
+                if leaves != [group]:
+                    said.setdefault(self.group(leaves, language), []).append(group)
+            found = {g for groups in said.values() if len(groups) > 1 for g in groups}
+            self._twins[language] = found
+        return found
+
+    def _own_words(self, group: str, leaves: list[str], said: str, language: str, case: str) -> str:
+        """A group that sounds like another says the side words of its own name ("de lampen
+        boven op het terras"); without any, its own name."""
+        lexicon = self._lexicon(language)
+        entity = self.model.entities.get(group)
+        if lexicon is None or entity is None:
+            return said
+        words = [w.lower() for w in self.tokens(entity.name, lexicon, entity.device_id)]
+        sides = [w for w in dict.fromkeys(words) if w in lexicon.sides]
+        first = self.thing(leaves[0], language)
+        if sides and first is not None:
+            many = lexicon.phrase(first.plural, first.gender, plural=True, case=case)
+            if said.startswith(f"{many} "):
+                return f"{many} {' '.join(sides)} {said[len(many) + 1 :]}"
+        return self._cleaned(entity.name, language)
 
     def _leaves(self, entity_ids: Iterable[str]) -> list[str]:
         """These entities, each once and in their order, with a group as the lamps in it that

@@ -4,9 +4,13 @@ hall's lamp went on for the dog – once for three and a half hours – and one 
 'woke up' at 05:19 the second that sensor saw the dog. Now, in a room where pets may be, while
 the house sleeps or nobody is home, what only a sensor sees is perhaps the pet: no one there, no
 lamp, no waking. A sign of a person makes it someone: a camera that sees a person there, a hand
-on a switch there, someone who just began to move in a room without pets (coming down the
-stairs, out of the bathroom), or a resident who just came home. Each test fails without it; what
-it checks is its docstring."""
+on a switch there, someone who just began to move in a room people walk through without pets
+(coming down the stairs), a door, or a resident who just came home.
+
+Since 0.4.14 (the administrator, 30-11-2026: "Dan moet hij dus niet automatisch aangaan, tenzij
+een ander systeem een mens herkent"): where a camera in that room tells a person from an animal,
+that camera decides; and someone stirring in a bedroom or the bathroom is no sign any more.
+Each test fails without it; what it checks is its docstring."""
 
 from __future__ import annotations
 
@@ -91,6 +95,7 @@ def test_someone_coming_down_the_stairs_is_a_person() -> None:
     coming down, so the hall is someone's. While they keep moving there it stays so; once only
     the sensor that stays on is left, after two quiet minutes, it is the dog again."""
     occ = OccupancyModel(_model(), pet_areas={"hall"})
+    occ.ways = {"landing"}  # a room people walk through
     occ.update(_change("binary_sensor.landing_motion", "on"), T0)
     t = T0 + timedelta(seconds=20)
     occ.update(_change("binary_sensor.hall_presence", "on"), t)
@@ -124,6 +129,49 @@ def test_a_camera_a_hand_a_door_or_coming_home_is_a_person() -> None:
     occ.update(_change("binary_sensor.hall_presence", "on"), T0)
     home = T0 - timedelta(minutes=2)
     assert occ.evaluate(T0, asleep=True, arrived=home, indoors=INDOORS)["hall"].occupied
+
+
+def test_someone_stirring_in_a_room_people_do_not_walk_through_is_no_sign() -> None:
+    """Movement starting upstairs in a room that is no hall or stairs – someone going to the
+    toilet, turning over in bed – is no one coming down: the dog in the hall stays the dog."""
+    occ = OccupancyModel(_model(), pet_areas={"hall"})  # the landing is no way here
+    occ.update(_change("binary_sensor.landing_motion", "on"), T0)
+    occ.update(_change("binary_sensor.hall_presence", "on"), T0 + timedelta(seconds=20))
+    assert not occ.evaluate(T0 + timedelta(seconds=20), asleep=True, indoors=INDOORS)[
+        "hall"
+    ].occupied
+
+
+def test_a_camera_in_the_pet_room_decides() -> None:
+    """The hall has a camera that tells a person from an animal: at night it decides. Someone
+    moving on the landing and a door upstairs make the dog no person; the camera seeing a
+    person does. When that camera is offline, the other signs count again."""
+    model = _model()
+    model.entities["binary_sensor.hall_person"] = Entity(
+        "binary_sensor.hall_person", "r7", "Hall person detected", area_id="hall"
+    )
+    states = {"binary_sensor.hall_person": State("binary_sensor.hall_person", "off", {}, T0)}
+    occ = OccupancyModel(model, pet_areas={"hall"})
+    occ.ways = {"landing"}
+    occ.set_eyes({"hall": {"binary_sensor.hall_person"}}, states)
+    occ.update(_change("binary_sensor.landing_motion", "on"), T0)
+    occ.update(_change("binary_sensor.landing_door", "on"), T0)
+    t = T0 + timedelta(seconds=20)
+    occ.update(_change("binary_sensor.hall_presence", "on"), t)
+    assert not occ.evaluate(t, asleep=True, indoors=INDOORS)["hall"].occupied
+    occ.seen("hall", t)
+    assert occ.evaluate(t, asleep=True, indoors=INDOORS)["hall"].occupied
+    # Offline: the landing counts again.
+    later = T0 + timedelta(minutes=30)
+    blind = OccupancyModel(model, pet_areas={"hall"})
+    blind.ways = {"landing"}
+    blind.set_eyes({"hall": {"binary_sensor.hall_person"}}, states)
+    blind.update(_change("binary_sensor.hall_person", "unavailable"), later)
+    blind.update(_change("binary_sensor.landing_motion", "on"), later)
+    blind.update(_change("binary_sensor.hall_presence", "on"), later + timedelta(seconds=10))
+    assert blind.evaluate(later + timedelta(seconds=10), asleep=True, indoors=INDOORS)[
+        "hall"
+    ].occupied
 
 
 def test_the_garden_old_movement_and_turning_over_in_bed_are_no_sign() -> None:
@@ -192,8 +240,8 @@ def _lit(requests: list[ActionRequest], entity_id: str) -> bool:
 
 async def test_no_lamp_for_the_dog_but_for_a_person(catalog: Catalog) -> None:
     """While the house sleeps, the dog in the living room (a presence sensor) or the hall (a
-    motion sensor) puts on no lamp. Someone coming out of the bathroom – a room without pets –
-    into the hall gets the night light there."""
+    motion sensor) puts on no lamp – nor after someone moved in the bathroom upstairs. Someone
+    who opens the front door in the hall gets the night light there."""
     rig = Rig(catalog, NIGHT)
     rig.asleep()
     await rig.set("binary_sensor.living_presence", "on")
@@ -205,6 +253,13 @@ async def test_no_lamp_for_the_dog_but_for_a_person(catalog: Catalog) -> None:
     await rig.clock.advance(60)
     await rig.set("binary_sensor.bathroom_motion", "on")
     await rig.clock.advance(15)
+    await rig.set("binary_sensor.hall_motion", "on")
+    assert not _lit(rig.run(), "light.hall")
+    await rig.set("binary_sensor.hall_motion", "off")
+    await rig.clock.advance(5 * 60)
+    rig.run()
+    await rig.set("binary_sensor.front_door", "on")
+    await rig.clock.advance(5)
     await rig.set("binary_sensor.hall_motion", "on")
     assert _lit(rig.run(), "light.hall")
 

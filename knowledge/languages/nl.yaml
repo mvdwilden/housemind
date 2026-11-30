@@ -1459,7 +1459,7 @@ ui:
       title: "Hoe een stap werkt"
       propose: "Observeren → Voorstellen: {count} keer gezien, {pct} van de 100 keer goed, en minstens {days} dagen."
       autonomous: "Voorstellen → Autonoom: {proof} keer gezien, {proof_pct} van de 100 keer goed en minstens {proof_days} dagen geeft één vraag, en één ja is genoeg. Of {count} antwoorden, {pct} van de 100 keer ja, en minstens {days} dagen."
-      back: "Een stap terug: zet iemand iets {count} keer binnen {days} dagen terug, of zegt iemand {count} keer nee."
+      back: "Een stap terug: zet iemand iets minstens {count} keer binnen {days} dagen terug of zegt iemand nee, en is dat meer dan een kwart van wat ik daar deed. Een automatisering die het terugzet, telt niet mee. Zette je de stap zelf, dan blijft hij staan."
     column: # what a row of Automatiseringen at Klaar voor autonomie? says (E11.43)
       rooms_ready: "Ruimtes klaar"
     corrections: "Ingegrepen per week, de laatste 4 weken: {weeks}."
@@ -1477,6 +1477,7 @@ ui:
       days: dagen
       answers: antwoorden
       corrections: "terug of nee deze week"
+      corrections_own: "terug of nee deze week"
     n:
       situations:
         one: "1 situatie"
@@ -1506,10 +1507,10 @@ ui:
     propose_needs: "Nog {needs}, dan doe ik het zelf."
     propose_needs_low: "Nog {needs}. Je zei nu {score}% ja; nodig is {target}%."
     propose_low: "Je zei {score}% ja; nodig is {target}%. Ik blijf het eerst vragen."
-    autonomous: "Ik doe dit zelf. Zet iemand het in een week twee keer terug, dan vraag ik het weer eerst."
+    autonomous: "Ik doe dit zelf. Zet iemand het in een week vaak terug, minstens 5 keer en meer dan een kwart van de keren, dan vraag ik het weer eerst."
     autonomous_corrected:
-      one: "Ik doe dit zelf. Deze week zette iemand het 1 keer terug; bij 2 keer vraag ik het weer eerst."
-      other: "Ik doe dit zelf. Deze week zette iemand het {count} keer terug; bij 2 keer vraag ik het weer eerst."
+      one: "Ik doe dit zelf. Deze week zette iemand het 1 keer terug; vanaf 5 keer, en meer dan een kwart van de keren, vraag ik het weer eerst."
+      other: "Ik doe dit zelf. Deze week zette iemand het {count} keer terug; vanaf 5 keer, en meer dan een kwart van de keren, vraag ik het weer eerst."
     held: "Klaar voor {step}, maar {part} mag tot {cap}."
     rule: "Een huisregel bepaalt dit."
     experimental: "Dit is een proefonderdeel: ik kijk alleen mee tot een beheerder het aanzet."
@@ -1529,7 +1530,7 @@ ui:
       capped: "Je grens staat op {cap}."
       done: "Opgeslagen."
       not_done: "Dat kan niet."
-      text: "Je zette dit zelf op {step}. Zet iemand het in een week twee keer terug of zegt iemand twee keer nee, dan ga ik hier een stap terug."
+      text: "Je zette dit zelf op {step}, en dat blijft zo. Zet iemand het terug, dan leer ik daarvan hoe fel en hoe lang, maar je keuze blijft staan."
     watching: "Alleen meekijken"  # an automation or another system steers it (E4.9)
     proof:  # proof and one yes (E4.9)
       asked: "Dit ging vaak genoeg goed. Ik vraag bij Wacht op jou of ik het voortaan zelf mag doen."
@@ -1579,7 +1580,8 @@ ui:
       situations: "{n} gezien · {target} nodig"
       days: "{n} bezig · {target} nodig"
       answers: "{n} gekregen · {target} nodig"
-      corrections: "{n} keer terug of nee deze week · bij {target} een stap terug"
+      corrections: "{n} keer terug of nee deze week · vanaf {target}, en meer dan een kwart van de keren, een stap terug"
+      corrections_own: "{n} keer terug of nee deze week · je keuze blijft staan"
     overview_hint: "Tik op een onderdeel: dan zie je wat er nog nodig is, en in de lijst eronder alleen dat."  # the parts as tiles (E11.7)
     parts: "Onderdelen"
     none_yet: "Nog niets"  # a tile of a part without a skill yet (E11.7)
@@ -2111,6 +2113,7 @@ ui:
   about_disclaimer: "HouseMind helpt bij veiligheid, maar vervangt geen gecertificeerde rookmelder, CO-melder of alarmsysteem. Je gebruikt HouseMind op eigen risico."
   about_facts:  # Over HouseMind, Goed om te weten (E11.51): only what is true
     reaction: "Van sensor tot actie: meestal {ms} ms, hooguit {max} ms (de laatste 50 keer)."
+    reaction_label: "Reactietijd"  # the line on Expert (B-508: it had no label)
     reaction_none: "Van sensor tot actie: nog niets gemeten. Dat telt pas als HouseMind zelf iets schakelt."
     title: "Goed om te weten"
     version_label: "Versie"
@@ -2271,6 +2274,9 @@ status:
   people_home:
     one: "{count} persoon thuis"
     other: "{count} mensen thuis"
+  people_home_at_least:  # the sensors see more people than phones say (30-11-2026)
+    one: "minstens {count} persoon thuis"
+    other: "minstens {count} mensen thuis"
   nobody_home: Niemand thuis
   active_rooms:
     one: "{count} ruimte actief"
@@ -2464,6 +2470,8 @@ reason:
   night_light: "het nacht is en er iemand in de {area} is"
   covers_close_dark: "het donker wordt"
   light_off_sleep: "het huis gaat slapen"  # Welterusten (E3.48)
+  light_off_sleep_warning: "het huis gaat slapen – zo meteen gaat het licht uit"  # eerst gedimd (B-508)
+  light_off_sleep_restored: "er toch nog iemand in de {area} is"
   covers_close_sleep: "het huis gaat slapen en ze nog open zijn"
   covers_open_morning: "het ochtend is"
   covers_open_wake: "je uit bed bent, niemand hier meer slaapt en het licht is"
@@ -2593,6 +2601,8 @@ notify:
     offline: "{device} reageert al een dag niet. Kijk of hij stroom of verbinding heeft."
     offline_safety: "{device} reageert niet meer. Dit is een veiligheidssensor: kijk er zo snel mogelijk naar."
     filter: "Het filter van {device} moet bijna vervangen worden."
+    filter: "Het filter van {device} moet bijna vervangen worden."
+    lux_blind: "De lichtsensor {where} ziet overdag geen daglicht, misschien door een gordijn. Daar volg ik voortaan de zon, het weer en de camera's buiten. Lees je hem zelf liever niet, zet dan bij Brein › Wat ik weet dat hij iets anders meet."  # B-508
     boiler_cold: "{device} warmt het water al meer dan een dag niet op: het is nog {value}°, en hij staat op {target}°. Kijk op het toestel of in zijn app of er een storing is, of dat de stroom eraf is."  # E7.7
     air_stuffy: "De lucht {where} is bedompt ({value} ppm CO₂). Zet even een raam of de deur open."  # E7.6
     water_night: "Vannacht liep er elk uur water weg, ook toen niemand iets gebruikte: tussen 1 en 5 uur zo'n {litres} liter. Misschien lekt er een kraan of loopt de wc door."  # E9.27
@@ -2760,10 +2770,10 @@ notify:
   ai_budget_warn: "Het AI-budget voor deze maand is voor 80% op."
   ai_budget_empty: "Het AI-budget voor deze maand is op. Ik werk verder met mijn eigen regels."
   proposal: "{question}"
-  proof_rule: "Mag ik dit voortaan zelf doen: {what}? Ik keek {days} dagen mee en het ging {pct}% van de keren goed. Zet iemand het in een week twee keer terug, dan vraag ik het weer."  # E4.9
+  proof_rule: "Mag ik dit voortaan zelf doen: {what}? Ik keek {days} dagen mee en het ging {pct}% van de keren goed. Zet iemand het in een week vaak terug, dan vraag ik het weer."  # E4.9
   proof_automation:
-    one: "Mag ik dit voortaan zelf doen: {what}? Ik keek {days} dagen mee en had het bijna altijd net zo gedaan. {names} gaat dan uit. {stops}Zet iemand het in een week twee keer terug, dan vraag ik het weer en gaat ze weer aan."
-    other: "Mag ik dit voortaan zelf doen: {what}? Ik keek {days} dagen mee en had het bijna altijd net zo gedaan. {names} gaan dan uit. {stops}Zet iemand het in een week twee keer terug, dan vraag ik het weer en gaan ze weer aan."
+    one: "Mag ik dit voortaan zelf doen: {what}? Ik keek {days} dagen mee en had het bijna altijd net zo gedaan. {names} gaat dan uit. {stops}Zet iemand het in een week vaak terug, dan vraag ik het weer en gaat ze weer aan."
+    other: "Mag ik dit voortaan zelf doen: {what}? Ik keek {days} dagen mee en had het bijna altijd net zo gedaan. {names} gaan dan uit. {stops}Zet iemand het in een week vaak terug, dan vraag ik het weer en gaan ze weer aan."
   proof_stops: "Dan stopt ook: {what}. "
   automation_take_over: 'Ik kan nu zelf doen wat de automatisering "{name}" doet. Mag ik die uitzetten? Ik wis niets, en je kunt het altijd terugdraaien.'
   answer:
@@ -3082,10 +3092,9 @@ skills:
   learned_propose: "{skill} in de {area} – dit stel ik voortaan voor"
   stepped_auto: "{skill} in de {area} – dit doe ik niet meer zelf. {why} Ik stel het weer voor."
   stepped_propose: "{skill} in de {area} – dit stel ik niet meer voor. {why} Ik kijk eerst weer mee."
-  stepped_admin: "{skill} in de {area} – je zette dit zelf op {step}. {why} Daar ga ik terug naar {lower}."
-  stepped_why_corrected: "Twee keer zette iemand het deze week terug."
-  stepped_why_rejected: "Twee keer zei iemand deze week nee."
-  stepped_why_mixed: "Deze week zette iemand het terug en zei iemand nee."
+  stepped_why_corrected: "Deze week zette iemand het vaak terug: meer dan een kwart van de keren."
+  stepped_why_rejected: "Deze week zei iemand vaak nee: meer dan een kwart van de keren."
+  stepped_why_mixed: "Deze week zette iemand het vaak terug of zei nee: meer dan een kwart van de keren."
   stepped_why_mostly_no: "Meestal zei iemand nee."
 # Wanneer doe ik wat (E4.28, E4.29): per vaardigheid in een ruimte één zin, per stap eigen
 # woorden – do: Autonoom 'Ik doe …', ask: Voorstellen 'Ik vraag of …', would: Observeren 'Ik
@@ -3466,7 +3475,7 @@ help:
     q36: "Gaat het licht buiten aan als ik in het donker thuiskom?"
     a36: "Ja, bij de ingang, zodra HouseMind dat zelf mag doen. Kom je in het donker thuis, dan gaan de lampen op de oprit, bij de voordeur of bij de carport meteen aan, en na 5 minuten weer uit. Is er dan nog iemand buiten, dan blijven ze langer aan. Brandt het licht al, dan blijft het zoals het is. Doe je de lamp vlak daarna weer aan, dan laat HouseMind hem de volgende keer langer branden."
     q37: "Waarom vraagt HouseMind of het iets voortaan zelf mag doen?"
-    a37: "Omdat het dat vaak genoeg goed zag gaan. Je ziet de vraag bij ‘Wacht op jou’ in Logboek. Kies ‘Ja, voortaan zelf’, ‘Nog niet’ of ‘Nooit’. Zet je het later in een week twee keer terug, dan vraagt HouseMind het weer eerst."
+    a37: "Omdat het dat vaak genoeg goed zag gaan. Je ziet de vraag bij ‘Wacht op jou’ in Logboek. Kies ‘Ja, voortaan zelf’, ‘Nog niet’ of ‘Nooit’. Zet je het later in een week vaak terug, dan vraagt HouseMind het weer eerst."
     q38: "Ik bediende een lamp met de hand. Hoe lang blijft HouseMind ervan af?"
     a38: "Zolang er iemand in de ruimte is, blijft jouw keuze staan, hoogstens een paar uur. Is de ruimte leeg geweest en komt iemand binnen, dan is dat een nieuw moment: dan gaat het licht weer gewoon aan als het donker is. Kom je binnen 2 minuten terug, dan blijft het zoals je het liet. Zet je een lamp uit terwijl er niemand in die ruimte is, bijvoorbeeld met een knop die alles uitzet, dan geldt dat meteen. Zet je hem zo aan, dan blijft hij aan."
     q39: "Waarom verandert de kleur van het licht met de dag?"
@@ -3519,7 +3528,7 @@ help:
     q23: "Er wonen mensen zonder eigen telefoon, zoals kinderen."
     a23: "Zet dat aan bij Huisinstellingen › Huis. Dan is iedereen pas weg als ook de sensoren in huis stil zijn. Vul ook hun voornamen in: HouseMind gebruikt die alleen om ze bij de AI weg te laten."
     q24: "Waarom doet HouseMind iets niet meer zelf?"
-    a24: "Zet iemand iets twee keer in een week terug, of zegt iemand twee keer nee, dan gaat HouseMind daar een stap terug en krijgen de beheerders een bericht. Daarna verdient het de stap opnieuw; op ‘Klaar voor autonomie?’ zie je hoe ver."
+    a24: "Zet iemand iets in een week vaak terug of zegt iemand vaak nee – minstens 5 keer, en meer dan een kwart van wat HouseMind daar deed – dan gaat HouseMind daar een stap terug en krijgen de beheerders een bericht. Een automatisering die het terugzet, telt niet mee. Zette een beheerder de stap zelf, dan blijft hij staan. Daarna verdient het de stap opnieuw; op ‘Klaar voor autonomie?’ zie je hoe ver."
     q25: "Kan ik zelf een stap zetten, of iets laten vergeten?"
     a25: "Ja, als beheerder. Tik op ‘Klaar voor autonomie?’ op de tegel van een onderdeel: in de kaart eronder staat ‘Zelf een stap zetten’. Wat de veiligheid niet toelaat, staat grijs. ‘Vergeet dit’ wist wat HouseMind leerde over één vaardigheid in één ruimte. Je bevestigt steeds met ja of nee."
     q26: "In welke taal spreekt {name}?"
@@ -3548,7 +3557,7 @@ help:
     q2: Wat is de gedachtestroom?
     a2: "Alles wat HouseMind overwoog, ook wat het níet deed, en waarom niet. In Brein, onder Meer › Gedachtestroom."
     q3: Hoe werkt het leren?
-    a3: "Per vaardigheid, ruimte en half uur telt HouseMind wat mensen doen; na 14 dagen telt iets nog half. Bewezen is 10 situaties en 85% goed, in minstens een week: dan vraagt HouseMind één keer of het dit voortaan zelf mag doen, en één ja is genoeg. Via antwoorden kan het ook: 15 antwoorden en 90% ja, in minstens een week. Twee correcties of twee keer nee in een week: een stap terug."
+    a3: "Per vaardigheid, ruimte en half uur telt HouseMind wat mensen doen; na 14 dagen telt iets nog half. Bewezen is 10 situaties en 85% goed, in minstens een week: dan vraagt HouseMind één keer of het dit voortaan zelf mag doen, en één ja is genoeg. Via antwoorden kan het ook: 15 antwoorden en 90% ja, in minstens een week. 5 correcties of nee in een week, en meer dan een kwart van wat HouseMind deed: een stap terug. Een stap die een beheerder zelf zette, blijft staan."
     q4: Wat controleert de veiligheidspoort?
     a4: Echt en geldig; toegestaan, inclusief de harde grenzen in de code; mag het nu (pauze, mens wint, ander systeem, huisregels); de stap; verstandig (schakelgrenzen, batterijen); en gelukt (Home Assistant bevestigt).
     q5: Apparaten en entiteiten
@@ -3598,6 +3607,7 @@ help:
     q28: "Hoe stel ik de standen van een lamp in?"  # Standen voor lampen (E5.11)
     a28: "Elke lamp dimt anders: 40% is bij de ene lamp nog fel en bij de andere al schemer. Daarom heeft elke lamp vier standen: Gedimd, Normaal, Helder en Maximaal. Kies als beheerder op Expert in Brein het tabje Apparaten en entiteiten, en tik bij een lamp op ‘Standen’. Schuif per stand naar het percentage dat bij die lamp goed voelt, en kies de kleur: die volgt het dagritme, of je zet hem vast van warm tot wit. Met ‘Proef’ gaat de lamp zelf naar die stand; ‘Laat alle vier zien’ loopt ze af. Zolang het venster open is, blijft HouseMind van de lamp af. Met ‘Klaar’ of als je het venster sluit, staat hij weer zoals hij was. Tik op ‘Bewaren’: dat geldt alleen voor deze lamp. Met ‘Proef een stand’ bij een ruimte zie je of alle lampen daar bij elkaar passen. HouseMind praat daarna in standen: ‘Mag ik de eetkamer op Gedimd zetten?’"
 daily_words:
+  camera_dark: "is donker, donker"  # a camera's own sensor that says it is dark (30-11-2026)
   grid_meter: "afname, afgenomen, levering, geleverd, verbruik, verbruikt, elektriciteitsmeter, slimme meter, stroommeter"  # what a grid meter is called (Check-up, B-267)
   not_grid_meter: "dagelijks, verwarm, koel, warmtepomp, kosten, kost, prijs, teruggeleverd, teruglevering, opgewekt, opbrengst, zon, batterij, ontladen, maand, vandaag, week, jaar, gas, water, auto"  # what makes it no grid meter
   season: "kerst, sinterklaas, oud en nieuw, oudejaar, nieuwjaar, pasen, carnaval, halloween, vakantie, zomer, winter"  # an automation for a season waits a year (Check-up, B-240)

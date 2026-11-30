@@ -378,6 +378,13 @@ class UnderstandingPart(Part):
             own = self.temperatures.room.setdefault(area.id, [])
             if entity_id not in own:
                 own.append(entity_id)
+        # The room's light only from what measures it (B-508): not a sensor said to measure
+        # something else.
+        skip = {e for e in less if e.startswith("sensor.")}
+        if skip != self.world.lux_skip:
+            self.world.lux_skip = skip
+            if self.world.lux_cache is not None:
+                self.world.lux_cache.clear()
         # Presence only from what senses people; openings only real doors and windows.
         self.world.occupancy.not_people = {e for e in less if e.startswith("binary_sensor.")}
         self.world.occupancy.index()

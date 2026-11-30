@@ -234,6 +234,8 @@ def rebuild(hm: HouseMind) -> None:
     """Again after the house changed in Home Assistant."""
     assert hm.world is not None and hm.emergencies is not None
     hm.cameras = CameraIndex(hm.model, hm.security.words, hm.world.states)
+    # Where a camera tells a person from an animal, it decides in a room with pets (E3.36).
+    hm.world.occupancy.set_eyes(hm.cameras.person_eyes(), hm.world.states)
     hm.emergencies.heard = {
         entity_id: Emergency.SMOKE if kind == "smoke" else Emergency.CARBON_MONOXIDE
         for entity_id, kind in hm.cameras.smoke.items()

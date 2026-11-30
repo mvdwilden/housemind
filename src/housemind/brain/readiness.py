@@ -259,6 +259,7 @@ class Readiness:
         learned = hm._skill_step(skill, area_id)
         earned = learning.step_at(skill, area_id, now)
         step = min(learned, cap) if cap is not None else learned
+        own = hm._own_step(skill, area_id)  # an administrator's own step (20.10)
         # An automation or another system steers it: HouseMind asks nothing there, so the card
         # does not call that Voorstellen (E4.9).
         held, holding = hm.rule_hold(skill, area_id)
@@ -371,12 +372,18 @@ class Readiness:
                 _share(days, wait_auto),
             )
         else:
-            out["bar"] = {
-                "value": round(min(setbacks, SETBACKS_FOR_STEP) * 100 / SETBACKS_FOR_STEP),
-                "target": 100,
-                "against": True,  # filling up is bad: at two in a week, a step back (20.9)
-            }
-            out["counters"] = [self._counter("corrections", setbacks, SETBACKS_FOR_STEP)]
+            out["bar"] = (
+                {"value": 100, "target": 100}  # your own step: set, nothing fills against it
+                if own is not None
+                else {
+                    "value": round(min(setbacks, SETBACKS_FOR_STEP) * 100 / SETBACKS_FOR_STEP),
+                    "target": 100,
+                    "against": True,  # filling up is bad: from five in a week, a step back
+                }
+            )
+            # Your own step stays (20.10): what was put back teaches, the count says so.
+            key = "corrections_own" if own is not None else "corrections"
+            out["counters"] = [self._counter(key, setbacks, SETBACKS_FOR_STEP)]
             ready, progress = False, 1.0
         out["ready"] = ready
         out["progress"] = round(progress, 3)
@@ -388,7 +395,6 @@ class Readiness:
         for counter in out["counters"]:
             if counter["key"] == "situations" and past and again is None:
                 counter["history"] = math.floor(past + EPS)
-        lift = hm._admin_lift(skill, area_id)
         if unseen and n < EPS:
             out["unseen"] = True  # nothing learned yet: no habit (E3.8)
         world = hm.world
@@ -403,8 +409,8 @@ class Readiness:
             # Your own step stays saved: it says so, and what it waits for (E4.18) – in a
             # toilet or bathroom with only its door, the question that would help (E3.26).
             box = "_box" if self._box_question(area_id) else ""
-            if lift is not None and lift > Step.OBSERVE:
-                text = t(lang, f"ui.ready.proof.no_sensor{box}_own", step=self._step_name(lift))
+            if own is not None and own > Step.OBSERVE:
+                text = t(lang, f"ui.ready.proof.no_sensor{box}_own", step=self._step_name(own))
             else:
                 text = t(lang, f"ui.ready.proof.no_sensor{box}")
         elif out["heldBack"]:
@@ -419,8 +425,8 @@ class Readiness:
             text = t(lang, "ui.ready.rule")
         elif params.get("experimental") and params.get("domain") not in hm.experimental:
             text = t(lang, "ui.ready.experimental")
-        elif lift is not None and lift > earned:
-            text = t(lang, "ui.ready.own.text", step=self._step_name(lift))
+        elif own is not None:
+            text = t(lang, "ui.ready.own.text", step=self._step_name(own))
         elif (
             again is not None
             and earned is again.back_to
@@ -554,7 +560,7 @@ class Readiness:
         corrections count against: "1 keer terug of nee deze week · bij 2 een stap terug"."""
         shown = math.floor(value + EPS)
         goal = round(target)
-        if key == "corrections":
+        if key.startswith("corrections"):
             said = str(shown)
         else:
             said = self.t(self.lang, f"ui.ready.n.{key}", count=shown)
@@ -564,7 +570,7 @@ class Readiness:
             "value": shown,
             "target": goal,
             "text": self.t(self.lang, f"ui.ready.count.{key}", n=said, target=goal),
-            "met": key != "corrections" and value >= target - EPS,
+            "met": not key.startswith("corrections") and value >= target - EPS,
         }
 
     def _observe_text(

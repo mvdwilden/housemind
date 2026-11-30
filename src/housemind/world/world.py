@@ -13,6 +13,13 @@ from housemind.core.model import Entity, HouseModel, Source, State, StateChange
 from housemind.knowledge.area_roles import PASSING_ROLES, SLEEPING_ROLES
 from housemind.knowledge.roles import EntityRole, entity_role
 from housemind.world.calendar import DayType, day_type, is_dark, time_bucket
+from housemind.world.daylight_sense import (
+    DAY_SUN,
+    STANDARD_LUX,
+    DaylightSense,
+    lamps_on,
+    outside_dark,
+)
 from housemind.world.house_mode import HouseMode, HouseModeMachine, ModeInputs
 from housemind.world.occupancy import AreaOccupancy, OccupancyModel
 from housemind.world.shower import shower_sensors
@@ -114,6 +121,12 @@ class World:
     # confirmed measure light. Read from the house knowledge in memory, never waited for.
     status_leds: dict[str, bool] = field(default_factory=dict)
     light_sensors: set[str] = field(default_factory=set)
+    # Light sensors that do not measure their room, as a person or AI said (E3.17): never the
+    # room's light. What each light sensor sees of the day, and words for a camera's own
+    # "it is dark" (B-508, world/daylight_sense.py).
+    lux_skip: set[str] = field(default_factory=set)
+    daylight: DaylightSense = field(default_factory=DaylightSense)
+    camera_dark_words: tuple[str, ...] = ()
     # Words for a device's own light in its name ("LED", "ring", "status"), from every language
     # file (daily_words.status_light).
     status_words: tuple[str, ...] = ()
@@ -247,6 +260,16 @@ class World:
             1 for e, s in self.states.items() if e.startswith("person.") and s.state == "home"
         )
 
+    def people_shown(self, now: datetime) -> tuple[int, bool]:
+        """How many people are home, as the screen says it (30-11-2026): the residents Home
+        Assistant has at home, or more when the sensors see more people at once – then "at
+        least" (True). Only shown, never used to decide."""
+        home = self.residents_home()
+        if home == 0:
+            return 0, False
+        seen = self.occupancy.people_apart(now, self._indoor())
+        return (seen, True) if seen > home else (home, False)
+
     def _area_lux(self, area_id: str) -> float | None:
         """The light in a room from what measures the room: also sensors that take their
         room from their device (most do), the first that has a value; never a tablet's, a
@@ -256,8 +279,10 @@ class World:
                 self.lux_cache[area_id] = self._lux_sensors(area_id)
             for entity_id in self.lux_cache[area_id]:
                 state = self.states.get(entity_id)
+                if state is None:
+                    continue  # not seen yet: the next one may say it
                 try:
-                    return float(state.state) if state else None
+                    return float(state.state)
                 except ValueError:
                     continue
             return None
@@ -265,11 +290,63 @@ class World:
             if not self._measures_light(entity) or self._on_a_device_that_acts(entity):
                 continue
             state = self.states.get(entity.entity_id)
+            if state is None:
+                continue
             try:
-                return float(state.state) if state else None
+                return float(state.state)
             except ValueError:
                 continue
         return None
+
+    def _lux_sensor(self, area_id: str) -> str | None:
+        """The light sensor whose value is the room's light now."""
+        if self.lux_cache is None:
+            found = self._lux_sensors(area_id)
+        else:
+            if area_id not in self.lux_cache:
+                self.lux_cache[area_id] = self._lux_sensors(area_id)
+            found = self.lux_cache[area_id]
+        for entity_id in found:
+            state = self.states.get(entity_id)
+            try:
+                if state is not None:
+                    float(state.state)
+                    return entity_id
+            except ValueError:
+                continue
+        return None
+
+    def _outside_now(self, sun: float | None) -> bool | None:
+        """Dark enough for light indoors by the light outside (B-508): the sun, the weather in
+        Home Assistant and the cameras outside that say it is dark."""
+        found = self._outside_sources()
+        weather = [s.state for e in found["weather"] if (s := self.states.get(e)) is not None]
+        cameras = [
+            s.state == "on"
+            for e in found["dark"]
+            if (s := self.states.get(e)) is not None and s.state in ("on", "off")
+        ]
+        return outside_dark(sun, weather, cameras)
+
+    def _outside_sources(self) -> dict[str, list[str]]:
+        """The weather entities and the cameras' own "it is dark" outside, found once until the
+        house changes – not every room, every round, through every entity (B-508)."""
+        key = "\0outside"
+        if self.lux_cache is not None and f"{key}:weather" in self.lux_cache:
+            return {k: self.lux_cache[f"{key}:{k}"] for k in ("weather", "dark")}
+        words = [f" {' '.join(w.split())} " for w in self.camera_dark_words]
+        weather, dark = [], []
+        for entity in self.model.entities.values():
+            if entity.domain == "weather":
+                weather.append(entity.entity_id)
+            elif entity.domain == "binary_sensor" and words:
+                low = f"{entity.name} {entity.entity_id}".lower()
+                text = " " + " ".join(re.findall(r"[a-z0-9]+", low)) + " "
+                if any(w in text for w in words) and self._role_of(entity.entity_id) == "outside":
+                    dark.append(entity.entity_id)
+        if self.lux_cache is not None:
+            self.lux_cache[f"{key}:weather"], self.lux_cache[f"{key}:dark"] = weather, dark
+        return {"weather": weather, "dark": dark}
 
     def _lux_sensors(self, area_id: str) -> list[str]:
         return [
@@ -299,8 +376,11 @@ class World:
         return awake
 
     def _measures_light(self, entity: Entity) -> bool:
-        """A light sensor: of that class, or one a person confirmed follows the daylight."""
+        """A light sensor: of that class, or one a person confirmed follows the daylight – not
+        one a person or AI said measures something else (E3.17)."""
         if entity.domain != "sensor" or entity.hidden or entity.entity_category:
+            return False
+        if entity.entity_id in self.lux_skip:
             return False
         return entity.device_class == "illuminance" or entity.entity_id in self.light_sensors
 
@@ -366,6 +446,10 @@ class World:
             return elevation(*self.location, now)
         return None
 
+    def sun_at(self, when: datetime) -> float | None:
+        """The sun's height at another moment, from the place of the house (B-508)."""
+        return elevation(*self.location, when) if self.location is not None else None
+
     def outside_dark_at(self, when: datetime) -> tuple[bool, float | None]:
         """Whether it is dark outside at another moment, and the sun's height then (E17.6):
         from the place of the house, else the season's guess. Not Home Assistant's sun, which
@@ -424,13 +508,30 @@ class World:
         sun = self._sun_elevation(now)
         dark = {}
         light: dict[str, float | None] = {}
+        outside_now: bool | None = None
+        outside_seen = False  # worked out once a picture, also when it says nothing
         for area_id in self.model.areas:
-            lux = light[area_id] = self._area_lux(area_id)
-            dark[area_id] = (
-                is_dark(sun, lux)
-                if (sun is not None or lux is not None)
-                else self._fallback_dark(local)
-            )
+            lux = self._area_lux(area_id)
+            sensor = self._lux_sensor(area_id) if lux is not None else None
+            role = self.area_roles.get(area_id)
+            if sensor is not None and lux is not None and update and (sun or -90.0) >= DAY_SUN:
+                # Only by day does a look count, so only then are the room's lamps looked up.
+                lamps = [e.entity_id for e in self.model.in_area(area_id) if e.domain == "light"]
+                self.daylight.see(sensor, lux, sun, lamps_on(self.states, lamps), local.date())
+            # What a light sensor sees of the day decides how far it is believed (B-508).
+            line = self.daylight.line(sensor, role) if sensor is not None else STANDARD_LUX
+            if lux is not None and line is None:
+                lux = None  # it sees nothing of the day: the light outside decides
+            light[area_id] = lux
+            if lux is not None:
+                dark[area_id] = lux < (line or STANDARD_LUX)
+                continue
+            if not outside_seen:
+                outside_now, outside_seen = self._outside_now(sun), True
+            if outside_now is not None:
+                dark[area_id] = outside_now
+            else:
+                dark[area_id] = self._fallback_dark(local)
         outdoor = [
             lux
             for area_id in self.model.areas

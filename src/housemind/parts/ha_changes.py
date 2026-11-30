@@ -33,7 +33,7 @@ from housemind.energy.manager import EnergyManager
 from housemind.energy.setup import energy_words
 from housemind.ha.adapter import HAConfig, HomeAssistant, Installation
 from housemind.i18n.catalog import Languages
-from housemind.knowledge.area_roles import area_role, role_words
+from housemind.knowledge.area_roles import PASSING_ROLES, area_role, role_words
 from housemind.knowledge.catalog import Catalog
 from housemind.knowledge.compat import Compatibility
 from housemind.knowledge.matcher import recognise
@@ -160,6 +160,9 @@ class HAChangesPart(Part):
                 "WHEN areas.role_source = 'person' THEN areas.role ELSE excluded.role END",
                 (area.id, area.name, area.floor_id, self.area_roles[area.id]),
             )
+        if self.world is not None:  # rooms people walk through: a sign near pets (E3.36)
+            ways = {a for a, r in self.area_roles.items() if r in PASSING_ROLES}
+            self.world.occupancy.ways = ways
 
     async def _on_connection(self, connected: bool) -> None:
         """Lost: do nothing new and show "let op". Back: look at the house again, then the

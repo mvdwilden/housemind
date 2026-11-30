@@ -165,3 +165,73 @@ async def test_a_groups_scene_is_its_lamps(tmp_path: Path) -> None:
     hm, _ha, _clock = await _house(tmp_path, build)
     assert hm.names.device("scene.guest_0", "nl") == "de lampen in de logeerkamer"
     await hm.stop()
+
+
+def _spots(ha: Any, clock: SimulatedClock) -> None:
+    """The real house's groups with a spot of their own (30-11-2026): the coat rack in the hall,
+    the kitchen island, a walk-in closet in a bedroom, and a lamp in the cupboards."""
+    group = ("Zigbee2MQTT", "Group")
+    bulb = ("M", "Bulb")
+    hall = ["light.hall_1", "light.hall_2"]
+    for i, lamp in enumerate(hall, 1):
+        _thing(ha, clock, lamp, f"Hal - Lamp {i}", "hall", bulb)
+    _thing(ha, clock, "light.hall", "Hal", "hall", group, hall)
+    rack = ["light.rack_left", "light.rack_right"]
+    _thing(ha, clock, rack[0], "Kapstok Links", "hall", bulb)
+    _thing(ha, clock, rack[1], "Kapstok Rechts", "hall", bulb)
+    _thing(ha, clock, "light.rack", "Kapstok", "hall", group, rack)
+    island = ["light.island_up", "light.island_down"]
+    _thing(ha, clock, island[0], "Keuken - Kookeiland boven", "kitchen", bulb)
+    _thing(ha, clock, island[1], "Keuken - Kookeiland beneden", "kitchen", bulb)
+    _thing(ha, clock, "light.island", "Kookeiland", "kitchen", group, island)
+    _thing(ha, clock, "light.kitchen_1", "Keuken - Lamp 1", "kitchen", bulb)
+    closet = ["light.closet_1", "light.closet_2"]
+    for i, lamp in enumerate(closet, 1):
+        _thing(ha, clock, lamp, f"Slaapkamer - Walk-in closet Lamp {i}", "bedroom", bulb)
+    _thing(ha, clock, "light.closet", "Walk-in Closet", "bedroom", group, closet)
+    _thing(ha, clock, "light.bedroom_1", "Slaapkamer - Lamp 1", "bedroom", bulb)
+    _thing(ha, clock, "light.cupboards", "Slaapkamer - Kasten", "bedroom", ("M", "Strip"))
+
+
+async def test_a_group_with_a_spot_of_its_own_says_its_spot(tmp_path: Path) -> None:
+    """Vesta said "de lampen in de hal beneden" for the hall and for its coat rack alike, and
+    "de lampen in de keuken" for the kitchen and its island. Now a group with a spot of its own
+    says that spot, and so do its lamps; a walk-in closet is "de inloopkast"."""
+    hm, _ha, _clock = await _house(tmp_path, _spots)
+    rows = {r["id"]: r["vesta"] for r in views.devices(hm, "nl")}
+    assert rows["light.hall"] == "de lampen in de hal"
+    assert rows["light.rack"] == "de lampen bij de kapstok"
+    assert rows["light.rack_left"] == "de lamp links bij de kapstok"
+    assert rows["light.island"] == "de lampen bij het kookeiland"
+    assert rows["light.island_up"] == "de lamp boven bij het kookeiland"
+    assert rows["light.closet"] == "de lampen in de inloopkast"
+    assert rows["light.closet_1"] == "een van de lampen in de inloopkast"
+    assert rows["light.cupboards"] == "de lamp in de kasten"
+    await hm.stop()
+
+
+async def test_no_two_groups_sound_the_same(tmp_path: Path) -> None:
+    """Two groups whose lamps are in the same places – outside above and outside below – were
+    both "de lampen in de tuin en op het terras". Each group now says the side of its own name."""
+
+    def build(ha: Any, clock: SimulatedClock) -> None:
+        group = ("Zigbee2MQTT", "Group")
+        lamps = {"up": [], "down": []}  # type: dict[str, list[str]]
+        for side in ("up", "down"):
+            for area in ("garden", "terrace"):
+                lamp = f"light.{area}_{side}"
+                word = "boven" if side == "up" else "beneden"
+                _thing(ha, clock, lamp, f"{area} {word}", area, ("M", "Wall"))
+                lamps[side].append(lamp)
+        from housemind.core.model import Area
+
+        ha.model.areas["terrace"] = Area("terrace", "Terras")
+        _thing(ha, clock, "light.out_up", "Buiten boven", "garden", group, lamps["up"])
+        _thing(ha, clock, "light.out_down", "Buiten beneden", "garden", group, lamps["down"])
+
+    hm, _ha, _clock = await _house(tmp_path, build)
+    up = hm.names.device("light.out_up", "nl")
+    down = hm.names.device("light.out_down", "nl")
+    assert up == "de lampen boven in de tuin en op het terras", up
+    assert down == "de lampen beneden in de tuin en op het terras", down
+    await hm.stop()

@@ -148,7 +148,7 @@ from housemind.ha.adapter import (
 from housemind.ha.integration import FOREVER, IntegrationLink
 from housemind.i18n.catalog import Languages, load_languages
 from housemind.knowledge import updates
-from housemind.knowledge.area_roles import SLEEPING_ROLES
+from housemind.knowledge.area_roles import PASSING_ROLES, SLEEPING_ROLES
 from housemind.knowledge.catalog import Catalog, Step
 from housemind.knowledge.compat import Compatibility, load_compatibility
 from housemind.knowledge.labels import load_label_hints
@@ -177,6 +177,8 @@ from housemind.safety.gate import ActionRequest, Decision, GateState, Layer, Out
 from housemind.support import diagnostics
 from housemind.world.calendar import DayType, day_type, time_bucket
 from housemind.world.climate import Temperatures
+from housemind.world.daylight_sense import DaylightSense
+from housemind.world.daylight_sense import seed as daylight_from_history
 from housemind.world.house_mode import HouseMode
 from housemind.world.world import World, WorldState
 
@@ -223,6 +225,8 @@ DOMAINS = {"lighting": ("light",), "covers": ("cover",), "climate": ("climate",)
 WAKE_LEAD = timedelta(minutes=30)
 # A closed notice stays closed while its cause stays, at most this long (E10.32, B-282).
 CLOSED_FOR = timedelta(days=7)
+# What the light sensors saw of the day, read once from the history (B-508).
+SEED_DAYLIGHT = timedelta(days=10)
 AI_MEMORY_MAX = 10  # notices, house rules and choices an AI gets at most, each (E12.17)
 # The notices of a part of its own, which close when it goes off (E4.3).
 PART_TOPICS = {
@@ -454,7 +458,7 @@ class HouseMind(
         self._finish_result: str | None = None
         self.linking_since: datetime | None = None
         self._history_seen: set[str] = set()
-        self._last_request: dict[str, tuple[str, str, datetime]] = {}
+        self._last_request: dict[str, tuple[str, str, datetime, str | None]] = {}
         self._last_review: datetime | None = None
         self._last_cleanup_day: str | None = None
         self._model_dirty: datetime | None = None
@@ -561,6 +565,8 @@ class HouseMind(
             self.model, self.config.time_zone, self.config.country, self.area_roles, self.pet_areas
         )
         self.world.location = self.place()
+        self.world.occupancy.ways = {a for a, r in self.area_roles.items() if r in PASSING_ROLES}
+        self.world.camera_dark_words = tuple(daily_words(self.languages, "camera_dark"))
         self.world.status_words = tuple(daily_words(self.languages, "status_light"))
         self.world.load_states(await self.ha.get_states())
         await self._read_z2m_groups()
@@ -734,7 +740,14 @@ class HouseMind(
         # The meter on Expert keeps its last 50 over a restart (E16.1, L8): it counts only what
         # HouseMind does itself, which can take a day.
         measured = await self.db.get_setting("reactions", []) or []
-        self.status.reactions = [float(ms) for ms in measured]
+        # Before 0.4.14 a wait (a lamp going off after minutes) was measured too: no reaction
+        # takes a minute, so such a number is left out.
+        self.status.reactions = [float(ms) for ms in measured if float(ms) < 60_000]
+        # What each light sensor saw of the day (B-508), kept over a restart.
+        if self.world is not None:
+            self.world.daylight = DaylightSense.from_json(
+                await self.db.get_setting("daylight_seen")
+            )
         self._subscriptions += [
             self.ha.on_state_change(self._on_change),
             self.ha.on_state_change(self._tidy_count),  # what changes most often (B-241)
@@ -759,6 +772,35 @@ class HouseMind(
             await self._tell_safe_mode()
         if autorun:
             self._ticker = asyncio.create_task(self._tick_loop(), name="housemind-tick")
+            if self.world is not None and not self.world.daylight.days:
+                self._beside(self.seed_daylight(), "daylight")
+
+    async def seed_daylight(self) -> None:
+        """What the light sensors saw on the last ten days, from Home Assistant's history
+        (B-508): so a sensor behind a curtain is known at once, not only after three days."""
+        world = self.world
+        if world is None:
+            return
+        sensors: dict[str, list[str]] = {}
+        for area_id in self.model.areas:
+            for sensor in world._lux_sensors(area_id):
+                sensors[sensor] = [
+                    e.entity_id for e in self.model.in_area(area_id) if e.domain == "light"
+                ]
+        if not sensors:
+            return
+        now = self.clock.now()
+        wanted = sorted(set(sensors) | {lamp for lamps in sensors.values() for lamp in lamps})
+        changes = []
+        for i in range(0, len(wanted), 40):
+            try:
+                changes += await self.ha.history(wanted[i : i + 40], now - SEED_DAYLIGHT, now)
+            except (OSError, TimeoutError, ValueError):
+                return  # learned from what comes, then
+        changes.sort(key=lambda c: c.at)
+        daylight_from_history(world.daylight, sensors, changes, world.sun_at, world.tz)
+        await self.db.set_setting("daylight_seen", world.daylight.to_json())
+        world.daylight.changed = False
 
     # -- learning from the history (E4.14) ---------------------------------------------------
 
@@ -1533,6 +1575,23 @@ class HouseMind(
                 {"where": where, "value": ppm_text(ppm, lang)},
                 snapshot,
             )
+        # A light sensor that sees no daylight (B-508): one word, for the administrators.
+        for area_id in sorted(self.model.areas):
+            sensor = self.world._lux_sensor(area_id)
+            role = self.area_roles.get(area_id)
+            if sensor is None or self.world.daylight.line(sensor, role) is not None:
+                continue
+            topic = f"maintenance:lux_blind:{sensor}"
+            current.add(topic)
+            if topic not in self._raised:
+                await self._raise(
+                    Kind.INFO,
+                    topic,
+                    "notify.maintenance.lux_blind",
+                    {"where": self.names.where(area_id, lang) or area_id},
+                    snapshot,
+                    concerns="admins",
+                )
         # Water that runs away quietly in the night (E9.27): judged once a morning, after
         # five; important, outside the day's count, and gone after a night without it.
         if self._water_night.see(water_meters(self.model, states), snapshot.local):
@@ -2561,17 +2620,8 @@ class HouseMind(
             "why": {"t": f"skills.stepped_why_{change.reason}"},
         }
         concerns = "admins"
-        if change.by_admin:
-            key = "skills.stepped_admin"
-            params["step"] = {"t": f"steps.{change.old.name.lower()}"}
-            params["lower"] = {"t": f"steps.{change.new.name.lower()}"}
-            setter = self._admin_setter(change.skill, change.area_id)
-            if setter:
-                concerns = f"user:{setter}"
-        elif change.old is Step.AUTONOMOUS:
-            key = "skills.stepped_auto"
-        else:
-            key = "skills.stepped_propose"
+        auto = change.old is Step.AUTONOMOUS
+        key = "skills.stepped_auto" if auto else "skills.stepped_propose"
         await self._raise(
             Kind.INFO,
             f"stepped_back:{change.skill}:{change.area_id}:{change.new.name.lower()}",
@@ -2617,12 +2667,12 @@ class HouseMind(
             ]
         return keys
 
-    def _admin_lift(
+    def _own_step(
         self, skill: str, area_id: str | None, entity_id: str | None = None
     ) -> Step | None:
-        """The step an administrator set (20.10) for the part, the room, the skill in the room
-        or the device: at least that one, the highest that applies – but no higher than where
-        this skill in this room went back to after corrections."""
+        """The step an administrator set (20.10), exactly, up and down: the most precise one
+        that applies – the device, the skill in the room, the room, then the part. None: what
+        HouseMind earned itself applies."""
         part = self.skill_params.get(skill, {}).get("domain")
         keys = [
             entity_id,
@@ -2630,44 +2680,20 @@ class HouseMind(
             f"area:{area_id}" if area_id else None,
             str(part) if part else None,
         ]
-        lifts = [self.admin_steps[k][0] for k in keys if k and k in self.admin_steps]
-        if not lifts:
-            return None
-        lift = max(lifts)
-        held = self.learning.held.get((skill, area_id)) if self.learning and area_id else None
-        return min(lift, held) if held is not None else lift
+        return next((self.admin_steps[k][0] for k in keys if k and k in self.admin_steps), None)
 
-    def _lifted(self) -> dict[tuple[str, str], Step]:
-        """Per skill × room the step an administrator set, where it is higher than earned."""
+    def _own_pairs(self) -> set[tuple[str, str]]:
+        """The skill × room pairs with an administrator's own step for the pair, the room or
+        the part: HouseMind never moves their step (20.10)."""
         assert self.learning is not None
         if not self.admin_steps:
-            return {}
-        now = self.clock.now()
-        out: dict[tuple[str, str], Step] = {}
+            return set()
         pairs = set(self.learning.steps) | set(self.learning.first_seen) | self.rules_possible()
-        for skill, area_id in pairs:
-            if not self.rule_there(skill, area_id):
-                continue  # its devices are gone (E3.9)
-            lifts = [
-                self.admin_steps[k][0]
-                for k in self._admin_keys(skill, area_id)
-                if k in self.admin_steps
-            ]
-            if not lifts:
-                continue
-            lift = max(lifts)
-            held = self.learning.held.get((skill, area_id))
-            if held is not None:
-                lift = min(lift, held)
-            if lift > self.learning.step_at(skill, area_id, now):
-                out[(skill, area_id)] = lift
-        return out
-
-    def _admin_setter(self, skill: str, area_id: str) -> str | None:
-        for key in self._admin_keys(skill, area_id):
-            if key in self.admin_steps and self.admin_steps[key][1]:
-                return self.admin_steps[key][1]
-        return None
+        return {
+            (skill, area_id)
+            for skill, area_id in pairs
+            if self.rule_there(skill, area_id) and self._own_step(skill, area_id) is not None
+        }
 
     async def set_admin_step(
         self, key: str, step: str | None, user_id: str | None, match: bool = True
@@ -2687,10 +2713,10 @@ class HouseMind(
         else:
             return False
         await self.db.set_setting("admin_step", raw)
-        # A new choice starts afresh: where a pair went back under the old one, it lifts again.
-        for pair in list(self.learning.held):
+        # A new choice starts afresh (20.10): what was put back before it no longer counts.
+        for pair in list(self.learning.setbacks):
             if key in self._admin_keys(*pair):
-                del self.learning.held[pair]
+                self.learning.setbacks[pair] = []
                 self.learning._earn_dirty.add(pair)
         await self.learning.save()
         await self._load_learning_settings()

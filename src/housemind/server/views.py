@@ -378,10 +378,9 @@ async def status_line(hm: HouseMind, lang: str, level: int = 2) -> str:
                 temperature=f"{_fmt_number(hm, temperature, lang)} {unit}",
             )
         )
-    home = hm.world.residents_home() if hm.world is not None else 0
-    parts.append(
-        t(lang, "status.people_home", count=home) if home else t(lang, "status.nobody_home")
-    )
+    home, more = hm.world.people_shown(hm.clock.now()) if hm.world is not None else (0, False)
+    key = "status.people_home_at_least" if more else "status.people_home"
+    parts.append(t(lang, key, count=home) if home else t(lang, "status.nobody_home"))
     return " · ".join(parts)
 
 

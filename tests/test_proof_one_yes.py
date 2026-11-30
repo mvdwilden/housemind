@@ -247,7 +247,7 @@ async def test_a_question_goes_when_the_rule_is_no_longer_proven(tmp_path: Path)
 
 
 async def test_a_step_back_asks_again_only_after_new_proof(tmp_path: Path) -> None:
-    """Two corrections in a week: HouseMind asks first again, and only what came since counts,
+    """Five corrections in a week: HouseMind asks first again, and only what came since counts,
     for at least a week (20.9)."""
     hm, clock, _ = await start(tmp_path, {})
     await _people(hm)
@@ -256,13 +256,13 @@ async def test_a_step_back_asks_again_only_after_new_proof(tmp_path: Path) -> No
     await hm.answer_ready("ready:light_on_entry@kitchen", "yes", None)
     learning = hm.learning
     assert learning is not None
-    for _ in range(2):
+    for _ in range(5):
         learning._add(*KITCHEN, CONTEXT, Result.CORRECTION, clock.now(), 2.0)
     await _review(hm)
     assert hm._skill_step(*KITCHEN) is Step.PROPOSE
     assert await _about(hm, "ready:") is None
     assert not learning.proven(*KITCHEN, clock.now())
-    for _ in range(12):
+    for _ in range(45):  # five times put back weighs: it takes many good times since
         learning._add(*KITCHEN, CONTEXT, Result.HIT, clock.now())
     assert not learning.proven(*KITCHEN, clock.now())  # enough times, but not a week yet
     await clock.advance(8 * 86400)
@@ -351,7 +351,7 @@ async def test_two_automations_on_the_same_lamp_are_one_question(tmp_path: Path)
     assert hm._skill_step(*ON) is Step.AUTONOMOUS and hm._skill_step(*OFF) is Step.AUTONOMOUS
     learning = hm.learning
     assert learning is not None
-    for _ in range(2):
+    for _ in range(5):
         learning._add(*OFF, CONTEXT, Result.CORRECTION, clock.now(), 2.0)
     await _review(hm)
     assert ha.states[HALL_OFF].state == "on"
@@ -563,7 +563,7 @@ async def test_from_now_on_on_a_question_needs_no_proof(tmp_path: Path) -> None:
     assert "suggest_rule" not in result
     assert hm._skill_step(*KITCHEN) is Step.AUTONOMOUS
     assert hm.rules.step_override(*KITCHEN) is None
-    for _ in range(2):
+    for _ in range(5):
         hm.learning._add(*KITCHEN, CONTEXT, Result.CORRECTION, clock.now(), 2.0)
     await _review(hm)
     assert hm._skill_step(*KITCHEN) is Step.PROPOSE

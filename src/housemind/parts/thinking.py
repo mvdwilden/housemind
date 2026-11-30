@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import contextvars
 import json
 import logging
 import time as timer
@@ -112,6 +113,15 @@ ZWAVE_ON_OFF = frozenset({"light.turn_on", "light.turn_off", "switch.turn_on", "
 _TRIGGER: ContextVar[tuple[float, float] | None] = ContextVar("trigger", default=None)
 
 
+def _untimed() -> contextvars.Context:
+    """A context for work that starts later – after a wait, beside the queue, at a moment
+    planned ahead: it is no reaction to the change that started it, so it is not timed from
+    that change (Over HouseMind said "hooguit 158365 ms", the minutes before a lamp went off)."""
+    context = contextvars.copy_context()
+    context.run(_TRIGGER.set, None)
+    return context
+
+
 @contextlib.contextmanager
 def _carry_on(step: str) -> Iterator[None]:
     """One step of the tick that fails never stops the steps after it, the clean-up included
@@ -132,7 +142,7 @@ class ThinkingPart(Part):
         lamp_day: LampDay
         _active: dict[str, Emergency]
 
-        def _admin_lift(
+        def _own_step(
             self, skill: str, area_id: str | None, entity_id: str | None = None
         ) -> Step | None: ...
         def part_off(self, request: ActionRequest) -> str | None: ...
@@ -181,7 +191,7 @@ class ThinkingPart(Part):
         def _language(self) -> str: ...
 
         _last_cleanup_day: str | None
-        _last_request: dict[str, tuple[str, str, datetime]]
+        _last_request: dict[str, tuple[str, str, datetime, str | None]]
         _last_review: datetime | None
         _last_snapshot_day: str | None
 
@@ -190,7 +200,7 @@ class ThinkingPart(Part):
         def _test_touched(self, change: StateChange) -> None: ...
         async def _test_recorded(self, decision: Decision, previous: State | None) -> None: ...
         def in_test(self, entity_id: str, now: datetime) -> bool: ...
-        def _lifted(self) -> dict[tuple[str, str], Step]: ...
+        def _own_pairs(self) -> set[tuple[str, str]]: ...
         async def _lived_in(self, snapshot: WorldState) -> None: ...
 
         _lived_in_lit: set[str]
@@ -314,7 +324,7 @@ class ThinkingPart(Part):
             if not task.cancelled() and task.exception() is not None:
                 _LOGGER.error("%s failed", name, exc_info=task.exception())
 
-        task = asyncio.create_task(work, name=f"housemind-{name}")
+        task = asyncio.create_task(work, name=f"housemind-{name}", context=_untimed())
         self._side.add(task)
         task.add_done_callback(done)
         return task
@@ -576,8 +586,11 @@ class ThinkingPart(Part):
     async def _review_learning(self, snapshot: WorldState) -> None:
         assert self.learning is not None
         now = snapshot.now
+        if self.world is not None and self.world.daylight.changed:
+            self.world.daylight.changed = False  # what each light sensor saw today (B-508)
+            await self.db.set_setting("daylight_seen", self.world.daylight.to_json())
         learns = self.learning_allowed and self.activated
-        changes = await self.learning.review_steps(now, self._lifted()) if learns else []
+        changes = await self.learning.review_steps(now, self._own_pairs()) if learns else []
         if not changes:
             return
         self.status.step_changes.extend(changes)
@@ -843,7 +856,7 @@ class ThinkingPart(Part):
 
         with contextlib.suppress(RuntimeError):  # no running loop: the next tick thinks
             loop = asyncio.get_running_loop()
-            loop.call_later(seconds + 0.2, lambda: loop.create_task(again()))
+            loop.call_later(seconds + 0.2, lambda: loop.create_task(again(), context=_untimed()))
 
     async def _on_measurement(self, change: StateChange, now: datetime) -> None:
         """Sensors can change every few seconds (power, energy): only the world view is
@@ -898,7 +911,9 @@ class ThinkingPart(Part):
                 return
             task.cancel()
         self._recheck_at = due
-        self._recheck_task = asyncio.create_task(self._recheck(due), name="housemind-recheck")
+        self._recheck_task = asyncio.create_task(
+            self._recheck(due), name="housemind-recheck", context=_untimed()
+        )
 
     async def _recheck(self, due: datetime) -> None:
         # From when the task runs, not when it was made: a task starts a moment later.
@@ -1080,7 +1095,8 @@ class ThinkingPart(Part):
 
     def _skips(self, request: ActionRequest) -> bool:
         """What ``consider`` leaves without asking the gate: a lamp that looks lived-in
-        tonight, or the same request again within a short while."""
+        tonight, or the same request of the same skill again within a short while – another
+        skill asking the same is a thought of its own (Welterusten after a question, B-508)."""
         if request.entity_id in self._lived_in_lit and request.layer is not Layer.EMERGENCY:
             return True
         last = self._last_request.get(request.entity_id)
@@ -1089,6 +1105,7 @@ class ThinkingPart(Part):
             and last[0] == request.action
             and last[1] == json.dumps(request.data, sort_keys=True)
             and self.clock.now() - last[2] < REPEAT_AFTER
+            and last[3] == request.skill
         )
 
     def _situation_changed(self, snapshot: WorldState) -> None:
@@ -1123,7 +1140,7 @@ class ThinkingPart(Part):
             return None  # its part is off: asleep, no thought, nothing learned (E4.3)
         if self._skips(request):
             return None  # lived-in owns this lamp tonight (E9.13), or asked a moment ago
-        key = (request.action, json.dumps(request.data, sort_keys=True), now)
+        key = (request.action, json.dumps(request.data, sort_keys=True), now, request.skill)
         self._last_request[request.entity_id] = key
         previous = self.world.states.get(request.entity_id) if self.world else None
         decision = await self.gate.submit(request)
@@ -1446,10 +1463,9 @@ class ThinkingPart(Part):
         if override is not None:
             return override
         assert self.learning is not None
-        step = self.learning.step_at(skill, area_id, self.clock.now())
-        lift = self._admin_lift(skill, area_id, entity_id)
-        if lift is not None and lift > step:
-            step = lift  # an administrator set it higher (20.10); the gate still limits
+        # An administrator's own step is the step, up and down (20.10); the gate still limits.
+        own = self._own_step(skill, area_id, entity_id)
+        step = own if own is not None else self.learning.step_at(skill, area_id, self.clock.now())
         if step is Step.PROPOSE and skill in WAKE_SKILLS:
             # Someone said "yes" the evening before: this morning HouseMind may (E3.46). The
             # gate still checks everything else – a light switched off stays off.

@@ -163,6 +163,10 @@ places:
   table: [n, above]
   desk: [n, "on"]
   mirror: [n, by]
+  closet: [n, in]
+  wardrobe: [n, in]
+  island: [n, by]
+  pantry: [n, in]
 alone: [outside, inside, upstairs, downstairs]
 sides: [left, right, middle, front, back, top, bottom, big, small]
 # How a state is said (E10.24). French agrees: masculine, feminine, and both plurals.

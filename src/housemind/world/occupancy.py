@@ -64,6 +64,10 @@ PET_PERSON_S = 120.0
 PET_HAND_S = 900.0
 PET_ARRIVAL_S = 300.0
 OFFLINE = frozenset({"unavailable", "unknown"})
+# More people at home than phones say (30-11-2026): rooms each seen by a presence sensor of
+# their own, at the same time for this long, are each someone – longer than a sensor stays on
+# behind someone walking from one room into the next.
+APART_S = 180.0
 # A small room with one door (E3.27): where its door leaves it. "in" and "empty" are sure;
 # "entering", "leaving" (the door is open) and "unsure" are not.
 BOX_SURE = frozenset({"in", "empty"})
@@ -168,6 +172,13 @@ class OccupancyModel:
         self._offline: set[str] = set()  # presence sensors and box doors that are offline now
         # Small rooms with one door an administrator confirmed (E3.26): room → its door.
         self.boxes: dict[str, str] = {}
+        # Rooms people walk through (a hall, the stairs): coming from there is a person's sign
+        # in a room where pets may be (E3.36). Set by the runtime from the room roles.
+        self.ways: set[str] = set()
+        self._steady: dict[str, datetime] = {}  # since when a presence sensor sees someone
+        # Per room the entities of a camera that tells a person from an animal (E3.36): there,
+        # while the house sleeps, that camera decides. Set from the camera index.
+        self.eyes: dict[str, set[str]] = {}
         self.index()
 
     def robot_driving(self, now: datetime) -> bool:
@@ -239,6 +250,18 @@ class OccupancyModel:
         """A presence sensor that works watches the room: when it sees nobody, nobody is
         there."""
         return any(e not in self._offline for e in signals.presence_ids)
+
+    def set_eyes(self, eyes: dict[str, set[str]], states: Mapping[str, State]) -> None:
+        """The cameras that tell a person from an animal, per room, and whether they work."""
+        self.eyes = {area: set(found) for area, found in eyes.items() if found}
+        for found in self.eyes.values():
+            for entity_id in found:
+                state = states.get(entity_id)
+                self._mark_offline(entity_id, state.state if state is not None else "unknown")
+
+    def eyes_on(self, area_id: str) -> bool:
+        """A camera in this room that knows a person from a pet, and works (E3.36)."""
+        return any(e not in self._offline for e in self.eyes.get(area_id, ()))
 
     def _mark_offline(self, entity_id: str, state: str) -> None:
         if state in OFFLINE:
@@ -364,6 +387,8 @@ class OccupancyModel:
         entity = self.model.entities.get(change.entity_id)
         if entity is None or change.new is None:
             return
+        if any(entity.entity_id in found for found in self.eyes.values()):
+            self._mark_offline(entity.entity_id, change.new.state)  # a camera's eye (E3.36)
         if entity.entity_id in self.ignored:
             return
         bathroom = self.showers.sensors.get(entity.entity_id)
@@ -485,6 +510,34 @@ class OccupancyModel:
                 signals.person_until = until
         return signals.person_until is None or now > signals.person_until
 
+    def people_apart(self, now: datetime, indoors: frozenset[str] | None = None) -> int:
+        """At least how many people are in the house now, by its sensors (30-11-2026): rooms
+        where a presence sensor of their own has seen someone for three minutes at the same
+        time – not a room people walk through, not where pets may be – and rooms where a
+        camera just saw a person. Rooms that share a sensor count once."""
+        places: list[set[str]] = []
+        for area_id, s in self.areas.items():
+            if area_id in self.pet_areas or area_id in self.ways:
+                continue
+            if indoors is not None and area_id not in indoors:
+                continue
+            since = self._steady.get(area_id)
+            steady = since is not None and (now - since).total_seconds() >= APART_S
+            seen = s.last_seen is not None and (now - s.last_seen).total_seconds() <= 120
+            if not (steady or seen):
+                continue
+            devices = {
+                (e.device_id if (e := self.model.entities.get(eid)) and e.device_id else eid)
+                for eid in (s.presence_on if steady else set())
+            }
+            places.append(devices or {f"area:{area_id}"})
+        groups: list[set[str]] = []
+        for place in places:  # rooms that share a sensor are one place
+            joined = [g for g in groups if g & place]
+            merged = set(place).union(*joined)
+            groups = [g for g in groups if not g & place] + [merged]
+        return len(groups)
+
     def _someone_was(self, area_id: str, now: datetime) -> bool:
         """Someone is in this room, or was a little while ago (E3.37: a shower needs someone
         who went in)."""
@@ -506,9 +559,11 @@ class OccupancyModel:
         arrived: datetime | None,
         indoors: frozenset[str] | None,
     ) -> bool:
-        """A sign that a person is here, not a pet (E3.36): a camera saw a person here, a person
-        switched something here, a resident just came home, or someone just began to move – or
-        opened a door – in a room where no pets are (coming down the stairs, out of bed)."""
+        """A sign that a person is here, not a pet (E3.36): a camera saw a person here, or a
+        person switched something here. Where a camera here tells a person from an animal and
+        works, that is all: the camera decides. Without one only a strong sign counts: a
+        resident just came home, a door or window opened, or someone began to move in a room
+        people walk through (coming down the stairs) – not someone stirring in another room."""
 
         def within(at: datetime | None, seconds: float) -> bool:
             return at is not None and (now - at).total_seconds() <= seconds
@@ -519,10 +574,13 @@ class OccupancyModel:
             return True
         if self.showers.showering(area_id, now):
             return True  # no dog takes a shower (E3.37)
-        if within(arrived, PET_ARRIVAL_S):
+        if self.eyes_on(area_id):
+            return False  # the camera here saw no person: only the pet
+        if within(arrived, PET_ARRIVAL_S) or within(signals.last_door, PET_PERSON_S):
             return True
         return any(
-            within(other.last_start, PET_PERSON_S) or within(other.last_door, PET_PERSON_S)
+            within(other.last_door, PET_PERSON_S)
+            or (other_id in self.ways and within(other.last_start, PET_PERSON_S))
             for other_id, other in self.areas.items()
             if other_id != area_id
             and other_id not in self.pet_areas
@@ -679,6 +737,10 @@ class OccupancyModel:
                 for z in self.zones.in_area(area_id)
                 if z.entity_id not in self.ignored
             )
+            if presence:
+                self._steady.setdefault(area_id, now)
+            else:
+                self._steady.pop(area_id, None)
             result[area_id] = AreaOccupancy(
                 area_id,
                 round(p, 3),

@@ -168,12 +168,17 @@ places:
   tafel: [f, boven]
   bureau: [n, bij]
   kast: [f, in]
+  kasten: [f, in]
+  walk-in: [f, in, inloopkast]
+  kapstok: [m, bij]
+  kookeiland: [n, bij]
+  garderobe: [f, in]
   aanrecht: [n, boven]
   spiegel: [m, bij]
 # Ruimtes die zonder lidwoord staan: "de camera buiten".
 alone: [buiten, binnen, boven, beneden]
 # Woorden die zo achter het naamwoord mogen: "de lamp links".
-sides: [links, rechts, midden, voor, achter, boven, onder, groot, klein]
+sides: [links, rechts, midden, voor, achter, boven, onder, beneden, groot, klein]
 # How a state is said (E10.24). French agrees: masculine, feminine, and both plurals.
 states:
   "on": ["aan"]

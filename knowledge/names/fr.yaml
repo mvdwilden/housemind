@@ -153,6 +153,11 @@ places:
   canapé: [m, près de]
   table: [f, au-dessus de]
   miroir: [m, près de]
+  dressing: [m, dans]
+  placard: [m, dans]
+  penderie: [f, dans]
+  îlot: [m, près de]
+  portemanteau: [m, près de]
 alone: [dehors, dedans, "en haut", "en bas"]
 sides: [gauche, droite, milieu, avant, arrière, haut, bas, grand, petit]
 # How a state is said (E10.24). French agrees: masculine, feminine, and both plurals.

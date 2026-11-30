@@ -24,6 +24,9 @@ skills:
     # 100 Maximaal – each lamp turns them into its own.
     brightness_pct: {night: 15, morning: 60, day: 60, evening: 35}
     color_temp_kelvin: {night: 2200, morning: 3500, day: 4000, evening: 2700}
+    # Coming into a room you walk through or are in briefly, the light is at least the lamp's
+    # own Gedimd – also on the day's rhythm, which can say 1% in the evening (30-11-2026).
+    at_least_dim_in: [hall, toilet, bathroom]
     from_automations:
       does: [turn_on]
       when: [presence_on]

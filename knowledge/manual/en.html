@@ -1360,7 +1360,7 @@
         </div>
         <ul>
           <li><strong>A full dot:</strong> someone is there now, or HouseMind did something there in the last quarter of an hour. The full dots always come first: you see how many, not which.</li>
-          <li><strong>Someone home, but no full dot?</strong> "1 person home" comes from the people in Home Assistant, usually through their phone. A dot only fills when a sensor in the room sees someone. A motion sensor does not see you when you sit still; a presence sensor does.</li>
+          <li><strong>Someone home, but no full dot?</strong> "1 person home" comes from the people in Home Assistant, usually through their phone. A dot only fills when a sensor in the room sees someone. A motion sensor does not see you when you sit still; a presence sensor does. When presence sensors in two rooms each see someone for a few minutes at the same time, it says "at least 2 people home", even if Home Assistant knows one.</li>
           <li><strong>Zones</strong> of a presence sensor count for their room. See <a href="#zones">Zones of a presence sensor</a>.</li>
         </ul>
       </div>
@@ -1575,7 +1575,7 @@
             <div class="naam-rij" role="listitem"><span class="nr-ha">Dining table - Lamp 3<small>one of three above the table</small></span><span class="nr-pijl" aria-hidden="true">→</span><span class="nr-zegt">one of the table lamps in the living room</span></div>
           </div>
         </div>
-        <p>Only if two rooms would otherwise sound the same, such as two bedrooms, does she say the name that tells them apart. A group she names after all its lamps. If more lamps share the same word, she adds a word, or says ‘one of the lamps …’. A helper from Home Assistant, such as ‘Curtains automatic’, is not a device: she says its own name. Lists in the app keep the name from Home Assistant.</p>
+        <p>Only if two rooms would otherwise sound the same, such as two bedrooms, does she say the name that tells them apart. A group she names after all its lamps; if the group has a spot of its own, such as a coat rack or a walk-in closet, she names that spot. If two groups would sound the same, she says the word from their own name, such as top or bottom. If more lamps share the same word, she adds a word, or says ‘one of the lamps …’. A helper from Home Assistant, such as ‘Curtains automatic’, is not a device: she says its own name. Lists in the app keep the name from Home Assistant.</p>
       </div>
       <div class="sub" id="vesta-met-of-zonder-ai">
         <h3>With or without AI</h3>
@@ -1865,7 +1865,7 @@
             <li><strong>You put it back</strong>With the button, the switch or in Home Assistant.</li>
             <li><strong>HouseMind stays away</strong>For a few hours it does not touch that device.</li>
             <li><strong>It counts as a correction</strong>HouseMind remembers that this was not right.</li>
-            <li class="poort"><strong>2 times in a week?</strong>Then HouseMind takes a step back there.</li>
+            <li class="poort"><strong>Often put back in a week?</strong>At least 5 times, and more than a quarter of the times? Then HouseMind takes a step back there.</li>
           </ol>
         </div>
       </div>
@@ -1956,7 +1956,7 @@
           <li class="rij"><span class="vak"><b>Proven?</b><span>Right just as often, and put back at most 1 time in 5.</span></span><span class="uit"><span class="nee">yes →</span>one question: "May I do this myself from now on?"</span></li>
           <li class="eind"><span class="vak"><b>Autonomous</b><span>After one yes, HouseMind does it itself.</span></span><span></span></li>
         </ol>
-        <figcaption>General knowledge, such as light when you come in in the dark, is already on Propose after two hours. If someone puts something back 2 times in a week, or someone says no 2 times, it goes a step back.</figcaption>
+        <figcaption>General knowledge, such as light when you come in in the dark, is already on Propose after two hours. If someone often puts something back in a week or often says no – at least 5 times, and more than a quarter of the times – it goes a step back.</figcaption>
       </figure>
 
       <ul>
@@ -1977,7 +1977,7 @@
           <li><strong>No sensor?</strong> A door or switch only says that someone was there. So HouseMind does not put the light out there by itself. If an administrator set that rule higher themselves, that choice stays saved; it applies as soon as there is a motion or presence sensor.</li>
           <li><strong>A toilet with only a door sensor?</strong> For a toilet or bathroom with one door and no other sensor, HouseMind asks once whether it is a small room with one door. If you say <span class="ui">That's right</span> at <a href="#beheer-wat-housemind-weet">Brain › What I know</a>, it watches the door. Closed after going in: someone is there. Opened and closed again: gone; the light first dims and then goes out. If the door is open, HouseMind does nothing.</li>
           <li><strong>Only inside.</strong> Someone in the garden, on the driveway or in the garage does not count. A person a camera inside sees does.</li>
-          <li><strong>Pets.</strong> In rooms an administrator chooses, what only a sensor sees does not count as a person while the house sleeps or nobody is home – a presence sensor too, as it sees a dog just as well. No lamp goes on for it then, and the house does not wake up from it. A sign of a person does count: a camera that sees a person there, someone using a switch there, someone who just came from a room without pets (down the stairs, out of the bathroom), or a resident who just came home. From half an hour before your usual time to get up, movement wakes the house again. See <a href="#beheer">House settings</a>.</li>
+          <li><strong>Pets.</strong> In rooms an administrator chooses, what only a sensor sees does not count as a person while the house sleeps or nobody is home – a presence sensor too, as it sees a dog just as well. No lamp goes on for it then, and the house does not wake up from it. A sign of a person does count: a camera that sees a person there, someone using a switch there, a door or window that opens, someone who just came down the stairs or through a hall, or a resident who just came home. Someone turning over in another room or going to the toilet does not count. If that room has a camera that tells a person from an animal, that camera decides. From half an hour before your usual time to get up, movement wakes the house again. See <a href="#beheer">House settings</a>.</li>
         </ul>
       </div>
 
@@ -2008,6 +2008,8 @@
         <p>When is it dark enough for light? HouseMind learns that per room. When someone comes in while no lamp is on, it notes how high the sun is, what the light sensor measures, and whether a lamp went on.</p>
         <ul>
           <li><strong>The sun wins</strong> over a light sensor that also says "dark" during the day.</li>
+          <li><strong>A sensor behind a curtain.</strong> HouseMind remembers per light sensor what it measures on light days. If it sees the daylight only faintly, it gets a line of its own. If it sees nothing by day, HouseMind looks outside: the sun, the weather (dark sooner with heavy clouds or rain) and the cameras outside that say it is dark. You get one message about it. In a toilet, bathroom or garage the sensor keeps counting: it may really be dark there.</li>
+          <li><strong>Its own light teaches nothing.</strong> Light HouseMind turned on itself and that nobody turns off says nothing about how dark it was.</li>
           <li><strong>Every room its own light.</strong> Rooms that share one presence sensor, such as an open kitchen and dining room, are rooms of their own. Walk into the kitchen in the dark and its light goes on, also when the dining room is already lit. If you keep switching the kitchen light off then, HouseMind learns that the dining room's light is enough there. Switch it on yourself later, and the kitchen gets its own light again.</li>
           <li><strong>Walking through.</strong> Where you often walk through without light, the light only goes on after 10 seconds.</li>
           <li><strong>Curtains and shutters.</strong> HouseMind also learns per room when they close in the evening. In the bedroom they open in the morning when you are out of bed, nobody sleeps there any more and it is light outside. Without a sensor there, only when everyone is out, or at a time HouseMind learned from you.</li>
@@ -2074,7 +2076,7 @@
         <p>When something goes well often enough, it is proven: by default right 85 times out of 100, seen 10 times, over at least 7 days, and put back at most 1 time in 5. That is plain counting; AI decides nothing here. If the rule is on Propose, HouseMind asks once whether it may do this itself from now on. The question is in <a href="#logboek">Logbook</a> under <span class="ui">Waiting for you</span> and does not expire.</p>
         <div class="voorbeeld">
           <p class="label">What the question looks like</p>
-          <div class="gezegd"><p>May I do this myself from now on: light when entering in the Bathroom? I watched for 12 days and it went well 96% of the time. If someone puts it back twice in a week, I ask again.</p></div>
+          <div class="gezegd"><p>May I do this myself from now on: light when entering in the Bathroom? I watched for 12 days and it went well 96% of the time. If someone often puts it back in a week, I ask again.</p></div>
           <div class="knoppen" aria-hidden="true"><span class="knop primair">Yes, from now on</span><span class="knop">Not yet</span><span class="knop">Never</span></div>
         </div>
         <ul>
@@ -2099,13 +2101,13 @@
 
       <div class="sub" id="leren-een-stap-terug">
         <h3>A step back, and setting a step yourself</h3>
-        <p><strong>A step back.</strong> Does someone put something back twice in a week, also with Undo? Or does someone say no twice, with <span class="ui">Never</span> or no to Vesta? Then that skill goes a step back in that room. <span class="ui">Not now</span> does not count. The administrators get a message:</p>
+        <p><strong>A step back.</strong> Does someone often put something back in a week, also with Undo? Or does someone often say no, with <span class="ui">Never</span> or no to Vesta? At least 5 times, and more than a quarter of what HouseMind did or asked there? Then that skill goes a step back in that room. <span class="ui">Not now</span> does not count, nor does an automation that puts it back. The administrators get a message:</p>
         <div class="voorbeeld">
           <p class="label">This is what the message looks like</p>
-          <div class="gezegd"><p>A step back: light when entering in the Kitchen – I no longer do this myself. Twice this week someone put it back. I will suggest it again.</p></div>
+          <div class="gezegd"><p>A step back: light when entering in the Kitchen – I no longer do this myself. This week someone often put it back: more than a quarter of the times. I will suggest it again.</p></div>
         </div>
         <p>After that only what happens after the step back counts, and the next step up takes at least a week. If you say no to a proposal more often than yes, HouseMind first watches there again.</p>
-        <p><strong>Setting a step yourself.</strong> From Involved, an administrator chooses a step for a part at Ready for autonomy?, with <span class="ui">Set a step yourself</span>. On Expert that is also possible for one skill in one room.</p>
+        <p><strong>Setting a step yourself.</strong> From Involved, an administrator chooses a step for a part at Ready for autonomy?, with <span class="ui">Set a step yourself</span>. On Expert that is also possible for one skill in one room. That step stays, up and down: HouseMind never moves it back itself, not even when someone often puts things back; it learns from that how bright and how long. If you choose a room differently from the whole part, the room's choice counts.</p>
         <ul>
           <li>Choose Observe, Propose or Autonomous and tap <span class="ui">Yes</span>. What is not allowed is grey, with the reason. <span class="ui">Remove</span> gives back the step HouseMind earned itself.</li>
           <li>If an automation steers the rule, HouseMind switches it off when you choose Autonomous. If it does more, such as sending a message, HouseMind asks first. If you set the rule lower, the automation goes back on at once.</li>
@@ -2222,7 +2224,7 @@
       <div class="antwoorden">
         <div class="antwoord"><span class="knop primair" aria-hidden="true">Do it</span><p>HouseMind does it now. That is a yes.</p></div>
         <div class="antwoord"><span class="knop" aria-hidden="true">Not now</span><p>Not a no. The question comes back after three hours, then after a day, then after a week.</p></div>
-        <div class="antwoord"><span class="knop" aria-hidden="true">Myself from now on</span><p>Now, and from now on without asking in this room. If someone puts it back twice in a week, HouseMind asks first again.</p></div>
+        <div class="antwoord"><span class="knop" aria-hidden="true">Myself from now on</span><p>Now, and from now on without asking in this room. If someone often puts it back in a week, HouseMind asks first again.</p></div>
         <div class="antwoord"><span class="knop" aria-hidden="true">Never</span><p>A clear no. From Involved it becomes a <a href="#huisregels">house rule</a> after your yes.</p></div>
       </div>
 
@@ -2419,7 +2421,7 @@
 
       <div class="sub" id="wekken-welterusten">
         <h3>Good night</h3>
-        <p>When the house goes to sleep, HouseMind turns off what is still on and closes what is still open: the lamps in rooms where nobody is, also in a room without a motion sensor, and the curtains and shutters that are still open. Not the lamps in the bedrooms, and not outside: the outside light already does that.</p>
+        <p>When the house goes to sleep, HouseMind turns off what is still on and closes what is still open: the lamps in rooms where nobody is, also in a room without a motion sensor, and the curtains and shutters that are still open. Not the lamps in the bedrooms, and not outside: the outside light already does that. A lamp that can dim first goes to its level Dimmed for a minute and only then off. If someone is still there, it gets its light back.</p>
         <p>Once a night, in the first half hour. If you turn a lamp on yourself after that, it stays on. Like every rule this starts with watching, then asking, and only then does HouseMind do it itself. The <a href="#ochtend-de-bedtijdcheck">bedtime check</a> reports doors, windows and locks; HouseMind never does those itself. In Test the house you see it with <span class="ui">The house sleeps</span>: this is how it goes when everyone has just gone to bed, with each lamp once.</p>
       </div>
     </section>
@@ -2962,6 +2964,7 @@
           <li><strong>Worked it yourself?</strong> As long as someone is in the room, your choice stands, for half an hour at most. After that HouseMind takes over again, also a colour or brightness you chose yourself. If you often choose another colour or brightness, HouseMind remembers it.</li>
           <li><strong>Outside in the evening</strong> the lamps go on when it gets dark, also when nobody is home, so the house looks lived in. They go off when the house goes to sleep, at the latest at your usual time (23:30 at first). When nobody is home, around bedtime, a bit differently each evening.</li>
           <li><strong>Coming home in the dark:</strong> the lamps at the entrance, such as on the driveway, go on and off again after 5 minutes, or after half an hour at most if someone is still outside. A garden or terrace at the back stays dark. If you switch the lamp on again afterwards, it stays on longer from then on.</li>
+          <li><strong>Dimmed at night.</strong> While the house sleeps, a lamp never goes brighter than its level Dimmed, even if someone set it brighter before. In a hall, the toilet or the bathroom the light when you come in is never softer than Dimmed, not even on the day's rhythm.</li>
           <li><strong>Also</strong> night light, light when <a href="#wekken">waking up</a>, calm dimming before sleeping and <a href="#momenten">moments</a>.</li>
           <li><strong>Not:</strong> switching outdoor lights off because nobody is there, colours or flashing, or the indicator light of a device. In a garage, light when entering only if an automation already did that.</li>
           <li><strong>Plugs and switches.</strong> A plug or switch that powers a lamp, HouseMind operates as a lamp if an administrator confirmed that. It never flips your own wall switch or button; see <a href="#beheer-bestaande-automatiseringen">Existing automations</a>.</li>
@@ -3367,7 +3370,7 @@
         </div>
         <div class="kader">
           <h3>Pets</h3>
-          <p class="zacht">Tick the rooms where pets roam. While the house sleeps or nobody is home, what only a sensor sees there then does not count as a person: no lamp goes on and the house does not wake up from it. A camera that sees a person, a switch, or someone who just came from a room without pets does count. A robot vacuum never counts as a person anywhere.</p>
+          <p class="zacht">Tick the rooms where pets roam. While the house sleeps or nobody is home, what only a sensor sees there then does not count as a person: no lamp goes on and the house does not wake up from it. A camera that sees a person, a switch, a door, or someone who just came down the stairs does count; where a camera tells a person from an animal, it decides. A robot vacuum never counts as a person anywhere.</p>
         </div>
         <div class="kader">
           <h3>Security</h3>

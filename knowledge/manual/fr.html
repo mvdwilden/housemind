@@ -1360,7 +1360,7 @@
         </div>
         <ul>
           <li><strong>Un point plein :</strong> quelqu'un est là maintenant, ou HouseMind y a fait quelque chose dans le dernier quart d'heure. Les points pleins viennent toujours en premier : tu vois combien, pas lesquels.</li>
-          <li><strong>Quelqu'un à la maison, mais pas de point plein ?</strong> « 1 personne à la maison » vient des personnes dans Home Assistant, en général grâce à leur téléphone. Un point ne se remplit que quand un capteur dans la pièce voit quelqu'un. Un détecteur de mouvement ne te voit pas quand tu restes assis sans bouger ; un capteur de présence, si.</li>
+          <li><strong>Quelqu'un à la maison, mais pas de point plein ?</strong> « 1 personne à la maison » vient des personnes dans Home Assistant, en général grâce à leur téléphone. Un point ne se remplit que quand un capteur dans la pièce voit quelqu'un. Un détecteur de mouvement ne te voit pas quand tu restes assis sans bouger ; un capteur de présence, si. Quand des capteurs de présence voient quelqu'un dans deux pièces en même temps pendant quelques minutes, il est écrit « au moins 2 personnes à la maison », même si Home Assistant n'en connaît qu'une.</li>
           <li><strong>Les zones</strong> d'un capteur de présence comptent pour leur pièce. Voir <a href="#zones">Les zones d'un capteur de présence</a>.</li>
         </ul>
       </div>
@@ -1574,7 +1574,7 @@
             <div class="naam-rij" role="listitem"><span class="nr-ha">Salon<small>un groupe de quatre lampes</small></span><span class="nr-pijl" aria-hidden="true">→</span><span class="nr-zegt">les lampes dans le salon</span></div>
           </div>
         </div>
-        <p>Ce n'est que si deux pièces se ressembleraient autrement, comme deux chambres, qu'elle dit le nom qui les distingue. Un groupe, elle le nomme d'après toutes ses lampes. Si plusieurs lampes partagent le même mot, elle en ajoute un. Une aide de Home Assistant, comme « Rideaux automatique », n'est pas un appareil : elle dit son propre nom. Les listes dans l'app gardent le nom de Home Assistant.</p>
+        <p>Ce n'est que si deux pièces se ressembleraient autrement, comme deux chambres, qu'elle dit le nom qui les distingue. Un groupe, elle le nomme d'après toutes ses lampes ; si le groupe a un endroit à lui, comme un portemanteau ou un dressing, elle nomme cet endroit. Si deux groupes se ressembleraient, elle dit le mot de leur propre nom, comme haut ou bas. Si plusieurs lampes partagent le même mot, elle en ajoute un. Une aide de Home Assistant, comme « Rideaux automatique », n'est pas un appareil : elle dit son propre nom. Les listes dans l'app gardent le nom de Home Assistant.</p>
       </div>
       <div class="sub" id="vesta-met-of-zonder-ai">
         <h3>Avec ou sans IA</h3>
@@ -1864,7 +1864,7 @@
             <li><strong>Tu le remets comme avant</strong>Avec le bouton, l'interrupteur ou dans Home Assistant.</li>
             <li><strong>HouseMind se tient à l'écart</strong>Pendant quelques heures, il ne touche pas à cet appareil.</li>
             <li><strong>Cela compte comme une correction</strong>HouseMind retient que ce n'était pas juste.</li>
-            <li class="poort"><strong>2 fois en une semaine ?</strong>HouseMind fait alors là un pas en arrière.</li>
+            <li class="poort"><strong>Souvent remis en une semaine ?</strong>Au moins 5 fois, et plus d'un quart des fois ? HouseMind fait alors là un pas en arrière.</li>
           </ol>
         </div>
       </div>
@@ -1955,7 +1955,7 @@
           <li class="rij"><span class="vak"><b>Prouvé ?</b><span>Juste aussi souvent, et remis comme avant au plus 1 fois sur 5.</span></span><span class="uit"><span class="nee">oui →</span>une question : « Puis-je le faire moi-même désormais ? »</span></li>
           <li class="eind"><span class="vak"><b>Autonome</b><span>Après un seul oui, HouseMind le fait lui-même.</span></span><span></span></li>
         </ol>
-        <figcaption>Le savoir général, comme la lumière quand tu entres dans le noir, est déjà sur Proposer après deux heures. Si quelqu'un remet quelque chose comme avant 2 fois en une semaine, ou dit non 2 fois, cela recule d'une étape.</figcaption>
+        <figcaption>Le savoir général, comme la lumière quand tu entres dans le noir, est déjà sur Proposer après deux heures. Si quelqu'un remet souvent quelque chose comme avant en une semaine ou dit souvent non – au moins 5 fois, et plus d'un quart des fois –, cela recule d'une étape.</figcaption>
       </figure>
 
       <ul>
@@ -1976,7 +1976,7 @@
           <li><strong>Pas de capteur ?</strong> Une porte ou un interrupteur dit seulement que quelqu'un est passé. HouseMind n'y éteint donc pas la lumière lui-même. Si un administrateur a mis cette règle plus haut lui-même, ce choix reste enregistré ; il compte dès qu'il y a un détecteur de mouvement ou de présence.</li>
           <li><strong>Des toilettes avec seulement un capteur de porte ?</strong> Pour des toilettes ou une salle de bain avec une seule porte et aucun autre capteur, HouseMind demande une fois si c'est une petite pièce avec une seule porte. Si tu dis <span class="ui">C'est juste</span> dans <a href="#beheer-wat-housemind-weet">Cerveau › Ce que je sais</a>, il regarde la porte. Fermée après être entré : quelqu'un est là. De nouveau ouverte puis fermée : parti ; la lumière passe d'abord en tamisé, puis s'éteint. Si la porte est ouverte, HouseMind ne fait rien.</li>
           <li><strong>Seulement à l'intérieur.</strong> Quelqu'un dans le jardin, dans l'allée ou dans le garage ne compte pas. Une personne qu'une caméra voit à l'intérieur, si.</li>
-          <li><strong>Les animaux.</strong> Dans les pièces qu'un administrateur choisit, ce que seul un capteur voit ne compte pas comme une personne pendant que la maison dort ou que personne n'est là – un capteur de présence non plus, car il voit un chien tout aussi bien. Aucune lampe ne s'allume alors pour cela, et la maison ne se réveille pas. Un signe d'une personne compte : une caméra qui y voit une personne, quelqu'un qui y utilise un interrupteur, quelqu'un qui vient d'une pièce sans animaux (l'escalier, la salle de bain), ou un habitant qui vient de rentrer. À partir d'une demi-heure avant votre heure habituelle de lever, un mouvement réveille à nouveau la maison. Voir <a href="#beheer">Paramètres de la maison</a>.</li>
+          <li><strong>Les animaux.</strong> Dans les pièces qu'un administrateur choisit, ce que seul un capteur voit ne compte pas comme une personne pendant que la maison dort ou que personne n'est là – un capteur de présence non plus, car il voit un chien tout aussi bien. Aucune lampe ne s'allume alors pour cela, et la maison ne se réveille pas. Un signe d'une personne compte : une caméra qui y voit une personne, quelqu'un qui y utilise un interrupteur, une porte ou une fenêtre qui s'ouvre, quelqu'un qui vient de descendre l'escalier ou de traverser un couloir, ou un habitant qui vient de rentrer. Quelqu'un qui se retourne dans une autre chambre ou va aux toilettes ne compte pas. Si cette pièce a une caméra qui distingue une personne d'un animal, c'est cette caméra qui décide. À partir d'une demi-heure avant votre heure habituelle de lever, un mouvement réveille à nouveau la maison. Voir <a href="#beheer">Paramètres de la maison</a>.</li>
         </ul>
       </div>
 
@@ -2007,6 +2007,8 @@
         <p>Quand fait-il assez sombre pour la lumière ? HouseMind l'apprend pièce par pièce. Quand quelqu'un entre alors qu'aucune lampe n'est allumée, il note la hauteur du soleil, ce que mesure le capteur de lumière, et si une lampe s'est allumée.</p>
         <ul>
           <li><strong>Le soleil l'emporte</strong> sur un capteur de lumière qui dit aussi « sombre » en pleine journée.</li>
+          <li><strong>Un capteur derrière un rideau.</strong> HouseMind retient pour chaque capteur de lumière ce qu'il mesure les jours clairs. S'il ne voit la lumière du jour que faiblement, il reçoit son propre seuil. S'il ne voit rien en journée, HouseMind regarde dehors : le soleil, la météo (plus tôt sombre par fort nuage ou pluie) et les caméras extérieures qui disent qu'il fait sombre. Tu reçois un message à ce sujet. Dans des toilettes, une salle de bain ou un garage, le capteur reste valable : il y fait peut-être vraiment sombre.</li>
+          <li><strong>Sa propre lumière n'apprend rien.</strong> Une lumière que HouseMind a allumée lui-même et que personne n'éteint ne dit rien sur l'obscurité.</li>
           <li><strong>Chaque pièce sa propre lumière.</strong> Les pièces qui partagent un capteur de présence, comme une cuisine ouverte sur la salle à manger, sont des pièces à part. Entre dans la cuisine dans le noir, et sa lumière s'allume, même si la salle à manger est déjà éclairée. Si vous éteignez alors à chaque fois la lumière de la cuisine, HouseMind apprend que la lumière de la salle à manger y suffit. Rallume-la toi-même plus tard, et la cuisine retrouve sa propre lumière.</li>
           <li><strong>Traverser.</strong> Là où vous passez souvent sans lumière, la lumière ne s'allume qu'après 10 secondes.</li>
           <li><strong>Rideaux et volets.</strong> HouseMind apprend aussi, pièce par pièce, quand ils se ferment le soir. Dans la chambre, ils s'ouvrent le matin quand tu es levé, que plus personne n'y dort et qu'il fait jour dehors. Sans capteur à cet endroit, seulement quand tout le monde est sorti, ou à une heure que HouseMind a apprise de vous.</li>
@@ -2073,7 +2075,7 @@
         <p>Quand quelque chose marche assez souvent, c'est prouvé : par défaut, juste 85 fois sur 100, vu 10 fois, sur au moins 7 jours, et remis comme avant au plus 1 fois sur 5. C'est simplement compter ; l'IA ne décide rien ici. Si la règle est sur Proposer, HouseMind demande une fois s'il peut le faire lui-même désormais. La question se trouve dans le <a href="#logboek">Journal</a> sous <span class="ui">Attend ta réponse</span> et n'expire pas.</p>
         <div class="voorbeeld">
           <p class="label">À quoi ressemble la question</p>
-          <div class="gezegd"><p>Puis-je le faire moi-même désormais : lumière en entrant dans la pièce Salle de bain ? J'ai observé pendant 12 jours et cela a bien marché 96 % du temps. Si quelqu'un le remet comme avant deux fois en une semaine, je redemande.</p></div>
+          <div class="gezegd"><p>Puis-je le faire moi-même désormais : lumière en entrant dans la pièce Salle de bain ? J'ai observé pendant 12 jours et cela a bien marché 96 % du temps. Si quelqu'un le remet souvent comme avant en une semaine, je redemande.</p></div>
           <div class="knoppen" aria-hidden="true"><span class="knop primair">Oui, désormais</span><span class="knop">Pas encore</span><span class="knop">Jamais</span></div>
         </div>
         <ul>
@@ -2098,13 +2100,13 @@
 
       <div class="sub" id="leren-een-stap-terug">
         <h3>Un pas en arrière, et fixer une étape toi-même</h3>
-        <p><strong>Un pas en arrière.</strong> Quelqu'un remet quelque chose comme avant deux fois en une semaine, aussi avec Annuler ? Ou quelqu'un dit non deux fois, avec <span class="ui">Jamais</span> ou un non à Vesta ? Alors cette compétence recule d'une étape dans cette pièce. <span class="ui">Pas maintenant</span> ne compte pas. Les administrateurs reçoivent un message :</p>
+        <p><strong>Un pas en arrière.</strong> Quelqu'un remet souvent quelque chose comme avant en une semaine, aussi avec Annuler ? Ou quelqu'un dit souvent non, avec <span class="ui">Jamais</span> ou un non à Vesta ? Au moins 5 fois, et plus d'un quart de ce que HouseMind y a fait ou demandé ? Alors cette compétence recule d'une étape dans cette pièce. <span class="ui">Pas maintenant</span> ne compte pas, ni une automatisation qui remet comme avant. Les administrateurs reçoivent un message :</p>
         <div class="voorbeeld">
           <p class="label">Voici à quoi ressemble le message</p>
-          <div class="gezegd"><p>Un pas en arrière : lumière en entrant dans la pièce Cuisine – je ne le fais plus moi-même. Deux fois cette semaine, quelqu'un l'a remis comme avant. Je le proposerai à nouveau.</p></div>
+          <div class="gezegd"><p>Un pas en arrière : lumière en entrant dans la pièce Cuisine – je ne le fais plus moi-même. Cette semaine, quelqu'un l'a souvent remis comme avant : plus d'un quart des fois. Je le proposerai à nouveau.</p></div>
         </div>
         <p>Ensuite, seul compte ce qui se passe après le pas en arrière, et l'étape suivante vers le haut prend au moins une semaine. Si vous dites non à une proposition plus souvent que oui, HouseMind recommence d'abord à observer à cet endroit.</p>
-        <p><strong>Fixer une étape toi-même.</strong> À partir d'Impliqué, un administrateur choisit lui-même une étape pour un domaine dans Prêt pour l'autonomie ?, avec <span class="ui">Fixer une étape toi-même</span>. En Expert, c'est aussi possible pour une compétence dans une pièce.</p>
+        <p><strong>Fixer une étape toi-même.</strong> À partir d'Impliqué, un administrateur choisit lui-même une étape pour un domaine dans Prêt pour l'autonomie ?, avec <span class="ui">Fixer une étape toi-même</span>. En Expert, c'est aussi possible pour une compétence dans une pièce. Cette étape reste, vers le haut comme vers le bas : HouseMind ne la recule jamais lui-même, même si quelqu'un remet souvent comme avant ; il en apprend l'intensité et la durée. Si tu choisis pour une pièce autre chose que pour tout le domaine, c'est le choix de la pièce qui compte.</p>
         <ul>
           <li>Choisis Observer, Proposer ou Autonome et touche <span class="ui">Oui</span>. Ce qui n'est pas permis est gris, avec la raison. <span class="ui">Retirer</span> redonne l'étape que HouseMind a gagnée lui-même.</li>
           <li>Si une automatisation gère la règle, HouseMind la désactive en Autonome. Si elle fait plus, comme envoyer un message, il demande d'abord. Si tu mets la règle plus bas, elle se réactive aussitôt.</li>
@@ -2221,7 +2223,7 @@
       <div class="antwoorden">
         <div class="antwoord"><span class="knop primair" aria-hidden="true">Fais-le</span><p>HouseMind le fait maintenant. C'est un oui.</p></div>
         <div class="antwoord"><span class="knop" aria-hidden="true">Pas maintenant</span><p>Pas un non. La question revient après trois heures, puis après un jour, puis après une semaine.</p></div>
-        <div class="antwoord"><span class="knop" aria-hidden="true">Moi-même désormais</span><p>Maintenant, et désormais sans demander dans cette pièce. Si quelqu'un le remet comme avant deux fois en une semaine, HouseMind demande de nouveau d'abord.</p></div>
+        <div class="antwoord"><span class="knop" aria-hidden="true">Moi-même désormais</span><p>Maintenant, et désormais sans demander dans cette pièce. Si quelqu'un le remet souvent comme avant en une semaine, HouseMind demande de nouveau d'abord.</p></div>
         <div class="antwoord"><span class="knop" aria-hidden="true">Jamais</span><p>Un non clair. À partir d'Impliqué, cela devient une <a href="#huisregels">règle de la maison</a> après ton oui.</p></div>
       </div>
 
@@ -2418,7 +2420,7 @@
 
       <div class="sub" id="wekken-welterusten">
         <h3>Bonne nuit</h3>
-        <p>Quand la maison va dormir, HouseMind éteint ce qui est encore allumé et ferme ce qui est encore ouvert : les lampes des pièces où il n'y a personne, aussi dans une pièce sans détecteur de mouvement, et les rideaux et volets encore ouverts. Pas les lampes des chambres, et pas dehors : la lumière extérieure le fait déjà.</p>
+        <p>Quand la maison va dormir, HouseMind éteint ce qui est encore allumé et ferme ce qui est encore ouvert : les lampes des pièces où il n'y a personne, aussi dans une pièce sans détecteur de mouvement, et les rideaux et volets encore ouverts. Pas les lampes des chambres, et pas dehors : la lumière extérieure le fait déjà. Une lampe qui peut varier passe d'abord une minute sur son niveau Tamisé, puis s'éteint. Si quelqu'un est encore là, elle retrouve sa lumière.</p>
         <p>Une fois par nuit, dans la première demi-heure. Si tu rallumes une lampe ensuite, elle reste allumée. Comme chaque règle, cela commence par observer, puis demander, et ce n'est qu'ensuite que HouseMind le fait lui-même. Le <a href="#ochtend-de-bedtijdcheck">contrôle du coucher</a> signale les portes, fenêtres et serrures ; HouseMind ne s'en occupe jamais lui-même. Dans Tester la maison, tu le vois avec <span class="ui">La maison dort</span> : c'est ce qui se passe quand tout le monde vient de se coucher, avec chaque lampe une seule fois.</p>
       </div>
     </section>
@@ -2961,6 +2963,7 @@
           <li><strong>Commandé toi-même ?</strong> Tant que quelqu'un est dans la pièce, ton choix tient, une demi-heure au plus. Ensuite HouseMind reprend la main, aussi pour une couleur ou une luminosité que tu as choisie toi-même. Si tu choisis souvent une autre couleur ou luminosité, HouseMind s'en souvient.</li>
           <li><strong>Dehors le soir,</strong> les lampes s'allument à la tombée de la nuit, même quand personne n'est à la maison, pour que la maison paraisse habitée. Elles s'éteignent quand la maison va dormir, au plus tard à votre heure habituelle (au début 23:30). Si personne n'est à la maison, vers l'heure du coucher, chaque soir un peu différemment.</li>
           <li><strong>Rentrer dans le noir :</strong> les lampes de l'entrée, comme dans l'allée, s'allument et s'éteignent après 5 minutes, ou après une demi-heure au plus s'il y a encore quelqu'un dehors. Un jardin ou une terrasse à l'arrière reste dans le noir. Si tu rallumes la lampe ensuite, elle reste désormais allumée plus longtemps.</li>
+          <li><strong>Tamisé la nuit.</strong> Quand la maison dort, une lampe ne s'allume jamais plus fort que son niveau Tamisé, même si quelqu'un l'avait mise plus fort avant. Dans un couloir, aux toilettes ou dans la salle de bain, la lumière en entrant n'est jamais plus douce que Tamisé, même sur le rythme du jour.</li>
           <li><strong>Aussi</strong> la veilleuse, la lumière au <a href="#wekken">réveil</a>, la baisse en douceur avant de dormir et les <a href="#momenten">moments</a>.</li>
           <li><strong>Pas :</strong> éteindre la lumière dehors parce qu'il n'y a personne, les couleurs ou le clignotement, ni le voyant d'un appareil. Dans un garage, la lumière en entrant seulement si une automatisation le faisait déjà.</li>
           <li><strong>Prises et interrupteurs.</strong> Une prise ou un interrupteur qui alimente une lampe, HouseMind le commande comme une lampe si un administrateur l'a confirmé. Ton propre interrupteur mural ou bouton, il ne le bascule jamais ; voir <a href="#beheer-bestaande-automatiseringen">Automatisations existantes</a>.</li>
@@ -3366,7 +3369,7 @@
         </div>
         <div class="kader">
           <h3>Animaux</h3>
-          <p class="zacht">Coche les pièces où se promènent des animaux. Pendant que la maison dort ou que personne n'est là, ce que seul un capteur y voit ne compte alors pas comme une personne : aucune lampe ne s'allume et la maison ne se réveille pas. Une caméra qui voit une personne, un interrupteur, ou quelqu'un qui vient d'une pièce sans animaux compte. Un robot aspirateur ne compte nulle part comme une personne.</p>
+          <p class="zacht">Coche les pièces où se promènent des animaux. Pendant que la maison dort ou que personne n'est là, ce que seul un capteur y voit ne compte alors pas comme une personne : aucune lampe ne s'allume et la maison ne se réveille pas. Une caméra qui voit une personne, un interrupteur, une porte, ou quelqu'un qui vient de descendre l'escalier compte ; là où une caméra distingue une personne d'un animal, c'est elle qui décide. Un robot aspirateur ne compte nulle part comme une personne.</p>
         </div>
         <div class="kader">
           <h3>Sécurité</h3>

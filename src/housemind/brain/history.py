@@ -165,6 +165,10 @@ class Replay:
         self.world.functions = hm.world.functions  # every entity's function (E3.11)
         self.world.function_sources = hm.world.function_sources
         self.world.light_sensors = hm.world.light_sensors
+        # What each light sensor sees of the day, and the light outside (B-508): as live.
+        self.world.daylight = hm.world.daylight
+        self.world.lux_skip = hm.world.lux_skip
+        self.world.camera_dark_words = hm.world.camera_dark_words
         learning = _ReplayLearning(hm.db, start, set(), answers_only=set(hm.learning.answers_only))
         learning.hit_days = defaultdict(set)
         learning.tz = self.world.tz
