@@ -208,6 +208,13 @@
       <Cells columns={own} {item} />
       <p>{item.text}</p>
     </div>
+  {:else if item.type === "said"}
+    <!-- Said aloud in the morning or before bed (E10.11): the room, and her words. -->
+    <div class="card said {item.kind}">
+      <h3>{item.title}</h3>
+      <Cells columns={own} {item} />
+      <p>{item.text}</p>
+    </div>
   {:else if item.type === "report"}
     <div class="card">
       <h3>{t("report.title")}</h3>

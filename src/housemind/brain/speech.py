@@ -3,8 +3,10 @@
 HouseMind only speaks in a room where someone is, never while the house sleeps (except in an
 emergency), at most a few times a day and at least 15 minutes apart. A shared speaker follows
 the calmest level of everyone at home: with someone on Carefree at home, HouseMind says
-nothing by itself. It speaks through a voice satellite (announce) or a speaker with text to
-speech – a TV is never used.
+nothing by itself. A resident without a phone of their own counts as Carefree, except for
+what someone at home switched on for themselves: the morning briefing and the bedtime check
+(``ASKED``). Those are also kept with their words, for a line in the Logboek. It speaks
+through a voice satellite (announce) or a speaker with text to speech – a TV is never used.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ from housemind.memory.database import Database
 
 PER_DAY = {1: 0, 2: 3, 3: 6, 4: 6}  # B-32; level 4 may choose
 GAP = timedelta(minutes=15)
+ASKED = ("briefing", "bedtime")  # switched on by someone at home: said, and in the Logboek
 
 
 def speakers(model: HouseModel) -> dict[str, str]:
@@ -102,7 +105,7 @@ class Speech:
         result = await self.ha.speak(device, message, self.tts, voice or self.voice)
         if result.ok:
             await self.db.execute(
-                "INSERT INTO spoken(at, area_id, kind) VALUES(?,?,?)",
-                (now.isoformat(), area_id, kind),
+                "INSERT INTO spoken(at, area_id, kind, text) VALUES(?,?,?,?)",
+                (now.isoformat(), area_id, kind, message if kind in ASKED else None),
             )
         return result.ok

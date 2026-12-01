@@ -13,6 +13,14 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.19 – 01-12-2026
+
+You hear the morning briefing and the check before bed again, also when people without a phone of their own live in the house.
+
+- If people without a phone of their own live in the house, HouseMind still says the morning briefing and the check before bed aloud, when someone at home has them on.
+- What HouseMind said aloud in the morning and before bed is in the Logbook: in which room, and word for word.
+- Everything else stays quiet on shared speakers while someone without a phone may be home, and with guests in the house HouseMind does not say the briefing either.
+
 ## 0.4.18 – 01-12-2026
 
 A room where the light stayed off once no longer learns that it must always stay off.

@@ -1812,7 +1812,7 @@
         <li><strong>Attend ta réponse</strong> est tout en haut : ce qui attend encore ta réponse, avec les boutons. Le chiffre à côté de Journal compte exactement cela. Après ta réponse, cela passe dans la chronologie.</li>
         <li><strong>Journée différente ?</strong> est un petit bouton en haut ; voir <a href="#dagen">Les jours différents</a>.</li>
         <li><strong>Ce que HouseMind a fait,</strong> avec <span class="ui">Annuler</span> ; en Informé avec <span class="ui">Pourquoi ?</span>, à partir d'Impliqué sous forme de Vu, Pensé, Fait. Une question, ta réponse et ce qui en est sorti tiennent en une ligne : « Tu as dit oui à 09:14 ». Ce qu'il a seulement observé, tu le trouves avec <span class="ui">Filtrer</span> › <span class="ui">Seulement observé</span>.</li>
-        <li><strong>Aussi :</strong> les notifications de la semaine, tes conversations avec Vesta, le point du matin, le rapport de la maison, et qui a désactivé ou activé un domaine. Un administrateur en Expert voit aussi chaque question posée à une IA.</li>
+        <li><strong>Aussi :</strong> les notifications de la semaine, tes conversations avec Vesta, le point du matin, ce que Vesta a dit à voix haute le matin et avant de dormir, le rapport de la maison, et qui a désactivé ou activé un domaine. Un administrateur en Expert voit aussi chaque question posée à une IA.</li>
         <li><strong>Chercher :</strong> en Informé avec le champ de recherche et <span class="ui">Période</span> ; à partir d'Impliqué aussi <span class="ui">Filtrer</span> et <span class="ui">Regrouper</span>. Normalement, tu vois les 2 derniers jours ; HouseMind garde 30 jours. Voir <a href="#lange-lijsten">Les longues listes</a>.</li>
       </ul>
       <p>Maison a au plus trois cartes qui demandent ton attention. Le reste est dans le Journal (« Encore 2 dans le Journal »).</p>
@@ -2308,7 +2308,7 @@
             <li class="rij"><span class="vak"><b>Une enceinte dans cette pièce ?</b><span>Jamais une télé.</span></span><span class="uit"><span class="nee">non →</span>seulement dans l'app</span></li>
             <li class="rij"><span class="vak"><b>Quelqu'un est dans la pièce ?</b></span><span class="uit"><span class="nee">non →</span>pas dans cette pièce</span></li>
             <li class="rij"><span class="vak"><b>La maison est réveillée ?</b></span><span class="uit"><span class="nee">non →</span>rien, sauf en cas d'urgence</span></li>
-            <li class="rij"><span class="vak"><b>Personne en Sans souci à la maison ?</b></span><span class="uit"><span class="nee">non →</span>seulement dans l'app</span></li>
+            <li class="rij"><span class="vak"><b>Personne en Sans souci à la maison ?</b><span>Quelqu'un sans téléphone à soi compte comme Sans souci, sauf pour le point du matin et la vérification du coucher.</span></span><span class="uit"><span class="nee">non →</span>seulement dans l'app</span></li>
             <li class="rij"><span class="vak"><b>Pas trop souvent ?</b></span><span class="uit"><span class="nee">non →</span>seulement dans l'app</span></li>
             <li class="eind"><span class="vak"><b>Vesta le dit</b><span>Doucement, sur cette enceinte.</span></span><span></span></li>
           </ol>
@@ -2318,7 +2318,7 @@
 
       <div class="sub" id="ochtend-de-ochtendbriefing">
         <h3>Le point du matin</h3>
-        <p>Quand la maison se réveille, HouseMind dit une fois, brièvement, la météo, l'agenda, une info sur l'électricité et ce qui est encore ouvert. À partir d'Informé, il est aussi dans le <a href="#logboek">Journal</a> tant que c'est le matin dans votre maison (jusqu'à 11 heures sans rythme appris). HouseMind ne lit l'agenda qu'après un oui d'un administrateur.</p>
+        <p>Quand la maison se réveille, HouseMind dit une fois, brièvement, la météo, l'agenda, une info sur l'électricité et ce qui est encore ouvert. À partir d'Informé, il est aussi dans le <a href="#logboek">Journal</a> tant que c'est le matin dans votre maison (jusqu'à 11 heures sans rythme appris). HouseMind ne lit l'agenda qu'après un oui d'un administrateur. Si Vesta l'a dit à voix haute, il reste ensuite dans le Journal tel qu'elle l'a dit, avec la pièce.</p>
         <div class="voorbeeld">
           <p class="label">Exemple</p>
           <div class="gezegd"><p>Bonjour. Aujourd'hui : partiellement nuageux, entre 9 et 15 degrés. Dans l'agenda : dentiste à 09:30. Attention : Porte arrière est ouverte.</p></div>
@@ -2327,7 +2327,7 @@
 
       <div class="sub" id="ochtend-de-bedtijdcheck">
         <h3>La vérification du coucher</h3>
-        <p>Quand tu vas te coucher, HouseMind vérifie si les portes, les fenêtres, les serrures et la porte du garage sont fermées, et si une lumière est allumée dans des pièces vides. Si quelque chose est encore ouvert, tu l'entends dans la chambre. Si ce n'est pas possible, tu reçois une notification.</p>
+        <p>Quand tu vas te coucher, HouseMind vérifie si les portes, les fenêtres, les serrures et la porte du garage sont fermées, et si une lumière est allumée dans des pièces vides. Si quelque chose est encore ouvert, tu l'entends dans la chambre. Si ce n'est pas possible, tu reçois une notification. Ce que Vesta a dit à voix haute est aussi dans le Journal.</p>
         <div class="voorbeeld">
           <p class="label">Exemple</p>
           <div class="gezegd"><p>Avant de dormir : Porte arrière est ouverte et Lampe abri est encore allumée.</p></div>
@@ -2337,7 +2337,7 @@
 
       <div class="sub" id="ochtend-zelf-kiezen">
         <h3>Choisir toi-même</h3>
-        <p>À partir d'Informé, tu choisis ce que tu veux entendre dans Mes préférences › À propos de moi › <span class="ui">Matin et soir</span>. Sur une enceinte partagée, ce que veut tout le monde à la maison compte. En Expert, tu y choisis aussi à quelle fréquence HouseMind parle de lui-même.</p>
+        <p>À partir d'Informé, tu choisis ce que tu veux entendre dans Mes préférences › À propos de moi › <span class="ui">Matin et soir</span>. Sur une enceinte partagée, ce que veut tout le monde à la maison compte. Si des personnes sans téléphone à elles habitent là, HouseMind ne dit sur une enceinte partagée que le point du matin et la vérification du coucher, si quelqu'un à la maison les a activés ; avec des invités, pas ceux-là non plus. En Expert, tu y choisis aussi à quelle fréquence HouseMind parle de lui-même.</p>
       </div>
     </section>
 

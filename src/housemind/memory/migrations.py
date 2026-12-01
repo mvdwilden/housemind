@@ -387,4 +387,9 @@ MIGRATIONS: list[list[str]] = [
         "ALTER TABLE energy_days ADD COLUMN battery_out_kwh REAL NOT NULL DEFAULT 0",
         "ALTER TABLE energy_days ADD COLUMN gap_kwh REAL NOT NULL DEFAULT 0",
     ],
+    # 26 -> 27: what HouseMind said aloud in the morning and before bed, with its words, for a
+    # line in the Logboek (E10.11); kept 30 days like the rest of what it said.
+    [
+        "ALTER TABLE spoken ADD COLUMN text TEXT",
+    ],
 ]

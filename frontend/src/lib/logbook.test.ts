@@ -94,6 +94,20 @@ describe("the logbook (E11.34)", () => {
     expect(logId(ai)).toBe("ai-5");
   });
 
+  it("what was said aloud is a message of the house, found by its room and its words (E10.11)", () => {
+    const said: LogItem = {
+      type: "said", id: 9, kind: "briefing", title: "Vandaag in het kort, hardop gezegd in Keuken",
+      text: "Goedemorgen. Vandaag: regen.", ...when("2026-10-19", "07:05"),
+    };
+    const lines = [...items, said];
+    expect(kindOf(said)).toBe("notices");
+    const defs = logFilters(lines, 2, (key: string) => key);
+    expect(filtered(lines, defs, {}, "hardop gezegd in Keuken", logText)).toEqual([said]);
+    expect(filtered(lines, defs, {}, "regen", logText)).toEqual([said]);
+    expect(lineText(said)).toBe("Vandaag in het kort, hardop gezegd in Keuken: Goedemorgen. Vandaag: regen.");
+    expect(logId(said)).toBe("said-9");
+  });
+
   it("names today and yesterday, other days in words", () => {
     expect(dayName("2026-10-19", "2026-10-19", "nl")).toBe("today");
     expect(dayName("2026-10-18", "2026-10-19", "nl")).toBe("yesterday");

@@ -2096,10 +2096,15 @@ class HouseMind(
 
     # -- speaking, the morning briefing and the bedtime check (E10.9, E10.11) ---------------
 
-    def _levels_home(self) -> list[int]:
+    def _levels_home(self, asked: bool = False) -> list[int]:
+        """The levels of who is home, for a shared screen or speaker (E2.7). ``asked``: the
+        morning briefing and the bedtime check, which someone at home switched on for
+        themselves – a resident without a phone does not keep those quiet (the administrator,
+        01-12-2026: "niet gemerkt dat de speakers worden gebruikt om in de ochtend en avond
+        rapport uit te brengen"); guests still do."""
         levels = [p.level for p in self._people if p.home]
         mode = self.world.modes.mode if self.world is not None else HouseMode.HOME
-        if self._phoneless and mode not in (HouseMode.AWAY, HouseMode.VACATION):
+        if self._phoneless and not asked and mode not in (HouseMode.AWAY, HouseMode.VACATION):
             levels.append(1)  # a resident without a phone may be home: Carefree (E2.7, E3.31)
         if mode is HouseMode.GUESTS:
             levels.append(1)  # guests: the shared devices as on Carefree (E2.8)

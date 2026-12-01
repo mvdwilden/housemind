@@ -1737,6 +1737,9 @@ ui:
     check_stop: "hier gestopt"
     check_none: "niet bereikt"
     checks_of: "{n} van {total} goed"
+    said:  # said aloud in the morning and before bed (E10.11)
+      briefing: "Vandaag in het kort, hardop gezegd in {room}"
+      bedtime: "Voor het slapen, hardop gezegd in {room}"
     checks_stopped: "Gestopt bij {step}."
     checks_bar: "De controles: {summary}"
     waiting: "Wacht op jou"  # on top of Logboek: what the number at Logboek counts (E11.35)
@@ -2001,7 +2004,7 @@ ui:
     new_level: "Nieuwe bewoners beginnen op"
     new_level_note: "Wie HouseMind voor het eerst opent, begint op dit niveau. Ieder kan het in de eigen kennismaking meteen veranderen."
     phoneless: "Er wonen mensen zonder eigen telefoon in Home Assistant, zoals kinderen"
-    phoneless_note: "Dan is iedereen pas weg als ook de sensoren in huis stil zijn. Is er iemand in huis terwijl alle telefoons weg zijn, dan is dat iemand die thuis is en geen onverwacht bezoek. Gedeelde schermen en speakers blijven dan rustig, zoals op Ontzorgd."
+    phoneless_note: "Dan is iedereen pas weg als ook de sensoren in huis stil zijn. Is er iemand in huis terwijl alle telefoons weg zijn, dan is dat iemand die thuis is en geen onverwacht bezoek. Gedeelde schermen en speakers blijven dan rustig, zoals op Ontzorgd. De ochtendbriefing en de check voor het slapen zegt HouseMind wel, als iemand thuis die aan heeft staan."
     departed: "Niet meer in Home Assistant"
     departed_forget: "Vergeet {name}"
     departed_confirm: "Alles wat HouseMind over {name} bewaart wissen, zoals bij ‘Vergeet mij’? Antwoorden en huisregels blijven voor het huis, zonder naam."

@@ -51,6 +51,15 @@ export interface LogBriefing extends When {
   type: "briefing";
   text: string;
 }
+/** What HouseMind said aloud in the morning or before bed (E10.11), in which room, word for
+ * word – also when nobody looked at a screen. */
+export interface LogSaid extends When {
+  type: "said";
+  id: number;
+  kind: "briefing" | "bedtime";
+  title: string; // "Vandaag in het kort, hardop gezegd in Woonkamer"
+  text: string;
+}
 export interface LogReport extends When {
   type: "report";
   week: string;
@@ -69,7 +78,7 @@ export interface LogAi extends When {
   ok: boolean;
   cost: number; // in euro
 }
-export type LogItem = LogDone | LogNotice | LogTalk | LogBriefing | LogReport | LogAi | LogPart | LogAlarm;
+export type LogItem = LogDone | LogNotice | LogTalk | LogBriefing | LogSaid | LogReport | LogAi | LogPart | LogAlarm;
 export interface Logbook {
   today: string;
   items: LogItem[];
@@ -98,6 +107,7 @@ export function logText(item: LogItem): string {
   if (item.type === "talk") return `${item.question} ${item.answer}`;
   if (item.type === "report") return item.lines.join(" ");
   if (item.type === "ai") return `AI ${item.purpose} ${item.model} ${item.instruction} ${item.sent} ${item.received}`;
+  if (item.type === "said") return `${item.title} ${item.text}`;
   return item.text;
 }
 
@@ -124,6 +134,7 @@ export function lineText(item: LogItem): string {
   if (item.type === "talk") return `${item.question} – ${item.answer}`;
   if (item.type === "report") return item.lines.join(" · ");
   if (item.type === "ai") return `AI (${item.model}): ${item.sent} – ${item.received}`;
+  if (item.type === "said") return `${item.title}: ${item.text}`;
   return item.text;
 }
 

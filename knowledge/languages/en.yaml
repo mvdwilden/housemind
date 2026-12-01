@@ -1738,6 +1738,9 @@ ui:
     check_stop: "stopped here"
     check_none: "not reached"
     checks_of: "{n} of {total} passed"
+    said:  # said aloud in the morning and before bed (E10.11)
+      briefing: "Today at a glance, said aloud in {room}"
+      bedtime: "Before bed, said aloud in {room}"
     checks_stopped: "Stopped at {step}."
     checks_bar: "The checks: {summary}"
     waiting: "Waiting for you"  # on top of Logboek: what the number at Logboek counts (E11.35)
@@ -2002,7 +2005,7 @@ ui:
     new_level: "New residents begin on"
     new_level_note: "Who opens HouseMind for the first time begins on this level. Everyone can change it right away in their own introduction."
     phoneless: "People without their own phone in Home Assistant live here, such as children"
-    phoneless_note: "Then everyone is only away when the sensors in the house are quiet too. Someone in the house while every phone is away is someone at home, not an unexpected visitor. Shared screens and speakers then stay calm, as on Carefree."
+    phoneless_note: "Then everyone is only away when the sensors in the house are quiet too. Someone in the house while every phone is away is someone at home, not an unexpected visitor. Shared screens and speakers then stay calm, as on Carefree. HouseMind does say the morning briefing and the check before bed when someone at home has them switched on."
     departed: "No longer in Home Assistant"
     departed_forget: "Forget {name}"
     departed_confirm: "Erase everything HouseMind keeps about {name}, as with ‘Forget me’? Answers and house rules stay for the house, without a name."

@@ -36,7 +36,7 @@ from housemind.brain.notify import (
     in_quiet,
 )
 from housemind.brain.proposals import Proposal, Proposals
-from housemind.brain.speech import Speech, tts_engine
+from housemind.brain.speech import ASKED, Speech, tts_engine
 from housemind.brain.voice import EMERGENCY as EMERGENCY_WEIGHT
 from housemind.brain.voice import (
     WEIGHTS,
@@ -127,7 +127,7 @@ class VestaPart(Part):
         _integration_record: Any
 
         def _language(self) -> str: ...
-        def _levels_home(self) -> list[int]: ...
+        def _levels_home(self, asked: bool = False) -> list[int]: ...
         async def _notify(self) -> None: ...
 
         _orb_timer: asyncio.TimerHandle | None
@@ -192,7 +192,7 @@ class VestaPart(Part):
             return False  # "Nog niet actief" (E13.4)
         if kind != "emergency":
             sleeping = snapshot.mode is HouseMode.SLEEP
-            levels = self._levels_home()
+            levels = self._levels_home(asked=kind in ASKED)
             chosen = [
                 int(p.preferences["spoken_per_day"])
                 for p in self._people

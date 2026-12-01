@@ -1738,6 +1738,9 @@ ui:
     check_stop: "hier gestoppt"
     check_none: "nicht erreicht"
     checks_of: "{n} von {total} bestanden"
+    said:  # said aloud in the morning and before bed (E10.11)
+      briefing: "Heute im Überblick, laut gesagt in {room}"
+      bedtime: "Vor dem Schlafen, laut gesagt in {room}"
     checks_stopped: "Angehalten bei {step}."
     checks_bar: "Die Prüfungen: {summary}"
     waiting: "Wartet auf dich"  # on top of Logboek: what the number at Logboek counts (E11.35)
@@ -2002,7 +2005,7 @@ ui:
     new_level: "Neue Bewohner beginnen auf"
     new_level_note: "Wer HouseMind zum ersten Mal öffnet, beginnt auf dieser Stufe. Jeder kann es in der eigenen Vorstellung sofort ändern."
     phoneless: "Hier wohnen Menschen ohne eigenes Telefon in Home Assistant, zum Beispiel Kinder"
-    phoneless_note: "Dann sind alle erst weg, wenn auch die Sensoren im Haus still sind. Ist jemand im Haus, während alle Telefone weg sind, ist das jemand, der zu Hause ist, und kein unerwarteter Besuch. Gemeinsame Bildschirme und Lautsprecher bleiben dann ruhig, wie bei Sorglos."
+    phoneless_note: "Dann sind alle erst weg, wenn auch die Sensoren im Haus still sind. Ist jemand im Haus, während alle Telefone weg sind, ist das jemand, der zu Hause ist, und kein unerwarteter Besuch. Gemeinsame Bildschirme und Lautsprecher bleiben dann ruhig, wie bei Sorglos. Das Morgenbriefing und die Prüfung vor dem Schlafen sagt HouseMind trotzdem, wenn jemand zu Hause sie eingeschaltet hat."
     departed: "Nicht mehr in Home Assistant"
     departed_forget: "{name} vergessen"
     departed_confirm: "Alles löschen, was HouseMind über {name} speichert, wie bei ‚Vergiss mich‘? Antworten und Hausregeln bleiben für das Haus, ohne Namen."

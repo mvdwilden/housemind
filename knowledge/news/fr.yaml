@@ -1,5 +1,11 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.19":
+  one: "Tu entends de nouveau le point du matin et la vérification avant de dormir, même si des personnes sans téléphone à elles habitent la maison."
+  list:
+    - "Si des personnes sans téléphone à elles habitent la maison, HouseMind dit quand même à voix haute le point du matin et la vérification avant de dormir, si quelqu'un à la maison les a activés."
+    - "Ce que HouseMind a dit à voix haute le matin et avant de dormir est dans le Journal : dans quelle pièce, et mot pour mot."
+    - "Tout le reste reste silencieux sur les enceintes partagées tant que quelqu'un sans téléphone peut être à la maison, et avec des invités HouseMind ne dit pas non plus le point du matin."
 "0.4.18":
   one: "Une pièce où la lumière est restée éteinte une fois n'apprend plus qu'elle doit toujours rester éteinte."
   list:

@@ -1,5 +1,11 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.19":
+  one: "Den Morgenüberblick und den Check vor dem Schlafen hörst du wieder, auch wenn Menschen ohne eigenes Telefon im Haus wohnen."
+  list:
+    - "Wohnen Menschen ohne eigenes Telefon im Haus, sagt HouseMind den Morgenüberblick und den Check vor dem Schlafen trotzdem laut, wenn jemand zu Hause sie eingeschaltet hat."
+    - "Was HouseMind morgens und vor dem Schlafen laut gesagt hat, steht im Logbuch: in welchem Raum und Wort für Wort."
+    - "Alles andere bleibt auf gemeinsamen Lautsprechern still, solange jemand ohne Telefon zu Hause sein kann, und mit Gästen im Haus sagt HouseMind auch den Überblick nicht."
 "0.4.18":
   one: "Ein Raum, in dem das Licht einmal aus blieb, lernt nicht mehr, dass es dort immer aus bleiben muss."
   list:

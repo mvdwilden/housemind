@@ -414,8 +414,36 @@ async def logbook(
             }
         )
 
-    # The morning briefing (while it is morning) and the latest house report.
-    briefing = await morning_card(hm, viewer, lang) if until is None else None
+    # What HouseMind said aloud in the morning and before bed (E10.11), with its words and the
+    # room – for everyone who has the Logboek: it was said in the house.
+    said_rows = await hm.db.fetchall(
+        "SELECT id, at, area_id, kind, text FROM spoken WHERE at >= ? AND at < ? "
+        "AND text IS NOT NULL ORDER BY id DESC LIMIT 200",
+        (since.isoformat(), end),
+    )
+    said_today = False
+    for row in said_rows:
+        at = datetime.fromisoformat(str(row["at"]))
+        area = hm.model.areas.get(str(row["area_id"]))
+        room = area.name if area is not None else str(row["area_id"])
+        kind = "bedtime" if row["kind"] == "bedtime" else "briefing"
+        said_today = said_today or (
+            kind == "briefing" and _local(hm, at).date() == _local(hm, now).date()
+        )
+        items.append(
+            {
+                "type": "said",
+                "id": int(row["id"]),
+                "kind": kind,
+                "title": t(lang, f"ui.logbook.said.{kind}", room=room),
+                "text": str(row["text"]),
+                **_when(hm, at),
+            }
+        )
+
+    # The morning briefing (while it is morning) and the latest house report. Said aloud this
+    # morning, it is that line instead – once, not twice.
+    briefing = await morning_card(hm, viewer, lang) if until is None and not said_today else None
     if briefing:  # shown this morning, so it is the newest thing until something happens
         items.append({"type": "briefing", "text": briefing, **_when(hm, now)})
     report = await hm.db.fetchone(

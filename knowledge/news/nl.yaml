@@ -1,5 +1,11 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.19":
+  one: "De ochtendbriefing en de check voor het slapen hoor je weer, ook als er mensen zonder eigen telefoon wonen."
+  list:
+    - "Wonen er mensen zonder eigen telefoon, dan zegt HouseMind de ochtendbriefing en de check voor het slapen toch hardop, als iemand thuis die aan heeft."
+    - "Wat HouseMind 's ochtends en voor het slapen hardop zei, staat in het Logboek: in welke ruimte en woord voor woord."
+    - "Al het andere blijft op gedeelde speakers stil zolang er iemand zonder telefoon thuis kan zijn, en met gasten in huis zegt HouseMind ook de briefing niet."
 "0.4.18":
   one: "Een ruimte waar het licht een keer uit bleef, leert niet meer dat het daar altijd uit moet."
   list:

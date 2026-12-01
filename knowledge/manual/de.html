@@ -1812,7 +1812,7 @@
         <li><strong>Wartet auf dich</strong> steht ganz oben: was noch auf deine Antwort wartet, mit den Schaltflächen. Die Zahl bei Logbuch zählt genau diese. Nach deiner Antwort rutscht es in die Zeitleiste.</li>
         <li><strong>Heute anders?</strong> steht als kleiner Knopf oben; siehe <a href="#dagen">Tage, die anders sind</a>.</li>
         <li><strong>Was HouseMind getan hat,</strong> mit <span class="ui">Rückgängig</span>; bei Informiert mit <span class="ui">Warum?</span>, ab Beteiligt als Sah, Dachte, Tat. Eine Frage, deine Antwort und was daraus wurde, stehen in einer Zeile: „Du hast um 09:14 Ja gesagt“. Was es nur beobachtet hat, findest du mit <span class="ui">Filter</span> › <span class="ui">Nur beobachtet</span>.</li>
-        <li><strong>Außerdem:</strong> Benachrichtigungen dieser Woche, deine Gespräche mit Vesta, der Morgenüberblick, der Hausbericht, und wer einen Bereich aus- oder eingeschaltet hat. Ein Administrator bei Experte sieht auch jede Frage an eine KI.</li>
+        <li><strong>Außerdem:</strong> Benachrichtigungen dieser Woche, deine Gespräche mit Vesta, der Morgenüberblick, was Vesta morgens und vor dem Schlafen laut gesagt hat, der Hausbericht, und wer einen Bereich aus- oder eingeschaltet hat. Ein Administrator bei Experte sieht auch jede Frage an eine KI.</li>
         <li><strong>Suchen:</strong> bei Informiert mit dem Suchfeld und <span class="ui">Zeitraum</span>; ab Beteiligt auch <span class="ui">Filter</span> und <span class="ui">Gruppieren</span>. Normalerweise siehst du die letzten 2 Tage; HouseMind bewahrt 30 Tage auf. Siehe <a href="#lange-lijsten">Lange Listen</a>.</li>
       </ul>
       <p>Unter Zuhause stehen höchstens drei Karten, die deine Aufmerksamkeit brauchen. Der Rest steht im Logbuch („Noch 2 im Logbuch“).</p>
@@ -2308,7 +2308,7 @@
             <li class="rij"><span class="vak"><b>Ein Lautsprecher in diesem Raum?</b><span>Nie ein Fernseher.</span></span><span class="uit"><span class="nee">nein →</span>nur in der App</span></li>
             <li class="rij"><span class="vak"><b>Ist jemand im Raum?</b></span><span class="uit"><span class="nee">nein →</span>nicht in diesem Raum</span></li>
             <li class="rij"><span class="vak"><b>Ist das Haus wach?</b></span><span class="uit"><span class="nee">nein →</span>nichts, außer bei einem Notfall</span></li>
-            <li class="rij"><span class="vak"><b>Niemand auf Sorglos zu Hause?</b></span><span class="uit"><span class="nee">nein →</span>nur in der App</span></li>
+            <li class="rij"><span class="vak"><b>Niemand auf Sorglos zu Hause?</b><span>Jemand ohne eigenes Telefon zählt als Sorglos, außer beim Morgenüberblick und beim Check vor dem Schlafen.</span></span><span class="uit"><span class="nee">nein →</span>nur in der App</span></li>
             <li class="rij"><span class="vak"><b>Nicht zu oft?</b></span><span class="uit"><span class="nee">nein →</span>nur in der App</span></li>
             <li class="eind"><span class="vak"><b>Vesta sagt es</b><span>Leise, auf diesem Lautsprecher.</span></span><span></span></li>
           </ol>
@@ -2318,7 +2318,7 @@
 
       <div class="sub" id="ochtend-de-ochtendbriefing">
         <h3>Der Morgenüberblick</h3>
-        <p>Wacht das Haus auf, sagt HouseMind einmal kurz das Wetter, den Kalender, etwas über den Strom und was noch offen ist. Ab Informiert steht er auch im <a href="#logboek">Logbuch</a>, solange es in eurem Haus Morgen ist (ohne gelernten Rhythmus bis 11 Uhr). Den Kalender liest HouseMind nur nach einem Ja eines Administrators.</p>
+        <p>Wacht das Haus auf, sagt HouseMind einmal kurz das Wetter, den Kalender, etwas über den Strom und was noch offen ist. Ab Informiert steht er auch im <a href="#logboek">Logbuch</a>, solange es in eurem Haus Morgen ist (ohne gelernten Rhythmus bis 11 Uhr). Den Kalender liest HouseMind nur nach einem Ja eines Administrators. Hat Vesta ihn laut gesagt, steht er danach im Logbuch, so wie sie ihn sagte, mit dem Raum.</p>
         <div class="voorbeeld">
           <p class="label">Beispiel</p>
           <div class="gezegd"><p>Guten Morgen. Heute: teilweise bewölkt, zwischen 9 und 15 Grad. Im Kalender: um 09:30 Zahnarzt. Achtung: Hintertür ist offen.</p></div>
@@ -2327,7 +2327,7 @@
 
       <div class="sub" id="ochtend-de-bedtijdcheck">
         <h3>Der Check vor dem Schlafen</h3>
-        <p>Gehst du ins Bett, schaut HouseMind, ob Türen, Fenster, Schlösser und das Garagentor zu sind und ob in leeren Räumen ein Licht an ist. Ist noch etwas offen, hörst du es im Schlafzimmer. Geht das nicht, bekommst du eine Benachrichtigung.</p>
+        <p>Gehst du ins Bett, schaut HouseMind, ob Türen, Fenster, Schlösser und das Garagentor zu sind und ob in leeren Räumen ein Licht an ist. Ist noch etwas offen, hörst du es im Schlafzimmer. Geht das nicht, bekommst du eine Benachrichtigung. Was Vesta laut gesagt hat, steht auch im Logbuch.</p>
         <div class="voorbeeld">
           <p class="label">Beispiel</p>
           <div class="gezegd"><p>Vor dem Schlafen: Hintertür ist offen und Schuppenlampe ist noch an.</p></div>
@@ -2337,7 +2337,7 @@
 
       <div class="sub" id="ochtend-zelf-kiezen">
         <h3>Selbst wählen</h3>
-        <p>Was du hören willst, wählst du ab Informiert unter Meine Einstellungen › Über mich › <span class="ui">Morgens und abends</span>. Auf einem gemeinsamen Lautsprecher zählt, was alle zu Hause wollen. Bei Experte wählst du dort auch, wie oft HouseMind von sich aus spricht.</p>
+        <p>Was du hören willst, wählst du ab Informiert unter Meine Einstellungen › Über mich › <span class="ui">Morgens und abends</span>. Auf einem gemeinsamen Lautsprecher zählt, was alle zu Hause wollen. Wohnen Menschen ohne eigenes Telefon im Haus, sagt HouseMind auf einem gemeinsamen Lautsprecher nur den Morgenüberblick und den Check vor dem Schlafen, wenn jemand zu Hause sie eingeschaltet hat; mit Gästen im Haus auch diese nicht. Bei Experte wählst du dort auch, wie oft HouseMind von sich aus spricht.</p>
       </div>
     </section>
 
