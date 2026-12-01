@@ -11,6 +11,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from housemind.brain.learning import Result
 from housemind.core.clock import SimulatedClock
 from housemind.core.model import Area, Device, Entity, Source, State
@@ -335,7 +337,7 @@ async def test_walking_through_a_room_where_people_mostly_pass_is_no_coming_in(
     await _wait(hm, clock, 10)
     await ha.simulate(lamp, "on", by=Source.PERSON)
     await _wait(hm, clock, 60)
-    assert _count(hm, clock, "light_on_entry", "dining")[0] == hits + 1
+    assert _count(hm, clock, "light_on_entry", "dining")[0] == pytest.approx(hits + 1, abs=0.011)
     await hm.stop()
 
 

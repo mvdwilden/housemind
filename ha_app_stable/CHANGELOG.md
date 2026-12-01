@@ -13,6 +13,14 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.18 – 01-12-2026
+
+A room where the light stayed off once no longer learns that it must always stay off.
+
+- Only people teach when it is dark enough. If light on entry is on Autonomous and nobody touches anything, HouseMind learns nothing from it.
+- When it is really dark outside, what HouseMind learned never keeps the light off; it only moves the line in the twilight.
+- Brain says at the rule when the light in a room only goes on, and Forget this also forgets what HouseMind learned there about the dark.
+
 ## 0.4.17 – 30-11-2026
 
 On Expert the Logbook shows the checks of a decision as a bar.

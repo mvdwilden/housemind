@@ -1,5 +1,11 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.4.18":
+  one: "A room where the light stayed off once no longer learns that it must always stay off."
+  list:
+    - "Only people teach when it is dark enough. If light on entry is on Autonomous and nobody touches anything, HouseMind learns nothing from it."
+    - "When it is really dark outside, what HouseMind learned never keeps the light off; it only moves the line in the twilight."
+    - "Brain says at the rule when the light in a room only goes on, and Forget this also forgets what HouseMind learned there about the dark."
 "0.4.17":
   one: "On Expert the Logbook shows the checks of a decision as a bar."
   list:

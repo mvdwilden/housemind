@@ -1,5 +1,11 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.18":
+  one: "Une pièce où la lumière est restée éteinte une fois n'apprend plus qu'elle doit toujours rester éteinte."
+  list:
+    - "Seules les personnes apprennent quand il fait assez sombre. Si la lumière à l'entrée est sur Autonome et que personne ne touche à rien, HouseMind n'en apprend rien."
+    - "Quand il fait vraiment nuit dehors, ce que HouseMind a appris n'empêche jamais la lumière ; cela déplace seulement le seuil au crépuscule."
+    - "Cerveau dit à la règle quand la lumière d'une pièce ne s'allume qu'à la nuit, et Oublie ça oublie aussi ce que HouseMind y a appris sur l'obscurité."
 "0.4.17":
   one: "En Expert, le Journal montre les contrôles d'une décision sous forme de barre."
   list:

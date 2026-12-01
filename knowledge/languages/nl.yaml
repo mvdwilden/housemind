@@ -3355,6 +3355,7 @@ when:
       sun: "zon"
       lux: "lux"
     dark_learned: "donker: {measure} < {value}, geleerd uit {count} keer binnenkomen"
+    dark_late: "donker: pas als het buiten echt donker is; zo leerde ik uit {count} keer binnenkomen"
     dark_lux: "donker: lux < {value} ({names})"
     dark_sun: "donker: zon < {value}°"
     dark_outside: "donker buiten: zon < {sun}° of buiten lux < {lux}"

@@ -3358,6 +3358,7 @@ when:
       sun: "sun"
       lux: "lux"
     dark_learned: "dark: {measure} < {value}, learned from {count} times coming in"
+    dark_late: "dark: only when it is really dark outside; learned from {count} times coming in"
     dark_lux: "dark: lux < {value} ({names})"
     dark_sun: "dark: sun < {value}°"
     dark_outside: "dark outside: sun < {sun}° or outdoor lux < {lux}"

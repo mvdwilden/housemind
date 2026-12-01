@@ -1,5 +1,11 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.18":
+  one: "Een ruimte waar het licht een keer uit bleef, leert niet meer dat het daar altijd uit moet."
+  list:
+    - "Alleen mensen leren wanneer het donker genoeg is. Staat licht bij binnenkomen op Autonoom en raakt niemand iets aan, dan leert HouseMind daar niets van."
+    - "Is het buiten echt donker, dan houdt wat HouseMind leerde het licht nooit tegen; het verschuift alleen de grens in de schemering."
+    - "Brein zegt bij de regel wanneer het licht in een ruimte pas aangaat, en Vergeet dit wist ook wat HouseMind daar over donker leerde."
 "0.4.17":
   one: "Op Expert staan de controles van een besluit in het Logboek als een balk."
   list:

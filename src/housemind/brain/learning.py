@@ -124,6 +124,10 @@ BANDS = {
     "sun": (-6.0, 0.0, 3.0, 6.0, 10.0, 20.0),
     "lux": (1.0, 5.0, 20.0, 50.0, 150.0, 500.0),
 }
+# Really dark outside (the sun this far under the horizon, the end of the twilight): what a room
+# learned never keeps the light off then; it only moves the line in the twilight (the
+# administrator, 01-12-2026: a hall stayed dark every evening).
+DEEP_DARK_SUN = -6.0
 LEVEL_SAMPLES = 6.0  # times someone came in before a measure may decide
 LEVEL_BAND = 2.0  # times in the band of now
 LIGHT, NONE = "light", "none"
@@ -213,6 +217,7 @@ class Arrival:
     levels: dict[str, float]
     group: str
     housemind: str = ""  # "proposed" or "executed": HouseMind's own part
+    skill: str = "light_on_entry"
 
 
 @dataclass(slots=True)
@@ -392,6 +397,9 @@ class Learning:
     # history's under "h|" + measure.
     levels: dict[tuple[str, str, str, str], _Count] = field(default_factory=dict)
     arrivals: list[Arrival] = field(default_factory=list)
+    # Whether HouseMind does this skill in this room itself now (its step is Autonomous): then
+    # nobody switching is no answer – people leave it to HouseMind. Set by the runtime.
+    acting: Callable[[str, str], bool] | None = None
     open_entries: list[OpenEntry] = field(default_factory=list)
     # The last real change of each device by a person, switch or automation: its state, when,
     # and its weight (E4.7: who was first, and covers closed just before HouseMind expected it).
@@ -1118,6 +1126,8 @@ class Learning:
         light, none = table.get(band(measure, levels[measure]), [0.0, 0.0])
         if light + none < LEVEL_BAND - EPS:
             return None
+        if light < none and levels.get("sun", 0.0) < DEEP_DARK_SUN:
+            return None  # really dark outside: the general rule, never "no light" (01-12-2026)
         return light >= none
 
     def visited(self, area_id: str, passed: bool, now: datetime) -> None:
@@ -1292,7 +1302,9 @@ class Learning:
             return  # lit by HouseMind or long before: nothing to learn about the dark
         self.arrivals = [a for a in self.arrivals if a.group != group]
         deadline = now + timedelta(seconds=WINDOWS["light"])
-        self.arrivals.append(Arrival(area_id, tuple(lamps), now, deadline, dict(levels), group))
+        self.arrivals.append(
+            Arrival(area_id, tuple(lamps), now, deadline, dict(levels), group, skill=skill)
+        )
 
     # -- one open space or two rooms, as people show it (E3.25) -----------------------
 
@@ -1343,6 +1355,26 @@ class Learning:
             if self.shares_light(area_id, other, now):
                 out[other] = round(sum(self._open_counts(area_id, other, now)))
         return out
+
+    def _arrival_taught(self, arrival: Arrival) -> str | None:
+        """What a coming in that nobody answered by switching teaches of the dark (E4.7).
+
+        - HouseMind's own light that nobody put out: light wanted – only once the sun is under
+          the horizon; by day it would teach itself that a sunny afternoon behind a curtain is
+          dark (B-508).
+        - No lamp went on while HouseMind does this here itself (Autonomous): nothing. People
+          leave the light to HouseMind; that it stayed off – paused, a lamp away, or what it
+          learned before – is no "no light wanted". Before 01-12-2026 such a visit taught "no
+          light", and a hall that stayed dark once taught itself to stay dark every evening.
+        - No lamp went on while HouseMind only watches: no light wanted, as people showed it.
+        After a proposal the answer counts (``answered``)."""
+        if arrival.housemind:
+            sun = arrival.levels.get("sun")
+            executed = arrival.housemind == "executed"
+            return LIGHT if executed and sun is not None and sun < 0.0 else None
+        if self.acting is not None and self.acting(arrival.skill, arrival.area_id):
+            return None
+        return NONE
 
     def _settle_arrival(self, arrival: Arrival, outcome: str | None, now: datetime) -> None:
         if arrival in self.arrivals:
@@ -1663,11 +1695,7 @@ class Learning:
     def expire(self, now: datetime) -> list[Result]:
         """Predictions nobody acted on: a miss for observed ones, a good trial for executed ones."""
         for arrival in [a for a in self.arrivals if a.deadline <= now]:
-            # No lamp went on: no light wanted. HouseMind's own light that nobody put out teaches
-            # nothing of the dark – it would teach itself that a sunny afternoon behind a
-            # curtain is dark (B-508); after a proposal the answer counts.
-            outcome = None if arrival.housemind else NONE
-            self._settle_arrival(arrival, outcome, now)
+            self._settle_arrival(arrival, self._arrival_taught(arrival), now)
         for entry in [e for e in self.open_entries if e.deadline <= now]:
             # Still there without this room's own light, the room next door lit: that light
             # did – also with a question nobody answered. HouseMind's light left on teaches
@@ -1900,6 +1928,14 @@ class Learning:
             found.pop(pair, None)
         self.off_seen.pop(area_id, None)
         self.pending = [p for p in self.pending if (p.skill, p.area_id) != pair]
+        if skill == "light_on_entry":
+            # When it is dark enough here, and whether people walk through (E4.7, E3.33).
+            for key in [k for k in self.levels if k[0] == area_id]:
+                del self.levels[key]
+                self._levels_changed = True
+            for cached in [k for k in self._tables if k[0] == area_id]:
+                del self._tables[cached]
+            self.arrivals = [a for a in self.arrivals if a.area_id != area_id]
         for table in (
             "skill_counts",
             "skill_values",

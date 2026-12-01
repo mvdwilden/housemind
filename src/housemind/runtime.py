@@ -610,6 +610,8 @@ class HouseMind(
         )
         await self.learning.load()
         self.learning.someone_there = self._someone_there
+        # Nobody switching teaches nothing where HouseMind does it itself (01-12-2026).
+        self.learning.acting = lambda skill, area: self._skill_step(skill, area) is Step.AUTONOMOUS
         await self._load_learning_settings()
         self.skills = SkillEngine(
             self.catalog, self.model, self.area_roles, params, self.gate.state.roles, self.learning

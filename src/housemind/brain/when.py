@@ -344,9 +344,12 @@ class When:
                 found.add(part)
         return found
 
-    def _dark(self, area_id: str) -> tuple[str, float, int] | None:
+    def _dark(self, area_id: str) -> tuple[str, float | None, int] | None:
         """When it is dark enough here as people showed it (E4.7): the measure that fits
-        best, below which value a lamp went on, and how many times – as learning decides it."""
+        best, below which value a lamp went on, and how many times – as learning decides it.
+        Below None: people here wanted no light even at the darkest they came in, so only
+        when it is really dark outside (learning.DEEP_DARK_SUN) – said, never hidden behind
+        the general rule (01-12-2026)."""
         best: tuple[float, str, dict[str, list[float]], float] | None = None
         for measure in ("sun", "lux"):
             table = self.learning._table(area_id, measure, self.now)
@@ -361,17 +364,19 @@ class When:
         _, measure, table, total = best
         edges = BANDS[measure]
         below: float | None = None
+        late = False  # the darkest band people came in says: no light
         for index in range(len(edges) + 1):
             low = edges[0] - 1.0 if index == 0 else edges[index - 1]
             light, none = table.get(band(measure, low), [0.0, 0.0])
             if light + none < LEVEL_BAND - EPS:
                 continue
             if light < none:
+                late = below is None
                 break
             below = edges[index] if index < len(edges) else None
             if below is None:
-                break
-        if below is None:
+                break  # light wanted at every level: the general rule says it
+        if below is None and not late:
             return None
         return measure, below, round(total)
 
@@ -572,7 +577,10 @@ class When:
                 lambda: self._detail_levels(levels, self._kelvins(skill, area_id, lamps, parts))
             )
         learned = self._dark(area_id) if self.expert else None
-        if learned is not None:
+        if learned is not None and learned[1] is None:
+            count = learned[2]
+            said.note(lambda: self.t("when.detail.dark_late", count=count))
+        elif learned is not None:
             measure, below, count = learned
             said.note(
                 lambda: self.t(

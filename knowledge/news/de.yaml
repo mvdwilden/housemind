@@ -1,5 +1,11 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.18":
+  one: "Ein Raum, in dem das Licht einmal aus blieb, lernt nicht mehr, dass es dort immer aus bleiben muss."
+  list:
+    - "Nur Menschen lehren, wann es dunkel genug ist. Steht Licht beim Hereinkommen auf Autonom und berührt niemand etwas, lernt HouseMind daraus nichts."
+    - "Ist es draußen richtig dunkel, hält das Gelernte das Licht nie zurück; es verschiebt nur die Grenze in der Dämmerung."
+    - "Gehirn sagt bei der Regel, wann das Licht in einem Raum erst angeht, und Vergiss das vergisst auch, was HouseMind dort über die Dunkelheit gelernt hat."
 "0.4.17":
   one: "Bei Experte zeigt das Logbuch die Prüfungen einer Entscheidung als Balken."
   list:
