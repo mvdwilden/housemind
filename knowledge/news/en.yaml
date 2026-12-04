@@ -1,5 +1,14 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.4.20":
+  one: "A remote or button now always counts as your hand, whatever it operates: lights, curtains, music or anything else."
+  list:
+    - "An automation that only starts when someone presses a button or flips a switch counts as your hand, whatever it operates: lamps, curtains, music, heating, a scene or the alarm. Also when a message goes along."
+    - "HouseMind never takes over such an automation, learns from every press and leaves the device alone for a while afterwards, just as when you operate it yourself."
+    - "A device is never its own button. If a switch starts an automation that operates that same switch, it stays a lamp HouseMind can operate."
+    - "Today with this lamp says 'You, with a button' when someone used a remote or button."
+    - "HouseMind never turns the alarm off and never opens a lock, not even after a press of a button."
+    - "HouseMind may now also operate: {devices}."
 "0.4.19":
   one: "You hear the morning briefing and the check before bed again, also when people without a phone of their own live in the house."
   list:

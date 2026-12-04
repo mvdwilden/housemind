@@ -255,14 +255,15 @@ async def test_a_remote_that_also_dims_and_a_helper_that_puts_itself_back(tmp_pa
 
 
 async def test_not_a_hand_stays_as_it_was(tmp_path: Path) -> None:
-    """A button that also sends a message, a switch that also listens to the clock, and a sun
-    automation next to a switch on the same lamp: those are no hand. Their lamps stay only
-    watched, "Waarom niet?" names the other one, and what a remote-only automation with a
-    message does counts as an automation – not as a wall switch."""
+    """A button that also starts another automation, a switch that also listens to the clock,
+    and a sun automation next to a switch on the same lamp: those are no hand. Their lamps stay
+    only watched, "Waarom niet?" names the other one, and what a remote-only automation that
+    starts another one does counts as an automation – not as a wall switch. (A message along
+    is the hand since 0.4.20.)"""
     message = {
         **APP_CONFIG,
         "id": "3001",
-        "alias": "Knop met bericht",
+        "alias": "Knop die een andere automatisering start",
         "triggers": [
             {
                 "trigger": "device",
@@ -274,7 +275,7 @@ async def test_not_a_hand_stays_as_it_was(tmp_path: Path) -> None:
         ],
         "actions": [
             *APP_CONFIG["actions"],
-            {"action": "notify.notify", "data": {"message": "Hal aan"}},
+            {"action": "automation.trigger", "target": {"entity_id": "automation.other"}},
         ],
     }
     clocked = {

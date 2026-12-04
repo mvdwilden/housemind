@@ -1,5 +1,14 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.20":
+  one: "Une télécommande ou un bouton compte désormais toujours comme ta main, quoi qu’il commande : lumière, rideaux, musique ou autre chose."
+  list:
+    - "Une automatisation qui ne démarre que lorsque quelqu’un appuie sur un bouton ou bascule un interrupteur compte comme ta main, quoi qu’elle commande : lampes, rideaux, musique, chauffage, une scène ou l’alarme. Même quand un message l’accompagne."
+    - "HouseMind ne reprend jamais une telle automatisation, apprend de chaque appui et laisse ensuite l’appareil tranquille un moment, comme quand tu le commandes toi-même."
+    - "Un appareil n’est jamais son propre bouton. Si un interrupteur démarre une automatisation qui commande ce même interrupteur, il reste une lampe que HouseMind peut commander."
+    - "Aujourd’hui avec cette lampe indique « Toi, avec un bouton » quand quelqu’un a utilisé une télécommande ou un bouton."
+    - "HouseMind n’éteint jamais l’alarme et n’ouvre jamais une serrure, même après un appui sur un bouton."
+    - "HouseMind peut maintenant aussi commander : {devices}."
 "0.4.19":
   one: "Tu entends de nouveau le point du matin et la vérification avant de dormir, même si des personnes sans téléphone à elles habitent la maison."
   list:

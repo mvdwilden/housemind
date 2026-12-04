@@ -1,5 +1,14 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.20":
+  one: "Eine Fernbedienung oder Taste zählt jetzt immer als deine Hand, egal was sie bedient: Licht, Vorhänge, Musik oder etwas anderes."
+  list:
+    - "Eine Automatisierung, die nur startet, wenn jemand eine Taste drückt oder einen Schalter umlegt, zählt als deine Hand, egal was sie bedient: Lampen, Vorhänge, Musik, Heizung, eine Szene oder den Alarm. Auch wenn eine Nachricht dazugehört."
+    - "HouseMind übernimmt eine solche Automatisierung nie, lernt aus jedem Tastendruck und lässt das Gerät danach eine Weile in Ruhe, genau wie wenn du es selbst bedienst."
+    - "Ein Gerät ist nie seine eigene Taste. Startet ein Schalter eine Automatisierung, die denselben Schalter wieder bedient, bleibt er eine Lampe, die HouseMind bedienen kann."
+    - "Bei Heute mit dieser Lampe steht 'Du, mit einer Taste', wenn jemand eine Fernbedienung oder Taste benutzt hat."
+    - "HouseMind schaltet den Alarm nie aus und öffnet nie ein Schloss, auch nicht nach einem Tastendruck."
+    - "Das darf HouseMind jetzt auch bedienen: {devices}."
 "0.4.19":
   one: "Den Morgenüberblick und den Check vor dem Schlafen hörst du wieder, auch wenn Menschen ohne eigenes Telefon im Haus wohnen."
   list:

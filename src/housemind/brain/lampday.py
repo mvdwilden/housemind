@@ -1,7 +1,7 @@
 """Vandaag met deze lamp (E5.19, design 73.14): what happened to one lamp today, and who went
-first – the day's rhythm, someone by hand, a rule at its moment, safety. Home Assistant's
-recorder keeps no brightness of lamps, so HouseMind keeps it itself: one day back, in memory,
-from what it sees happen (since its own start)."""
+first – the day's rhythm, someone by hand or with a button, a rule at its moment, safety. Home
+Assistant's recorder keeps no brightness of lamps, so HouseMind keeps it itself: one day back,
+in memory, from what it sees happen (since its own start)."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ class LampEvent:
     on: bool
     pct: float | None
     kelvin: float | None
-    who: str  # rhythm, hand, rule, safety, tried, answer, automation, other, housemind
+    who: str  # rhythm, hand, button, rule, safety, tried, answer, automation, other, housemind
     skill: str | None = None
     stand: str | None = None
 
@@ -39,7 +39,8 @@ class LampEvent:
 def who_did(change: StateChange, decision: Decision | None) -> tuple[str, str | None, str | None]:
     """Who went first for this change: (who, skill, stand)."""
     if change.source in (Source.PERSON, Source.PHYSICAL):
-        return "hand", None, None
+        # Through an automation that is the hand of the resident: a remote or button (E4.20).
+        return ("button" if change.cause else "hand"), None, None
     if change.source in (Source.AUTOMATION, Source.SIGNAL):
         return "automation", None, None
     if change.source is Source.OTHER_SYSTEM:

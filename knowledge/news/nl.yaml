@@ -1,5 +1,14 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.20":
+  one: "Een afstandsbediening of knop telt nu altijd als jouw hand, wat hij ook bedient: licht, gordijnen, muziek of iets anders."
+  list:
+    - "Een automatisering die alleen start als iemand op een knop drukt of een schakelaar omzet, telt als jouw hand, wat die ook bedient: lampen, gordijnen, muziek, verwarming, een scène of het alarm. Ook als er een bericht bij gaat."
+    - "HouseMind neemt zo'n automatisering nooit over, leert van elke druk op de knop en laat het apparaat daarna een tijd met rust, net als wanneer je het zelf bedient."
+    - "Een apparaat is nooit zijn eigen knop. Start een schakelaar een automatisering die diezelfde schakelaar weer bedient, dan blijft het een lamp die HouseMind kan bedienen."
+    - "Bij Vandaag met deze lamp staat 'Jij, met een knop' als iemand een afstandsbediening of knop gebruikte."
+    - "HouseMind zet het alarm nooit uit en opent nooit een slot, ook niet na een druk op een knop."
+    - "Dit mag HouseMind nu ook bedienen: {devices}."
 "0.4.19":
   one: "De ochtendbriefing en de check voor het slapen hoor je weer, ook als er mensen zonder eigen telefoon wonen."
   list:

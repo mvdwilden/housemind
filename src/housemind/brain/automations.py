@@ -16,10 +16,11 @@ HouseMind never makes, changes or deletes an automation (E1.12). It reads them:
 - **Give back** (E13.19): before HouseMind is removed, every automation it switched off goes
   back on.
 - **The hand of the resident** (E4.20): an automation that only starts when a person presses a
-  button or flips a switch, and only switches or dims lamps and switches, is no other system.
-  Its lamps are not only watched, HouseMind never takes it over, and what it does counts as the
-  person who pressed (``Reading.hand``; which triggers are a person's act is knowledge,
-  ``knowledge/hand.yaml``).
+  button or flips a switch is no other system, whatever it operates – lamps, curtains, music,
+  heating, a scene, the alarm. What it operates is not only watched, HouseMind never takes it
+  over, and what it does counts as the person who pressed (``Reading.hand``; which triggers are
+  a person's act and what a press may operate is knowledge, ``knowledge/hand.yaml``). A device
+  the automation itself operates is never its button: a lamp that starts it stays a lamp.
 - **A signal** (E3.52): an automation that nothing of daily life starts and that only uses lamps
   to show something – the colour of the alarm, the blink of the doorbell – does not light a room.
   It holds nothing, teaches nothing and stays on. HouseMind keeps off the lamp while the signal
@@ -91,11 +92,15 @@ _SIGN_DATA = frozenset(
 _BLINK_SECONDS = 60.0
 SIGNAL_MARGIN = timedelta(seconds=10)  # on top of its longest wait: the signal is really over
 SIGNAL_LEFT_ON = timedelta(hours=24)  # a signal that stays: at the latest then it is the lamp's
-# What a button may do and still be a person's hand (E4.20): lamps and switches on, off,
-# toggled or dimmed.
+# What a button does with lamps and switches and still is a person's hand (E4.20): on, off,
+# toggled or dimmed. Other devices: what ``does`` in ``knowledge/hand.yaml`` names.
 _HAND_DOES = frozenset(
     {"turn_on", "turn_off", "toggle", "brightness_increase", "brightness_decrease"}
 )
+# Home Assistant's own buttons and helpers: one that the automation puts back stays its button.
+_BUTTONS = frozenset({"input_boolean", "input_button", "button", "event"})
+# Turning anything on or off, by its own name: a hand when all it names may be operated.
+_ANY_ON_OFF = frozenset({"homeassistant.turn_on", "homeassistant.turn_off", "homeassistant.toggle"})
 
 
 class Status(StrEnum):
@@ -123,6 +128,9 @@ class Reading:
     # button or remote – and the switches and buttons that start it; None for any other.
     hand: Source | None = None
     switches: frozenset[str] = frozenset()
+    # What a hand lets HouseMind operate because it does more than lamps and switches, or
+    # because a device that starts it is no button of its own (E4.20) – for Wat is nieuw.
+    freed: frozenset[str] = frozenset()
     # A signal, and one that only switches lamps without teaching a rule (E3.52); ``does``: what
     # it does with devices, in the words of ``from_automations``.
     signal: bool = False
@@ -143,6 +151,8 @@ class HandWords:
     words: set[str] = field(default_factory=set)  # a press, in a device trigger's type
     not_words: set[str] = field(default_factory=set)  # … unless it is a sensor's
     domains: set[str] = field(default_factory=set)  # a switch or button in Home Assistant
+    does: set[str] = field(default_factory=set)  # what a press may operate
+    along: set[str] = field(default_factory=set)  # what may come along: a message
 
 
 def load_hand_words(directories: Iterable[Path]) -> HandWords:
@@ -159,6 +169,8 @@ def load_hand_words(directories: Iterable[Path]) -> HandWords:
         words.words.update(str(w).lower() for w in raw.get("device_words") or ())
         words.not_words.update(str(w).lower() for w in raw.get("not_words") or ())
         words.domains.update(str(d) for d in raw.get("domains") or ())
+        words.does.update(str(d) for d in raw.get("does") or ())
+        words.along.update(str(d) for d in raw.get("along") or ())
     return words
 
 
@@ -325,31 +337,56 @@ def _hand_trigger(
 
 def _hand(
     automation: HAAutomation, model: HouseModel, registry: dict[str, Entity], words: HandWords
-) -> tuple[Source | None, frozenset[str]]:
-    """The hand of the resident (E4.20): every trigger is a person's act, and it only switches
-    or dims lamps and switches – and may put its own button back. Whose hand, and its own
-    switches and buttons."""
-    if not automation.readable or automation.other or automation.starts or not automation.steps:
-        return None, frozenset()
+) -> tuple[Source | None, frozenset[str], frozenset[str]]:
+    """The hand of the resident (E4.20): every trigger is a person's act, and it only operates
+    what a person could operate themselves – lamps, curtains, music, heating, a scene, the
+    alarm –, perhaps with a message along. Whose hand, its own switches and buttons, and what
+    it frees (``Reading.freed``). A device it operates itself is no button of its own: a lamp
+    whose change starts it, as in an automation that switches a switch to where it already
+    is, stays a lamp; only a helper or button it puts back stays its button."""
+    none: tuple[Source | None, frozenset[str], frozenset[str]] = (None, frozenset(), frozenset())
+    if not automation.readable or not automation.steps:
+        return none
+    if len(automation.besides) != automation.other or not all(
+        b in ("target", "scene") or (b.startswith("device:") and b[len("device:") :] in words.does)
+        for b in automation.besides
+    ):
+        return none  # something HouseMind does not know, or another automation started
     sources = [_hand_trigger(t, model, registry, words) for t in automation.triggers]
     if not sources or None in sources:
-        return None, frozenset()
-    own = {
+        return none
+    starting = {
         entity.entity_id
         for trigger in automation.triggers
         for ref in trigger.entity_ids
         if (entity := _entity(model, registry, ref)) is not None
     }
+    operated: set[str] = set()
+    lamps_only = not automation.other and not automation.starts  # all it did before (0.4.20)
     for step in automation.steps:
         domain, _, service = step.action.partition(".")
-        if domain in ("light", "switch") and service in _HAND_DOES:
-            continue
         targets, exact = _targets(step, model, registry)
-        if domain == "input_boolean" and service == "turn_off" and exact and targets <= own:
-            continue  # it puts its own button back
-        return None, frozenset()
+        if domain in words.along:
+            lamps_only = False  # before 0.4.20 a message made it another system
+            continue  # a message or a spoken word along with it
+        if domain in ("light", "switch"):
+            if service not in _HAND_DOES:
+                return none
+        elif step.action in _ANY_ON_OFF:
+            kinds = {e.split(".", 1)[0] for e in targets}
+            if not exact or not targets or not kinds <= words.does:
+                return none
+            lamps_only = False
+        elif domain in words.does:
+            put_back = domain == "input_boolean" and service == "turn_off" and targets <= starting
+            lamps_only = lamps_only and put_back and exact
+        else:
+            return none
+        operated |= targets
+    own = {e for e in starting if e.split(".", 1)[0] in _BUTTONS or e not in operated}
+    freed = (starting - own) | (set() if lamps_only else operated)
     person = all(s is Source.PERSON for s in sources)
-    return (Source.PERSON if person else Source.PHYSICAL), frozenset(own)
+    return (Source.PERSON if person else Source.PHYSICAL), frozenset(own), frozenset(freed)
 
 
 def house_domain(
@@ -414,7 +451,9 @@ def read_automation(
     """Understand one automation: which devices, which skills × rooms, whether HouseMind
     does everything it does – and whether it is the hand of the resident (E4.20)."""
     registry = {e.registry_id: e for e in model.entities.values()}
-    hand, switches = _hand(automation, model, registry, words) if words else (None, frozenset())
+    hand, switches, freed = (
+        _hand(automation, model, registry, words) if words else (None, frozenset(), frozenset())
+    )
     kinds: set[str] = set()
     waits: list[float] = []  # how long "nobody" holds before it puts the lamps out (E5.2)
     late: list[float] = []  # when it puts the evening light out, after noon (E5.6)
@@ -521,6 +560,7 @@ def read_automation(
         unnamed,
         hand,
         switches,
+        freed,
         signal,
         lamps_only,
         frozenset(verbs),
@@ -675,6 +715,16 @@ class Automations:
             if reading.automation.enabled and reading.hand is not None:
                 out |= reading.switches
         return out
+
+    def freed(self) -> set[str]:
+        """What HouseMind may operate since a press counts as a person whatever it operates,
+        and a device is no button of its own (E4.20): only what no other automation that is on
+        still holds, and no one's own switch."""
+        out: set[str] = set()
+        for reading in self.readings.values():
+            if reading.automation.enabled and reading.hand is not None:
+                out |= reading.freed
+        return out - self.controlled() - self.hand_switches()
 
     def turned_off(self) -> list[str]:
         return sorted(e for e, s in self.status.items() if s is Status.TURNED_OFF)

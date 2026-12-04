@@ -930,6 +930,7 @@ ui:
       who:
         rhythm: "Het dagritme"
         hand: "Jij, met de hand"
+        button: "Jij, met een knop"
         rule: "{rule}"
         rule_stand: "{rule}: {stand}"
         safety: "Veiligheid"
@@ -3564,7 +3565,7 @@ help:
     q28: "Wat doet de Check-up?"
     a28: "HouseMind kijkt elk uur wat er stuk is in Home Assistant, ook back-ups en schijf. Iets belangrijks komt meteen als melding; ‘Bekijken’ laat zien wat er is. De hele pagina Check-up staat op Expert in het menu."
     q29: "Telt een knop of wandschakelaar als een automatisering?"
-    a29: "Nee. Een automatisering die alleen doorgeeft wat jullie zelf doen, is jullie eigen hand: een wandschakelaar, een afstandsbediening of een knop in de app die lampen of schakelaars aan, uit of om zet, of dimt. HouseMind bedient die lampen gewoon mee en vraagt nooit om haar uit te zetten; de knop blijft werken. Wat ze doet, telt als iets wat jullie deden, dus HouseMind blijft daarna even van de lamp af. De schakelaar zelf zet HouseMind nooit om."
+    a29: "Nee. Een automatisering die alleen start als iemand op een knop drukt of een schakelaar omzet, is jullie eigen hand, wat ze ook bedient: lampen, gordijnen, muziek, verwarming, een scène of het alarm, ook als er een bericht bij gaat. HouseMind bedient die apparaten gewoon mee en vraagt nooit om haar uit te zetten; de knop blijft werken. Wat ze doet, telt als iets wat jullie deden, dus HouseMind blijft daarna even van het apparaat af. De schakelaar zelf zet HouseMind nooit om; zet de automatisering alleen diezelfde schakelaar om, dan blijft het een gewone lamp. Het alarm zet HouseMind nooit uit en een slot opent het nooit."
     q30: "Wat zie ik bij Netwerk?"
     a30: "Kies bij Huis › Ruimtes ‘Netwerk’. {name} staat in het midden, met haar woord eronder; om haar heen de ruimtes, met hun apparaten als stipjes. Doet HouseMind iets, dan stroomt twintig seconden een lijn van de ruimte via {name} naar het apparaat: ‘stroomt nu’. Eronder blijft staan wat het laatst deed, met de tijd en ‘Waarom?’. Vraagt HouseMind iets, dan blijft een stippellijn staan zolang de vraag open is: ‘wacht op jou’. Eronder staan de vraag en ‘Doe het’ en ‘Nu niet’. Staat AI aan, dan zie je een gestippelde ring om {name}: de AI denkt mee, maar beslist niet."
     q31: "Hoe weet HouseMind of het ochtend, avond of nacht is?"

@@ -931,6 +931,7 @@ ui:
       who:
         rhythm: "Le rythme du jour"
         hand: "Toi, à la main"
+        button: "Toi, avec un bouton"
         rule: "{rule}"
         rule_stand: "{rule} : {stand}"
         safety: "Sécurité"
@@ -3567,7 +3568,7 @@ help:
     q28: "Que fait le Check-up ?"
     a28: "HouseMind vérifie chaque heure ce qui est cassé dans Home Assistant, aussi les sauvegardes et le disque. L'important arrive tout de suite comme message ; ‘Voir’ montre ce que c'est. Toute la page Check-up est dans le menu en Expert."
     q29: "Un bouton ou un interrupteur mural compte-t-il comme une automatisation ?"
-    a29: "Non. Une automatisation qui ne fait que transmettre ce que vous faites vous-mêmes est votre propre main : un interrupteur mural, une télécommande ou un bouton dans l'app qui allume, éteint ou bascule des lampes ou des interrupteurs, ou fait varier la lumière. HouseMind commande aussi ces lampes et ne demande jamais à la désactiver ; le bouton continue de marcher. Ce qu'elle fait compte comme ce que vous avez fait, donc HouseMind laisse ensuite la lampe tranquille un moment. HouseMind ne bascule jamais l'interrupteur lui-même."
+    a29: "Non. Une automatisation qui ne démarre que lorsque quelqu'un appuie sur un bouton ou bascule un interrupteur est votre propre main, quoi qu'elle commande : lampes, rideaux, musique, chauffage, une scène ou l'alarme, même quand un message l'accompagne. HouseMind commande aussi ces appareils et ne demande jamais à la désactiver ; le bouton continue de marcher. Ce qu'elle fait compte comme ce que vous avez fait, donc HouseMind laisse ensuite l'appareil tranquille un moment. HouseMind ne bascule jamais l'interrupteur lui-même ; si l'automatisation ne bascule que ce même interrupteur, il reste une lampe ordinaire. HouseMind ne désactive jamais l'alarme et n'ouvre jamais une serrure."
     q30: "Que vois-je sous Réseau ?"
     a30: "Sous Maison › Pièces, choisis ‘Réseau’. {name} est au milieu, avec son mot en dessous ; autour d'elle, les pièces, avec leurs appareils en petits points. Quand HouseMind fait quelque chose, une ligne circule vingt secondes de la pièce à l'appareil en passant par {name} : ‘circule maintenant’. En dessous reste ce qu'il a fait en dernier, avec l'heure et ‘Pourquoi ?’. Quand HouseMind demande quelque chose, une ligne pointillée reste tant que la question est ouverte : ‘t'attend’. En dessous, la question avec ‘Fais-le’ et ‘Pas maintenant’. Si l'IA est activée, tu vois un anneau en pointillés autour de {name} : l'IA réfléchit avec, mais ne décide jamais."
     q31: "Comment HouseMind sait-il si c'est le matin, le soir ou la nuit ?"

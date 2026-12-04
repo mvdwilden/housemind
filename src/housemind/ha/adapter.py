@@ -96,6 +96,10 @@ class HAAutomation:
     triggers: tuple[HATrigger, ...] = ()
     steps: tuple[HAStep, ...] = ()
     other: int = 0  # what it does besides device actions: scripts, scenes, notifications …
+    # What each of ``other`` is (E4.20): "device:<domain>" for a device's own action HouseMind
+    # does not name, "target" for a floor or label it cannot follow, "scene" for a scene in its
+    # short form, "other" for the rest.
+    besides: tuple[str, ...] = ()
     readable: bool = True  # False when Home Assistant did not give its configuration
     starts: tuple[str, ...] = ()  # the scenes and scripts it starts (E11.45)
     refs: tuple[str, ...] = ()  # all it points to: "entity:…", "device:…", "area:…" (B-236)

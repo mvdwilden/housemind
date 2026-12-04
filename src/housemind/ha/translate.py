@@ -335,28 +335,38 @@ def parse_conditions(raw: Any) -> list[HATrigger]:
 
 
 def _walk(
-    actions: Any, steps: list[HAStep], other: list[int], starts: list[str] | None = None
+    actions: Any,
+    steps: list[HAStep],
+    other: list[int],
+    starts: list[str] | None = None,
+    besides: list[str] | None = None,
 ) -> None:
     """Collect the device actions of an automation, also inside choose, if and repeat –
-    and the scenes and scripts it starts (E11.45)."""
+    and the scenes and scripts it starts (E11.45), and what each other action is (E4.20)."""
+
+    def aside(what: str) -> None:
+        other[0] += 1
+        if besides is not None:
+            besides.append(what)
+
     for raw in _as_list(actions):
         if isinstance(raw, list):
-            _walk(raw, steps, other, starts)
+            _walk(raw, steps, other, starts, besides)
             continue
         if not isinstance(raw, dict) or raw.get("enabled") is False:
             continue
         nested = False
         for option in _as_list(raw.get("choose")):
             if isinstance(option, dict):
-                _walk(option.get("sequence"), steps, other, starts)
+                _walk(option.get("sequence"), steps, other, starts, besides)
                 nested = True
         for key in ("then", "else", "default", "sequence", "parallel"):
             if key in raw:
-                _walk(raw[key], steps, other, starts)
+                _walk(raw[key], steps, other, starts, besides)
                 nested = True
         repeat = raw.get("repeat")
         if isinstance(repeat, dict):
-            _walk(repeat.get("sequence"), steps, other, starts)
+            _walk(repeat.get("sequence"), steps, other, starts, besides)
             nested = True
         if starts is not None and isinstance(raw.get("scene"), str):
             starts.append(raw["scene"])  # the short form: {"scene": "scene.evening"}
@@ -371,7 +381,7 @@ def _walk(
                 for key in _TARGET_KEYS
             }
             if ids["floor_id"] or ids["label_id"]:
-                other[0] += 1  # a target HouseMind cannot resolve to devices
+                aside("target")  # a target HouseMind cannot resolve to devices
             steps.append(
                 HAStep(
                     action=action,
@@ -394,9 +404,10 @@ def _walk(
                     )
                 )
             else:
-                other[0] += 1
+                aside(f"device:{raw['domain']}")  # opening a curtain, playing music …
         elif not nested and not (_NO_EFFECT & set(raw)) and "if" not in raw:
-            other[0] += 1  # scenes, events and anything else HouseMind does not do
+            # A scene in its short form, events and anything else HouseMind does not do.
+            aside("scene" if isinstance(raw.get("scene"), str) else "other")
 
 
 def _branches(raw: dict[str, Any]) -> list[Any]:
@@ -490,8 +501,9 @@ def parse_automation(state: State, config: dict[str, Any] | None) -> HAAutomatio
     steps: list[HAStep] = []
     other = [0]
     starts: list[str] = []
+    besides: list[str] = []
     actions = config.get("actions", config.get("action"))
-    _walk(actions, steps, other, starts)
+    _walk(actions, steps, other, starts, besides)
     return HAAutomation(
         entity_id=state.entity_id,
         name=name,
@@ -500,6 +512,7 @@ def parse_automation(state: State, config: dict[str, Any] | None) -> HAAutomatio
         triggers=triggers,
         steps=tuple(steps),
         other=other[0],
+        besides=tuple(besides),
         starts=tuple(dict.fromkeys(starts)),
         refs=refs_of(config),
         conditions=tuple(parse_conditions(config.get("conditions", config.get("condition")))),

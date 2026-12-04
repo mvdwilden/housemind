@@ -3,12 +3,16 @@ sentence on Informed, and a short list on Involved and Expert, in the person's o
 Once per version, until the person has read it. The full change list, in English, stays in
 Home Assistant's app store (E13.11): for one version it can be hundreds of lines.
 
-The words live in ``knowledge/news/<language>.yaml``, per version: ``one`` and ``list``.
+The words live in ``knowledge/news/<language>.yaml``, per version: ``one`` and ``list``. A line
+of the list may name a fact of this house, such as ``{devices}``; without that fact the line is
+left out.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
+from string import Formatter
 from typing import Any
 
 import yaml
@@ -29,8 +33,10 @@ def view(
     lang: str,
     level: int,
     version: str,
+    facts: Mapping[str, str] | None = None,
 ) -> dict[str, Any] | None:
-    """What one person sees, by level; None when there is nothing for them."""
+    """What one person sees, by level; None when there is nothing for them. ``facts`` fill the
+    lines that name something of this house (E4.20: which devices HouseMind may now operate)."""
     if level <= 1:
         return None
     entry = news.get(lang, {}).get(version) or news.get("en", {}).get(version)
@@ -40,5 +46,17 @@ def view(
     if level == 2:
         out["one"] = str(entry.get("one", ""))
     else:
-        out["list"] = [str(item) for item in entry.get("list", [])]
+        out["list"] = [
+            line for item in entry.get("list", []) if (line := _filled(str(item), facts or {}))
+        ]
     return out
+
+
+def _filled(line: str, facts: Mapping[str, str]) -> str | None:
+    """The line with this house's facts in it, or None when one of them is not there."""
+    names = [name for _, name, _, _ in Formatter().parse(line) if name]
+    if not names:
+        return line
+    if not all(facts.get(name) for name in names):
+        return None
+    return line.format_map({name: facts[name] for name in names})

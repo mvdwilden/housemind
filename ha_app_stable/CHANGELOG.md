@@ -13,6 +13,16 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.20 – 04-12-2026
+
+A remote or button now always counts as your hand, whatever it operates: lights, curtains, music or anything else.
+
+- An automation that only starts when someone presses a button or flips a switch counts as your hand, whatever it operates: lamps, curtains, music, heating, a scene or the alarm. Also when a message goes along.
+- HouseMind never takes over such an automation, learns from every press and leaves the device alone for a while afterwards, just as when you operate it yourself.
+- A device is never its own button. If a switch starts an automation that operates that same switch, it stays a lamp HouseMind can operate.
+- Today with this lamp says 'You, with a button' when someone used a remote or button.
+- HouseMind never turns the alarm off and never opens a lock, not even after a press of a button.
+
 ## 0.4.19 – 01-12-2026
 
 You hear the morning briefing and the check before bed again, also when people without a phone of their own live in the house.

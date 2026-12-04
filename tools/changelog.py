@@ -47,7 +47,10 @@ def make(current: str, today: date | None = None) -> str:
     for version in versions:
         entry = news[version]
         lines = [f"## {version} – {dates.get(version, stamp)}", "", str(entry["one"]).strip(), ""]
-        lines += [f"- {str(item).strip()}" for item in entry.get("list", [])]
+        # A line that names something of one house, such as {devices}, is not for everyone.
+        lines += [
+            f"- {str(item).strip()}" for item in entry.get("list", []) if "{" not in str(item)
+        ]
         picture = IMAGES / f"changelog-{version}.jpg"
         if picture.exists():
             data = base64.b64encode(picture.read_bytes()).decode("ascii")

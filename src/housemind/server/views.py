@@ -24,6 +24,7 @@ from housemind.ai.service import AI_TASK_PER_DAY
 from housemind.brain import alarm_reaction, groups, icons, news, security, setting_up
 from housemind.brain import parts as part_list
 from housemind.brain.automations import Status as AutomationStatus
+from housemind.brain.automations import house_domain
 from housemind.brain.briefing import PARTS
 from housemind.brain.care import CareSettings
 from housemind.brain.filters import PARTS as HOUSE_PARTS
@@ -1961,7 +1962,28 @@ def whats_new(hm: HouseMind, viewer: Viewer, lang: str) -> dict[str, Any] | None
     prefs = viewer.preferences
     if viewer.tablet or not prefs.get("onboarded") or prefs.get("seen_version") == __version__:
         return None
-    return news.view(hm.news, lang, viewer.level, __version__)
+    return news.view(hm.news, lang, viewer.level, __version__, {"devices": _freed_names(hm)})
+
+
+FREED_NAMED = 6  # the devices named in What is new; the rest as "(+N)"
+
+
+def _freed_names(hm: HouseMind) -> str:
+    """The devices HouseMind may operate now that a button is the hand of the resident
+    whatever it operates (E4.20): what a remote alone switched, which it only watched before."""
+    if hm.gate is None:
+        return ""
+    names = sorted(
+        {
+            entity.name
+            for entity_id in hm.automations.freed()
+            if (entity := hm.model.entities.get(entity_id)) is not None
+            and house_domain(entity, hm.catalog, hm.gate.state.roles, hm.skill_params)
+        },
+        key=str.casefold,
+    )
+    shown = ", ".join(names[:FREED_NAMED])
+    return f"{shown} (+{len(names) - FREED_NAMED})" if len(names) > FREED_NAMED else shown
 
 
 def language_names(hm: HouseMind, lang: str) -> dict[str, str]:

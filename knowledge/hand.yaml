@@ -1,8 +1,8 @@
 # The hand of the resident (E4.20): an automation that only starts when a person presses a
-# button or flips a switch, and only switches or dims lamps and switches, is no other system.
-# Its lamps are not only watched, HouseMind never asks to switch it off, and what it does counts
-# as a person (people win). These are Home Assistant's own words, not a house's; a house may add
-# its own in its own knowledge folder.
+# button or flips a switch is no other system, whatever it operates – lamps, curtains, music,
+# heating, a scene, the alarm. What it operates is not only watched, HouseMind never asks to
+# switch it off, and what it does counts as a person (people win). These are Home Assistant's own
+# words, not a house's; a house may add its own in its own knowledge folder.
 #
 # events: event triggers that are a person's act. "app" – an action in the phone app (counts as
 #   a person); "button" – a button or remote of an integration (counts as a wall switch).
@@ -11,9 +11,15 @@
 #   "action", such as a vibration sensor, is no person).
 # domains: a state or device trigger on an entity of these domains is a switch or button in Home
 #   Assistant (a wall switch, a helper, a button on a dashboard).
+# does: what a press may operate and still be a person's hand – anything a person could also
+#   operate themselves. A device of another kind, another automation started, or something
+#   HouseMind does not know keeps it what it is: an automation.
+# along: what may come along with it: a message or a spoken word.
 events:
   app: [ios.action_fired, mobile_app_notification_action]
   button: [zha_event, hue_event, deconz_event, shelly.click, lutron_caseta_button_event, homematic.keypress]
 device_words: [action, button, press, release, click, single, double, triple, long, hold, short, rotate, remote, tap, flip, slide, shake]
 not_words: [vibration, tilt, drop, fall, motion, occupancy, presence, door, window, contact, water, leak, smoke]
 domains: [switch, input_boolean, input_button, button, event]
+does: [light, switch, cover, media_player, fan, climate, humidifier, water_heater, valve, vacuum, lawn_mower, lock, alarm_control_panel, siren, remote, scene, script, input_boolean, input_select, input_number, input_button, button, number, select]
+along: [notify, persistent_notification, tts]

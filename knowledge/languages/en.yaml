@@ -931,6 +931,7 @@ ui:
       who:
         rhythm: "The day's rhythm"
         hand: "You, by hand"
+        button: "You, with a button"
         rule: "{rule}"
         rule_stand: "{rule}: {stand}"
         safety: "Safety"
@@ -3567,7 +3568,7 @@ help:
     q28: "What does the Check-up do?"
     a28: "HouseMind checks hourly what is broken in Home Assistant, also backups and disk. Important things come at once as a message; ‘View’ shows what it is. The whole Check-up page is in the menu on Expert."
     q29: "Does a button or wall switch count as an automation?"
-    a29: "No. An automation that only passes on what you do yourselves is your own hand: a wall switch, a remote or a button in the app that turns lamps or switches on, off or over, or dims them. HouseMind works those lamps as well and never asks to turn it off; the button keeps working. What it does counts as something you did, so HouseMind then leaves the lamp alone for a while. HouseMind never flips the switch itself."
+    a29: "No. An automation that only starts when someone presses a button or flips a switch is your own hand, whatever it operates: lamps, curtains, music, heating, a scene or the alarm, also when a message goes along. HouseMind works those devices as well and never asks to turn it off; the button keeps working. What it does counts as something you did, so HouseMind then leaves the device alone for a while. HouseMind never flips the switch itself; if the automation only switches that same switch, it stays an ordinary lamp. HouseMind never turns the alarm off and never opens a lock."
     q30: "What do I see under Network?"
     a30: "Under Home › Rooms, choose ‘Network’. {name} stands in the middle, with her word under her; around her are the rooms, with their devices as small dots. When HouseMind does something, a line flows for twenty seconds from the room through {name} to the device: ‘flowing now’. Under it stays what it did last, with the time and ‘Why?’. When HouseMind asks something, a dotted line stays for as long as the question is open: ‘waiting for you’. Under it are the question and ‘Do it’ and ‘Not now’. When AI is on, you see a dotted ring around {name}: the AI thinks along, but never decides."
     q31: "How does HouseMind know whether it is morning, evening or night?"

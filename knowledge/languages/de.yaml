@@ -931,6 +931,7 @@ ui:
       who:
         rhythm: "Der Tagesrhythmus"
         hand: "Du, von Hand"
+        button: "Du, mit einer Taste"
         rule: "{rule}"
         rule_stand: "{rule}: {stand}"
         safety: "Sicherheit"
@@ -3568,7 +3569,7 @@ help:
     q28: "Was macht der Check-up?"
     a28: "HouseMind schaut jede Stunde, was in Home Assistant kaputt ist, auch Backups und Speicher. Wichtiges kommt sofort als Meldung; ‚Ansehen‘ zeigt, was es ist. Die ganze Seite Check-up steht auf Experte im Menü."
     q29: "Zählt ein Knopf oder Wandschalter als Automatisierung?"
-    a29: "Nein. Eine Automatisierung, die nur weitergibt, was ihr selbst tut, ist eure eigene Hand: ein Wandschalter, eine Fernbedienung oder ein Knopf in der App, die Lampen oder Schalter ein-, aus- oder umschalten oder dimmen. HouseMind bedient diese Lampen mit und fragt nie, ob es sie ausschalten darf; der Knopf funktioniert weiter. Was sie tut, zählt wie etwas, das ihr getan habt, also lässt HouseMind die Lampe danach eine Weile in Ruhe. Den Schalter selbst schaltet HouseMind nie."
+    a29: "Nein. Eine Automatisierung, die nur startet, wenn jemand eine Taste drückt oder einen Schalter umlegt, ist eure eigene Hand, egal was sie bedient: Lampen, Vorhänge, Musik, Heizung, eine Szene oder die Alarmanlage, auch wenn eine Nachricht dazugehört. HouseMind bedient diese Geräte mit und fragt nie, ob es sie ausschalten darf; der Knopf funktioniert weiter. Was sie tut, zählt wie etwas, das ihr getan habt, also lässt HouseMind das Gerät danach eine Weile in Ruhe. Den Schalter selbst schaltet HouseMind nie; schaltet die Automatisierung nur denselben Schalter, bleibt er eine gewöhnliche Lampe. Die Alarmanlage schaltet HouseMind nie aus, und ein Schloss öffnet es nie."
     q30: "Was sehe ich unter Netzwerk?"
     a30: "Wähle unter Zuhause › Räume ‘Netzwerk’. {name} steht in der Mitte, mit ihrem Wort darunter; um sie herum die Räume, mit ihren Geräten als kleine Punkte. Tut HouseMind etwas, fließt zwanzig Sekunden lang eine Linie vom Raum über {name} zum Gerät: ‘fließt gerade’. Darunter bleibt stehen, was es zuletzt tat, mit der Uhrzeit und ‘Warum?’. Fragt HouseMind etwas, bleibt eine gepunktete Linie, solange die Frage offen ist: ‘wartet auf dich’. Darunter stehen die Frage und ‘Mach es’ und ‘Jetzt nicht’. Ist die KI an, siehst du einen gepunkteten Ring um {name}: Die KI denkt mit, entscheidet aber nie."
     q31: "Woher weiß HouseMind, ob Morgen, Abend oder Nacht ist?"
