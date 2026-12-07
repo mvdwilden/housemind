@@ -1,12 +1,13 @@
 """The App's Info and Documentation tabs in Home Assistant (E18.13, E18.14). The Info tab tells
 someone who has not installed HouseMind yet what it does for them, with three screens of the
-app; the Documentation tab explains it. Both are made from their sources by tools/app_docs.py,
-with the pictures inside, and the privacy statement in the Documentation is the App's own. Each
-test fails without it; what it checks is its docstring."""
+app and the brochure; the Documentation tab explains it. Both are made from their sources by
+tools/app_docs.py, with the screens inside, and the privacy statement in the Documentation is the
+App's own. Each test fails without it; what it checks is its docstring."""
 
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 
 import yaml
@@ -18,6 +19,7 @@ app_docs = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(app_docs)
 INFO = ROOT / "ha_app_stable" / "README.md"
 DOCS = ROOT / "ha_app_stable" / "DOCS.md"
+SITE = "https://mvdwilden.github.io/housemind/"
 
 
 def test_both_tabs_are_made_from_their_sources(tmp_path: Path) -> None:
@@ -33,13 +35,13 @@ def test_both_tabs_are_made_from_their_sources(tmp_path: Path) -> None:
 
 
 def test_the_info_tab_shows_what_it_does_for_you_and_how_to_start() -> None:
-    """Three screens first, then a day with HouseMind, what it takes off your hands, that it asks
-    first, Vesta, privacy and how to start – no beta any more, free to use and not to change
-    (PolyForm Strict), with the lowest Home Assistant the App asks for, and nothing for
+    """Support first, then three screens, a day with HouseMind, what it takes off your hands, that
+    it asks first, Vesta, privacy and how to start – no beta any more, free to use and not to
+    change (PolyForm Strict), with the lowest Home Assistant the App asks for, and nothing for
     developers."""
     info = INFO.read_text(encoding="utf-8")
-    first = info.index("![")
-    assert info[first:].startswith("![HouseMind on a phone")
+    first = info.index("![HouseMind on a phone")
+    assert info.index("### Support HouseMind") < first
     assert "data:image/jpeg;base64," in info[first : first + 200]
     for heading in (
         "## A day with HouseMind",
@@ -55,6 +57,26 @@ def test_the_info_tab_shows_what_it_does_for_you_and_how_to_start() -> None:
     assert "beta" not in info.lower() and f"version {lowest} or newer" in info
     assert "Demo mode" in info and "PolyForm Strict 1.0.0" in info
     assert "Development" not in info and "uv run" not in info
+
+
+def test_support_is_at_the_top_and_the_brochure_is_on_both_pages() -> None:
+    """On GitHub and on the Info tab the way to support HouseMind comes right under the title, and
+    the brochure is there to look at: every page a picture that opens the brochure at that page.
+    The website publishes docs, so every picture and the brochure itself are in docs/brochure."""
+    brochure = ROOT / "docs" / "brochure"
+    assert (brochure / "HouseMind.pdf").read_bytes().startswith(b"%PDF-")
+    pages = sorted(path.name for path in brochure.glob("*.jpg"))
+    assert pages == [f"page-{n:02d}.jpg" for n in range(1, 13)]
+    whole = f"{SITE}brochure/HouseMind.pdf"
+    for path, base in ((ROOT / "README.md", "docs/"), (INFO, SITE)):
+        text = path.read_text(encoding="utf-8")
+        top, _, rest = text.partition("### Support HouseMind")
+        assert rest and "![" not in top and top.count("\n#") <= 2, path  # a title, nothing more
+        assert f"]({whole})" in rest, path
+        shown = re.findall(r'<a href="([^"]+)"><img src="([^"]+)"', rest)
+        assert shown == [
+            (f"{whole}#page={n}", f"{base}brochure/{name}") for n, name in enumerate(pages, 1)
+        ], path
 
 
 def test_the_documentation_says_the_apps_own_privacy_statement() -> None:

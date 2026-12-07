@@ -2,6 +2,19 @@
 
 ## A house that thinks for itself.
 
+<!-- support:start – made by tools/build_support.py from docs/support.yaml -->
+### Support HouseMind
+
+Thank you to everyone who already supports HouseMind. HouseMind is free for everyone, without paid features. Support pays for the time to build it and to test it in real houses, and keeps it independent.
+
+[![GitHub Sponsors](https://img.shields.io/badge/-GitHub%20Sponsors-informational)](https://github.com/sponsors/mvdwilden) [![Buy Me a Coffee](https://img.shields.io/badge/-Buy%20Me%20a%20Coffee-informational)](https://buymeacoffee.com/mvdwilden)
+
+![Sponsors](https://img.shields.io/github/sponsors/mvdwilden) ![Stars](https://img.shields.io/github/stars/mvdwilden/housemind)
+
+Do you like it? A star on GitHub helps others find it. https://github.com/mvdwilden/housemind
+
+<!-- support:end -->
+
 You filled your house with smart lights, sensors and a thermostat. Then came the evenings of
 writing automations, fixing them, and writing them again. **HouseMind ends that.** It watches
 how your household really lives, learns it room by room, and then simply takes care of it. No
@@ -12,18 +25,25 @@ automations, scenes or dashboards to build. And it always tells you why it does 
 > Start with Demo mode if you like: an invented house to explore, while your own house is never
 > touched.
 
-<!-- support:start – made by tools/build_support.py from docs/support.yaml -->
-### Support HouseMind
+## HouseMind in twelve pages
 
-Thank you to everyone who already supports HouseMind. HouseMind is free for everyone, without paid features. Support pays for the time to build it and to test it in real houses, and keeps it independent.
+All that HouseMind can do, in pictures. Tap a page to read it, or
+[open the whole brochure](https://mvdwilden.github.io/housemind/brochure/HouseMind.pdf) (PDF, 3 MB).
 
-[![Buy Me a Coffee](https://img.shields.io/badge/-Buy%20Me%20a%20Coffee-informational)](https://buymeacoffee.com/mvdwilden)
-
-![Sponsors](https://img.shields.io/github/sponsors/mvdwilden) ![Stars](https://img.shields.io/github/stars/mvdwilden/housemind)
-
-Do you like it? A star on GitHub helps others find it. https://github.com/mvdwilden/housemind
-
-<!-- support:end -->
+<p align="center">
+<a href="https://mvdwilden.github.io/housemind/brochure/HouseMind.pdf#page=1"><img src="https://mvdwilden.github.io/housemind/brochure/page-01.jpg" width="32%" alt="Page 1: A house that thinks for itself"></a>
+<a href="https://mvdwilden.github.io/housemind/brochure/HouseMind.pdf#page=2"><img src="https://mvdwilden.github.io/housemind/brochure/page-02.jpg" width="32%" alt="Page 2: Your home adapts to you"></a>
+<a href="https://mvdwilden.github.io/housemind/brochure/HouseMind.pdf#page=3"><img src="https://mvdwilden.github.io/housemind/brochure/page-03.jpg" width="32%" alt="Page 3: What HouseMind takes care of"></a>
+<a href="https://mvdwilden.github.io/housemind/brochure/HouseMind.pdf#page=4"><img src="https://mvdwilden.github.io/housemind/brochure/page-04.jpg" width="32%" alt="Page 4: For everyone at home"></a>
+<a href="https://mvdwilden.github.io/housemind/brochure/HouseMind.pdf#page=5"><img src="https://mvdwilden.github.io/housemind/brochure/page-05.jpg" width="32%" alt="Page 5: First watch, then ask, and only then do it"></a>
+<a href="https://mvdwilden.github.io/housemind/brochure/HouseMind.pdf#page=6"><img src="https://mvdwilden.github.io/housemind/brochure/page-06.jpg" width="32%" alt="Page 6: The story of one lamp"></a>
+<a href="https://mvdwilden.github.io/housemind/brochure/HouseMind.pdf#page=7"><img src="https://mvdwilden.github.io/housemind/brochure/page-07.jpg" width="32%" alt="Page 7: Vesta, the voice of your home"></a>
+<a href="https://mvdwilden.github.io/housemind/brochure/HouseMind.pdf#page=8"><img src="https://mvdwilden.github.io/housemind/brochure/page-08.jpg" width="32%" alt="Page 8: See what your home does"></a>
+<a href="https://mvdwilden.github.io/housemind/brochure/HouseMind.pdf#page=9"><img src="https://mvdwilden.github.io/housemind/brochure/page-09.jpg" width="32%" alt="Page 9: Smart with energy"></a>
+<a href="https://mvdwilden.github.io/housemind/brochure/HouseMind.pdf#page=10"><img src="https://mvdwilden.github.io/housemind/brochure/page-10.jpg" width="32%" alt="Page 10: When something goes wrong"></a>
+<a href="https://mvdwilden.github.io/housemind/brochure/HouseMind.pdf#page=11"><img src="https://mvdwilden.github.io/housemind/brochure/page-11.jpg" width="32%" alt="Page 11: Questions and answers"></a>
+<a href="https://mvdwilden.github.io/housemind/brochure/HouseMind.pdf#page=12"><img src="https://mvdwilden.github.io/housemind/brochure/page-12.jpg" width="32%" alt="Page 12: Safe, private and free"></a>
+</p>
 
 ## A day with HouseMind
 
