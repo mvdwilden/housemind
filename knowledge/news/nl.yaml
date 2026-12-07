@@ -1,5 +1,13 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.27":
+  one: "De voorstellen bij Namen en indeling passen nu beter bij jouw huis."
+  list:
+    - "In de Check-up staat sinds kort Namen en indeling: voorstellen voor duidelijke namen, ruimtes, labels en categorieën in Home Assistant. Er verandert pas iets als je op Doe maar tikt."
+    - "Staat bij jullie de ruimte meestal voorin de naam, zoals 'Keuken lamp', dan houdt HouseMind dat nu echt aan. Ook lampen die je met rust laat, tellen daarvoor mee."
+    - "Een apparaat heet nooit meer alleen naar een bewoner, of alleen 'links' of 'boven'."
+    - "De groepen in de meterkast blijven daar. HouseMind stelt niet meer voor om ze te verplaatsen of een ander label te geven."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.26":
   one: "Doet HouseMind iets op Autonoom, dan gaat de automatisering daarvoor nu vanzelf uit, en weer aan als HouseMind ermee stopt."
   list:

@@ -17,7 +17,7 @@ SHOWN_WARNINGS = 3  # automations named with a warning; the rest is a number
 async def naming_view(hm: HouseMind) -> dict[str, Any]:
     await hm.naming_load()
     house = hm.naming_house()
-    style = naming.style_of(house, naming.things(hm.model))
+    style = naming.style_of(house)
     rooms = sorted(hm.model.areas.values(), key=lambda area: area.name.casefold())
     return {
         "style": naming.KEEP if style.keep else naming.SHORT,

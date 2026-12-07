@@ -1,5 +1,13 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.27":
+  one: "Les propositions de Noms et classement conviennent maintenant mieux à ta maison."
+  list:
+    - "Depuis peu, le Check-up contient Noms et classement : des propositions de noms, pièces, étiquettes et catégories clairs dans Home Assistant. Rien ne change tant que tu ne touches pas Vas-y."
+    - "Si vos noms commencent le plus souvent par la pièce, comme « Cuisine lampe », HouseMind garde maintenant vraiment cette manière. Les lampes que tu laisses tranquilles comptent aussi."
+    - "Un appareil ne porte plus jamais seulement le nom d'un habitant, ou juste « gauche » ou « haut »."
+    - "Les interrupteurs du tableau électrique y restent. HouseMind ne propose plus de les déplacer ni de leur donner une autre étiquette."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.26":
   one: "Si HouseMind fait quelque chose en Autonome, l'automatisation correspondante se désactive maintenant d'elle-même, et se réactive quand HouseMind arrête."
   list:

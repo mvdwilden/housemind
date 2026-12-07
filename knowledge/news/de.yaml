@@ -1,5 +1,13 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.27":
+  one: "Die Vorschläge bei Namen und Ordnung passen jetzt besser zu deinem Haus."
+  list:
+    - "Im Check-up gibt es seit Kurzem Namen und Ordnung: Vorschläge für klare Namen, Räume, Labels und Kategorien in Home Assistant. Es ändert sich erst etwas, wenn du auf Mach das tippst."
+    - "Beginnen eure Namen meistens mit dem Raum, wie ‚Küche Lampe‘, bleibt HouseMind jetzt wirklich dabei. Auch Lampen, die du in Ruhe lässt, zählen dafür mit."
+    - "Ein Gerät heißt nie mehr nur nach einem Bewohner oder nur ‚links‘ oder ‚oben‘."
+    - "Die Schalter im Sicherungskasten bleiben dort. HouseMind schlägt nicht mehr vor, sie zu verschieben oder ihnen ein anderes Label zu geben."
+    - "Nach dem Update musst du nichts neu einstellen."
 "0.4.26":
   one: "Macht HouseMind etwas auf Selbstständig, geht die Automatisierung dafür jetzt von selbst aus, und wieder an, wenn HouseMind damit aufhört."
   list:

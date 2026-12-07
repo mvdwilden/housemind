@@ -97,6 +97,26 @@ async def test_it_shows_now_and_the_proposal_and_changes_nothing(tmp_path: Path)
     await hm.stop()
 
 
+async def test_a_thing_is_never_called_after_a_resident(tmp_path: Path) -> None:
+    """With the room out of the names, 'Woonkamer Sophie' would be just 'Sophie': HouseMind knows
+    that is someone who lives here, and leaves the name as it is."""
+    hm, _, ha = await _start(tmp_path)
+    ha.users_list.append(HAUser("demo-user-3", "Sophie", is_admin=False))
+    for key, name in (("cast", "Woonkamer Sophie"), ("radio", "Woonkamer radio")):
+        _device(
+            ha,
+            Device(f"d-{key}", name, "living", "cast"),
+            Entity(f"media_player.{key}", f"r-{key}", name),
+        )
+    await hm._refresh_model()
+    await hm._refresh_labels()
+    assert await hm.naming_style("short")
+    items = await _items(hm)
+    assert "naming_name:d-cast" not in items
+    assert items["naming_name:d-radio"]["to"] == "Radio"
+    await hm.stop()
+
+
 async def test_laat_zo_is_not_asked_again(tmp_path: Path) -> None:
     """'Laat zo' takes it off the list, until an administrator turns that back."""
     hm, _, _ = await _start(tmp_path)

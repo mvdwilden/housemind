@@ -109,6 +109,20 @@ def test_the_room_in_front_stays_where_the_house_does_it_so() -> None:
     assert found["Presence Sensor - Keuken"].why == "style"
 
 
+def test_what_is_left_alone_says_too_how_the_house_does_it() -> None:
+    """The lamps hang in groups and are left alone: they get no new name, but they do say that
+    this house puts the room in front, and their names are taken (found in a real house,
+    07-12-2026)."""
+    b = Building().lamps("{room} - Lamp {n}")
+    b.model.left_alone |= {f"light.living_{i}" for i in range(1, 7)}
+    b.device("Lamp 1 - Woonkamer", "living", "light.l")
+    b.device("Presence Sensor - Keuken", "kitchen", "binary_sensor.p", device_class="occupancy")
+    assert {n: p.to for n, p in b.find("name").items()} == {
+        "Lamp 1 - Woonkamer": "Woonkamer - Lamp 7",
+        "Presence Sensor - Keuken": "Keuken - Presence Sensor",
+    }
+
+
 def test_the_room_goes_out_where_an_administrator_wants_it_so() -> None:
     """'Kamer in de naam: weghalen': the short name, as Home Assistant advises."""
     b = Building().lamps("{room} - Lamp {n}", count=2).device("Leeslamp", "living", "light.r")
@@ -118,6 +132,27 @@ def test_the_room_goes_out_where_an_administrator_wants_it_so() -> None:
         "Woonkamer - Lamp 2": "Lamp 2",
     }
     assert b.find("name", style=naming.KEEP) == {}
+
+
+def test_what_is_left_of_a_name_says_what_it_is() -> None:
+    """Without the room, only whose it is ("Sophie"), which one ("links") or another room would be
+    left: that is no name for a thing. With an ordinary word for it, it gets that word; else the
+    name stays as it is (found in a real house, 07-12-2026)."""
+    b = Building()
+    for name in ("Woonkamer Sophie", "Woonkamer links", "Woonkamer Keuken", "Woonkamer Radio"):
+        b.device(name, "living", f"media_player.{name[-3:].lower()}")
+    b.device("Woonkamer - Sophie", "living", "light.s").device(
+        "Woonkamer Links", "living", "light.l"
+    )
+    b.device("WKR Daan", "living", "media_player.w")
+    people = {"sophie", "daan"}
+    found = b.find("name", style=naming.SHORT, person=lambda w: w.lower() in people)
+    assert {n: p.to for n, p in found.items()} == {
+        "Woonkamer Radio": "Radio",
+        "Woonkamer - Sophie": "Lamp Sophie",
+        "Woonkamer Links": "Lamp links",
+        "WKR Daan": "Woonkamer Daan",
+    }
 
 
 def test_a_technical_name_becomes_what_it_is() -> None:
@@ -225,6 +260,35 @@ def test_another_room_is_a_careful_proposal() -> None:
     assert found.to == "kitchen" and found.joins and not found.ticked
 
 
+def _cupboard() -> Building:
+    b = Building()
+    for i, name in enumerate(("Keuken spots", "Hal groep", "Woonkamer zonwering", "TV groep")):
+        b.device(name, "closet", f"switch.g{i}")
+    for label in ("Curtains", "Media"):
+        b.model.labels[label.lower()] = Label(label.lower(), label)
+    return b
+
+
+def test_the_groups_of_a_meter_cupboard_stay_there() -> None:
+    """Three switches or more in one room that are called after other rooms: they give the house
+    its power. Nobody wants them in the kitchen, where a rule could switch them off, or among the
+    curtains (found in a real house, 07-12-2026)."""
+    b = _cupboard()
+    assert b.find("room") == {} and b.find("label") == {}
+    b.device("Keuken lamp", "closet", "light.l")  # a lamp in the cupboard is another matter
+    assert list(b.find("room")) == ["Keuken lamp"]
+    b.device("Zonwering", "living", "switch.z")  # and a socket in a room too
+    assert {n: p.to for n, p in b.find("label").items()} == {"Zonwering": "curtains"}
+
+
+def test_a_switch_in_the_cupboard_that_is_a_lamp_may_go() -> None:
+    """HouseMind knows for sure that it switches lamps in the kitchen: there it belongs."""
+    roles = {"switch.g0": "light"}
+    found = _cupboard().find("room", roles=roles, sure=frozenset(roles))
+    assert {n: p.to for n, p in found.items()} == {"Keuken spots": "kitchen"}
+    assert not found["Keuken spots"].ticked
+
+
 def test_a_door_between_two_rooms_stays_where_it_is() -> None:
     """'Deur Keuken' in the hall is the door from the hall to the kitchen. And a person who gave
     one part a room of its own knows better."""
@@ -290,6 +354,15 @@ def test_a_socket_gets_the_label_of_what_hangs_on_it() -> None:
     assert unsure.ai and not unsure.ticked
 
 
+def test_a_socket_that_is_ordered_already_gets_no_other_label() -> None:
+    """Someone gave it 'Energie': that says what it is for, whatever its name says."""
+    b = Building().device("Zonwering", "living", "switch.z")
+    b.model.labels |= {"c": Label("c", "Curtains"), "e": Label("e", "Energie")}
+    assert b.find("label")["Zonwering"].to == "c"
+    b.model.devices["d-switch.z"] = replace(b.model.devices["d-switch.z"], labels=("e",))
+    assert b.find("label") == {}
+
+
 def test_an_automation_gets_the_category_it_is_about() -> None:
     """The house's own category for lamps, whatever it is called; one that has a category keeps
     it, and one about two things gets none."""
@@ -300,6 +373,15 @@ def test_an_automation_gets_the_category_it_is_about() -> None:
     found = b.find("category")
     assert {n: p.to for n, p in found.items()} == {"Gang bij beweging": "c1"}
     assert found["Gang bij beweging"].ticked
+
+
+def test_an_automation_that_also_sends_a_message_is_not_about_messages() -> None:
+    """It does something HouseMind has no word for, and tells so: then HouseMind does not know
+    what it is about. One that only tells is about messages."""
+    b = Building()
+    b.model.categories["m"] = Category("m", "automation", "Meldingen")
+    b.automation("Planning", "messages", "other").automation("Post", "messages")
+    assert {n: p.to for n, p in b.find("category").items()} == {"Post": "m"}
 
 
 def test_a_new_category_only_where_it_helps() -> None:

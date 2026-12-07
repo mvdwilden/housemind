@@ -13,6 +13,16 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.27 – 07-12-2026
+
+The proposals in Names and order now fit your house better.
+
+- The Check-up has had Names and order for a short while: proposals for clear names, rooms, labels and categories in Home Assistant. Nothing changes until you tap Go ahead.
+- If your names mostly begin with the room, like 'Kitchen lamp', HouseMind now really keeps to that. Lamps you leave alone count for it too.
+- A device is never again called only after a resident, or just 'left' or 'upstairs'.
+- The switches in the fuse box stay there. HouseMind no longer proposes to move them or to give them another label.
+- After the update you do not have to set anything up again.
+
 ## 0.4.26 – 07-12-2026
 
 If HouseMind does something on Autonomous, the automation for it now goes off by itself, and back on when HouseMind stops.

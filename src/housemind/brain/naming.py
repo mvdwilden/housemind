@@ -92,6 +92,7 @@ SAME_KIND = 5  # this many of a kind say how the house does it
 MOST = 0.85  # … when this share of them does
 IN_FRONT = 1 / 3  # this share of the names with the room in front: the house's own way
 CATEGORY_FROM = 5  # without categories of its own: only with this many automations
+FEEDS = 3  # this many switches in one room called after another: a meter cupboard
 
 _EDGES = " \t-–—:|/_,.·#"
 _TOKEN = re.compile(r"[^\s,;()\[\]|+&]+")
@@ -160,6 +161,7 @@ class House:
     hints: LabelHints
     words: NamingWords
     language: str = "en"
+    person: Callable[[str], bool] = lambda _word: False  # the name of someone who lives here
     style: str | None = None  # what an administrator chose; None: as the house does it
     roles: Mapping[str, str] = field(default_factory=dict)  # what hangs on a switch
     sure: frozenset[str] = frozenset()  # the roles HouseMind is sure of
@@ -189,8 +191,18 @@ class Style:
 
 
 def things(model: HouseModel) -> list[Thing]:
-    """The real devices of the house, and the entities without a device that stand alone. Not a
-    program or add-on, a phone, or what an administrator left alone."""
+    """What may get a clearer name: not what an administrator left alone."""
+    return [t for t in everything(model) if not _left_alone(model, t)]
+
+
+def _left_alone(model: HouseModel, thing: Thing) -> bool:
+    return thing.main.entity_id in model.left_alone or thing.main.entity_id in model.held
+
+
+def everything(model: HouseModel) -> list[Thing]:
+    """The real devices of the house, and the entities without a device that stand alone, also
+    what is left alone: it says how this house names its things. Not a program or add-on, or a
+    phone."""
     out: list[Thing] = []
     for device in model.devices.values():
         if device.service or device.disabled:
@@ -198,8 +210,6 @@ def things(model: HouseModel) -> list[Thing]:
         parts = tuple(e for e in model.on_device(device.id) if _primary(e))
         main = _main(parts)
         if main is None or any(e.platform in _NOT_A_THING for e in parts):
-            continue
-        if main.entity_id in model.left_alone or main.entity_id in model.held:
             continue
         area = model.area_of(main.entity_id)
         out.append(
@@ -218,7 +228,7 @@ def things(model: HouseModel) -> list[Thing]:
     for entity in model.entities.values():
         if entity.device_id or entity.domain not in _LOOSE or not _primary(entity):
             continue
-        if not entity.unique_id or entity.entity_id in model.left_alone:
+        if not entity.unique_id:
             continue
         area = model.area_of(entity.entity_id)
         out.append(
@@ -309,13 +319,14 @@ def short_for(model: HouseModel, token: str, words: NamingWords) -> str | None:
 # -- how this house names its things ------------------------------------------------------------
 
 
-def style_of(house: House, found: list[Thing]) -> Style:
+def style_of(house: House) -> Style:
     """The room in front of the names when an administrator wants it so, or when the house does
-    it already: most of the names with a room in them have it in front, and it is no exception."""
+    it already: most of the names with a room in them have it in front, and it is no exception.
+    Every name counts, also of what is left alone: lamps in a group often are."""
     front, elsewhere, total = 0, 0, 0
     between: Counter[str] = Counter()
     capitals = 0
-    for thing in found:
+    for thing in everything(house.model):
         area = house.model.areas.get(thing.area_id or "")
         if area is None:
             continue
@@ -344,11 +355,12 @@ def style_of(house: House, found: list[Thing]) -> Style:
 def find(house: House) -> list[Proposal]:
     """Everything that could be clearer, what helps HouseMind itself first."""
     found = things(house.model)
-    style = style_of(house, found)
+    style = style_of(house)
+    feeds = _feeds(house)
     out = [
-        *_rooms(house, found),
+        *_rooms(house, found, feeds),
         *_names(house, found, style),
-        *_labels(house, found),
+        *_labels(house, found, feeds),
         *_categories(house),
     ]
     return sorted(out, key=lambda p: (not p.helps, KINDS.index(p.kind), not p.ticked))
@@ -363,7 +375,7 @@ def for_an_ai(house: House, left: Container[str] = ()) -> list[Thing]:
     """The things with a technical name HouseMind has no word for: an AI may say what they are.
     Not what an administrator left as it is."""
     found = things(house.model)
-    style = style_of(house, found)
+    style = style_of(house)
     return [
         thing
         for thing in found
@@ -405,16 +417,42 @@ def _proposal(kind: str, thing: Thing, **more: Any) -> Proposal:
 # -- the room --
 
 
-def _rooms(house: House, found: list[Thing]) -> list[Proposal]:
+def _rooms(house: House, found: list[Thing], feeds: Container[str]) -> list[Proposal]:
     out: list[Proposal] = []
     for thing in found:
-        proposal = _room(house, thing)
+        proposal = _room(house, thing, thing.target in feeds)
         if proposal is not None:
             out.append(proposal)
     return out
 
 
-def _room(house: House, thing: Thing) -> Proposal | None:
+def _feeds(house: House) -> frozenset[str]:
+    """The switches of a meter cupboard: each gives a part of the house its power. They are called
+    after what they feed, hang together in one room, and stay there. Such a room has several
+    switches that are called after another one. A switch HouseMind knows to be a lamp is none."""
+    elsewhere: dict[str, list[bool]] = {}  # per room: whether its switches name another one
+    away: list[Thing] = []
+    for thing in everything(house.model):
+        if thing.main.domain != "switch" or not thing.area_id:
+            continue
+        said = _said_rooms(house, thing.name)
+        if thing.area_id in said:
+            continue
+        elsewhere.setdefault(thing.area_id, []).append(bool(said))
+        away.append(thing)
+    return frozenset(
+        thing.target
+        for thing in away
+        if sum(elsewhere[thing.area_id or ""]) >= FEEDS and not _is_lamp(house, thing)
+    )
+
+
+def _is_lamp(house: House, thing: Thing) -> bool:
+    entity_id = thing.main.entity_id
+    return house.roles.get(entity_id) == "light" and entity_id in house.sure
+
+
+def _room(house: House, thing: Thing, feeds: bool) -> Proposal | None:
     model = house.model
     if not any(_room_matters(e) for e in thing.parts):
         return None
@@ -430,8 +468,8 @@ def _room(house: House, thing: Thing) -> Proposal | None:
         if len(said) == 1:
             return _to_room(house, thing, None, next(iter(said)), "no_room")
         return _proposal("room", thing, why="no_room_choose", helps=True, joins=_joins(thing))
-    if is_group or thing.main.area_id is not None:
-        return None  # a person gave this part a room of its own
+    if feeds or is_group or thing.main.area_id is not None:
+        return None  # a fuse group hangs where it hangs; a person gave this part its own room
     if thing.main.domain in _BETWEEN or thing.main.device_class in _BETWEEN_CLASSES:
         return None  # a door, a window, a lock or a camera: it stands between two rooms
     said = _said_rooms(house, thing.name)
@@ -505,6 +543,9 @@ def room_warnings(house: House, here: str | None, there: str) -> tuple[str, ...]
 def _names(house: House, found: list[Thing], style: Style) -> list[Proposal]:
     """The names that could be clearer. No two things in one room end up with the same name."""
     taken: dict[str, set[str]] = {}
+    for thing in everything(house.model):
+        if _left_alone(house.model, thing):  # it keeps its name
+            taken.setdefault(thing.area_id or "", set()).add(thing.name.casefold())
     given: dict[tuple[str, str], Thing] = {}
     renamed: list[tuple[Thing, str | None, str, dict[str, Any], bool]] = []
     for thing in found:
@@ -576,12 +617,14 @@ def _one_and_the_same(one: Thing, other: Thing) -> bool:
 
 
 def _unique(name: str, taken: set[str]) -> str:
+    """ "Lamp" → "Lamp 2", and "Lamp 2" → "Lamp 3"."""
     if name.casefold() not in taken:
         return name
-    number = 2
-    while f"{name} {number}".casefold() in taken:
+    numbered = re.fullmatch(r"(.*\D) (\d{1,2})", name)
+    base, number = (numbered[1], int(numbered[2])) if numbered else (name, 1)
+    while (found := f"{base} {number + 1}").casefold() in taken:
         number += 1
-    return f"{name} {number}"
+    return found
 
 
 def _better(
@@ -641,8 +684,10 @@ def _finish(
                 if word is None:
                     return None if why == "style" else (None, why, params, sure)
                 rest = f"{word} {rest}".strip()
-            elif not style.keep and _only_where(house, rest) and (word := _kind_word(house, thing)):
-                rest = f"{word} {rest.lower()}"  # "links boven" → "Lamp links boven"
+            elif not style.keep and _only_which(house, rest):
+                # "links boven" → "Lamp links boven"; without a word for it, the room says more
+                word = _kind_word(house, thing)
+                rest = f"{word} {_small(house, rest)}" if word else text
             text = style.behind(area.name, rest) if style.keep else rest
     elif why and style.keep and area is not None:
         text = _behind_a_room(house, text.strip(_EDGES), area.name, style)
@@ -654,12 +699,25 @@ def _finish(
     return new, why, params, sure
 
 
-def _only_where(house: House, text: str) -> bool:
-    """Only which one it is ("links boven"), not what."""
-    if house.lexicon is None:
-        return False
-    where = house.lexicon.sides | house.lexicon.alone
-    return all(w in where or w.isdigit() for w in plain(text).split())
+def _only_which(house: House, text: str) -> bool:
+    """Only which one it is ("links boven"), whose ("Anna") or where ("Keuken"), not what."""
+    for start, end in sorted(rooms_said(house.model, text).values(), reverse=True):
+        text = f"{text[:start]} {text[end:]}"
+    where = _where(house)
+    return all(
+        not plain(word) or word.isdigit() or plain(word) in where or house.person(word)
+        for word in (token.strip(_EDGES) for token in _TOKEN.findall(text))
+    )
+
+
+def _where(house: House) -> Container[str]:
+    return house.lexicon.sides | house.lexicon.alone if house.lexicon is not None else ()
+
+
+def _small(house: House, text: str) -> str:
+    """ "Links Boven" → "links boven": behind what it is. A name of someone keeps its capital."""
+    where = _where(house)
+    return " ".join(w.lower() if plain(w) in where else w for w in text.split())
 
 
 def _behind_a_room(house: House, text: str, room: str, style: Style) -> str:
@@ -812,10 +870,14 @@ def _kind_word(house: House, thing: Thing) -> str | None:
 # -- the label --
 
 
-def _labels(house: House, found: list[Thing]) -> list[Proposal]:
+def _labels(house: House, found: list[Thing], feeds: Container[str]) -> list[Proposal]:
     out = [*_like_the_rest(house, found), *_like_its_family(house)]
     done = {p.target for p in out}
-    out += [p for t in found if t.target not in done and (p := _for_a_switch(house, t))]
+    out += [
+        p
+        for t in found
+        if t.target not in done and t.target not in feeds and (p := _for_a_switch(house, t))
+    ]
     return out
 
 
@@ -896,8 +958,8 @@ def _for_a_switch(house: House, thing: Thing) -> Proposal | None:
     if main.domain != "switch" or len([e for e in thing.parts if e.domain == "switch"]) > 1:
         return None
     model = house.model
-    if any(_hint_of(house, label) for label in _labels_of(model, thing)):
-        return None
+    if any(_ordered(house, label) for label in _labels_of(model, thing)):
+        return None  # a person said already what it is for
     role = house.roles.get(main.entity_id)
     if role == "light":
         part, why, sure = "lighting", "switch_role", main.entity_id in house.sure
@@ -915,6 +977,14 @@ def _for_a_switch(house: House, thing: Thing) -> Proposal | None:
         helps=True,
         ai=not sure,
         ticked=proposal.ticked and sure and not label.startswith(NEW),
+    )
+
+
+def _ordered(house: House, label_id: str) -> bool:
+    """A label that says what a thing is for: a part of the house, or a group such as energy."""
+    label = house.model.labels.get(label_id)
+    return label is not None and bool(
+        _hint_of(house, label_id) or house.words.group_named(label.name)
     )
 
 
@@ -1021,7 +1091,7 @@ def _group_of(house: House, config: Configured) -> tuple[str | None, str, bool]:
         return "energy", "energy", False
     parts = [p for p in config.parts if p != "other"]
     groups = {g for p in parts if (g := house.words.group_of(p)) is not None}
-    if len(groups) > 1:
+    if len(groups) > 1 or "other" in config.parts:
         groups.discard("messages")  # it also says so: that is not what it is about
     if len(groups) == 1:
         return groups.pop(), "does", False

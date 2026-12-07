@@ -130,6 +130,7 @@ class NamingPart(Part):
             hints=self.label_hints,
             words=self.naming_words,
             language=language,
+            person=self.names._person,
             style=self.naming_chosen,
             roles=roles,
             sure=frozenset(roles) - frozenset(unsure),
