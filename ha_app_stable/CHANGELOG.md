@@ -13,6 +13,17 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.24 – 07-12-2026
+
+If you leave something alone, HouseMind is now honest about it, and the rest of the house simply works on.
+
+- Setting a group of lamps over several rooms to Leave alone no longer quietly stops whole rooms. Only that group is left alone; the lamps work on as usual, room by room.
+- Want those lamps left alone too? Choose that at the lamps themselves. A group in one room still keeps everything in it still.
+- Brain now says Left alone instead of Autonomous when HouseMind keeps off something because you asked. The step and what it learned are kept.
+- Did HouseMind take over an automation, and do you leave alone something it operates? Then it goes back on at once. Undo that, and HouseMind takes it over again by itself.
+- If you set a window sensor to Leave alone, HouseMind no longer loses what it learned about the heating with a window open.
+- After the update you do not have to set anything up again.
+
 ## 0.4.23 – 07-12-2026
 
 If the air in a room is bad for too long, you now hear it on your phone at once.

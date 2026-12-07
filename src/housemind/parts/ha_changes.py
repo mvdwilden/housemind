@@ -279,8 +279,10 @@ class HAChangesPart(Part):
         lamps' room. A group over several rooms only gathers.
 
         Met rust laten (E3.29, the administrator's choice): a group ticked holds itself and
-        everything in it – no group with any of that in it steers. A lamp ticked by itself is
-        never addressed on its own, but a group that steers takes it along."""
+        everything in it – no group with any of that in it steers. Only a group over several
+        rooms holds nothing but itself: it gathers lamps of other rooms, and one tick there
+        made whole rooms stand still without anyone seeing it (B-518). A lamp ticked by itself
+        is never addressed on its own, but a group that steers takes it along."""
         assert self.world is not None and self.gate is not None
         m = self.model
         m.groups.clear()
@@ -313,12 +315,15 @@ class HAChangesPart(Part):
 
         for group in raw:
             m.groups[group] = tuple(sorted(leaves(group)))
+        several: set[str] = set()  # over several rooms: it only gathers
         for group, lamps in m.groups.items():
             rooms = {a.id for lamp in lamps if (a := m.area_of(lamp)) is not None}
             if len(rooms) == 1:
                 m.group_area[group] = rooms.pop()
+            elif rooms:
+                several.add(group)
         ticked = self.gate.state.excluded
-        m.held = {g for g in raw if g in ticked}
+        m.held = {g for g in raw if g in ticked and g not in several}
         m.held |= {lamp for g in m.held for lamp in m.groups[g]}
         m.held |= {g for g in raw if m.groups[g] and set(m.groups[g]) <= m.held}
         m.left_alone = set(ticked) | m.held
@@ -351,7 +356,8 @@ class HAChangesPart(Part):
         assert self.gate is not None
         excluded = self.gate.state.excluded
         decided = self.knowledge.decided("opening")
-        self.openings = house_openings(self.model, self._opening_words(), excluded, decided)
+        words = self._opening_words()
+        self.openings = house_openings(self.model, words, excluded, decided)
         zones = sort_zones(
             self.model,
             daily_words(self.languages, "zone"),
@@ -361,6 +367,9 @@ class HAChangesPart(Part):
         )
         if self.skills is not None:
             self.skills.openings = self.openings
+            # A contact left alone is still there: its rule stays, and what it learned (E3.9).
+            there = house_openings(self.model, words, None, decided)
+            self.skills.openings_left = there & excluded
             self.skills.open_space = open_spaces(zones, self.model)
         if self.world is not None:
             self.world.occupancy.excluded = set(self.gate.state.excluded)

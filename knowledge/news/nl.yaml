@@ -1,5 +1,14 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.24":
+  one: "Laat je iets met rust, dan is HouseMind daar nu eerlijk over, en de rest van het huis werkt gewoon door."
+  list:
+    - "Een groep lampen over meerdere ruimtes op Met rust laten zetten, maakt niet meer ongemerkt hele ruimtes stil. Alleen die groep blijft met rust; de lampen werken per ruimte gewoon door."
+    - "Wil je die lampen ook met rust laten, kies dat dan bij de lampen zelf. Een groep in één ruimte houdt nog steeds alles erin stil."
+    - "Brein zegt nu Met rust gelaten in plaats van Autonoom, als HouseMind ergens op jouw verzoek afblijft. De stap en wat het leerde blijven bewaard."
+    - "Nam HouseMind een automatisering over, en laat je iets met rust wat die bedient? Dan gaat ze meteen weer aan. Haal je het weg, dan neemt HouseMind haar vanzelf weer over."
+    - "Zet je een raamsensor op Met rust laten, dan raakt HouseMind niet meer kwijt wat het leerde over de verwarming bij een open raam."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.23":
   one: "Is de lucht in een ruimte te lang slecht, dan krijg je dat nu meteen op je telefoon."
   list:

@@ -413,6 +413,7 @@ class HouseMind(
         self._kept_off: set[str] = set()  # devices of automations that are on (E3.50)
         # Automations an administrator wants kept off after a step back (E4.25).
         self._keep_off_chosen: set[str] = set()
+        self._left_back: set[str] = set()  # given back, as its devices are left alone (B-518)
         self._proof_answers: dict[str, dict[str, str]] = {}  # E4.9: "not yet" and "never"
         self._proof_offers: dict[str, list[str]] = {}  # the question → the automations in it
         self._proof_memo: dict[tuple[str, str], bool] | None = None
@@ -3291,6 +3292,8 @@ class HouseMind(
         self.gate.state.excluded = set(await self.setting("excluded") or [])
         kept = await self.db.get_setting("automation_keep_off", []) or []
         self._keep_off_chosen = {str(e) for e in kept}  # E4.25
+        back = await self.db.get_setting("automation_left_back", []) or []
+        self._left_back = {str(e) for e in back}
         self._proof_answers = dict(await self.db.get_setting("proof_answers", {}) or {})  # E4.9
         self._proof_offers = dict(await self.db.get_setting("proof_offers", {}) or {})
         # Devices an administrator added to the hard limits: the list only grows (E9.3).
@@ -3462,6 +3465,10 @@ class HouseMind(
         else:
             return False
         await self._load_house_settings()
+        if key == "excluded":
+            # What is left alone is the automation's again, at once; and the other way (B-518).
+            self.forget_lamp_rules()
+            await self.match_automations(None)
         if key in ("consent_learning", "history_learning") and value is True:
             if self.history_status.read_at is None:
                 self.start_history()

@@ -212,7 +212,8 @@ class HouseModel:
     # Met rust laten (E3.29, the administrator's choice of 04-11-2026): what HouseMind never
     # addresses on its own – what an administrator ticked, and everything in a group that is
     # ticked. ``held``: what may not move at all, a ticked group and all that is in it; a group
-    # with any of that in it does not steer. A lamp ticked by itself in a group that steers
+    # with any of that in it does not steer. A group over several rooms only gathers, so a tick
+    # there is about that group alone (B-518). A lamp ticked by itself in a group that steers
     # goes along with its group.
     left_alone: set[str] = field(default_factory=set)
     held: set[str] = field(default_factory=set)
@@ -231,6 +232,13 @@ class HouseModel:
         if entity_id in self.groups:
             return entity_id if entity_id in self.steering else None
         return entity_id
+
+    def on_its_own_left(self, entity_id: str) -> bool:
+        """A device HouseMind would address, were it not left alone (E3.29): not a lamp that
+        goes along with the group that steers it, and not a group that only gathers."""
+        if entity_id not in self.left_alone or self.unit(entity_id) is not None:
+            return False
+        return entity_id not in self.groups or entity_id in self.group_area
 
     def units(self, entity_ids: Iterable[str]) -> list[str]:
         """The units of these entities, each once, in their order (E3.29)."""

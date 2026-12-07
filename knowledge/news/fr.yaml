@@ -1,5 +1,14 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.24":
+  one: "Si tu laisses quelque chose tranquille, HouseMind le dit maintenant honnêtement, et le reste de la maison continue normalement."
+  list:
+    - "Mettre un groupe de lampes de plusieurs pièces sur Laisser tranquille n'arrête plus des pièces entières sans que tu le voies. Seul ce groupe est laissé tranquille ; les lampes continuent normalement, pièce par pièce."
+    - "Tu veux aussi laisser ces lampes tranquilles ? Choisis-le pour les lampes elles-mêmes. Un groupe dans une seule pièce garde toujours tout immobile."
+    - "Le Cerveau dit maintenant Laissé tranquille au lieu d'Autonome quand HouseMind n'y touche pas à ta demande. L'étape et ce qu'il a appris sont gardés."
+    - "HouseMind a repris une automatisation, et tu laisses tranquille quelque chose qu'elle commande ? Elle se réactive tout de suite. Si tu l'annules, HouseMind la reprend de lui-même."
+    - "Si tu mets un capteur de fenêtre sur Laisser tranquille, HouseMind ne perd plus ce qu'il a appris sur le chauffage quand une fenêtre est ouverte."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.23":
   one: "Si l'air d'une pièce est mauvais trop longtemps, tu l'apprends maintenant tout de suite sur ton téléphone."
   list:

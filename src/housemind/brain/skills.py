@@ -302,12 +302,16 @@ class SkillEngine:
     # Which rules each room has the devices for (E3.8): found again when the house changes.
     can_cache: dict[tuple[str, str], bool] = field(default_factory=dict)
     has_cache: dict[tuple[str, str], bool] = field(default_factory=dict)
+    left_cache: dict[tuple[str, str], bool] = field(default_factory=dict)
+    left_rules_cache: frozenset[tuple[str, str]] | None = None
     possible_cache: frozenset[tuple[str, str]] | None = None
     follow_cache: frozenset[str] | None = None
     _done_today: dict[str, str] = field(default_factory=dict)
     _window_open_since: dict[str, datetime] = field(default_factory=dict)
     # Contacts that are openings of the house (world/openings.py); None: every contact.
     openings: set[str] | None = None
+    # … and the ones an administrator leaves alone: not looked at, but still there (E3.9).
+    openings_left: set[str] = field(default_factory=set)
     # Climate entities that heat or cool a room (world/climate.py); None: every one.
     room_climates: set[str] | None = None
     # Lights a person confirmed are a device's status light, not a lamp (B-359): the lighting
@@ -375,6 +379,8 @@ class SkillEngine:
         self.kinds_by_room = None
         self.can_cache.clear()
         self.has_cache.clear()
+        self.left_cache.clear()
+        self.left_rules_cache = None
         self.possible_cache = None
         self.follow_cache = None
         self._entrance.clear()
@@ -390,10 +396,14 @@ class SkillEngine:
     def _kind(self, entity: Entity) -> DeviceKind | None:
         return recognise(self.catalog, entity, self.roles.get(entity.entity_id)).kind
 
-    def _entities(self, area_id: str, domain: str, kind_prefix: str = "") -> list[Entity]:
+    def _entities(
+        self, area_id: str, domain: str, kind_prefix: str = "", left: bool = False
+    ) -> list[Entity]:
+        """The devices of this kind HouseMind addresses in this room; ``left``: also the ones
+        it would, were they not left alone."""
         cached = (
             self.entity_cache.get((area_id, domain, kind_prefix))
-            if self.entity_cache is not None
+            if self.entity_cache is not None and not left
             else None
         )
         if cached is not None:
@@ -402,7 +412,9 @@ class SkillEngine:
         for entity in self.model.in_area(area_id):
             if entity_role(entity) is not EntityRole.MAIN:
                 continue
-            if self.model.unit(entity.entity_id) != entity.entity_id:
+            if self.model.unit(entity.entity_id) != entity.entity_id and not (
+                left and self.model.on_its_own_left(entity.entity_id)
+            ):
                 # A lamp steered through its group (the group has priority), a group that only
                 # gathers ("all lights", several rooms), or what is left alone (E3.29).
                 continue
@@ -418,7 +430,7 @@ class SkillEngine:
             ):
                 found.append(entity)
         found.sort(key=lambda e: e.entity_id)
-        if self.entity_cache is not None:
+        if self.entity_cache is not None and not left:
             self.entity_cache[(area_id, domain, kind_prefix)] = list(found)
         return found
 
@@ -486,17 +498,46 @@ class SkillEngine:
         cached = self.can_cache.get((skill, area_id))
         if cached is not None:
             return cached
+        found = self._has_all(skill, area_id)
+        self.can_cache[(skill, area_id)] = found
+        return found
+
+    def _has_all(self, skill: str, area_id: str, left: bool = False) -> bool:
+        """The rule fits this room and the room has all it needs; ``left``: also with what is
+        left alone."""
         params = self.params[skill]
         role = self.area_roles.get(area_id, "other")
         within = params.get("in") or params.get("only_in")
         fits = (not within or role in within) and not self._not_here(skill, area_id, role)
-        found = (
+        return (
             fits
-            and bool(self._rule_devices(skill, area_id))
-            and all(self._measures(area_id, str(need)) for need in params.get("needs", ()))
+            and bool(self._rule_devices(skill, area_id, left))
+            and all(self._measures(area_id, str(need), left) for need in params.get("needs", ()))
         )
-        self.can_cache[(skill, area_id)] = found
-        return found
+
+    def left_alone(self, skill: str, area_id: str) -> bool:
+        """This room has no such rule now only because what it works on, or the contact it
+        needs, is left alone (B-518): Brein says so, instead of the step it had."""
+        if not self.follows_devices(skill) or area_id not in self.model.areas:
+            return False
+        if self.can_do(skill, area_id):
+            return False
+        cached = self.left_cache.get((skill, area_id))
+        if cached is None:
+            cached = self.left_cache[(skill, area_id)] = self._has_all(skill, area_id, left=True)
+        return cached
+
+    def left_rules(self) -> frozenset[tuple[str, str]]:
+        """Every rule the rooms would have, were nothing left alone (B-518): (skill, room)."""
+        if self.left_rules_cache is None:
+            self.left_rules_cache = frozenset(
+                (skill, area_id)
+                for skill in (self.params if self.model.left_alone else ())
+                if self.follows_devices(skill)
+                for area_id in self.model.areas
+                if self.left_alone(skill, area_id)
+            )
+        return self.left_rules_cache
 
     def still_has(self, skill: str, area_id: str) -> bool:
         """The room still has a device of this rule in Home Assistant (E3.9): a lamp, curtain,
@@ -525,14 +566,15 @@ class SkillEngine:
                 found = True
                 break
         found = found and all(
-            self._measures(area_id, str(need)) for need in self.params[skill].get("needs", ())
+            self._measures(area_id, str(need), left=True)
+            for need in self.params[skill].get("needs", ())
         )
         self.has_cache[(skill, area_id)] = found
         return found
 
-    def _rule_devices(self, skill: str, area_id: str) -> list[Entity]:
+    def _rule_devices(self, skill: str, area_id: str, left: bool = False) -> list[Entity]:
         domain, prefix = ROOM_DEVICES[str(self.params[skill].get("domain"))]
-        devices = self._entities(area_id, domain, prefix)
+        devices = self._entities(area_id, domain, prefix, left)
         if domain != "climate":
             return devices
         modes = set(self.params[skill].get("modes", ()))
@@ -543,8 +585,9 @@ class SkillEngine:
             and (not modes or modes & set(e.capabilities.get("hvac_modes") or ["heat"]))
         ]
 
-    def _measures(self, area_id: str, need: str) -> bool:
-        """The room has a sensor for this: humidity, CO₂, or an opening of the house."""
+    def _measures(self, area_id: str, need: str, left: bool = False) -> bool:
+        """The room has a sensor for this: humidity, CO₂, or an opening of the house – with
+        ``left`` also an opening that is left alone."""
         domain, classes = MEASURES.get(need, ("", frozenset()))
         for entity in self.model.entities.values():
             if entity.domain != domain or entity.device_class not in classes:
@@ -552,7 +595,9 @@ class SkillEngine:
             if entity_role(entity) is EntityRole.NOISE or entity.entity_category:
                 continue
             if need == "opening" and self.openings is not None:
-                if entity.entity_id not in self.openings:
+                if entity.entity_id not in self.openings and not (
+                    left and entity.entity_id in self.openings_left
+                ):
                     continue  # a dishwasher's door is no window
             elif need != "opening" and self._inside_a_device(entity):
                 continue  # a sensor in a humidifier measures the device

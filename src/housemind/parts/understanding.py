@@ -390,9 +390,13 @@ class UnderstandingPart(Part):
         self.world.occupancy.index()
         self.world.index_sleep()  # who still sleeps: only from what senses people (E6.2)
         self.openings -= less
-        self.openings |= {e for e in person if functions[e] == "opening"}
+        said_so = {e for e in person if functions[e] == "opening"}
+        left = self.gate.state.excluded
+        self.openings |= said_so - left
         if self.skills is not None:
             self.skills.openings = self.openings
+            self.skills.openings_left -= less
+            self.skills.openings_left |= said_so & left
 
     async def _house_changed(self) -> None:
         """Home Assistant changed rooms, devices, entities or automations and the house was

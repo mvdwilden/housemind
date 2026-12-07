@@ -1007,6 +1007,7 @@ ui:
       part_of: "dans le groupe {name}"
       why_left: "laissé tranquille"
       why_rooms: "sur plusieurs pièces"
+      why_rooms_left: "sur plusieurs pièces ; je ne laisse tranquille que ce groupe, je commande ses lampes comme d'habitude"  # B-518
       why_other: "le groupe {names} les commande déjà"
       also: "Aussi dans d'autres pièces : {names}"
   tidy:  # Check-up (E14.1, B-245)
@@ -1323,6 +1324,7 @@ ui:
       "off": "Désactivée."
       unreadable: "Reste active. Je n'ai pas pu lire ce que fait cette automatisation."
       stays: "Reste active. Cette automatisation fait aussi des choses que je ne fais pas. Je ne touche pas à ses appareils."
+      left_alone: "Reste active. À ta demande, je laisse tranquille quelque chose que cette automatisation commande. C'est donc elle qui le fait."  # B-518
       hand: "Reste active. C'est un bouton ou un interrupteur à vous. Ce qu'il fait compte comme votre propre main."
       signal: "Reste active. C'est un signal, comme une couleur pour l'alarme ou la sonnette. Il ne retient rien ; je laisse juste la lampe tranquille tant qu'il dure."  # E3.52
       along: "Reste active jusqu'à ce que je fasse assez bien les règles de ces lampes. Je demanderai alors si elle peut s'arrêter aussi."  # E3.52
@@ -1524,6 +1526,8 @@ ui:
     rule: "Une règle de la maison en décide."
     experimental: "C'est un domaine à l'essai : j'observe seulement jusqu'à ce qu'un administrateur l'active."
     part_all: "Je le fais moi-même partout."
+    part_left_alone: "À ta demande, je laisse tranquille ce qui va avec. Ce que j'ai appris est gardé."  # B-518
+    left_alone: "À ta demande, je laisse tranquille ce qu'il faut pour cela. Je ne fais donc rien ici. L'étape ({step}) et ce que j'ai appris sont gardés. Désactive ‘Laisser tranquille’ et je continue."
     part_nearest: "Le plus proche de l'étape suivante : {what}. {text}"
     again_observe: "À nouveau après un pas en arrière : {count} sur {target} situations, {days} sur {target_days} jours."
     again_propose: "À nouveau après un pas en arrière : {count} sur {target} réponses, {days} sur {target_days} jours."
@@ -2222,6 +2226,7 @@ steps:
   observe: "Observer"
   propose: "Proposer"
   autonomous: "Autonome"
+  left_alone: "Laissé tranquille"  # no step: what a rule works on is left alone (B-518)
 gate:
   reason:
     inactive: "Je ne suis pas encore active : d'abord la présentation."
@@ -3545,7 +3550,7 @@ help:
     q16: "Qu'y a-t-il sous Tenir HouseMind à jour dans les paramètres de la maison ?"
     a16: "Trois choses : les mises à jour des connaissances (de nouvelles connaissances sur les appareils, les pays et les langues ; désactivables), si HouseMind peut lire l'agenda (seulement après un oui) et le bouton du paquet de diagnostic : un fichier sans noms à partager quand quelque chose ne va pas."
     q17: "Comment HouseMind gère-t-il les groupes de lampes ?"
-    a17: "HouseMind commande de préférence un groupe dans le propre réseau des lampes : elles réagissent ensemble. Ensuite les groupes de Home Assistant, puis les lampes seules. Si une lampe est dans un tel groupe, le Journal, Ce que j'ai pensé et Prêt pour l'autonomie ? ne montrent que le groupe. Si une lampe a été réglée à la main, le groupe est laissé tranquille. Si une lampe est sur Laisser tranquille, HouseMind ne la commande jamais seule, mais son groupe l'emmène ; mets le groupe sur Laisser tranquille et tout ce qu'il contient reste immobile. En Expert : Cerveau › Appareils et entités, par Pièce ; les lampes d'un groupe y sont en retrait sous le groupe."
+    a17: "HouseMind commande de préférence un groupe dans le propre réseau des lampes : elles réagissent ensemble. Ensuite les groupes de Home Assistant, puis les lampes seules. Si une lampe est dans un tel groupe, le Journal, Ce que j'ai pensé et Prêt pour l'autonomie ? ne montrent que le groupe. Si une lampe a été réglée à la main, le groupe est laissé tranquille. Si une lampe est sur Laisser tranquille, HouseMind ne la commande jamais seule, mais son groupe l'emmène ; mets un groupe d'une seule pièce sur Laisser tranquille et tout ce qu'il contient reste immobile. Un groupe sur plusieurs pièces ne laisse tranquille que lui-même. En Expert : Cerveau › Appareils et entités, par Pièce ; les lampes d'un groupe y sont en retrait sous le groupe."
     q18: "Où vois-je où en est HouseMind ?"
     a18: "Dans Cerveau, sous ‘Prêt pour l'autonomie ?’, tu vois par domaine et par compétence dans une pièce l'étape, le score face à l'objectif et ce qu'il manque encore. Les domaines sont des tuiles : touche une tuile pour l'explication et les boutons de ce domaine, et la liste en dessous ne montre alors que lui. ‘Automatisations’ montre à quel point HouseMind est proche de reprendre ; sous ‘Plus’, il y a l'explication."
     q19: "Comment trouver vite une automatisation ou un appareil ?"

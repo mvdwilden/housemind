@@ -1007,6 +1007,7 @@ ui:
       part_of: "in Gruppe {name}"
       why_left: "in Ruhe gelassen"
       why_rooms: "über mehrere Räume"
+      why_rooms_left: "über mehrere Räume; nur diese Gruppe selbst lasse ich in Ruhe, die Lampen darin bediene ich wie gewohnt"  # B-518
       why_other: "Gruppe {names} schaltet sie schon"
       also: "Auch in anderen Räumen: {names}"
   tidy:  # Check-up (E14.1, B-245)
@@ -1323,6 +1324,7 @@ ui:
       "off": "Aus."
       unreadable: "Bleibt an. Ich konnte nicht lesen, was diese Automatisierung macht."
       stays: "Bleibt an. Diese Automatisierung macht auch Dinge, die ich nicht mache. Ich lasse ihre Geräte in Ruhe."
+      left_alone: "Bleibt an. Etwas, das diese Automatisierung bedient, lasse ich auf deinen Wunsch in Ruhe. Darum macht es die Automatisierung."  # B-518
       hand: "Bleibt an. Das ist ein Knopf oder Schalter von euch. Was er tut, zählt als eure eigene Hand."
       signal: "Bleibt an. Das ist ein Signal, etwa eine Farbe beim Alarm oder bei der Türklingel. Es hält nichts auf; nur die Lampe lasse ich in Ruhe, solange es dauert."  # E3.52
       along: "Bleibt an, bis ich die Regeln dieser Lampen gut genug mache. Dann frage ich, ob sie mit aus darf."  # E3.52
@@ -1524,6 +1526,8 @@ ui:
     rule: "Eine Hausregel bestimmt das."
     experimental: "Das ist ein Testbereich: ich schaue nur zu, bis ein Verwalter ihn einschaltet."
     part_all: "Das mache ich überall selbst."
+    part_left_alone: "Was hierzu gehört, lasse ich auf deinen Wunsch in Ruhe. Was ich gelernt habe, bleibt erhalten."  # B-518
+    left_alone: "Was hierfür nötig ist, lasse ich auf deinen Wunsch in Ruhe. Darum mache ich hier nichts. Die Stufe ({step}) und was ich gelernt habe, bleiben erhalten. Schaltest du ‚In Ruhe lassen‘ wieder aus, mache ich weiter."
     part_nearest: "Am nächsten am nächsten Schritt: {what}. {text}"
     again_observe: "Neu nach einem Schritt zurück: {count} von {target} Situationen, {days} von {target_days} Tagen."
     again_propose: "Neu nach einem Schritt zurück: {count} von {target} Antworten, {days} von {target_days} Tagen."
@@ -2222,6 +2226,7 @@ steps:
   observe: Beobachten
   propose: Vorschlagen
   autonomous: Selbstständig
+  left_alone: "In Ruhe gelassen"  # no step: what a rule works on is left alone (B-518)
 gate:
   reason:
     inactive: "Ich bin noch nicht aktiv: zuerst die Einführung."
@@ -3546,7 +3551,7 @@ help:
     q16: "Was steht unter HouseMind aktuell halten in den Hauseinstellungen?"
     a16: "Drei Dinge: Wissensupdates (neues Wissen über Geräte, Länder und Sprachen; abschaltbar), ob HouseMind den Kalender lesen darf (nur nach einem Ja) und der Knopf für das Diagnosepaket: eine Datei ohne Namen zum Teilen, wenn etwas nicht stimmt."
     q17: "Wie geht HouseMind mit Lampengruppen um?"
-    a17: "HouseMind schaltet am liebsten eine Gruppe im eigenen Netz der Lampen: Sie reagieren zusammen. Danach Gruppen aus Home Assistant, dann einzelne Lampen. Ist eine Lampe in so einer Gruppe, zeigen das Logbuch, Was ich mir dachte und Bereit für Selbstständigkeit? nur die Gruppe. Wurde eine Lampe von Hand bedient, bleibt die Gruppe in Ruhe. Steht eine Lampe auf In Ruhe lassen, spricht HouseMind sie nie allein an, aber ihre Gruppe nimmt sie mit; stellst du die Gruppe auf In Ruhe lassen, bleibt alles darin still. Bei Experte: Gehirn › Geräte und Entitäten, nach Raum; dort stehen die Lampen einer Gruppe eingerückt unter der Gruppe."
+    a17: "HouseMind schaltet am liebsten eine Gruppe im eigenen Netz der Lampen: Sie reagieren zusammen. Danach Gruppen aus Home Assistant, dann einzelne Lampen. Ist eine Lampe in so einer Gruppe, zeigen das Logbuch, Was ich mir dachte und Bereit für Selbstständigkeit? nur die Gruppe. Wurde eine Lampe von Hand bedient, bleibt die Gruppe in Ruhe. Steht eine Lampe auf In Ruhe lassen, spricht HouseMind sie nie allein an, aber ihre Gruppe nimmt sie mit; stellst du eine Gruppe in einem Raum auf In Ruhe lassen, bleibt alles darin still. Eine Gruppe über mehrere Räume hält nur sich selbst still. Bei Experte: Gehirn › Geräte und Entitäten, nach Raum; dort stehen die Lampen einer Gruppe eingerückt unter der Gruppe."
     q18: "Wo sehe ich, wie weit HouseMind ist?"
     a18: "Im Gehirn, unter ‚Bereit für Selbstständigkeit?‘, siehst du pro Bereich und pro Fähigkeit in einem Raum den Schritt, den Wert gegenüber dem Ziel und was noch fehlt. Die Bereiche sind Kacheln: Tippe auf eine Kachel für die Erklärung und die Knöpfe dieses Bereichs, und die Liste darunter zeigt dann nur diesen. ‚Automatisierungen‘ zeigt, wie nah HouseMind am Übernehmen ist; unter ‚Mehr‘ steht die Erklärung."
     q19: "Wie finde ich schnell eine Automatisierung oder ein Gerät?"

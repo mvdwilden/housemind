@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { filtered, grouped } from "./filters";
-import { closestFirst, detailFacts, flagOf, onlyPart, readyAutomations, readyRows, ringOf, rowFilters, READY_STEPS, waits } from "./readiness";
+import { closestFirst, detailFacts, flagOf, onlyPart, readyAutomations, readyRows, ringOf, rowFilters, LIST_STEPS, READY_STEPS, waits } from "./readiness";
 import type { ReadyPart, ReadySkill } from "./types";
 
 const t = (key: string): string => ({ "steps.observe": "Observeren", "ui.filter.title.room": "Ruimte" })[key] ?? key;
@@ -57,6 +57,16 @@ describe("Klaar voor autonomie? as one list with filters (wish from a real house
   it("groups per step in the order of the steps", () => {
     const keys = grouped(readyRows(PARTS), (r) => r.step, READY_STEPS).map(([k]) => k);
     expect(keys).toEqual(["autonomous", "propose", "observe"]);
+  });
+
+  it("puts what is left alone last, as a group of its own (B-518)", () => {
+    const rows = readyRows(PARTS);
+    const alone = { ...rows[0], skillName: "met rust", step: "left_alone", progress: 0 };
+    const keys = grouped([alone, ...rows], (r) => r.step, LIST_STEPS).map(([k]) => k);
+    expect(keys).toEqual(["autonomous", "propose", "observe", "left_alone"]);
+    expect([alone, ...rows].sort(closestFirst).at(-1)?.skillName).toBe("met rust");
+    const steps = rowFilters(PARTS, t).find((f) => f.key === "step");
+    expect(steps?.label("left_alone")).toBe("steps.left_alone"); // a name of its own in the filter
   });
 
   it("a tap on a part in the overview shows only that part; a second tap shows all again", () => {

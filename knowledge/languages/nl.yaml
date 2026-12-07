@@ -1006,6 +1006,7 @@ ui:
       part_of: "in groep {name}"
       why_left: "met rust gelaten"
       why_rooms: "over meerdere ruimtes"
+      why_rooms_left: "over meerdere ruimtes; alleen deze groep zelf laat ik met rust, de lampen erin bedien ik gewoon"  # B-518
       why_other: "groep {names} schakelt ze al"
       also: "Ook in andere ruimtes: {names}"
   tidy:  # Check-up (E14.1, B-245)
@@ -1322,6 +1323,7 @@ ui:
       "off": Staat uit.
       unreadable: Blijft aan. Ik kon niet lezen wat deze automatisering doet.
       stays: Blijft aan. Deze automatisering doet ook dingen die ik niet doe. Ik blijf van de apparaten af.
+      left_alone: "Blijft aan. Iets wat deze automatisering bedient, laat ik op jouw verzoek met rust. Daarom doet de automatisering het."  # B-518
       hand: Blijft aan. Dit is een knop of schakelaar van jullie. Wat hij doet, telt als jullie eigen hand.
       signal: "Blijft aan. Dit is een signaal, zoals een kleur bij het alarm of de deurbel. Het houdt me nergens tegen; alleen laat ik de lamp met rust zolang het duurt."  # E3.52
       along: "Blijft aan tot ik de regels van deze lampen goed genoeg doe. Dan vraag ik of hij mee uit mag."  # E3.52
@@ -1523,6 +1525,8 @@ ui:
     rule: "Een huisregel bepaalt dit."
     experimental: "Dit is een proefonderdeel: ik kijk alleen mee tot een beheerder het aanzet."
     part_all: "Ik doe dit overal zelf."
+    part_left_alone: "Wat hier bij hoort, laat ik op jouw verzoek met rust. Wat ik leerde blijft bewaard."  # B-518
+    left_alone: "Wat hiervoor nodig is, laat ik op jouw verzoek met rust. Daarom doe ik hier niets. De stap ({step}) en wat ik leerde blijven bewaard. Zet je ‘Met rust laten’ weer uit, dan ga ik verder."
     part_nearest: "Het dichtst bij de volgende stap: {what}. {text}"
     again_observe: "Opnieuw na een stap terug: {count} van {target} situaties, {days} van {target_days} dagen."
     again_propose: "Opnieuw na een stap terug: {count} van {target} antwoorden, {days} van {target_days} dagen."
@@ -2221,6 +2225,7 @@ steps:
   observe: Observeren
   propose: Voorstellen
   autonomous: Autonoom
+  left_alone: "Met rust gelaten"  # no step: what a rule works on is left alone (B-518)
 gate:
   reason:
     inactive: "Ik ben nog niet actief: eerst de kennismaking."
@@ -3542,7 +3547,7 @@ help:
     q16: "Wat staat er bij HouseMind bijhouden in Huisinstellingen?"
     a16: "Drie dingen: kennisupdates (nieuwe kennis over apparaten, landen en talen; kan uit), of HouseMind de agenda mag lezen (alleen na een ja) en de knop voor het diagnosepakket: een bestand zonder namen om te delen als er iets mis is."
     q17: "Hoe gaat HouseMind om met groepen lampen?"
-    a17: "HouseMind schakelt liefst een groep in het netwerk van de lampen zelf: die reageren samen. Daarna groepen uit Home Assistant, dan losse lampen. Zit een lamp in zo'n groep, dan staat in het Logboek, bij Wat ik bedacht en bij Klaar voor autonomie? alleen de groep. Is één lamp met de hand bediend, dan blijft de groep met rust. Staat een lamp op Met rust laten, dan spreekt HouseMind hem nooit los aan, maar zijn groep neemt hem mee; zet je de groep op Met rust laten, dan blijft alles erin stil. Op Expert: Brein › Apparaten en entiteiten, per Ruimte; daar staan de lampen van een groep ingesprongen onder de groep."
+    a17: "HouseMind schakelt liefst een groep in het netwerk van de lampen zelf: die reageren samen. Daarna groepen uit Home Assistant, dan losse lampen. Zit een lamp in zo'n groep, dan staat in het Logboek, bij Wat ik bedacht en bij Klaar voor autonomie? alleen de groep. Is één lamp met de hand bediend, dan blijft de groep met rust. Staat een lamp op Met rust laten, dan spreekt HouseMind hem nooit los aan, maar zijn groep neemt hem mee; zet je een groep in één ruimte op Met rust laten, dan blijft alles erin stil. Een groep over meerdere ruimtes houdt alleen zichzelf stil. Op Expert: Brein › Apparaten en entiteiten, per Ruimte; daar staan de lampen van een groep ingesprongen onder de groep."
     q18: "Hoe zie ik hoe ver HouseMind is?"
     a18: "In Brein, op het tabje ‘Klaar voor autonomie?’, zie je per onderdeel en per vaardigheid in een ruimte de stap, de score tegenover het doel en wat er nog nodig is. De onderdelen staan als tegels: tik op een tegel voor de uitleg en de knoppen van dat onderdeel, en de lijst eronder toont dan alleen dat. ‘Automatiseringen’ toont hoe dicht HouseMind bij overnemen is; onder ‘Meer’ staat de uitleg."
     q19: "Hoe vind ik snel een automatisering of apparaat?"

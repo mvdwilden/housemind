@@ -17,6 +17,8 @@ export interface ReadyAutoRow extends ReadyAutomation {
 }
 
 export const READY_STEPS = ["autonomous", "propose", "observe"] as const;
+/** The steps of the list, and what is left alone last: no step, but a place of its own. */
+export const LIST_STEPS = [...READY_STEPS, "left_alone"] as const;
 
 export function readyRows(parts: ReadyPart[]): ReadyRow[] {
   return parts.flatMap((p) => (p.skills ?? []).map((s) => ({ ...s, part: p.domain, partName: p.name })));
@@ -27,9 +29,9 @@ export function readyAutomations(parts: ReadyPart[]): ReadyAutoRow[] {
 }
 
 /** Closest to the next step first: held back by a limit, then ready, then how far it is;
- * what already does it itself last. */
+ * what already does it itself last, and what is left alone after that. */
 export function closestFirst(a: ReadySkill, b: ReadySkill): number {
-  const rank = (s: ReadySkill): number => (s.heldBack ? 0 : s.ready ? 1 : s.step === "autonomous" ? 3 : 2);
+  const rank = (s: ReadySkill): number => (s.heldBack ? 0 : s.ready ? 1 : s.step === "left_alone" ? 4 : s.step === "autonomous" ? 3 : 2);
   return rank(a) - rank(b) || b.progress - a.progress || a.what.localeCompare(b.what);
 }
 
@@ -38,7 +40,7 @@ export function rowFilters(parts: ReadyPart[], t: T): FilterDef<ReadyRow>[] {
   return [
     { key: "part", title: t("ui.filter.title.part"), values: (r) => [r.part], label: (v) => parts.find((p) => p.domain === v)?.name ?? v, order: parts.map((p) => p.domain) },
     { key: "room", title: t("ui.filter.title.room"), values: (r) => [r.room], label: (v) => v || t("ui.filter.no_room") },
-    { key: "step", title: t("ui.filter.title.step"), values: (r) => [r.step], label: (v) => t(`steps.${v}`), order: READY_STEPS, pill: true },
+    { key: "step", title: t("ui.filter.title.step"), values: (r) => [r.step], label: (v) => t(`steps.${v}`), order: LIST_STEPS, pill: true },
     // Held back by a limit counts too: it is ready, only not allowed yet.
     { key: "ready", title: t("ui.ready.filter_ready"), values: (r) => (r.ready || r.heldBack ? ["yes"] : []), label: () => t("ui.ready.filter_ready"), hideNone: true },
     // Waits for something: an automation steers it, a question for you, or a limit (E11.43).

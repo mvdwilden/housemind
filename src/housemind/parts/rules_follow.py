@@ -81,6 +81,14 @@ class RulesFollowPart(Part):
             return True
         return self.skills is not None and self.skills.still_has(skill, area_id)
 
+    def rule_left_alone(self, skill: str, area_id: str) -> bool:
+        """A rule that does nothing now, because what it works on is left alone (B-518)."""
+        return self.skills is not None and self.skills.left_alone(skill, area_id)
+
+    def rules_left_alone(self) -> frozenset[tuple[str, str]]:
+        """Every rule that would be there, were nothing left alone: Brein keeps showing them."""
+        return self.skills.left_rules() if self.skills is not None else frozenset()
+
     # -- a rule whose devices went (E3.9, B-402) ------------------------------------------------
 
     async def _rules_follow(self, snapshot: WorldState) -> None:

@@ -53,6 +53,7 @@ ORDER = (
 # Parts an administrator can limit, and the Home Assistant domain that has their devices.
 DEVICES = PART_DEVICES
 STEPS = {Step.OBSERVE: "observe", Step.PROPOSE: "propose", Step.AUTONOMOUS: "autonomous"}
+LEFT_ALONE = "left_alone"  # no step: what a rule works on is left alone (B-518)
 BASELINE_DAYS = BASELINE.days  # Energie: the first two weeks HouseMind only measures (E1.9)
 
 
@@ -105,7 +106,9 @@ def steer_view(hm: HouseMind, lang: str, skill: str, area_id: str, admin: bool) 
     # not (E4.9); and one that holds its devices without teaching this rule does.
     _, holding = hm.rule_hold(skill, area_id)
     steering = hm.steering(skill, area_id)
-    if holding:
+    if hm.rule_left_alone(skill, area_id):
+        pass  # left alone: the row says so, whoever does it
+    elif holding:
         names = [f"‘{r.automation.name}’" for r in holding]
         out["steer"] = {
             "ids": [r.entity_id for r in holding],
@@ -181,6 +184,8 @@ def automation_state(hm: HouseMind, reading: Reading, given_back: bool) -> str:
         return "signal"  # a sign with a lamp: holds nothing (E3.52)
     if status is AutomationStatus.OFFERED and not hm.ready_to_take_over(reading):
         return "asked"  # proven: the question is in Wacht op jou (E4.9)
+    if hm.left_with(reading):
+        return "left_alone"  # what it works on is left alone (B-518)
     if hm.lamp_rules(reading):
         return "along"  # goes off with the rules of its lamps (E3.52)
     if not reading.whole:
@@ -264,6 +269,7 @@ class Readiness:
         # does not call that Voorstellen (E4.9).
         held, holding = hm.rule_hold(skill, area_id)
         blind = hm.blind_here(skill, area_id)  # no sensor to see whether someone is there (E4.18)
+        left = hm.rule_left_alone(skill, area_id)  # what it works on is left alone (B-518)
         watching = (held and step is Step.PROPOSE) or (blind and step is not Step.OBSERVE)
         limits = learning.thresholds(skill)  # the part's own thresholds (E4.15)
         scored = learning.score(skill, area_id, now)
@@ -468,13 +474,28 @@ class Readiness:
                 else t(lang, "ui.ready.autonomous")
             )
         out["text"] = text
+        if left:
+            # It does nothing now, whatever step it had: that waits here, as it was.
+            out.update(
+                step=LEFT_ALONE,
+                stepName=t(lang, f"steps.{LEFT_ALONE}"),
+                heldBack=False,
+                ready=False,
+                progress=0.0,
+                bar={"value": 0, "target": 100, "against": True},
+                counters=[],
+                text=t(lang, "ui.ready.left_alone", step=self._step_name(step)),
+            )
+            for key in ("watching", "proven", "unseen", "byDoor"):
+                out.pop(key, None)
         hits = other = corrections = put_back = 0.0
         if self.level >= 4 and not out.get("unseen"):  # nothing counted yet: all naught
             hits, other, corrections, put_back = (
                 learning.total(skill, area_id, r, now)
                 for r in (Result.HIT, Result.MISS, Result.CORRECTION, Result.PUT_BACK)
             )
-        if self.when is not None:  # when it does it, in its own words per step (E4.28, E4.29)
+        # When it does it, in its own words per step (E4.28, E4.29).
+        if self.when is not None and not left:
             seen = Seen(situations, hits, other + corrections, approved, rejected)
             shown_step = Step.OBSERVE if watching else step
             out.update(self.when.row(skill, area_id, shown_step, self.level, seen))
@@ -754,7 +775,7 @@ class Readiness:
         # only while the room has them (E3.9).
         known = set(learning.steps) | set(learning.first_seen)
         known |= {p for r in readings for p in r.learned}
-        possible = hm.rules_possible()
+        possible = hm.rules_possible() | hm.rules_left_alone()  # left alone says so (B-518)
         pairs = sorted(
             (s, a)
             for s, a in known | possible
@@ -778,14 +799,22 @@ class Readiness:
             shown = self._energy(cap)
         else:
             shown = [self.pair(domain, s, a, cap) for s, a in pairs]
-        shown.sort(key=lambda p: (0 if p["heldBack"] else 1 if p["ready"] else 2, -p["progress"]))
+        shown.sort(
+            key=lambda p: (
+                0 if p["heldBack"] else 1 if p["ready"] else 3 if p["step"] == LEFT_ALONE else 2,
+                -p["progress"],
+            )
+        )
         counts = {key: sum(1 for p in shown if p["step"] == key) for key in STEPS.values()}
         name = t(lang, f"ui.domain.{domain}")
-        moving = [p for p in shown if p["step"] != "autonomous" or p["heldBack"]]
+        doing = [p for p in shown if p["step"] != LEFT_ALONE]
+        moving = [p for p in doing if p["step"] != "autonomous" or p["heldBack"]]
         if energy is not None and not energy.planning(self.now):
             text = t(lang, "ui.ready.energy.measuring", count=energy.baseline_days_left(self.now))
         elif not shown:
             text = t(lang, "ui.ready.nothing")
+        elif not doing:
+            text = t(lang, "ui.ready.part_left_alone")
         elif not moving:
             text = t(lang, "ui.ready.part_all")
         else:

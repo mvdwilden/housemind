@@ -1007,6 +1007,7 @@ ui:
       part_of: "in group {name}"
       why_left: "left alone"
       why_rooms: "over several rooms"
+      why_rooms_left: "over several rooms; I only leave this group itself alone, the lamps in it I operate as usual"  # B-518
       why_other: "group {names} switches them already"
       also: "Also in other rooms: {names}"
   tidy:  # Check-up (E14.1, B-245)
@@ -1323,6 +1324,7 @@ ui:
       "off": "Off."
       unreadable: Stays on. I could not read what this automation does.
       stays: Stays on. This automation also does things I do not do. I leave its devices alone.
+      left_alone: "Stays on. You asked me to leave alone something this automation operates, so the automation does it."  # B-518
       hand: Stays on. This is a button or switch of yours. What it does counts as your own hand.
       signal: "Stays on. This is a signal, like a colour for the alarm or the doorbell. It holds nothing back; I only leave the lamp alone while it lasts."  # E3.52
       along: "Stays on until I do the rules of these lamps well enough. Then I'll ask whether it may go off too."  # E3.52
@@ -1524,6 +1526,8 @@ ui:
     rule: "A house rule decides this."
     experimental: "This is a trial part: I only watch until an administrator turns it on."
     part_all: "I do this myself everywhere."
+    part_left_alone: "You asked me to leave alone what belongs here. What I learned is kept."  # B-518
+    left_alone: "You asked me to leave alone what this needs, so I do nothing here. The step ({step}) and what I learned are kept. Switch ‘Leave alone’ off again and I carry on."
     part_nearest: "Closest to the next step: {what}. {text}"
     again_observe: "Again after a step back: {count} of {target} situations, {days} of {target_days} days."
     again_propose: "Again after a step back: {count} of {target} answers, {days} of {target_days} days."
@@ -2222,6 +2226,7 @@ steps:
   observe: Observe
   propose: Propose
   autonomous: Autonomous
+  left_alone: "Left alone"  # no step: what a rule works on is left alone (B-518)
 gate:
   reason:
     inactive: "I am not active yet: first the introduction."
@@ -3545,7 +3550,7 @@ help:
     q16: "What is under Keeping HouseMind up to date in House settings?"
     a16: "Three things: knowledge updates (new knowledge about devices, countries and languages; can be turned off), whether HouseMind may read the calendar (only after a yes) and the button for the diagnostics package: a file without names to share when something is wrong."
     q17: "How does HouseMind handle groups of lamps?"
-    a17: "HouseMind prefers to switch a group in the lamps' own network: they react together. Then groups from Home Assistant, then single lamps. If a lamp is in such a group, the Logbook, What I thought and Ready for autonomy? show only the group. If one lamp was operated by hand, the group is left alone. If a lamp is set to Leave alone, HouseMind never addresses it on its own, but its group takes it along; set the group to Leave alone and everything in it stays still. On Expert: Brain › Devices and entities, by Room; there the lamps of a group stand indented under the group."
+    a17: "HouseMind prefers to switch a group in the lamps' own network: they react together. Then groups from Home Assistant, then single lamps. If a lamp is in such a group, the Logbook, What I thought and Ready for autonomy? show only the group. If one lamp was operated by hand, the group is left alone. If a lamp is set to Leave alone, HouseMind never addresses it on its own, but its group takes it along; set a group in one room to Leave alone and everything in it stays still. A group over several rooms only keeps itself still. On Expert: Brain › Devices and entities, by Room; there the lamps of a group stand indented under the group."
     q18: "How do I see how far HouseMind is?"
     a18: "In Brain, on the ‘Ready for autonomy?’ tab, you see per part and per skill in a room the step, the score against the target and what is still needed. The parts are tiles: tap a tile for the explanation and buttons of that part, and the list below then shows only that. ‘Automations’ shows how close HouseMind is to taking over; ‘More’ has the explanation."
     q19: "How do I quickly find an automation or device?"

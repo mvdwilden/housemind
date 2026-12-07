@@ -149,7 +149,9 @@ class ProofPart(Part):
 
     def rules_of(self, reading: Reading) -> list[tuple[str, str]]:
         """The rules that do what this automation does: the ones it teaches, or the ones of
-        its lamps (E3.52)."""
+        its lamps (E3.52). None when something it works on is left alone: that stays its."""
+        if self._hm.left_with(reading):
+            return []
         return list(reading.learned) or self.lamp_rules(reading)
 
     def can_go(self, reading: Reading) -> bool:
@@ -223,6 +225,8 @@ class ProofPart(Part):
             return False
         if self.blind_here(skill, area_id) or not self._may_do_itself(skill, area_id):
             return False
+        if self._hm.rule_left_alone(skill, area_id):
+            return False  # the contact it needs is left alone
         # Once per review: the same rule comes by for each automation that teaches it.
         memo = self._proof_memo
         if memo is None:

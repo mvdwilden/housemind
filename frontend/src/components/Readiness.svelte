@@ -30,6 +30,7 @@
     detailFacts,
     flagOf,
     onlyPart,
+    LIST_STEPS,
     READY_STEPS,
     readyRows,
     ringOf,
@@ -120,7 +121,7 @@
   let autoMore = $state(false);
   const paged = $derived(view === "none" ? pageOf(shown, page, rowChoice.rows ?? ROWS[0], more) : null);
   const autoPaged = $derived(autoView === "none" ? pageOf(shownAutos, autoPage, autoChoice.rows ?? ROWS[0], autoMore) : null);
-  const order = $derived(view === "part" ? parts.map((p) => p.domain) : view === "step" ? READY_STEPS : []);
+  const order = $derived(view === "part" ? parts.map((p) => p.domain) : view === "step" ? LIST_STEPS : []);
   const groups = $derived(paged ? [] : grouped(shown, (r) => (view === "part" ? r.part : view === "room" ? r.room : r.step), order));
   // The row on top of the list as it is drawn: chosen by itself on a computer (B-424).
   const topRow = $derived(paged ? paged.items[0] : groups[0]?.[1][0]);

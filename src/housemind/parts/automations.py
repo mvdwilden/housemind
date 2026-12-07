@@ -15,6 +15,7 @@ from housemind.brain.automations import (
     HandWords,
     Reading,
     can_take_over,
+    house_domain,
     read_automation,
 )
 from housemind.brain.automations import Status as AutomationStatus
@@ -47,6 +48,7 @@ class AutomationsPart(Part):
 
         _keep_off_chosen: set[str]
         _kept_off: set[str]
+        _left_back: set[str]
 
         async def _notify(self) -> None: ...
         async def _raise(
@@ -105,6 +107,8 @@ class AutomationsPart(Part):
             return False  # B-20: without a yes to learning, HouseMind takes nothing over
         if any(self.domain_cap(d) not in (None, Step.AUTONOMOUS) for d in reading.domains):
             return False
+        if self.left_with(reading):
+            return False  # what is left alone is the automation's (B-518)
         if not reading.learned and not whole:
             # It only switches lamps of these rules (E3.52): theirs when they are HouseMind's.
             rules = self._hm.lamp_rules(reading)
@@ -116,6 +120,28 @@ class AutomationsPart(Part):
             lambda skill: self.skill_params.get(skill, {}).get("domain"),
             whole=whole,
         )
+
+    def left_with(self, reading: Reading) -> bool:
+        """Something this automation works on, and HouseMind would do instead, is left alone
+        (B-518): a device, or the contact its rule needs. HouseMind keeps off it, so the
+        automation does it – or nobody does."""
+        if any(self._hm.rule_left_alone(*pair) for pair in reading.learned):
+            return True
+        left = [e for e in reading.controls if self.model.on_its_own_left(e)]
+        if not left or self.gate is None:
+            return False
+        if reading.lamps_only:
+            return True
+        # Not what else it happens to switch: the administrator heard that when saying yes.
+        taught = {(self.skill_params.get(s, {}).get("domain"), a) for s, a in reading.learned}
+        for entity_id in left:
+            entity, area = self.model.entities.get(entity_id), self.model.area_of(entity_id)
+            if entity is None or area is None:
+                continue
+            part = house_domain(entity, self.catalog, self.gate.state.roles, self.skill_params)
+            if (part, area.id) in taught:
+                return True
+        return False
 
     def steering(self, skill: str, area_id: str) -> list[Reading]:
         """The automations in Home Assistant that steer this skill in this room (E4.25): on,
@@ -140,7 +166,8 @@ class AutomationsPart(Part):
         for reading in self.steering(skill, area_id):
             entity_id = reading.entity_id
             status = self.automations.status.get(entity_id, AutomationStatus.SEEN)
-            if here and reading.automation.enabled and status is not AutomationStatus.TURNED_OFF:
+            ours = here and not self.left_with(reading)
+            if ours and reading.automation.enabled and status is not AutomationStatus.TURNED_OFF:
                 family = self.family(reading)
                 return {
                     # On the same devices (E3.51): they go with it, or hold it all on.
@@ -159,7 +186,7 @@ class AutomationsPart(Part):
                     "readable": reading.automation.readable,
                     "declined": status is AutomationStatus.DECLINED,
                 }
-            if not here and status is AutomationStatus.TURNED_OFF:
+            if not ours and status is AutomationStatus.TURNED_OFF:
                 return {
                     "kind": "on",
                     "id": entity_id,
@@ -214,7 +241,8 @@ class AutomationsPart(Part):
 
     def _still_ours(self, reading: Reading) -> bool:
         """HouseMind still does what it took over of this automation: every room it teaches
-        on Autonomous within the limit, and none of its parts off (E4.3, E4.25)."""
+        on Autonomous within the limit, none of its parts off (E4.3, E4.25), and nothing of it
+        left alone (B-518)."""
         if any(domain in self.parts_off for domain in reading.domains):
             return False
         return self.ready_to_take_over(reading, whole=False)
@@ -245,18 +273,24 @@ class AutomationsPart(Part):
         ``chosen``: the rows an administrator just put on Autonomous – that choice is the yes
         for an automation HouseMind can wholly take over (one that does more still asks, in
         the row). Back from Autonomous – by an administrator, a part limited or off, or a step
-        back – what HouseMind took over goes back on at once, so nothing is left undone."""
+        back – what HouseMind took over goes back on at once, so nothing is left undone. The
+        same when what it works on is left alone; no longer left alone, it goes off again."""
         given_back: list[str] = []
+        left_back = set(self._left_back)
         for entity_id in self.automations.turned_off():
             reading = self.automations.readings.get(entity_id)
             if reading is None or entity_id in self._keep_off_chosen:
                 continue  # not read yet, or an administrator chose to keep it off
             if self._still_ours(reading):
                 continue
+            left, before = self.left_with(reading), set(self.automations.turned_off())
             result = await self.restore_automation(entity_id, user_id, reason="step_down")
             if result["ok"]:
                 given_back.append(reading.automation.name)
                 given_back += await self._back_with_it(user_id)
+                if left:  # it, and what came back on with it
+                    left_back |= before - set(self.automations.turned_off())
+        await self._take_again(left_back, user_id)
         for reading in sorted(self.automations.readings.values(), key=lambda r: r.automation.name):
             if not chosen or not chosen & set(reading.learned):
                 continue
@@ -275,6 +309,28 @@ class AutomationsPart(Part):
                 self.world.snapshot(now),
                 concerns="admins",
             )
+
+    async def _take_again(self, waiting: set[str], user_id: str | None) -> None:
+        """What HouseMind gave back because its devices were left alone (B-518): no longer
+        left alone, it is HouseMind's again, as the administrator said before – unless someone
+        decided otherwise meanwhile."""
+        for entity_id in sorted(waiting):
+            reading = self.automations.readings.get(entity_id)
+            if reading is None:
+                continue  # not read yet
+            if any(self.left_with(r) for r in (reading, *self.family(reading))):
+                continue  # still left alone, or what goes with it is
+            waiting.discard(entity_id)
+            if (
+                reading.automation.enabled
+                and self.automations.status.get(entity_id) is AutomationStatus.SEEN
+                and not await self.db.get_setting("given_back", False)
+                and self.ready_to_take_over(reading, whole=False)
+            ):
+                await self.turn_off_automation(entity_id, user_id, along=True)
+        if waiting != self._left_back:
+            self._left_back = waiting
+            await self.db.set_setting("automation_left_back", sorted(waiting))
 
     async def _back_with_it(self, user_id: str | None) -> list[str]:
         """One came back on: what HouseMind took over with it on the same devices it can no

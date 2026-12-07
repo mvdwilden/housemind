@@ -1,5 +1,14 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.24":
+  one: "Lässt du etwas in Ruhe, sagt HouseMind das jetzt ehrlich, und der Rest des Hauses läuft einfach weiter."
+  list:
+    - "Eine Lampengruppe über mehrere Räume auf In Ruhe lassen zu stellen, legt nicht mehr unbemerkt ganze Räume still. Nur diese Gruppe bleibt in Ruhe; die Lampen arbeiten Raum für Raum normal weiter."
+    - "Sollen auch diese Lampen in Ruhe bleiben, wähle das bei den Lampen selbst. Eine Gruppe in einem Raum hält weiterhin alles darin still."
+    - "Das Gehirn sagt jetzt In Ruhe gelassen statt Selbstständig, wenn HouseMind auf deinen Wunsch die Finger davon lässt. Die Stufe und das Gelernte bleiben erhalten."
+    - "Hat HouseMind eine Automatisierung übernommen, und du lässt etwas in Ruhe, das sie bedient? Dann geht sie sofort wieder an. Nimmst du das zurück, übernimmt HouseMind sie von selbst wieder."
+    - "Stellst du einen Fenstersensor auf In Ruhe lassen, verliert HouseMind nicht mehr, was es über die Heizung bei offenem Fenster gelernt hat."
+    - "Nach dem Update musst du nichts neu einstellen."
 "0.4.23":
   one: "Ist die Luft in einem Raum zu lange schlecht, erfährst du das jetzt sofort auf deinem Handy."
   list:

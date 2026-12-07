@@ -64,7 +64,9 @@ you choose by hand stays until the lamp goes out.
 Lamps in a group in their own network (such as a Zigbee group) go on and off together in one
 message, so HouseMind uses the group – also in the Logbook and on Ready for autonomy?, one line
 for the group, not one per lamp. What an administrator sets to **Leave alone** takes part
-nowhere; a lamp left alone in a group goes along with its group. On Expert, **Brain › Devices**
+nowhere; a lamp left alone in a group goes along with its group, and a group over several rooms
+keeps only itself still. The Brain then says **Left alone** and keeps what it learned, and an
+automation HouseMind took over for it goes on again. On Expert, **Brain › Devices**
 shows everything per room and per device, with the lamps of a group indented under it. If
 HouseMind cannot work something
 out, an AI can help (if you want one); you can always confirm, or choose what it really is.

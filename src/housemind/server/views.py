@@ -1966,6 +1966,8 @@ def _group_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any] | No
     other = sorted({m.steered_by[e] for e in members if e in m.steered_by} - {entity_id})
     if steers or not members:
         pass
+    elif entity_id not in m.group_area and entity_id in m.left_alone - m.held:
+        out["why"] = hm.languages.text(lang, "ui.devices.group.why_rooms_left")  # B-518
     elif entity_id in m.held or any(e in m.held for e in members):
         out["why"] = hm.languages.text(lang, "ui.devices.group.why_left")
     elif entity_id not in m.group_area:
