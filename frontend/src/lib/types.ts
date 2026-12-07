@@ -423,6 +423,7 @@ export interface MindItem extends IconLook {
   checks?: { name: string; state: "ok" | "stop" | "none"; means?: string }[]; // the gate's checks, Expert (QA 3), as a bar
   cause?: string; // from level 2: what it saw and what it did, for the flow (E11.30)
   effect?: string;
+  title?: string; // on Huis, in few words: "Licht in de keuken uit"
 }
 
 export interface Snapshot {

@@ -201,7 +201,7 @@ Tap her, or tap **Ask Vesta**, and she asks what she can do for you. You can tal
 
 ## As calm or as detailed as you like
 
-![Home on Involved: what HouseMind thought just now, and per room what it did today](images/home.jpg)
+![Home on Involved: the house as it is now, what HouseMind did just now, and the rooms](images/home.jpg)
 
 Everyone in the house picks their own level, and can change it at any time:
 

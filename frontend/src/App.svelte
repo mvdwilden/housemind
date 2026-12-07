@@ -41,7 +41,7 @@
   import { device } from "./lib/device.svelte";
   import { canListen } from "./lib/listen";
   import { Connection } from "./lib/connection.svelte";
-  import { sceneOf } from "./lib/livinghouse";
+  import { sceneOf, weatherIcon } from "./lib/livinghouse";
   import { orbLook, shownOrb } from "./lib/orb";
   import { HeldOrb } from "./lib/orbhold.svelte";
   import { defaultView, menuTabs, tabsFor, translator } from "./lib/ui";
@@ -83,6 +83,11 @@
   const roomy = $derived(across >= 700);
   const hero = $derived(Boolean(house) && level >= 2 && activeTab === "home" && high >= 560);
   const calmHouse = $derived(Boolean(house) && level === 1 && high >= 560);
+  // With room, the house fills the picture; only a sun or moon high in the sky, or a page that is
+  // not wide enough for the words beside it, makes more sky show.
+  const highest = $derived(Math.min(scene.sun.on ? scene.sun.y : 999, scene.moon.strength > 0.2 ? scene.moon.y : 999));
+  const heroHigh = $derived(Math.min(430, Math.max(320, high * 0.46))); // as high as the picture is, as in the style
+  const heroFit = $derived(roomy ? { top: Math.round(Math.min(165, highest - 60, 715 - (1300 * heroHigh) / across)), bottom: 715 } : { top: 160, bottom: snap?.demo ? 1200 : 968 });
   const skyAccent = $derived(scene.bright ? look.deep : look.color);
   const tabs = $derived(tabsFor(level, snap?.features.energy ?? false, snap?.user.isAdmin ?? false));
   const view = $derived(chosenView ?? defaultView(level));
@@ -524,22 +529,23 @@
            My preferences (E11.2, B-108, E11.4). -->
       <div class="top" class:hero>
       {#if hero}
-        <div class="picture" data-scene><LivingHouse {scene} fit={roomy ? { top: 110, bottom: 850 } : { top: 160, bottom: 968 }} vesta={look.color} language={snap.language} numbers={roomy ? 1.5 : 0} did={house?.did} /><div class="veil"></div></div>
+        <div class="picture" data-scene><LivingHouse {scene} fit={heroFit} vesta={look.color} language={snap.language} numbers={roomy ? 1.1 : 0} did={house?.did} /><div class="veil"></div></div>
       {/if}
       <header class:stacked={level >= 2} class:with-demo={Boolean(demo)} class:demo-below={demoBelow} class:on-sky={calmHouse || (hero && roomy)}>
-        {#if hero && house && (house.weatherText || house.sun?.text)}
+        {#if hero && !roomy && house && (house.weatherText || house.sun?.text)}
           <p class="sky">{#if house.weatherText}<strong>{house.weatherText}</strong>{/if}{#if house.sun?.text}<span>{house.sun.text}</span>{/if}</p>
         {/if}
         {#if level === 1}
           <span class="name">{t("app.name")}</span>
         {:else}
           <div class="status" data-tour="vesta">
-            <Orb state={orb} {level} size={hero ? (roomy ? 104 : 62) : 40} speaking={conn.speaking} listening={conn.listening} label="{word}. {t('orb.tap_hint')}"
+            <Orb state={orb} {level} size={hero ? (across >= 900 ? 124 : roomy ? 104 : 62) : 40} speaking={conn.speaking} listening={conn.listening} label="{word}. {t('orb.tap_hint')}"
               ontap={() => conn.send({ type: "orb_tap" })} onhold={() => open("pause")} />
             <div class="words">
               <!-- A tap on her word explains her colours (E11.11). -->
-              <h1><button class="word" aria-label="{word}. {t('ui.orb_legend.open')}" onclick={() => open("orb")}><Glyph shape={look.shape} color={look.color} deep={look.deep} /> {word}</button></h1>
+              <h1><button class="word" aria-label="{word}. {t('ui.orb_legend.open')}" onclick={() => open("orb")}>{#if !(hero && roomy)}<Glyph shape={look.shape} color={look.color} deep={look.deep} />{/if} {word}</button></h1>
               {@render line()}
+              {#if hero && roomy && house?.weatherText}<p class="weather"><Icon name={weatherIcon(house.weather, scene.height)} size={22} /> {house.weatherText}</p>{/if}
             </div>
           </div>
         {/if}
@@ -619,7 +625,7 @@
           </div>
         </main>
       {:else}
-        <main class="levelled">
+        <main class="levelled" class:over={hero && roomy && Boolean(snap.mind || snap.news)}>
           {#if snap.news}
             <WhatsNew news={snap.news} {t} onread={() => conn.send({ type: "set_pref", key: "seen_version", value: snap?.version })} />
           {/if}
@@ -801,7 +807,7 @@
   .column { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .scroller { position: relative; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
-  header { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px 6px; max-width: 1100px; width: 100%; margin: 0 auto; }
+  header { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px 6px; max-width: var(--page); width: 100%; margin: 0 auto; }
   /* The living house (E11.54): on Huis the page starts with it. On a phone Vesta and her words are
      on the page below the picture; with more room they are in the sky, with a soft veil behind
      them so they can always be read. */
@@ -812,7 +818,7 @@
   /* Under the drawing the colour of its sky, so the words on it are always readable. */
   .calm-house, .top.hero { background: var(--sky-ground); }
   .veil { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, color-mix(in srgb, var(--sky-veil) 60%, transparent), color-mix(in srgb, var(--sky-veil) 57%, transparent) 70px, transparent 130px); }
-  .roomy .hero .veil { background: linear-gradient(90deg, color-mix(in srgb, var(--sky-veil) 62%, transparent), color-mix(in srgb, var(--sky-veil) 57%, transparent) 47%, color-mix(in srgb, var(--sky-veil) 46%, transparent) 54%, color-mix(in srgb, var(--sky-veil) 26%, transparent) 62%, color-mix(in srgb, var(--sky-veil) 9%, transparent) 70%, transparent 78%); }
+  .roomy .hero .veil { background: linear-gradient(90deg, color-mix(in srgb, var(--sky-veil) 62%, transparent), color-mix(in srgb, var(--sky-veil) 57%, transparent) 38%, color-mix(in srgb, var(--sky-veil) 44%, transparent) 44%, color-mix(in srgb, var(--sky-veil) 22%, transparent) 51%, color-mix(in srgb, var(--sky-veil) 7%, transparent) 58%, transparent 64%); }
   .backdrop .veil { background: linear-gradient(180deg, color-mix(in srgb, var(--sky-veil) 62%, transparent), color-mix(in srgb, var(--sky-veil) 57%, transparent) 54%, color-mix(in srgb, var(--sky-veil) 40%, transparent) 60%, color-mix(in srgb, var(--sky-veil) 16%, transparent) 67%, transparent 75%); }
   .hero header { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); align-items: start; min-height: 312px; padding-bottom: 0; }
   .hero .sky { grid-column: 1; grid-row: 1; color: var(--sky-words); }
@@ -822,18 +828,19 @@
   .hero .status { grid-column: 1 / -1; align-self: end; margin: 0 -16px; padding: 0 16px; min-height: 84px; background: var(--ink); border-radius: 26px 26px 0 0; gap: 2px; }
   .hero .status :global(.orb) { flex: none; margin: -34px -2px -8px -12px; }
   .hero .status h1 { font-size: calc(23px * var(--text-scale)); }
-  .column:not(.roomy) .hero header.with-demo { row-gap: 0; }
+  .column:not(.roomy) .hero header.with-demo { row-gap: 0; min-height: 400px; }
   .hero .demo, .hero .testing { grid-column: 1 / -1; margin: 0 -16px; padding: 4px 16px; background: var(--ink); }
-  .roomy .hero { --sheet: 26px; }
-  .roomy .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 26px; border-radius: 26px 26px 0 0; background: var(--ink); z-index: -1; }
-  .roomy .hero header { min-height: 318px; padding-bottom: 34px; }
-  .roomy .sky { font-size: calc(15px * var(--text-scale)); padding: 6px 0 0 8px; }
-  .roomy .sky strong { font-size: calc(18px * var(--text-scale)); }
-  .roomy .hero .status { align-self: center; background: none; margin: 0; padding: 0; max-width: 47%; border-radius: 0; }
-  .roomy .hero .status :global(.orb) { margin: -14px 4px -14px -14px; }
-  .roomy .hero .status h1 { font-size: calc(30px * var(--text-scale)); }
-  .roomy .hero .line { font-size: calc(17px * var(--text-scale)); }
-  .roomy .hero .demo, .roomy .hero .testing { margin: 0; padding: 4px 10px; border-radius: 14px; justify-self: start; }
+  /* With room: one picture over the whole width, and the first cards over its lower edge. */
+  .roomy header { padding: 16px 24px 6px; }
+  .roomy .hero header { min-height: clamp(320px, 46vh, 430px); padding-bottom: 56px; }
+  .roomy .hero .status { grid-row: 2; align-self: center; background: none; margin: 0; padding: 0; max-width: 47%; border-radius: 0; }
+  .roomy .hero .status :global(.orb) { margin: -20px 6px -20px -18px; }
+  .roomy .hero .status h1 { font-size: calc(32px * var(--text-scale)); }
+  .roomy .hero .line, .weather { font-size: calc(17px * var(--text-scale)); }
+  .weather { margin: 6px 0 0; display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--sky-words); }
+  .roomy .hero .demo, .roomy .hero .testing { grid-column: 1; grid-row: 1; margin: 0; padding: 4px 10px; border-radius: 14px; justify-self: start; }
+  .roomy .levelled { padding: 10px 24px 24px; }
+  .roomy .levelled.over { position: relative; margin-top: -44px; padding-top: 0; }
   .on-sky .status, .on-sky .name, .calm.on-sky .calm-words { --text: var(--sky-words); --muted: var(--sky-words); color: var(--sky-words); }
   .on-sky .line.why button { text-decoration-color: currentColor; }
   .on-sky:not(.stacked) :is(.demo, .testing) { padding: 4px 10px; border-radius: 26px; background: var(--ink); }
@@ -851,7 +858,7 @@
   .status { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .words { min-width: 0; }
   h1 { font-family: var(--font-display); font-weight: 600; font-size: calc(20px * var(--text-scale)); margin: 0; display: flex; align-items: center; gap: 8px; letter-spacing: -0.01em; }
-  h1 .word { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: none; background: none; font: inherit; color: inherit; letter-spacing: inherit; cursor: pointer; min-height: 32px; }
+  h1 .word { text-align: left; display: inline-flex; align-items: center; gap: 8px; padding: 0; border: none; background: none; font: inherit; color: inherit; letter-spacing: inherit; cursor: pointer; min-height: 32px; }
   .line { margin: 0; color: var(--muted); font-size: calc(15px * var(--text-scale)); }
   .round { flex: none; width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--edge); background: var(--surface); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
   .round[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--raised); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -879,7 +886,7 @@
   .pill { height: 52px; padding: 0 24px; border-radius: 26px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 500; }
   .pill.ask-vesta { display: inline-flex; align-items: center; gap: 8px; }
   .emergency-card { width: min(100%, 420px); }
-  .levelled { flex: 1; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 16px; max-width: 1100px; width: 100%; margin: 0 auto; }
+  .levelled { flex: 1; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 16px; max-width: var(--page); width: 100%; margin: 0 auto; }
   .dock { flex: none; padding: 8px 16px 10px; display: flex; justify-content: center; gap: 10px; border-top: 1px solid var(--line); }
   .dock-pause { min-height: 52px; padding: 0 20px; border-radius: 26px; border: 1px solid var(--edge); background: var(--surface); color: var(--text); font: inherit; font-weight: 500; cursor: pointer; }
   .dock-pause[aria-pressed="true"] { border-color: var(--text); font-weight: 600; }
@@ -892,13 +899,13 @@
   .tabs button[aria-current="page"] { color: var(--accent); font-weight: 600; }
   .side { display: none; }
   @media (min-width: 900px) {
-    .wide-nav .side { display: flex; flex-direction: column; gap: 2px; width: 230px; flex: none; padding: 18px 12px; border-right: 1px solid var(--line); background: var(--surface); overflow-y: auto; }
+    .wide-nav .side { display: flex; flex-direction: column; gap: 4px; width: 230px; flex: none; padding: 18px 12px; border-right: 1px solid var(--line); background: var(--surface); overflow-y: auto; }
     .wide-nav .tabs { display: none; }
-    .side .brand { font-family: var(--font-display); font-weight: 600; font-size: calc(18px * var(--text-scale)); padding: 4px 12px 14px; }
-    .side button { text-align: left; min-height: 44px; padding: 0 12px; border-radius: 12px; border: none; background: none; color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: 12px; }
+    .side .brand { font-family: var(--font-display); font-weight: 600; font-size: calc(20px * var(--text-scale)); padding: 4px 14px 16px; }
+    .side button { text-align: left; min-height: 46px; padding: 0 14px; border-radius: 14px; border: none; background: none; color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: 12px; }
     .side .label { flex: 1; min-width: 0; }
-    .side button[aria-current="page"] { background: var(--raised); color: var(--text); font-weight: 600; }
-    .side button[aria-current="page"] :global(svg) { color: var(--accent); }
+    .side button[aria-current="page"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+    .side button[aria-current="page"] .count { background: var(--on-accent); color: var(--accent); }
   }
   header.with-demo { flex-wrap: wrap; row-gap: 8px; }
   .demo { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: calc(14px * var(--text-scale)); margin-right: auto; }

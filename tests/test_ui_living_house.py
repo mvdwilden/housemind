@@ -119,6 +119,35 @@ async def test_the_house_is_at_the_top_of_home_and_behind_vesta(tmp_path: Path) 
         await browser.close()
 
 
+async def test_huis_looks_like_its_design(tmp_path: Path) -> None:
+    """On a computer: the picture from edge to edge, Vesta and the words in the sky left of the
+    house – never over it – with the weather under them; the cards lie on the edge of the picture;
+    "Wat ik bedacht" has at most two lines, each with a mark and why."""
+    async with _served(tmp_path) as (url, _), playwright.async_playwright() as p:
+        browser = await p.chromium.launch()
+        for size in ((1750, 950), (1570, 860), (1024, 768), (820, 1180), (768, 1024)):
+            page = await _page(browser, url, 2, size)
+            await page.wait_for_selector(".picture [data-window='living']", state="attached")
+            picture = await page.locator(".top.hero").bounding_box()
+            words = await page.locator(".hero .status h1").bounding_box()
+            line = await page.locator(".hero .weather").bounding_box()
+            house = await page.locator(".picture [data-window='living']").bounding_box()
+            # The first card of all: what is new, a question, or what HouseMind thought.
+            cards = page.locator("main > .news, main .stack > *, main .mind")
+            tops = [await c.bounding_box() for c in await cards.all()]
+            mind = min(tops, key=lambda b: float(b["y"]))
+            assert line["y"] > words["y"] + words["height"] - 2
+            assert max(words["x"] + words["width"], line["x"] + line["width"]) < house["x"], size
+            assert line["y"] + line["height"] <= mind["y"], size
+            assert mind["y"] < picture["y"] + picture["height"] < mind["y"] + mind["height"], size
+            assert house["y"] + house["height"] <= mind["y"] + 4, size
+            items = await page.locator("[data-tour='mind'] li").count()
+            assert items <= 2 and await page.locator("[data-tour='mind'] li .mark").count() == items
+            assert not await _problems(page)
+            await page.context.close()
+        await browser.close()
+
+
 async def test_a_house_without_panels_does_not_get_them(tmp_path: Path) -> None:
     async with _served(tmp_path, "simple") as (url, _), playwright.async_playwright() as p:
         browser = await p.chromium.launch()

@@ -228,7 +228,7 @@ class ProofPart(Part):
             return bool(params["works_on"] == device.domain)
         if params.get("domain") != part:
             return False
-        if self.skills._not_here(skill, area_id, self.area_roles.get(area_id, "other")):
+        if self.skills._not_here(skill, self.area_roles.get(area_id, "other")):
             return False
         if self.blind_here(skill, area_id) or not self._hm.rule_there(skill, area_id):
             return False  # it never acts here

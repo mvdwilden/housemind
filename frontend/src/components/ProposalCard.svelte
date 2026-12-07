@@ -11,7 +11,6 @@
 </script>
 
 <article class="proposal" aria-label={proposal.question}>
-  <p class="meta">{t("ui.proposal.label")} · {proposal.domain}{proposal.area ? ` · ${proposal.area}` : ""}</p>
   <!-- What it is about (E11.14): its icon beside the question. -->
   <h3>{#if proposal.icon && !proposal.lamps?.length}<span class="dev-icon" aria-hidden="true"><DeviceIcon name={proposal.icon} size={22} pct={proposal.pct} level={proposal.level} closed={proposal.closed} /></span>{/if}{proposal.question}</h3>
   {#if proposal.reason}<p class="reason">{proposal.reason}</p>{/if}
@@ -47,8 +46,7 @@
   .dev-icon { display: inline-flex; vertical-align: -4px; margin-right: 8px; color: var(--muted); }
   .lamp { display: inline-flex; flex: none; color: var(--learning); }
   .lamp.plain { color: var(--muted); }
-  .proposal { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--learning); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
-  .meta { margin: 0; color: var(--muted); font-size: calc(13px * var(--text-scale)); text-transform: uppercase; letter-spacing: 0.04em; }
+  .proposal { background: var(--surface); border: 1px solid var(--card-edge); border-radius: 20px; padding: 18px 20px; box-shadow: var(--lift); display: flex; flex-direction: column; gap: 6px; }
   h3 { margin: 0; font-family: var(--font-display); font-size: calc(18px * var(--text-scale)); font-weight: 600; }
   .reason { margin: 0; color: var(--muted); }
   .lamps { list-style: none; margin: 4px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--raised); display: flex; flex-direction: column; gap: 6px; }
@@ -56,8 +54,8 @@
   .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .what { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; font-family: var(--font-mono); font-size: calc(13px * var(--text-scale)); color: var(--muted); white-space: nowrap; }
   .swatch { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--edge); }
-  .answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
-  button { min-height: 44px; border-radius: 22px; border: 1px solid var(--line); background: var(--raised); cursor: pointer; font-weight: 500; }
+  .answers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  button { min-height: 44px; padding: 0 20px; border-radius: 22px; border: 1.5px solid var(--edge); background: var(--surface); cursor: pointer; font-weight: 600; }
   .primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .note { margin: 0; color: var(--muted); font-size: calc(13px * var(--text-scale)); }
 </style>

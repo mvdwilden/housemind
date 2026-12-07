@@ -104,7 +104,7 @@
 <style>
   .dev-icon { display: inline-flex; vertical-align: -3px; margin-right: 6px; color: var(--muted); }
   .dev-icon.alarm { color: var(--emergency); }
-  .notice { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--kind); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .notice { background: var(--surface); border: 1px solid var(--card-edge); border-left: 3px solid var(--kind); border-radius: 20px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
   .notice.handled { border-left-color: var(--line); }
   .meta { margin: 0; color: var(--muted); font-size: calc(13px * var(--text-scale)); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .pill { padding: 0 8px; border-radius: 10px; border: 1px solid var(--edge); font-size: calc(12px * var(--text-scale)); }

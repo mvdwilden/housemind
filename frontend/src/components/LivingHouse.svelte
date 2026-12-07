@@ -10,8 +10,8 @@
     scene: Scene;
     box?: string; // the part of the scene that shows, as an SVG viewBox
     tall?: string; // the same on a screen that stands upright
-    // Or from this height of the scene to that, as wide as the place is: the house on the right,
-    // or in the middle.
+    // Or from this height of the scene to that, as wide as the place is: the house right of the
+    // middle, or in the middle.
     fit?: { top: number; bottom: number; middle?: boolean };
     align?: string; // where it holds on to when the screen has another shape
     vesta: string; // her colour now, in the round window
@@ -43,11 +43,15 @@
   let width = $state(0);
   let height = $state(0);
   let seen = $state(true);
+  const HOUSE = 915; // the middle of the house in the scene
+  const lower = $derived(Math.max(0, (fit?.top ?? 0) - 80)); // the clouds, where little sky shows above the house
   const view = $derived.by(() => {
     if (!fit) return tall && height > width ? tall : box;
     const h = fit.bottom - fit.top;
     const w = height ? Math.round((h * width) / height) : 800;
-    return `${fit.middle ? 915 - Math.round(w / 2) : 1325 - w} ${fit.top} ${w} ${h}`;
+    // Beside words the middle of the house is at two thirds, with what stands right of it in view.
+    const left = fit.middle ? HOUSE - w / 2 : Math.max(1325 - w, HOUSE - w * 0.66);
+    return `${Math.round(left)} ${fit.top} ${w} ${h}`;
   });
 
   $effect(() => {
@@ -144,7 +148,7 @@
   {#each [0, 1] as layer (layer)}
     <svg class="clouds" class:slow={layer} viewBox={view} preserveAspectRatio={align} fill={scene.cloudColour} aria-hidden="true">
       {#each CLOUDS as [x, y, k, at], i (i)}
-        {#if i % 2 === layer}<path d={CLOUD} transform="translate({x} {y}) scale({k})" opacity={cloudStrength(scene, at)} />{/if}
+        {#if i % 2 === layer}<path d={CLOUD} transform="translate({x} {y + lower}) scale({k})" opacity={cloudStrength(scene, at)} />{/if}
       {/each}
     </svg>
   {/each}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { causeEffect, flowKind, storySteps } from "./flow";
+import { flowKind, reasonLine, storySteps } from "./flow";
 
 const t = (key: string) => key;
 
@@ -24,13 +24,11 @@ describe("one decision as a stream (E11.12, E11.27, E11.30)", () => {
     expect(storySteps(left, t).at(-1)).toEqual({ label: "ui.flow.not_done", text: left.text });
   });
 
-  it("shows cause → effect only when both are there", () => {
-    const item = { at: "19:42", outcome: "executed", text: "x", cause: "beweging in de hal", effect: "licht aan" };
-    expect(causeEffect(item, t)).toEqual([
-      { label: "19:42", text: "beweging in de hal", mono: true },
-      { label: "ui.flow.did", text: "licht aan" },
-    ]);
-    expect(causeEffect({ ...item, outcome: "proposed" }, t)?.[1].label).toBe("ui.flow.asked");
-    expect(causeEffect({ outcome: "executed", text: "x" }, t)).toBeNull();
+  it("says when, whether it only asked or left it, and why, in one line", () => {
+    const item = { at: "19:42", outcome: "executed", text: "x", cause: "beweging in de hal" };
+    expect(reasonLine(item, t)).toBe("19:42 · Beweging in de hal");
+    expect(reasonLine({ ...item, outcome: "proposed" }, t)).toBe("19:42 · ui.flow.asked · Beweging in de hal");
+    expect(reasonLine({ ...item, outcome: "observed" }, t)).toBe("19:42 · ui.flow.not_done · Beweging in de hal");
+    expect(reasonLine({ outcome: "executed", text: "x" }, t)).toBe("");
   });
 });

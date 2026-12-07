@@ -273,7 +273,6 @@ ui:
     legend_asked: "gevraagd"
     legend_left: "niet gedaan"
     score: "{pct}% goed nagedaan"
-    did: "Ik deed"
     asked: "Ik vraag het"
     you_decide: "Jij beslist"
     not_done: "Niet gedaan"
@@ -607,7 +606,7 @@ ui:
     zone_from: "sensor in {room}"
     zone_lamps: "de lampen {lamps} volgen deze zone"
     zone_bed: "zet nooit licht aan"
-    empty: Leeg
+    empty: Niemand
     light: "licht {pct}%"
     covers_closed: gordijnen dicht
     lights_on: Licht aan
@@ -734,7 +733,6 @@ ui:
     denied: niet gedaan
     failed: mislukt
   proposal:
-    label: Voorstel
     rule_note: "‘Voortaan zelf’ doet het nu en voortaan zonder te vragen. ‘Nooit zo’ wordt een huisregel, na jouw bevestiging."
     lamps: "Wat ik dan per lamp doe"
     stays: "blijft zoals hij is"
@@ -2533,6 +2531,11 @@ mind:
   not_done: "Ik wilde {action}. {why}"
   did_asked: "gevraagd: {action}"
   did_left: "niet gedaan: {action}"
+  short:  # on Huis, in few words; {where}: "in de keuken" (E11.30)
+    light_turn_on: "Licht {where} aan"
+    light_turn_off: "Licht {where} uit"
+    light_dim: "Licht {where} gedimd"
+    light_stand: "Licht {where} op {stand}"
   saw:
     occupied: "iemand in {area}"
     restored: "iemand terug in {area}"
@@ -3584,7 +3587,7 @@ help:
     a19: "Dit scherm is even los van HouseMind, bijvoorbeeld tijdens een update of als het netwerk weg was. HouseMind zelf werkt gewoon door. Het scherm verbindt vanzelf opnieuw: meteen als je terugkomt of het netwerk terug is, anders binnen tien seconden. Staat het er na een minuut nog, vernieuw dan de pagina."
   l2:
     q1: Wat zie ik?
-    a1: "Bovenaan zie je het huis, met {name} en hoe het gaat. Daaronder hooguit drie kaarten die op jou wachten, één zin over wat HouseMind bedacht, en een kaart per ruimte. Al het andere staat in Logboek."
+    a1: "Bovenaan zie je het huis, met {name} en hoe het gaat. Daaronder hooguit drie kaarten die op jou wachten, de laatste twee dingen die HouseMind deed of vroeg, en een kaart per ruimte. Al het andere staat in Logboek."
     q2: Wat is het bericht na een actie?
     a2: "Het zegt wat HouseMind net zelf probeerde, terwijl die regel nog op Voorstellen staat. Tik op ‘Waarom?’ voor de reden, of op ‘Ongedaan maken’ om het terug te zetten. Op Autonoom doet HouseMind het gewoon, zonder bericht; je ziet het in Logboek."
     q3: Hoeveel meldingen krijg ik?
@@ -3616,7 +3619,7 @@ help:
     q16: "Telt een stofzuigrobot als iemand?"
     a16: "Nee. Terwijl een stofzuigrobot rijdt, en nog 2 minuten daarna, telt beweging niet. Aanwezigheid die dan begint, telt maar weinig, en helemaal niet als er niemand thuis is. Wie er al was, blijft gewoon aanwezig."
     q17: "Wat staat er bij Wat ik bedacht?"
-    a17: "Wat HouseMind zag, dacht en deed. Op Ontzorgd staat onder {name} één zin over het laatste uur. ‘Meer in Logboek’ toont de rest, met ‘Waarom?’ en ‘Ongedaan maken’. Op Geïnformeerd één zin per ding, op Betrokken ook wat het liet, op Expert ook de details. Vanaf Geïnformeerd staat het nieuwste als twee blokjes: wat ik zag en wat ik deed of vraag. Op Betrokken staat in het Logboek zag, dacht en deed onder elkaar, met een lijn: die stroomt als het gedaan is, stippels wachten op jou, en een lijn die stopt is niet gedaan. Op Ontzorgd staat om {name} een dunne ring met een stip voor elke keer dat HouseMind vandaag iets deed, op het uur dat het gebeurde. Op Geïnformeerd en Betrokken laat ‘Vandaag’ per ruimte zien wat het deed, vroeg of liet."
+    a17: "Wat HouseMind zag, dacht en deed. Op Ontzorgd staat onder {name} één zin over het laatste uur. ‘Meer in Logboek’ toont de rest, met ‘Waarom?’ en ‘Ongedaan maken’. Op Geïnformeerd één zin per ding, op Betrokken ook wat het liet, op Expert ook de details. Op Huis staan de laatste twee, met waarom: een vinkje is gedaan, een vraagteken gevraagd, een streepje niet gedaan. Op Betrokken staat in het Logboek zag, dacht en deed onder elkaar, met een lijn: die stroomt als het gedaan is, stippels wachten op jou, en een lijn die stopt is niet gedaan. Op Ontzorgd staat om {name} een dunne ring met een stip voor elke keer dat HouseMind vandaag iets deed, op het uur dat het gebeurde. Op Geïnformeerd en Betrokken laat ‘Vandaag’ per ruimte zien wat het deed, vroeg of liet."
     q18: "Hoe praat ik terug met {name}?"
     a18: "Tik op {name}: haar venster gaat open. Zie je ‘Ik luister’, praat dan; lukt de microfoon niet, dan staat er waarom. Typen kan onderin het venster. Zonder AI geeft ze knoppen zoals ‘Hoe is het in huis?’ en ‘Help’, en verstaat ze vaste vragen. Na haar antwoord luistert ze niet vanzelf verder: tik weer op haar, ook in haar venster."
     q19: "Stelt {name} ook zelf vragen?"

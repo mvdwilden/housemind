@@ -1,5 +1,14 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.31":
+  one: "Der Bildschirm Zuhause ist schöner und ruhiger, und das Licht geht in mehr Räumen von selbst an."
+  list:
+    - "Das Haus auf deinem Bildschirm ist größer. Die Karten liegen auf seinem Rand, und links stehen Vesta, wie es läuft und das Wetter."
+    - "Was ich mir dachte ist jetzt eine kurze Liste: was HouseMind getan hat und warum. Ein Haken ist getan, ein Fragezeichen wurde gefragt."
+    - "Die Karten der Räume sind ruhiger: eine Zeichnung, der Name und ob jemand da ist."
+    - "In einer Garage geht das Licht jetzt auch an, wenn du hereinkommst und es dunkel ist. Vorher tat HouseMind das dort nur, wenn eine Automatisierung es auch tat."
+    - "Schaltet eine Automatisierung eine Lampe ein, etwa hinter dem Fernseher? Dann geht das normale Licht trotzdem an, wenn jemand in den Raum kommt."
+    - "Nach dem Update musst du nichts neu einstellen."
 "0.4.30":
   one: "Ein Lichtsensor, der kein Tageslicht sieht, schickt keine Nachricht mehr. Es steht jetzt beim Sensor selbst."
   list:

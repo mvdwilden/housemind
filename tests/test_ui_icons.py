@@ -52,8 +52,8 @@ LOOK = """(what) => {
   const count = (s) => document.querySelectorAll(s).length;
   const text = (s) => [...document.querySelectorAll(s)].map((e) => e.textContent.trim());
   if (what === "cards") return {
-    rooms: count(".cards li"), icons: count(".cards .tile svg"),
-    lamps: text(".cards .active .item.lamp"),
+    rooms: count(".cards li"), drawings: count(".cards .picture svg"),
+    words: text(".cards .words"),
   };
   if (what === "plan") return {
     tiles: count(".plan .tile"), corners: count(".plan .tile .corner svg"),
@@ -117,11 +117,11 @@ async def test_every_device_and_room_shows_its_icon(house: tuple[str, HouseMind,
             await page.goto(url)
             await page.wait_for_selector(".orb", timeout=10000)
 
-            # Huis › Kaarten: the room's icon, and the lamp that is on with its percentage.
+            # Huis › Kaarten: the room as a drawing, and in words that its light is on.
             await page.evaluate(CLICK, ["main button", t("ui.view.cards")])
             cards = await page.evaluate(LOOK, "cards")
-            assert cards["rooms"] > 10 and cards["icons"] == cards["rooms"], cards
-            assert "35%" in cards["lamps"], cards
+            assert cards["rooms"] > 10 and cards["drawings"] == cards["rooms"], cards
+            assert any("Woonkamer" in w and "licht " in w for w in cards["words"]), cards
             if SHOTS:
                 await page.locator(".cards").screenshot(path=f"{SHOTS}/cards-{width}.png")
 

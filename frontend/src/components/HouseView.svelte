@@ -38,14 +38,14 @@
   {:else if view === "network"}
     <Network {rooms} {t} {onopen} {live} {waiting} {orb} {level} {ai} {onanswer} />
   {:else}
-    <RoomCards {rooms} {t} {day} {onopen} />
+    <RoomCards {rooms} {day} {onopen} />
   {/if}
 </section>
 
 <style>
   .house { display: flex; flex-direction: column; gap: 10px; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  h2 { margin: 0; font-family: var(--font-display); font-size: calc(17px * var(--text-scale)); }
+  h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: calc(18px * var(--text-scale)); }
   .switch { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 2px; }
   .switch button { min-height: 36px; padding: 0 12px; border: none; border-radius: 16px; background: none; color: var(--muted); cursor: pointer; font-size: calc(14px * var(--text-scale)); }
   .switch button[aria-pressed="true"] { background: var(--raised); color: var(--text); font-weight: 600; }

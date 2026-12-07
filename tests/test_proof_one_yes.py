@@ -570,18 +570,7 @@ async def test_from_now_on_on_a_question_needs_no_proof(tmp_path: Path) -> None:
     await hm.stop()
 
 
-# -- the garage and the night light ----------------------------------------------------------
-
-
-async def test_the_light_in_a_garage_only_where_an_automation_does_it(tmp_path: Path) -> None:
-    hm, _clock, _ = await start(tmp_path, {})
-    assert hm.skills is not None
-    assert hm.skills._not_here("light_on_entry", "any", "garage")
-    assert hm.skills._not_here("light_on_entry", "any", "outside")
-    hm.skills.with_automation = {("light_on_entry", "any")}
-    assert not hm.skills._not_here("light_on_entry", "any", "garage")
-    assert hm.skills._not_here("light_on_entry", "any", "outside")
-    await hm.stop()
+# -- the night light -------------------------------------------------------------------------
 
 
 async def test_the_night_light_goes_along_with_the_automation(tmp_path: Path) -> None:

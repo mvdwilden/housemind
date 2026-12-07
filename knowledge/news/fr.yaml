@@ -1,5 +1,14 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.31":
+  one: "L'écran Maison est plus beau et plus calme, et la lumière s'allume d'elle-même dans plus de pièces."
+  list:
+    - "La maison sur ton écran est plus grande. Les cartes sont posées sur son bord, et à gauche se trouvent Vesta, comment ça va et la météo."
+    - "Ce que j'ai pensé est maintenant une courte liste : ce que HouseMind a fait et pourquoi. Une coche, c'est fait ; un point d'interrogation, c'est demandé."
+    - "Les cartes des pièces sont plus calmes : un dessin, le nom, et s'il y a quelqu'un."
+    - "Dans un garage, la lumière s'allume maintenant aussi quand tu entres et qu'il fait sombre. Avant, HouseMind ne le faisait que si une automatisation le faisait aussi."
+    - "Une automatisation allume une lampe, par exemple derrière la télé ? Alors la lumière habituelle s'allume quand même si quelqu'un entre dans la pièce."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.30":
   one: "Un capteur de lumière qui ne voit pas la lumière du jour n'envoie plus de message. C'est maintenant indiqué près du capteur lui-même."
   list:

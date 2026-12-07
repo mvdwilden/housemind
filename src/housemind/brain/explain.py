@@ -328,6 +328,18 @@ class Explainer:
             found = self.known.get(f"area:{r.area_id}")
         return found
 
+    def short(self, lang: str, decision: Decision) -> str:
+        """On Huis, in few words (E11.30): "Licht in de hal uit" – the room, not each lamp. Empty
+        for what is no light of a room: there the device itself says what was done."""
+        r = decision.request
+        key = f"mind.short.{self._key(decision)}"
+        area = self.model.area_of(r.entity_id)
+        area_id = r.area_id if r.area_id in self.model.areas else area.id if area else None
+        names = self.rooms or self.names
+        where = names.where(area_id, lang) if names is not None else ""
+        text = self._t(lang, key, **self._params(lang, decision), where=where)
+        return text if where and text != key else ""
+
     def wanted(self, lang: str, decision: Decision) -> str:
         """What HouseMind wanted to do, as in a question: "turn on the kitchen lamp"."""
         key = self._key(decision)

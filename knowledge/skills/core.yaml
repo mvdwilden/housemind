@@ -21,8 +21,6 @@ skills:
     domain: lighting
     never_at_night_in: [bedroom, child_bedroom, guest_room]
     never_in: [outside]
-    # A garage: only where an automation already puts the light on (E4.9).
-    only_with_automation: [garage]
     # Felt percentages on the standen (E5.14, design 73): 15 Gedimd, 35 Normaal, 60 Helder,
     # 100 Maximaal – each lamp turns them into its own.
     brightness_pct: {night: 15, morning: 60, day: 60, evening: 35}

@@ -1,3 +1,3 @@
 """HouseMind – a house that thinks for itself."""
 
-__version__ = "0.4.30"
+__version__ = "0.4.31"

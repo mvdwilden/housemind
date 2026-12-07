@@ -1,5 +1,14 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.31":
+  one: "Het scherm Huis is mooier en rustiger, en het licht gaat in meer ruimtes vanzelf aan."
+  list:
+    - "Het huis op je scherm is groter. De kaarten liggen op de rand ervan, en links staan Vesta, hoe het gaat en het weer."
+    - "Wat ik bedacht is nu een korte lijst: wat HouseMind deed en waarom. Een vinkje is gedaan, een vraagteken is gevraagd."
+    - "De kaarten van de ruimtes zijn rustiger: een tekening, de naam, en of er iemand is."
+    - "In een garage gaat het licht nu ook aan als je binnenkomt en het donker is. Eerder deed HouseMind dat daar alleen als een automatisering het ook deed."
+    - "Doet een automatisering een lamp aan, zoals achter de tv? Dan gaat het gewone licht toch aan als iemand de ruimte binnenkomt."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.30":
   one: "Een lichtsensor die geen daglicht ziet, geeft geen bericht meer. Het staat nu bij de sensor zelf."
   list:

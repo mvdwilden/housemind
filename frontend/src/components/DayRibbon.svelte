@@ -32,8 +32,8 @@
 </section>
 
 <style>
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-  h2 { margin: 0; font-family: var(--font-display); font-size: calc(17px * var(--text-scale)); }
+  .card { background: var(--surface); border: 1px solid var(--card-edge); border-radius: 20px; padding: 16px 20px; box-shadow: var(--lift); display: flex; flex-direction: column; gap: 10px; }
+  h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: calc(18px * var(--text-scale)); }
   .grid { display: grid; grid-template-columns: minmax(70px, max-content) minmax(0, 1fr); column-gap: 12px; row-gap: 10px; align-items: center; font-size: calc(13px * var(--text-scale)); }
   .room { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
   .track { position: relative; height: 14px; border-bottom: 1px solid var(--line); }

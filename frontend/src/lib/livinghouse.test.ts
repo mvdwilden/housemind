@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrast, Falling, flowsOf, frontSvg, houseSvg, mix, moonPath, numbersOf, sceneOf, VEIL, weatherOf, windowAt } from "./livinghouse";
+import { contrast, Falling, flowsOf, frontSvg, houseSvg, mix, moonPath, numbersOf, sceneOf, VEIL, weatherIcon, weatherOf, windowAt } from "./livinghouse";
 import type { LivingHouseView } from "./types";
 
 const WORDS = ["sunny", "clear-night", "partlycloudy", "cloudy", "fog", "hail", "lightning", "lightning-rainy", "pouring", "rainy", "snowy", "snowy-rainy", "windy", "windy-variant", "exceptional"];
@@ -17,6 +17,14 @@ describe("the living house", () => {
     expect(weatherOf("lightning-rainy").storm).toBe(true);
     expect(weatherOf("fog").fog).toBe(1);
     expect(weatherOf("sunny").cloud).toBe(0);
+    for (const word of WORDS) expect(["sun", "moon", "partly", "cloud", "rain", "snow", "fog", "storm"]).toContain(weatherIcon(word, 20));
+    expect(weatherIcon("sunny", 20)).toBe("sun");
+    expect(weatherIcon("clear-night", -20)).toBe("moon");
+    expect(weatherIcon("partlycloudy", 20)).toBe("partly");
+    expect(weatherIcon("partlycloudy", -20)).toBe("cloud");
+    expect(weatherIcon("pouring", 20)).toBe("rain");
+    expect(weatherIcon("lightning-rainy", 20)).toBe("storm");
+    expect(weatherIcon(undefined, 20)).toBe("sun");
     expect(weatherOf("something new")).toEqual(weatherOf(null));
     expect(weatherOf(undefined).rain).toBe(0);
   });

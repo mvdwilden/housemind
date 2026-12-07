@@ -38,6 +38,18 @@ export function weatherOf(word: string | null | undefined): Weather {
   return { ...CLEAR, ...(WEATHER[word ?? ""] ?? { cloud: 0.2 }) };
 }
 
+/** The small icon beside the weather in words (components/Icon): the sun by day, the moon by night. */
+export function weatherIcon(word: string | null | undefined, sunHeight: number): string {
+  const { storm, snow, rain, fog, cloud } = weatherOf(word);
+  if (storm) return "storm";
+  if (snow) return "snow";
+  if (rain) return "rain";
+  if (fog) return "fog";
+  if (cloud >= 0.4) return "cloud";
+  if (sunHeight <= -1) return cloud > 0.25 ? "cloud" : "moon";
+  return cloud > 0.25 ? "partly" : "sun";
+}
+
 // --- Colours ----------------------------------------------------------------------------------
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -155,8 +167,9 @@ export function sceneOf(view: LivingHouseView | null | undefined, hour: number):
   const x = 540 + 700 * at.way;
   const shade = clamp((x - 900) / 370, -1.1, 1.1);
   const long = 722 - 30 * smooth(4, 36, height);
-  const words = luminance(mix(sky[0], sky[1], 0.5)) > 0.2 ? DARK_WORDS : LIGHT_WORDS;
-  const veil = words === DARK_WORDS ? "#ffffff" : "#070c1c";
+  // The veil has the colour of the sky itself: warm when the sun comes up or goes down.
+  const words = luminance(mix(sky[0], sky[1], 0.5)) > 0.12 ? DARK_WORDS : LIGHT_WORDS;
+  const veil = words === DARK_WORDS ? mix("#ffffff", sky[2], 0.55) : "#070c1c";
   return {
     height,
     weather,

@@ -52,7 +52,7 @@ async def test_the_room_is_empty_as_soon_as_its_sensor_sees_nobody(tmp_path: Pat
         await play.control({"do": "presence", "id": OFFICE, "on": False})
         office = await _room(hm, "office")
         assert not office["occupied"]
-        assert office["summary"].startswith("Leeg")
+        assert office["summary"].startswith("Niemand")
 
 
 async def test_a_sensor_that_is_offline_does_not_say_nobody(tmp_path: Path) -> None:

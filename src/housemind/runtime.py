@@ -178,7 +178,15 @@ from housemind.parts.understanding import UnderstandingPart
 from housemind.parts.vesta import VestaPart
 from housemind.parts.words import WordsPart
 from housemind.safety.emergency import ALARMS, Emergency, EmergencyReactions
-from housemind.safety.gate import ActionRequest, Decision, GateState, Layer, Outcome, SafetyGate
+from housemind.safety.gate import (
+    ActionRequest,
+    Decision,
+    GateState,
+    Layer,
+    Outcome,
+    SafetyGate,
+    watched,
+)
 from housemind.support import diagnostics
 from housemind.world.calendar import DayType, day_type, time_bucket, weekend
 from housemind.world.climate import Temperatures
@@ -668,6 +676,10 @@ class HouseMind(
         self.skills.bed_at = self._bed_at
         self.skills.camera_lit = lambda entity_id: entity_id in self.security.lit
         self.skills.in_signal = self.gate.state.signalling
+        gate = self.gate
+        self.skills.watches = lambda entity_id: watched(
+            gate.state.other_system, entity_id, self.model.groups.get(entity_id, ())
+        )
         # The words that make an outside place the entrance, in every language (E5.7).
         self.skills.entrance_words = tuple(daily_words(self.languages, "entrance"))
         await self._load_heat_cool()

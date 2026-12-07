@@ -1643,6 +1643,9 @@ def _thought(
             if outcome is Outcome.EXECUTED
             else named(sentence_case(hm.explainer.wanted(lang, decision)))
         )
+        # The bold line on Huis: the room's light in few words, else what it did or asked.
+        short = hm.explainer.short(lang, decision) if outcome is Outcome.EXECUTED else ""
+        item["title"] = short or sentence_case(str(item["effect"]))
         if level >= 3:
             item["saw"] = seen
             item["thought"] = reason

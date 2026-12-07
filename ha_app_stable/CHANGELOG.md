@@ -13,6 +13,17 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.31 – 07-12-2026
+
+The Home screen is nicer and calmer, and the light goes on by itself in more rooms.
+
+- The house on your screen is bigger. The cards lie on its edge, and on the left are Vesta, how things are and the weather.
+- What I thought is now a short list: what HouseMind did and why. A tick is done, a question mark was asked.
+- The cards of the rooms are calmer: a drawing, the name, and whether someone is there.
+- In a garage the light now also goes on when you come in and it is dark. Before, HouseMind only did that there if an automation did it too.
+- Does an automation put on a lamp, such as behind the TV? Then the normal light still goes on when someone comes into the room.
+- After the update you do not have to set anything up again.
+
 ## 0.4.30 – 07-12-2026
 
 A light sensor that sees no daylight no longer gives a message. It now says so at the sensor itself.

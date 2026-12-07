@@ -322,8 +322,8 @@ class SkillEngine:
     hand_switches: set[str] = field(default_factory=set)
     # A signal is using this lamp now (E3.52): no light of the room, and left alone.
     in_signal: Callable[[str, datetime], bool] = field(default=lambda entity_id, now: False)
-    # What an automation does here: on, or switched off by HouseMind (E4.9).
-    with_automation: set[tuple[str, str]] = field(default_factory=set)
+    # Another system or an automation steers this lamp: HouseMind only watches it (E3.50).
+    watches: Callable[[str], bool] = field(default=lambda entity_id: False)
     # Energy plan (E8.10): a small comfort-band shift for a heat pump, e.g. +1 °C to preheat
     # before an expensive peak. The climate skill applies it, so the two never fight.
     heat_offset: Callable[[str], float] = field(default=lambda entity_id: 0.0)
@@ -464,16 +464,9 @@ class SkillEngine:
             self.entity_cache[(area_id, skill, "*")] = list(found)
         return found
 
-    def _not_here(self, skill: str, area_id: str, role: str) -> bool:
-        """This skill never works in a room like this, or only where an automation already
-        does it (E4.9: the light in a garage, ``only_with_automation``)."""
-        params = self.params.get(skill, {})
-        if role in params.get("never_in", ()):
-            return True
-        return (
-            role in params.get("only_with_automation", ())
-            and (skill, area_id) not in self.with_automation
-        )
+    def _not_here(self, skill: str, role: str) -> bool:
+        """This skill never works in a room like this."""
+        return role in self.params.get(skill, {}).get("never_in", ())
 
     def follows_devices(self, skill: str) -> bool:
         """A rule that comes and goes with the devices of a room (E3.8, B-400): its part has
@@ -508,7 +501,7 @@ class SkillEngine:
         params = self.params[skill]
         role = self.area_roles.get(area_id, "other")
         within = params.get("in") or params.get("only_in")
-        fits = (not within or role in within) and not self._not_here(skill, area_id, role)
+        fits = (not within or role in within) and not self._not_here(skill, role)
         return (
             fits
             and bool(self._rule_devices(skill, area_id, left))
@@ -647,6 +640,18 @@ class SkillEngine:
     def _signalling(self, entity_id: str, now: datetime) -> bool:
         return any(
             self.in_signal(lamp, now) for lamp in (entity_id, *self.model.groups.get(entity_id, ()))
+        )
+
+    def _burns_apart(self, entity_id: str, states: dict[str, State], now: datetime) -> bool:
+        """A lamp that another system or an automation steers and that was on already: the
+        strip behind the television, on with the film. It is not the light people chose for
+        this moment, so the room still counts as dark for who comes in (E5.1). One that only
+        just went on does count: an automation that put the light on for who comes in."""
+        state = states.get(entity_id)
+        return (
+            state is not None
+            and now - state.last_changed >= ENTRY_WINDOW
+            and self.watches(entity_id)
         )
 
     def _people_lit_at(self, key: str, own: bool = False) -> datetime | None:
@@ -1634,7 +1639,7 @@ class SkillEngine:
             and st.state == "on"
             and not self._signalling(e.entity_id, world.now)
         }
-        if lamps_now & mine:
+        if any(not self._burns_apart(lamp, states, world.now) for lamp in lamps_now & mine):
             self._own_lit_at[key] = world.now
         if lamps_now:
             self._lit_at[key] = world.now
@@ -1648,7 +1653,7 @@ class SkillEngine:
             room
             and not sleep
             and world.mode in (HouseMode.HOME, HouseMode.GUESTS)
-            and not self._not_here("light_on_entry", area_id, role)
+            and not self._not_here("light_on_entry", role)
         )
         # A room where people mostly walk through in the dark without light: coming in counts
         # only after PASS_WAIT (E3.33).
@@ -1801,7 +1806,7 @@ class SkillEngine:
             ):
                 return out
             if skill == "light_on_entry":
-                if self._not_here("light_on_entry", area_id, role) or (
+                if self._not_here("light_on_entry", role) or (
                     night and role in on_params.get("never_at_night_in", ())
                 ):
                     return out

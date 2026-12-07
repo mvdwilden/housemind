@@ -274,7 +274,6 @@ ui:
     legend_asked: "asked"
     legend_left: "not done"
     score: "{pct}% done the same"
-    did: "I did"
     asked: "I'm asking"
     you_decide: "You decide"
     not_done: "Not done"
@@ -608,7 +607,7 @@ ui:
     zone_from: "sensor in {room}"
     zone_lamps: "the lamps {lamps} follow this zone"
     zone_bed: "never switches a light on"
-    empty: Empty
+    empty: Nobody there
     light: "light {pct}%"
     covers_closed: curtains closed
     lights_on: Lights on
@@ -735,7 +734,6 @@ ui:
     denied: not done
     failed: failed
   proposal:
-    label: Proposal
     rule_note: "‘Myself from now on’ does it now and from now on without asking. ‘Never’ becomes a house rule after you confirm."
     lamps: "What I then do per lamp"
     stays: "stays as it is"
@@ -2537,6 +2535,11 @@ mind:
   not_done: "I wanted to {action}. {why}"
   did_asked: "asked: {action}"
   did_left: "not done: {action}"
+  short:  # on Huis, in few words; {where}: "in de keuken" (E11.30)
+    light_turn_on: "Light {where} on"
+    light_turn_off: "Light {where} off"
+    light_dim: "Light {where} dimmed"
+    light_stand: "Light {where} to {stand}"
   saw:
     occupied: "someone in {area}"
     restored: "someone back in {area}"
@@ -3587,7 +3590,7 @@ help:
     a19: "This screen is out of touch with HouseMind for a moment, for example during an update or when the network was gone. HouseMind itself keeps working. The screen connects again by itself: at once when you come back or the network is back, otherwise within ten seconds. If it is still there after a minute, reload the page."
   l2:
     q1: What do I see?
-    a1: "At the top you see the house, with {name} and how things are. Below that, at most three cards waiting for you, one sentence about what HouseMind thought, and a card for each room. Everything else is in Logbook."
+    a1: "At the top you see the house, with {name} and how things are. Below that, at most three cards waiting for you, the last two things HouseMind did or asked, and a card for each room. Everything else is in Logbook."
     q2: What is the message after an action?
     a2: "It says what HouseMind just tried itself while that rule is still on Propose. Tap ‘Why?’ for the reason, or ‘Undo’ to put it back. On Autonomous HouseMind just does it, without a message; you see it in Logbook."
     q3: How many notifications do I get?
@@ -3619,7 +3622,7 @@ help:
     q16: "Does a robot vacuum count as someone?"
     a16: "No. While a robot vacuum drives, and for 2 minutes after, movement does not count. Presence that begins then counts only a little, and not at all when nobody is home. Whoever was there already stays there."
     q17: "What is under What I thought?"
-    a17: "What HouseMind saw, thought and did. On Carefree there is one sentence under {name} about the last hour. ‘More in Logbook’ shows the rest, with ‘Why?’ and ‘Undo’. On Informed one sentence per thing, on Involved also what it left, on Expert also the details. From Informed the newest shows as two blocks: what I saw and what I did or ask. On Involved the Logbook shows saw, thought and did one below the other, with a line: it flows when it is done, dots wait for you, and a line that stops was not done. On Carefree a thin ring around {name} has a dot for each time HouseMind did something today, at the hour it happened. On Informed and Involved, ‘Today’ shows per room what it did, asked or left."
+    a17: "What HouseMind saw, thought and did. On Carefree there is one sentence under {name} about the last hour. ‘More in Logbook’ shows the rest, with ‘Why?’ and ‘Undo’. On Informed one sentence per thing, on Involved also what it left, on Expert also the details. On Home you see the last two, with why: a tick is done, a question mark was asked, a dash was not done. On Involved the Logbook shows saw, thought and did one below the other, with a line: it flows when it is done, dots wait for you, and a line that stops was not done. On Carefree a thin ring around {name} has a dot for each time HouseMind did something today, at the hour it happened. On Informed and Involved, ‘Today’ shows per room what it did, asked or left."
     q18: "How do I talk back to {name}?"
     a18: "Tap {name}: her window opens. When you see ‘I'm listening’, just talk; if the microphone doesn't work, it says why. You can also type at the bottom of the window. Without an AI she gives buttons such as ‘How is the house?’ and ‘Help’, and understands set questions. After her answer she does not go on listening by herself: tap her again, also in her window."
     q19: "Does {name} ask questions herself?"

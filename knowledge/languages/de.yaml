@@ -274,7 +274,6 @@ ui:
     legend_asked: "gefragt"
     legend_left: "nicht getan"
     score: "{pct}% genauso gemacht"
-    did: "Getan"
     asked: "Ich frage"
     you_decide: "Du entscheidest"
     not_done: "Nicht getan"
@@ -608,7 +607,7 @@ ui:
     zone_from: "Sensor in {room}"
     zone_lamps: "die Lampen {lamps} folgen dieser Zone"
     zone_bed: "schaltet nie Licht ein"
-    empty: Leer
+    empty: Niemand da
     light: "Licht {pct} %"
     covers_closed: "Vorhänge zu"
     lights_on: "Licht an"
@@ -735,7 +734,6 @@ ui:
     denied: "nicht gemacht"
     failed: fehlgeschlagen
   proposal:
-    label: Vorschlag
     rule_note: "‚Ab jetzt selbst‘ tut es jetzt und ab jetzt, ohne zu fragen. ‚Nie‘ wird nach deiner Bestätigung zur Hausregel."
     lamps: "Was ich dann pro Lampe tue"
     stays: "bleibt, wie sie ist"
@@ -2537,6 +2535,11 @@ mind:
   not_done: "Ich wollte {action}. {why}"
   did_asked: "gefragt: {action}"
   did_left: "nicht getan: {action}"
+  short:  # on Huis, in few words; {where}: "in de keuken" (E11.30)
+    light_turn_on: "Licht {where} an"
+    light_turn_off: "Licht {where} aus"
+    light_dim: "Licht {where} gedimmt"
+    light_stand: "Licht {where} auf {stand}"
   saw:
     occupied: "jemand in {area}"
     restored: "jemand zurück in {area}"
@@ -3588,7 +3591,7 @@ help:
     a19: "Dieser Bildschirm hat kurz keinen Kontakt zu HouseMind, zum Beispiel während eines Updates oder wenn das Netzwerk weg war. HouseMind selbst arbeitet einfach weiter. Der Bildschirm verbindet sich von selbst wieder: sofort, wenn du zurückkommst oder das Netzwerk wieder da ist, sonst innerhalb von zehn Sekunden. Steht es nach einer Minute noch da, lade die Seite neu."
   l2:
     q1: "Was sehe ich?"
-    a1: "Oben siehst du das Haus, mit {name} und wie es läuft. Darunter höchstens drei Karten, die auf dich warten, ein Satz dazu, was HouseMind sich dachte, und eine Karte für jeden Raum. Alles andere steht im Logbuch."
+    a1: "Oben siehst du das Haus, mit {name} und wie es läuft. Darunter höchstens drei Karten, die auf dich warten, die letzten zwei Dinge, die HouseMind tat oder fragte, und eine Karte für jeden Raum. Alles andere steht im Logbuch."
     q2: "Was ist die Meldung nach einer Aktion?"
     a2: "Sie sagt, was HouseMind gerade selbst versucht hat, während diese Regel noch auf Vorschlagen steht. Tippe auf ‚Warum?‘ für den Grund oder auf ‚Rückgängig‘, um es zurückzustellen. Bei Selbstständig macht HouseMind es einfach, ohne Meldung; du siehst es im Logbuch."
     q3: "Wie viele Benachrichtigungen bekomme ich?"
@@ -3620,7 +3623,7 @@ help:
     q16: "Zählt ein Saugroboter als jemand?"
     a16: "Nein. Während ein Saugroboter fährt und noch 2 Minuten danach zählt Bewegung nicht. Anwesenheit, die dann beginnt, zählt nur wenig, und gar nicht, wenn niemand zu Hause ist. Wer schon da war, bleibt da."
     q17: "Was steht unter Was ich mir dachte?"
-    a17: "Was HouseMind sah, dachte und tat. Bei Sorglos steht unter {name} ein Satz über die letzte Stunde. ‚Mehr im Logbuch‘ zeigt den Rest, mit ‚Warum?‘ und ‚Rückgängig‘. Bei Informiert ein Satz pro Sache, bei Beteiligt auch, was es ließ, bei Experte auch die Details. Ab Informiert steht das Neueste als zwei Kästchen da: was ich sah und was ich tat oder frage. Auf Beteiligt zeigt das Logbuch sah, dachte und tat untereinander, mit einer Linie: Sie fließt, wenn es getan ist, Punkte warten auf dich, und eine Linie, die stoppt, wurde nicht getan. Auf Sorglos hat ein dünner Ring um {name} einen Punkt für jedes Mal, dass HouseMind heute etwas tat, zur Stunde, in der es geschah. Auf Informiert und Beteiligt zeigt ‚Heute‘ pro Raum, was es tat, fragte oder ließ."
+    a17: "Was HouseMind sah, dachte und tat. Bei Sorglos steht unter {name} ein Satz über die letzte Stunde. ‚Mehr im Logbuch‘ zeigt den Rest, mit ‚Warum?‘ und ‚Rückgängig‘. Bei Informiert ein Satz pro Sache, bei Beteiligt auch, was es ließ, bei Experte auch die Details. Unter Zuhause stehen die letzten zwei, mit dem Grund: Ein Haken ist getan, ein Fragezeichen wurde gefragt, ein Strich nicht getan. Auf Beteiligt zeigt das Logbuch sah, dachte und tat untereinander, mit einer Linie: Sie fließt, wenn es getan ist, Punkte warten auf dich, und eine Linie, die stoppt, wurde nicht getan. Auf Sorglos hat ein dünner Ring um {name} einen Punkt für jedes Mal, dass HouseMind heute etwas tat, zur Stunde, in der es geschah. Auf Informiert und Beteiligt zeigt ‚Heute‘ pro Raum, was es tat, fragte oder ließ."
     q18: "Wie spreche ich mit {name}?"
     a18: "Tippe auf {name}: Ihr Fenster öffnet sich. Siehst du ‚Ich höre zu‘, sprich einfach; klappt das Mikrofon nicht, steht dort, warum. Schreiben kannst du unten im Fenster. Ohne KI gibt sie Knöpfe wie ‚Wie steht es im Haus?‘ und ‚Hilfe‘ und versteht feste Fragen. Nach ihrer Antwort hört sie nicht von selbst weiter zu: Tippe wieder auf sie, auch in ihrem Fenster."
     q19: "Stellt {name} auch selbst Fragen?"

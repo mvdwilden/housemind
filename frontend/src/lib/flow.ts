@@ -35,13 +35,9 @@ export function storySteps(item: Decided, t: T): FlowStep[] {
   return steps;
 }
 
-/** Geïnformeerd, on Huis (E11.30): cause → effect; null when the line has no such pair. */
-export function causeEffect(item: Decided, t: T): FlowStep[] | null {
-  if (!item.cause || !item.effect) return null;
+/** On Huis (E11.30), under what it did: when, whether it only asked or left it, and why. */
+export function reasonLine(item: Decided, t: T): string {
   const kind = flowKind(item.outcome);
-  const end = kind === "done" ? "ui.flow.did" : kind === "wait" ? "ui.flow.asked" : "ui.flow.not_done";
-  return [
-    { label: item.at ?? "", text: item.cause, mono: true },
-    { label: t(end), text: item.effect },
-  ];
+  const how = kind === "done" ? "" : t(kind === "wait" ? "ui.flow.asked" : "ui.flow.not_done");
+  return [item.at, how, item.cause && item.cause[0].toUpperCase() + item.cause.slice(1)].filter(Boolean).join(" · ");
 }

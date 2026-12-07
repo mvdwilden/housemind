@@ -511,14 +511,6 @@ class AutomationsPart(Part):
         for reading in sorted(readings, key=lambda r: r.automation.name):
             for pair in reading.learned:
                 self.learning.taught_by.setdefault(pair, reading.automation.name)
-        if self.skills is not None:  # the light in a garage only then (E4.9)
-            self.skills.with_automation = {
-                pair
-                for reading in readings
-                if reading.automation.enabled
-                or self.automations.status.get(reading.entity_id) is AutomationStatus.TURNED_OFF
-                for pair in reading.learned
-            }
         if not self.learning_allowed:
             return  # B-20: learning only after a yes
         for reading in readings:

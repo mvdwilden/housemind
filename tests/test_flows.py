@@ -30,6 +30,19 @@ async def test_informed_sees_cause_and_effect(tmp_path: Path) -> None:
     await hm.stop()
 
 
+async def test_huis_says_in_few_words_what_it_did(tmp_path: Path) -> None:
+    """The bold line of "Wat ik bedacht" on Huis: the room's light in few words, not the names of
+    its lamps; what it asked keeps the device, with a capital."""
+    hm = await _house(tmp_path)
+    two = await _mind(hm, 2)
+    living = next(item for item in two if item["area"] == "Woonkamer")
+    assert living["outcome"] == "executed" and living["title"] == "Licht in de woonkamer aan"
+    asked = next(item for item in two if item["outcome"] == "proposed")
+    assert asked["title"] == asked["effect"] and str(asked["title"])[0].isupper()
+    assert "title" not in (await _mind(hm, 1))[0]  # Ontzorgd has its one sentence
+    await hm.stop()
+
+
 async def test_involved_keeps_the_whole_story(tmp_path: Path) -> None:
     """Betrokken gets what the stream in the Logboek shows: what it saw, thought and did."""
     hm = await _house(tmp_path)
