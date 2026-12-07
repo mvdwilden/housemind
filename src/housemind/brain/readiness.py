@@ -702,6 +702,10 @@ class Readiness:
         ]
         # Ready means on Autonomous in every room it teaches, within the limit (20.12).
         known = [p for p in pairs if hm.autonomous_here(*p)]
+        # The card says rooms, so it counts rooms, each once however many rules it teaches
+        # there; a room is ready when all of them are (E4.27).
+        total = len({a for _, a in pairs})
+        ready = total - len({a for s, a in pairs if (s, a) not in known})
         state = automation_state(hm, reading, given_back)
         text = t(lang, f"ui.automations.state.{state}")
         if state == "learning" and pairs and len(known) < len(pairs):
@@ -711,8 +715,8 @@ class Readiness:
             text = t(
                 lang,
                 "ui.ready.automation_next",
-                ready=len(known),
-                total=len(pairs),
+                ready=ready,
+                total=total,
                 what=nearest["what"],
                 text=nearest["text"],
             )
@@ -720,8 +724,8 @@ class Readiness:
             "id": reading.entity_id,
             "name": reading.automation.name,
             "state": state,
-            "ready": len(known),
-            "total": len(pairs),
+            "ready": ready,
+            "total": total,
             "rooms": sorted({self._room(a) for _, a in pairs}),  # for the room filter
             "text": text,
             "history": history_line(hm, lang, reading.entity_id),
@@ -850,6 +854,9 @@ class Readiness:
                     "text": t(lang, "ui.ready.corrections", weeks=trend),
                 }
             out["skills"] = shown
+            # Each room once: a room with three rules is still one room (E11.7). Energie
+            # learns for the whole house (E8.9).
+            out["rooms"] = 0 if domain == "energy" else len({p["area"] for p in shown})
             out["automations"] = [self.automation(domain, r, given_back) for r in readings]
         return out
 

@@ -1,5 +1,11 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.29":
+  one: "Bei Bereit für Autonomie? sagt jede Kachel jetzt, in wie vielen Räumen HouseMind etwas tut."
+  list:
+    - "Auf der Kachel eines Bereichs, zum Beispiel Beleuchtung, zählt jeder Raum einmal. Vorher zählte HouseMind dort die Regeln und nannte sie Räume."
+    - "Auch bei einer Automatisierung stimmt jetzt, wie viele ihrer Räume bereit sind. Ein Raum ist bereit, wenn HouseMind dort alles selbst tut, was die Automatisierung tut."
+    - "Nach dem Update musst du nichts neu einstellen."
 "0.4.28":
   one: "Du siehst jetzt das Haus selbst auf deinem Bildschirm, mit dem Wetter, der Sonne und dem Licht von gerade eben."
   list:

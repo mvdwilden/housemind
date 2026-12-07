@@ -1,5 +1,11 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.29":
+  one: "Dans Prêt pour l'autonomie ?, chaque tuile dit maintenant dans combien de pièces HouseMind fait quelque chose."
+  list:
+    - "Sur la tuile d'un domaine, comme Éclairage, chaque pièce compte une fois. Avant, HouseMind y comptait les règles et les appelait des pièces."
+    - "Pour une automatisation aussi, le nombre de ses pièces prêtes est maintenant juste. Une pièce est prête quand HouseMind y fait lui-même tout ce que fait l'automatisation."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.28":
   one: "Tu vois maintenant la maison elle-même sur ton écran, avec la météo, le soleil et les lumières du moment."
   list:

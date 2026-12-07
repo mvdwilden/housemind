@@ -1,5 +1,11 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.29":
+  one: "Bij Klaar voor autonomie? zegt elke tegel nu in hoeveel ruimtes HouseMind iets doet."
+  list:
+    - "Op de tegel van een onderdeel, zoals Verlichting, telt elke ruimte één keer. Eerder telde HouseMind daar de regels, en noemde die ruimtes."
+    - "Ook bij een automatisering klopt het nu hoeveel van haar ruimtes klaar zijn. Een ruimte is klaar als HouseMind daar alles zelf doet wat de automatisering doet."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.28":
   one: "Je ziet nu het huis zelf op je scherm, met het weer, de zon en het licht van dit moment."
   list:

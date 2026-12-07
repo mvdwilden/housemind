@@ -361,3 +361,63 @@ async def test_the_counts_on_the_card_are_the_counts_of_learning(tmp_path: Path)
     )
     assert kitchen["counters"][0]["value"] == round(situations) == 3
     await hm.stop()
+
+
+async def test_a_room_counts_once_however_many_rules_it_has(tmp_path: Path) -> None:
+    """Seen in a real house: the tile of Verlichting said 44 rooms, and there were 44 rules. A
+    tile counts each room once; Energie, for the whole house, counts none. An automation that
+    does two things in one room is about one room, ready when both are."""
+    hall = {
+        **HALL_CONFIG,
+        "id": "1005",
+        "alias": "Hall light on and off",
+        "triggers": [
+            {"trigger": "state", "entity_id": "binary_sensor.hall_motion", "to": "on", "id": "in"},
+            {
+                "trigger": "state",
+                "entity_id": "binary_sensor.hall_motion",
+                "to": "off",
+                "for": "00:05:00",
+                "id": "out",
+            },
+        ],
+        "actions": [
+            {
+                "choose": [
+                    {
+                        "conditions": [{"condition": "trigger", "id": "in"}],
+                        "sequence": [
+                            {"action": "light.turn_on", "target": {"entity_id": "light.hall"}}
+                        ],
+                    },
+                    {
+                        "conditions": [{"condition": "trigger", "id": "out"}],
+                        "sequence": [
+                            {"action": "light.turn_off", "target": {"entity_id": "light.hall"}}
+                        ],
+                    },
+                ]
+            }
+        ],
+    }
+    hm, _clock, _ha = await start(tmp_path, {HALL: hall})
+    taught = hm.automations.readings[HALL].learned
+    assert {a for _, a in taught} == {"hall"} and len(taught) == 2, taught
+    for skill, _ in taught:
+        _seen(hm, skill, "hall", Step.PROPOSE, days=8, hits=20)
+    for part in await readiness(hm, "nl", 3, True):
+        rooms = {s["area"] for s in part["skills"]}
+        assert part["rooms"] == (0 if part["domain"] == "energy" else len(rooms)), part["domain"]
+    lighting = _part(await readiness(hm, "nl", 3, True), "lighting")
+    assert 0 < lighting["rooms"] < len(lighting["skills"])  # more rules than rooms
+    assert lighting["rooms"] <= len(hm.model.areas)
+    row = lighting["automations"][0]
+    assert (row["ready"], row["total"], row["rooms"]) == (0, 1, ["Gang"])
+    assert row["text"].startswith("0 van 1 ruimtes klaar.")
+    _seen(hm, taught[0][0], "hall", Step.AUTONOMOUS, days=8)  # one of the two: not ready yet
+    row = _part(await readiness(hm, "nl", 3, True), "lighting")["automations"][0]
+    assert (row["ready"], row["total"]) == (0, 1)
+    _seen(hm, taught[1][0], "hall", Step.AUTONOMOUS, days=8)
+    row = _part(await readiness(hm, "nl", 3, True), "lighting")["automations"][0]
+    assert (row["ready"], row["total"]) == (1, 1)
+    await hm.stop()

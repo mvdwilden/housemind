@@ -13,6 +13,14 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.29 – 07-12-2026
+
+At Ready for autonomy? every tile now says in how many rooms HouseMind does something.
+
+- On the tile of a part, such as Lighting, every room counts once. Before, HouseMind counted the rules there and called them rooms.
+- For an automation, too, the number of its rooms that are ready is now right. A room is ready when HouseMind itself does everything there that the automation does.
+- After the update you do not have to set anything up again.
+
 ## 0.4.28 – 07-12-2026
 
 You now see the house itself on your screen, with the weather, the sun and the lights of this moment.

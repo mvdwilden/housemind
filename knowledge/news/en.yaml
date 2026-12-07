@@ -1,5 +1,11 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.4.29":
+  one: "At Ready for autonomy? every tile now says in how many rooms HouseMind does something."
+  list:
+    - "On the tile of a part, such as Lighting, every room counts once. Before, HouseMind counted the rules there and called them rooms."
+    - "For an automation, too, the number of its rooms that are ready is now right. A room is ready when HouseMind itself does everything there that the automation does."
+    - "After the update you do not have to set anything up again."
 "0.4.28":
   one: "You now see the house itself on your screen, with the weather, the sun and the lights of this moment."
   list:

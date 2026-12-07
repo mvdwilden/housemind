@@ -23,6 +23,7 @@ import pytest
 from aiohttp import web
 
 from housemind import __version__
+from housemind.brain.readiness import readiness
 from housemind.core.clock import SimulatedClock
 from housemind.demo.houses import load_demo_house
 from housemind.runtime import HouseMind, Paths
@@ -70,6 +71,7 @@ READY = """() => {
       top: Math.round(t.getBoundingClientRect().top),
       pressed: t.getAttribute("aria-pressed"),
       name: t.querySelector(".name").textContent.trim(),
+      sub: t.querySelector(".sub").textContent.trim(),
       // A ring that lies over a step, or sticks out of its tile.
       covers: [...t.querySelectorAll(".score")].some((ring) =>
         [...t.querySelectorAll(".counts > *, .name, .sub")].some((el) => over(box(ring), box(el)))
@@ -158,6 +160,14 @@ async def test_the_parts_are_tiles_and_the_list_stays_in_sight(
             assert ready["gap"] <= 1, ready
             assert not any(tile["covers"] for tile in tiles), ready
             assert all(tile["lines"] == 1 for tile in tiles if " " not in tile["name"]), ready
+            # Under the steps: in how many rooms, each once. A real house read "44 ruimtes"
+            # where it had 44 rules.
+            parts = {p["name"]: p for p in await readiness(hm, "nl", 4, True)}
+            lighting = next(tile for tile in tiles if tile["name"] == t("ui.domain.lighting"))
+            rules = parts[lighting["name"]]["skills"]
+            rooms = len({rule["area"] for rule in rules})
+            assert 1 < rooms < len(rules) and rooms <= len(hm.model.areas), rules
+            assert lighting["sub"] == f"in {rooms} ruimtes", ready
             # Nothing chosen: no card, no long texts, every tile not pressed.
             assert ready["card"] is None and ready["texts"] == 0, ready
             assert {tile["pressed"] for tile in tiles} == {"false"}, ready

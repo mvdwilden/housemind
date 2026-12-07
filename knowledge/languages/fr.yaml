@@ -1693,9 +1693,9 @@ ui:
     overview_hint: "Touche un domaine : tu vois ce qu'il lui faut encore, et seulement lui dans la liste en dessous."  # the parts as tiles (E11.7)
     parts: "Domaines"
     none_yet: "Rien encore"  # a tile of a part without a skill yet (E11.7)
-    n_rooms:
-      one: "1 pièce"
-      other: "{count} pièces"
+    n_rooms: # under the steps of a tile: "44 Autonoom", in so many rooms (E11.7)
+      one: "dans 1 pièce"
+      other: "dans {count} pièces"
     whole_house: "Toute la maison" # where an energy skill is learned (E8.9)
     n_skills: # Energie counts skills for the whole house (E8.9)
       one: "1 compétence"

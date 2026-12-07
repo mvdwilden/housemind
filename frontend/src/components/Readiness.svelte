@@ -429,7 +429,8 @@
     <!-- The parts as tiles (E11.7): a tap shows its card below them and filters the list. -->
     <div class="tiles" role="group" aria-label={t("ui.ready.parts")}>
       {#each parts as part (part.domain)}
-        {@const rooms = part.skills?.length ?? 0}
+        {@const rooms = part.rooms ?? 0}
+        {@const skills = part.skills?.length ?? 0}
         <button class="tile" class:off={part.off} aria-pressed={current?.domain === part.domain} data-section="ready-{part.domain}"
           onclick={() => pick(part.domain)}>
           <!-- The name the whole width, then the steps, then the rooms (E11.7); no ring with a
@@ -437,7 +438,7 @@
           <span class="head"><span class="part-icon" aria-hidden="true"><DeviceIcon name={PART_ICONS[part.domain] ?? "device"} size={20} /></span><span class="name">{part.name}</span></span>
           {@render counts(part)}
           <span class="foot"><span class="sub">
-            {#if part.off}{t("ui.parts.off_since", { date: offDate(part) })}{:else if part.capName}{t("ui.ready.may", { cap: part.capName })}{:else if rooms}{t(part.domain === "energy" ? "ui.ready.n_skills" : "ui.ready.n_rooms", { count: rooms }, rooms)}{:else}{t("ui.ready.none_yet")}{/if}
+            {#if part.off}{t("ui.parts.off_since", { date: offDate(part) })}{:else if part.capName}{t("ui.ready.may", { cap: part.capName })}{:else if rooms}{t("ui.ready.n_rooms", { count: rooms }, rooms)}{:else if skills}{t("ui.ready.n_skills", { count: skills }, skills)}{:else}{t("ui.ready.none_yet")}{/if}
           </span></span>
         </button>
       {/each}

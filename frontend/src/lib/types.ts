@@ -242,6 +242,7 @@ export interface ReadyPart {
   corrections?: { weeks: number[]; text: string }; // per week, oldest first, from level 3 (E1.7)
   own?: OwnStep; // an administrator from level 3 (20.10)
   skills?: ReadySkill[];
+  rooms?: number; // in how many rooms, each once; 0 for the whole house (E11.7)
   automations?: ReadyAutomation[];
 }
 

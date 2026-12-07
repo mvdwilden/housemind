@@ -1693,9 +1693,9 @@ ui:
     overview_hint: "Tap a part: you see what it still needs, and only that part in the list below."  # the parts as tiles (E11.7)
     parts: "Parts"
     none_yet: "Nothing yet"  # a tile of a part without a skill yet (E11.7)
-    n_rooms:
-      one: "1 room"
-      other: "{count} rooms"
+    n_rooms: # under the steps of a tile: "44 Autonoom", in so many rooms (E11.7)
+      one: "in 1 room"
+      other: "in {count} rooms"
     whole_house: "Whole house" # where an energy skill is learned (E8.9)
     n_skills: # Energie counts skills for the whole house (E8.9)
       one: "1 skill"
