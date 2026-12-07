@@ -1,5 +1,12 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.30":
+  one: "Un capteur de lumière qui ne voit pas la lumière du jour n'envoie plus de message. C'est maintenant indiqué près du capteur lui-même."
+  list:
+    - "Si un capteur de lumière ne voit rien en journée, par exemple à cause d'un rideau, c'est indiqué près de ce capteur dans Cerveau › Appareils. Tu y lis aussi ce que HouseMind regarde à la place : le soleil, et la météo et les caméras dehors si tu en as."
+    - "Le message sous T'attend disparaît tout seul. Tu ne pouvais rien en faire."
+    - "Quand le capteur voit de nouveau la lumière du jour, HouseMind le réutilise tout seul après un moment."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.29":
   one: "Dans Prêt pour l'autonomie ?, chaque tuile dit maintenant dans combien de pièces HouseMind fait quelque chose."
   list:

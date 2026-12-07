@@ -1587,24 +1587,6 @@ class HouseMind(
         if self._air is not None and self._air.changed:  # the night's highest so far
             await self.db.set_setting("air_watch", self._air.dump())
             self._air.changed = False
-        lang = self._language()
-        # A light sensor that sees no daylight (B-508): one word, for the administrators.
-        for area_id in sorted(self.model.areas):
-            sensor = self.world._lux_sensor(area_id)
-            role = self.area_roles.get(area_id)
-            if sensor is None or self.world.daylight.line(sensor, role) is not None:
-                continue
-            topic = f"maintenance:lux_blind:{sensor}"
-            current.add(topic)
-            if topic not in self._raised:
-                await self._raise(
-                    Kind.INFO,
-                    topic,
-                    "notify.maintenance.lux_blind",
-                    {"where": self.names.where(area_id, lang) or area_id},
-                    snapshot,
-                    concerns="admins",
-                )
         # Water that runs away quietly in the night (E9.27): judged once a morning, after
         # five; important, outside the day's count, and gone after a night without it.
         if self._water_night.see(water_meters(self.model, states), snapshot.local):

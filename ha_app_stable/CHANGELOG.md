@@ -13,6 +13,15 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.30 – 07-12-2026
+
+A light sensor that sees no daylight no longer gives a message. It now says so at the sensor itself.
+
+- If a light sensor sees nothing by day, for example because of a curtain, it says so at that sensor in Brain › Devices. You also read what HouseMind looks at there instead: the sun, and the weather and the cameras outside if you have them.
+- The message in Waiting for you goes away by itself. There was nothing you could do with it.
+- Once the sensor sees the daylight again, HouseMind uses it again by itself after a while.
+- After the update you do not have to set anything up again.
+
 ## 0.4.29 – 07-12-2026
 
 At Ready for autonomy? every tile now says in how many rooms HouseMind does something.

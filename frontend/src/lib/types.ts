@@ -561,6 +561,7 @@ export interface DeviceRow extends IconLook {
   excluded: boolean;
   state: string;
   detects?: string | null; // a camera: which detections HouseMind follows (E9.25)
+  daylight?: string; // a light sensor that sees no daylight, and what HouseMind goes by there (E5.29)
   vesta?: string; // how Vesta says it (E10.7)
   labels?: string[]; // its labels in Home Assistant, and its device's (E3.14)
   labelHint?: string | null; // the label that gave its part

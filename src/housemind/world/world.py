@@ -316,6 +316,16 @@ class World:
                 continue
         return None
 
+    def day_blind(self) -> set[str]:
+        """The light sensors that see nothing of the day (B-508): in their rooms the light
+        outside decides."""
+        found = set()
+        for area_id in self.model.areas:
+            sensor = self._lux_sensor(area_id)
+            if sensor and self.daylight.line(sensor, self.area_roles.get(area_id)) is None:
+                found.add(sensor)
+        return found
+
     def _outside_now(self, sun: float | None) -> bool | None:
         """Dark enough for light indoors by the light outside (B-508): the sun, the weather in
         Home Assistant and the cameras outside that say it is dark."""

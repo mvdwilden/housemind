@@ -95,6 +95,10 @@ def part_key(part: dict[str, Any]) -> str:
     return f"camera:{part.get('area') or ''}:{part.get('kind')}"
 
 
+# Messages HouseMind no longer sends: there is nothing left to switch off (E10.42).
+NO_LONGER_SENT = ("maintenance:lux_blind:",)
+
+
 def kind_key(topic: str) -> str:
     """What "Later" and "Niet meer tonen" are about (E10.40): every camera line together, or
     the message's own subject – this door, this camera's sound."""
@@ -334,6 +338,11 @@ class NotificationRouter:
                         self._muted[str(key)] = dict(label)
             await self.db.set_setting("notify_muted", self._muted)
             await self.db.set_setting("notify_quiet", self._quiet)
+        gone = [k for k in self._muted if k.startswith(NO_LONGER_SENT)]
+        if gone:
+            for key in gone:
+                del self._muted[key]
+            await self.db.set_setting("notify_muted", self._muted)
 
     async def forget(self, user_id: str, local: datetime) -> None:
         """'Vergeet mij' (E15.6): what the router counted for this person goes."""

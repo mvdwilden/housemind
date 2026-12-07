@@ -1,5 +1,12 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.30":
+  one: "Ein Lichtsensor, der kein Tageslicht sieht, schickt keine Nachricht mehr. Es steht jetzt beim Sensor selbst."
+  list:
+    - "Sieht ein Lichtsensor tagsüber nichts, zum Beispiel wegen eines Vorhangs, steht das bei diesem Sensor unter Gehirn › Geräte. Dort liest du auch, worauf HouseMind stattdessen achtet: die Sonne, und das Wetter und die Kameras draußen, wenn du sie hast."
+    - "Die Nachricht unter Wartet auf dich verschwindet von selbst. Du konntest nichts damit anfangen."
+    - "Sieht der Sensor das Tageslicht wieder, nutzt HouseMind ihn nach einer Weile von selbst wieder."
+    - "Nach dem Update musst du nichts neu einstellen."
 "0.4.29":
   one: "Bei Bereit für Autonomie? sagt jede Kachel jetzt, in wie vielen Räumen HouseMind etwas tut."
   list:

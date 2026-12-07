@@ -983,6 +983,11 @@ ui:
       one: "1 niet beschikbaar"
       other: "{count} niet beschikbaar"
     label_hint: "Ook herkend aan het label {label}."
+    daylight:  # a light sensor that sees no daylight (E5.29)
+      blind: "Ziet geen daglicht. Daarom kijk ik hier naar {what}."
+      sun: "de zon"
+      weather: "het weer"
+      cameras: "de camera's buiten"
     camera:
       follows: "Volgt: {kinds}. Alleen wat de camera zelf meldt; HouseMind bewaart nooit beelden."
       none: "Meldt niets wat HouseMind gebruikt. HouseMind bewaart nooit beelden."
@@ -2774,7 +2779,7 @@ notify:
     offline_safety: "{device} reageert niet meer. Dit is een veiligheidssensor: kijk er zo snel mogelijk naar."
     filter: "Het filter van {device} moet bijna vervangen worden."
     filter: "Het filter van {device} moet bijna vervangen worden."
-    lux_blind: "De lichtsensor {where} ziet overdag geen daglicht, misschien door een gordijn. Daar volg ik voortaan de zon, het weer en de camera's buiten. Lees je hem zelf liever niet, zet dan bij Brein › Wat ik weet dat hij iets anders meet."  # B-508
+    lux_blind: "De lichtsensor {where} ziet overdag geen daglicht, misschien door een gordijn. Daar volg ik voortaan de zon, het weer en de camera's buiten."  # no longer sent (E5.29); the Logboek still shows it
     boiler_cold: "{device} warmt het water al meer dan een dag niet op: het is nog {value}, en hij staat op {target}. Kijk op het toestel of in zijn app of er een storing is, of dat de stroom eraf is."  # E7.7
     air_stuffy: "De lucht {where} is bedompt ({value} ppm CO₂). Zet even een raam of de deur open."  # E7.6
     water_night: "Vannacht liep er elk uur water weg, ook toen niemand iets gebruikte: tussen 1 en 5 uur zo'n {litres} liter. Misschien lekt er een kraan of loopt de wc door."  # E9.27

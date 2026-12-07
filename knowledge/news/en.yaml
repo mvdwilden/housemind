@@ -1,5 +1,12 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.4.30":
+  one: "A light sensor that sees no daylight no longer gives a message. It now says so at the sensor itself."
+  list:
+    - "If a light sensor sees nothing by day, for example because of a curtain, it says so at that sensor in Brain › Devices. You also read what HouseMind looks at there instead: the sun, and the weather and the cameras outside if you have them."
+    - "The message in Waiting for you goes away by itself. There was nothing you could do with it."
+    - "Once the sensor sees the daylight again, HouseMind uses it again by itself after a while."
+    - "After the update you do not have to set anything up again."
 "0.4.29":
   one: "At Ready for autonomy? every tile now says in how many rooms HouseMind does something."
   list:

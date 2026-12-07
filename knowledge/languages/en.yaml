@@ -984,6 +984,11 @@ ui:
       one: "1 not available"
       other: "{count} not available"
     label_hint: "Also recognised by the label {label}."
+    daylight:  # a light sensor that sees no daylight (E5.29)
+      blind: "Sees no daylight. So here I look at {what}."
+      sun: "the sun"
+      weather: "the weather"
+      cameras: "the cameras outside"
     camera:
       follows: "Follows: {kinds}. Only what the camera itself reports; HouseMind never keeps images."
       none: "Reports nothing HouseMind uses. HouseMind never keeps images."
@@ -2777,7 +2782,7 @@ notify:
     offline: "{device} has not answered for a day. Check its power or connection."
     offline_safety: "{device} no longer answers. It is a safety sensor: please look at it soon."
     filter: "The filter of {device} needs replacing soon."
-    lux_blind: "The light sensor {where} sees no daylight by day, perhaps because of a curtain. There I now follow the sun, the weather and the cameras outside. If you would rather it were not read at all, say at Brain › What I know that it measures something else."  # B-508
+    lux_blind: "The light sensor {where} sees no daylight by day, perhaps because of a curtain. There I now follow the sun, the weather and the cameras outside."  # no longer sent (E5.29); the Logboek still shows it
     boiler_cold: "{device} has not heated the water for more than a day: it is {value}, while it is set to {target}. Check the device or its app for a fault, or whether the power is off."  # E7.7
     air_stuffy: "The air {where} is stuffy ({value} ppm CO₂). Open a window or the door for a while."  # E7.6
     water_night: "Last night water ran away every hour, also when nobody used any: about {litres} litres between 1 and 5 o'clock. Perhaps a tap is dripping or the toilet keeps running."  # E9.27

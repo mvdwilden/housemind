@@ -1681,6 +1681,7 @@ def devices(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
     assert hm.gate is not None and hm.world is not None
     t = hm.languages.text
     out = []
+    day_blind = hm.world.day_blind()
     for entity in sorted(hm.model.entities.values(), key=lambda e: (e.area_id or "~", e.name)):
         if entity.hidden or entity.disabled or entity.entity_category:
             continue
@@ -1724,6 +1725,8 @@ def devices(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
             temps = _temps_view(hm, lang, area.id, entity.entity_id)  # E7.2
             if temps is not None:
                 row["temps"] = temps
+        if entity.entity_id in day_blind:
+            row["daylight"] = _no_daylight(hm, lang)  # E5.29
         out.append(
             {
                 **row,
@@ -1751,6 +1754,19 @@ def devices(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
             }
         )
     return out
+
+
+def _no_daylight(hm: HouseMind, lang: str) -> str:
+    """What stands at a light sensor that sees no daylight (E5.29): so, and what HouseMind goes
+    by in its room instead – the sun, and the weather and the cameras outside if this house has
+    them."""
+    assert hm.world is not None
+    t = hm.languages.text
+    has = hm.world._outside_sources()
+    names = [t(lang, "ui.devices.daylight.sun")]
+    names += [t(lang, "ui.devices.daylight.weather")] if has["weather"] else []
+    names += [t(lang, "ui.devices.daylight.cameras")] if has["dark"] else []
+    return t(lang, "ui.devices.daylight.blind", what=_join(names, t(lang, "ui.and")))
 
 
 def _temps_view(hm: HouseMind, lang: str, area_id: str, entity_id: str) -> dict[str, Any] | None:

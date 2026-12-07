@@ -15,6 +15,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from housemind.brain.notify import Kind
 from housemind.core.clock import SimulatedClock
 from housemind.core.model import Entity, State
 from housemind.knowledge.catalog import Step
@@ -74,13 +75,67 @@ async def test_a_sensor_that_sees_no_day_puts_no_light_on_at_noon(tmp_path: Path
     await _noon(hm, clock)
     assert await _comes_in(hm, ha, "kitchen", "light.kitchen") == "off"
     assert await _comes_in(hm, ha, "bathroom", "light.bathroom") == "on"
-    # The administrators hear it once, in plain words.
+    await hm.stop()
+
+
+def _at_the_sensors(hm: HouseMind, lang: str = "nl") -> dict[str, str | None]:
+    """What stands at the two light sensors in Brein › Apparaten."""
+    rows = {row["id"]: row.get("daylight") for row in views.devices(hm, lang)}
+    return {sensor: rows[sensor] for sensor in (KITCHEN_LUX, BATH_LUX)}
+
+
+async def test_it_says_so_at_the_sensor_and_sends_no_message(tmp_path: Path) -> None:
+    """There is nothing to do about a sensor behind a curtain, so it asks nothing: no message at
+    "Wacht op jou", also not one that still stood there. Brein › Apparaten says it at the sensor
+    itself, with what HouseMind goes by instead – only what this house has. The bathroom's, in a
+    room that may have no window, says nothing. Once the kitchen's sees the day again, it goes."""
+
+    def house(ha: Any, clock: SimulatedClock) -> None:
+        _sensors("0")(ha, clock)
+        for entity_id in [e for e in ha.model.entities if e.startswith("weather.")]:
+            del ha.model.entities[entity_id]
+
+    hm, _ha, clock = await _house(tmp_path, house)
+    await hm.seed_daylight()
+    await _noon(hm, clock)
     assert hm.world is not None
-    await hm._maintenance(hm.world.snapshot(clock.now()))
-    texts = [str(n["text"]) for n in await views.notifications(hm, "nl", True, "demo-user-1")]
-    blind = "De lichtsensor in de keuken ziet overdag geen daglicht"
-    assert any(t.startswith(blind) for t in texts)
-    assert not any("badkamer ziet overdag" in t for t in texts)
+    snapshot = hm.world.snapshot(clock.now())
+    topic = f"maintenance:lux_blind:{KITCHEN_LUX}"  # from a version before
+    where = {"where": "in de keuken"}
+    await hm._raise(Kind.INFO, topic, "notify.maintenance.lux_blind", where, snapshot)
+    await hm._maintenance(snapshot)
+    notices = await views.notifications(hm, "nl", True, "demo-user-1")
+    assert not [n["text"] for n in notices if "daglicht" in str(n["text"])]
+
+    says = "Ziet geen daglicht. Daarom kijk ik hier naar de zon."
+    assert _at_the_sensors(hm) == {KITCHEN_LUX: says, BATH_LUX: None}
+    weather = "weather.home"
+    hm.model.entities[weather] = Entity(weather, "r-weather", weather)
+    dark = "binary_sensor.driveway_is_dark"
+    hm.world.lux_cache = {"\0outside:weather": [weather], "\0outside:dark": [dark]}
+    says = "Ziet geen daglicht. Daarom kijk ik hier naar de zon, het weer en de camera's buiten."
+    assert _at_the_sensors(hm)[KITCHEN_LUX] == says
+    for lang in ("en", "de", "fr"):
+        assert "{" not in str(_at_the_sensors(hm, lang)[KITCHEN_LUX])
+
+    hm.world.daylight.days[KITCHEN_LUX] = {f"2026-10-{day}": 300.0 for day in range(10, 20)}
+    assert _at_the_sensors(hm) == {KITCHEN_LUX: None, BATH_LUX: None}
+    await hm.stop()
+
+
+async def test_switched_off_before_is_not_in_the_list_any_more(tmp_path: Path) -> None:
+    """Whoever chose "Niet meer tonen" for that message does not find it among what is switched
+    off: HouseMind sends it no more. What else is switched off stays."""
+    hm, _ha, clock = await _house(tmp_path, _sensors("0"))
+    assert hm.router is not None
+    label = {"text_key": "notify.maintenance.lux_blind", "params": {"where": "in de keuken"}}
+    other = {"text_key": "notify.maintenance.water_night", "params": {"litres": 12}}
+    await hm.router.mute(f"maintenance:lux_blind:{KITCHEN_LUX}", label, clock.now())
+    await hm.router.mute("maintenance:water_night", other, clock.now())
+    await hm.router.load()
+    assert [m["key"] for m in views.muted_list(hm, "nl")] == ["maintenance:water_night"]
+    stored = await hm.db.get_setting("notify_muted", {})
+    assert list(stored) == ["maintenance:water_night"]
     await hm.stop()
 
 

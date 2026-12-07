@@ -984,6 +984,11 @@ ui:
       one: "1 non disponible"
       other: "{count} non disponibles"
     label_hint: "Aussi reconnu à l'étiquette {label}."
+    daylight:  # a light sensor that sees no daylight (E5.29)
+      blind: "Ne voit pas la lumière du jour. Ici, je regarde donc {what}."
+      sun: "le soleil"
+      weather: "la météo"
+      cameras: "les caméras dehors"
     camera:
       follows: "Suit : {kinds}. Seulement ce que la caméra signale elle-même ; HouseMind ne garde jamais d'images."
       none: "Ne signale rien que HouseMind utilise. HouseMind ne garde jamais d'images."
@@ -2777,7 +2782,7 @@ notify:
     offline: "{device} ne répond plus depuis un jour. Vérifie son alimentation ou sa connexion."
     offline_safety: "{device} ne répond plus. C'est un capteur de sécurité : regarde-le bientôt."
     filter: "Le filtre de {device} doit bientôt être remplacé."
-    lux_blind: "Le capteur de lumière {where} ne voit pas la lumière du jour, peut-être à cause d'un rideau. Là, je suis désormais le soleil, la météo et les caméras dehors. Si tu préfères qu'il ne soit pas lu, indique dans Cerveau › Ce que je sais qu'il mesure autre chose."  # B-508
+    lux_blind: "Le capteur de lumière {where} ne voit pas la lumière du jour, peut-être à cause d'un rideau. Là, je suis désormais le soleil, la météo et les caméras dehors."  # no longer sent (E5.29); the Logboek still shows it
     boiler_cold: "{device} ne chauffe plus l'eau depuis plus d'un jour : elle est à {value}, alors qu'il est réglé sur {target}. Regarde sur l'appareil ou dans son app s'il y a une panne, ou si le courant est coupé."  # E7.7
     air_stuffy: "L'air {where} est confiné ({value} ppm de CO₂). Ouvre un moment une fenêtre ou la porte."  # E7.6
     water_night: "Cette nuit, de l'eau a coulé chaque heure, même quand personne n'en utilisait : environ {litres} litres entre 1 h et 5 h. Un robinet goutte peut-être, ou la chasse d'eau coule."  # E9.27

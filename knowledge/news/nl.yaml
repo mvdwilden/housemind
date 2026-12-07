@@ -1,5 +1,12 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.30":
+  one: "Een lichtsensor die geen daglicht ziet, geeft geen bericht meer. Het staat nu bij de sensor zelf."
+  list:
+    - "Ziet een lichtsensor overdag niets, bijvoorbeeld door een gordijn, dan staat dat bij die sensor in Brein › Apparaten. Je leest er ook waar HouseMind daar naar kijkt: de zon, en het weer en de camera's buiten als je die hebt."
+    - "Het bericht bij Wacht op jou gaat vanzelf weg. Je kon er niets mee."
+    - "Ziet de sensor het daglicht weer, dan gebruikt HouseMind hem na een tijdje vanzelf weer."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.29":
   one: "Bij Klaar voor autonomie? zegt elke tegel nu in hoeveel ruimtes HouseMind iets doet."
   list:
