@@ -1,5 +1,12 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.23":
+  one: "Ist die Luft in einem Raum zu lange schlecht, erfährst du das jetzt sofort auf deinem Handy."
+  list:
+    - "Ist jemand eine Viertelstunde lang in einem Raum mit zu viel CO₂, bekommt jeder, der zu Hause ist, sofort eine Nachricht zum Lüften. Bisher kam sie erst im Überblick über den Tag."
+    - "Die Nachricht steht auch unter Zuhause. Ist die Luft wieder frisch oder geht das Haus schlafen, verschwindet sie von selbst."
+    - "HouseMind schaut jetzt jede Minute auf das CO₂ statt jede Viertelstunde. Kurz auf den Sensor zu atmen löst also keine Nachricht aus."
+    - "Du bekommst sie höchstens einmal am Tag pro Raum und nicht, während das Haus schläft oder in deinen Ruhezeiten. Mit Nicht mehr anzeigen hört es für diesen Raum auf."
 "0.4.22":
   one: "HouseMind passt sich jedem Haus besser an: Grad, Geld, das Wochenende und mehr als ein Boiler."
   list:

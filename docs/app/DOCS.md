@@ -153,7 +153,8 @@ HouseMind reports small things that need attention; for these it does nothing it
 - water that keeps running, a fridge door open for a few minutes, an oven or hob on while
   nobody is home (HouseMind asks whether it may switch it off), or a socket that gets too hot;
 - stuffy air: CO₂ at 1,200 ppm or more for a quarter of an hour where someone is – open a window
-  for a while; once a day per room, and at night not at all: the morning briefing tells you.
+  for a while; everyone at home gets it on their phone at once, once a day per room, and at night
+  not at all: the morning briefing tells you;
 - water that runs away a little every hour in the night, while nobody uses any – a dripping tap
   or a toilet that keeps running; once, in the morning;
 - rain within the hour while a window or outside door is open, with what is open;

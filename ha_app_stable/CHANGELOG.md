@@ -13,6 +13,15 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.23 – 07-12-2026
+
+If the air in a room is bad for too long, you now hear it on your phone at once.
+
+- If someone is in a room with too much CO₂ for a quarter of an hour, everyone at home gets a message at once to air the room. Before, it only came in the overview of the day.
+- The message is also on Home. Once the air is fresh again or the house goes to sleep, it goes away by itself.
+- HouseMind now looks at the CO₂ every minute instead of every quarter of an hour. So breathing on the sensor for a moment gives no message.
+- You get it at most once a day per room, and not while the house sleeps or in your quiet hours. With Don't show again it stops for that room.
+
 ## 0.4.22 – 07-12-2026
 
 HouseMind adapts better to every house: degrees, money, the weekend and more than one boiler.

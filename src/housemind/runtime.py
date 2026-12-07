@@ -46,7 +46,7 @@ from housemind.brain import (
     vacation,
 )
 from housemind.brain import parts as part_list
-from housemind.brain.air import AirWatch, co2_by_room, ppm_text
+from housemind.brain.air import AIR_TOPIC, LOOK_EVERY, AirWatch, co2_by_room, ppm_text
 from housemind.brain.automations import (
     Automations,
     load_hand_words,
@@ -345,6 +345,7 @@ class HouseMind(
         self.db = Database(paths.data / "housemind.db")
         self._boilers: BoilerWatch | None = None  # since when each boiler has not heated (E7.7)
         self._air: AirWatch | None = None  # stale air per room, and last night's (E7.6)
+        self._air_seen: datetime | None = None  # when it was last looked at
         self._water_night = WaterNight()  # water that runs away in the night (E9.27)
         self._rain_told: datetime | None = None  # rain and something open, last told (E9.28)
         self._hourly: tuple[datetime, list[dict[str, Any]]] | None = None
@@ -1573,33 +1574,11 @@ class HouseMind(
                     },
                     snapshot,
                 )
-        # Even luchten (E7.6): stale air where someone is gets one word per room per day; at
-        # night none – the morning briefing says it. Gone once the air is fresh again.
-        if self._air is None:
-            self._air = AirWatch.load(await self.db.get_setting("air_watch", {}))
-        asleep = snapshot.mode is HouseMode.SLEEP
-        there = {a for a, o in snapshot.occupancy.items() if o.occupied}
-        if asleep:  # a sleeper the sensor does not see is still there
-            there |= {a for a in self.model.areas if self.area_roles.get(a) in SLEEPING_ROLES}
-        excluded = self.gate.state.excluded if self.gate is not None else set()
-        stale, stays = self._air.see(
-            co2_by_room(self.model, states, excluded), there, asleep, day, snapshot.now
-        )
-        if self._air.changed:
+        current |= set(self._tracked(AIR_TOPIC))  # _stale_air takes these away itself
+        if self._air is not None and self._air.changed:  # the night's highest so far
             await self.db.set_setting("air_watch", self._air.dump())
             self._air.changed = False
-        current |= {f"maintenance:air:{a}" for a in stays}
         lang = self._language()
-        for area_id, ppm in stale:
-            area = self.model.areas.get(area_id)
-            where = self.names.where(area_id, lang) or (area.name if area else "")
-            await self._raise(
-                Kind.INFO,
-                f"maintenance:air:{area_id}",
-                "notify.maintenance.air_stuffy",
-                {"where": where, "value": ppm_text(ppm, lang)},
-                snapshot,
-            )
         # A light sensor that sees no daylight (B-508): one word, for the administrators.
         for area_id in sorted(self.model.areas):
             sensor = self.world._lux_sensor(area_id)
@@ -1640,6 +1619,42 @@ class HouseMind(
         # HouseMind does not know.
         await self._rules_follow(snapshot)
         await self._room_kinds(snapshot)
+
+    async def _stale_air(self, snapshot: WorldState) -> None:
+        """Even luchten (E7.6), every minute: stale air where someone is gets one important
+        word per room per day, on the phone of who is home at once; at night none – the morning
+        briefing says it. Gone once the air is fresh again or the house sleeps."""
+        assert self.world is not None
+        now = snapshot.now
+        if self._air is None:
+            self._air = AirWatch.load(await self.db.get_setting("air_watch", {}))
+        elif self._air_seen is not None and now - self._air_seen < LOOK_EVERY:
+            return
+        self._air_seen = now
+        asleep = snapshot.mode is HouseMode.SLEEP
+        there = {a for a, o in snapshot.occupancy.items() if o.occupied}
+        if asleep:  # a sleeper the sensor does not see is still there
+            there |= {a for a in self.model.areas if self.area_roles.get(a) in SLEEPING_ROLES}
+        excluded = self.gate.state.excluded if self.gate is not None else set()
+        co2 = co2_by_room(self.model, self.world.states, excluded)
+        stale, stays = self._air.see(co2, there, asleep, snapshot.local.date().isoformat(), now)
+        lang = self._language()
+        for area_id, ppm in stale:
+            area = self.model.areas.get(area_id)
+            where = self.names.where(area_id, lang) or (area.name if area else "")
+            await self._raise(
+                Kind.IMPORTANT,
+                f"{AIR_TOPIC}{area_id}",
+                "notify.maintenance.air_stuffy",
+                {"where": where, "value": ppm_text(ppm, lang)},
+                snapshot,
+            )
+        if stale:  # told today: kept at once, so a restart does not tell it twice
+            await self.db.set_setting("air_watch", self._air.dump())
+            self._air.changed = False
+        for topic in self._tracked(AIR_TOPIC):
+            if topic.removeprefix(AIR_TOPIC) not in stays:
+                await self._resolve(topic)
 
     async def _rain_open(self, snapshot: WorldState) -> bool:
         """It rains, or will within the hour, while a window or outside door is open (E9.28):

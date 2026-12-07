@@ -268,6 +268,7 @@ class ThinkingPart(Part):
         _show_thinking: Any
         _side: set[asyncio.Task[Any]]
 
+        async def _stale_air(self, snapshot: WorldState) -> None: ...
         async def _stepped_back(self, change: StepChange, snapshot: WorldState) -> None: ...
 
         _vesta_phones: Any
@@ -381,6 +382,7 @@ class ThinkingPart(Part):
             ("greet", lambda: self._greet(snapshot)),
             ("morning", lambda: self._morning(snapshot)),
             ("water", lambda: self._water(snapshot)),
+            ("air", lambda: self._stale_air(snapshot)),  # E7.6
             ("household", lambda: self._household(snapshot)),
             ("learning", lambda: self._expire_learning(now)),
             ("house_mode", lambda: self._remember_house_mode(snapshot)),

@@ -30,6 +30,7 @@ from datetime import datetime, time, timedelta
 from enum import StrEnum
 from typing import Any
 
+from housemind.brain.air import AIR_TOPIC
 from housemind.core.model import State
 from housemind.ha.adapter import HAUser, HomeAssistant
 from housemind.i18n.catalog import Languages
@@ -72,6 +73,8 @@ SAFETY_TOPICS = frozenset(
         "selfcheck",
     }
 )
+# Only for who is home: an administrator who is away cannot do anything about it (E7.6).
+AT_HOME_TOPICS = (AIR_TOPIC,)
 # Questions about safety: closing the main water valve while water keeps running. They come
 # like safety (at night, outside the question budget) and never become a silent try (E10.37).
 SAFETY_SKILLS = frozenset({"water_leak_flow"})
@@ -969,6 +972,8 @@ class NotificationRouter:
         )
         count = 0
         for row in rows:
+            if str(row["topic"]).startswith(AT_HOME_TOPICS):
+                continue  # whoever is away cannot open a window
             delivered_to = json.loads(row["delivered"] or "{}")
             admins = [
                 p for p in people if p.is_admin and delivered_to.get(p.user_id, "held") == "held"

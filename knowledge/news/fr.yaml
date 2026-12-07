@@ -1,5 +1,12 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.23":
+  one: "Si l'air d'une pièce est mauvais trop longtemps, tu l'apprends maintenant tout de suite sur ton téléphone."
+  list:
+    - "Si quelqu'un reste un quart d'heure dans une pièce avec trop de CO₂, ceux qui sont à la maison reçoivent tout de suite un message pour aérer. Avant, il n'arrivait que dans le résumé de la journée."
+    - "Le message est aussi sur Maison. Quand l'air est de nouveau frais ou que la maison s'endort, il disparaît tout seul."
+    - "HouseMind regarde maintenant le CO₂ chaque minute, au lieu de chaque quart d'heure. Souffler un instant sur le capteur ne donne donc pas de message."
+    - "Tu le reçois au plus une fois par jour et par pièce, et jamais pendant que la maison dort ou pendant tes heures calmes. Avec Ne plus afficher, cela s'arrête pour cette pièce."
 "0.4.22":
   one: "HouseMind s'adapte mieux à chaque maison : les degrés, l'argent, le week-end et plus d'un chauffe-eau."
   list:

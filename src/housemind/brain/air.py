@@ -1,12 +1,13 @@
-"""Even luchten – stale air gets a word (E7.6, design 92).
+"""Even luchten – stale air gets a word (E7.6, design 92 and 128).
 
 Where someone is, CO₂ that stays at or above 1,200 ppm for a quarter of an hour gets one
 heads-up for that room: "The air in the bedroom is stuffy (1,250 ppm CO₂). Open a window or the
-door for a while." At most once per room per day; it goes away by itself once the air is fresh
-again (below 1,000 ppm), and "Niet meer tonen" ends it for that room. While the house sleeps no
-message: the highest CO₂ of the night goes into the morning briefing instead – "Last night the
-CO₂ in the bedroom rose to 1,600 ppm." No fan or window sensor is needed; HouseMind only says
-it, it opens nothing.
+door for a while." It is important, so it goes to the phone of who is home at once and stands on
+Huis: opening a window only helps now. At most once per room per day; it goes away by itself
+once the air is fresh again (below 1,000 ppm) or the house goes to sleep, and "Niet meer tonen"
+ends it for that room. While the house sleeps no message: the highest CO₂ of the night goes into
+the morning briefing instead – "Last night the CO₂ in the bedroom rose to 1,600 ppm." No fan or
+window sensor is needed; HouseMind only says it, it opens nothing.
 
 Generic, no brand or model: every CO₂ sensor that measures a room's air – not one inside a
 humidifier, an airco or a boiler, and not one an administrator excluded. The numbers are start
@@ -24,8 +25,11 @@ from housemind.core.model import HouseModel, State
 
 CO2_HIGH = 1200.0  # ppm: stale …
 CO2_FOR = timedelta(minutes=15)  # … for this long, with someone there
+AWAY_FOR = timedelta(minutes=5)  # out of the room, or not seen, for less: the same quarter
 CO2_FRESH = 1000.0  # below this the heads-up goes away
 CO2_CLASSES = frozenset({"carbon_dioxide", "co2"})
+AIR_TOPIC = "maintenance:air:"  # its message, with the room behind it
+LOOK_EVERY = timedelta(minutes=1)  # a whole quarter, not two looks a quarter apart
 
 
 def co2_by_room(
@@ -59,9 +63,11 @@ def ppm_text(value: float, language: str) -> str:
 class AirWatch:
     """Per room: since when its air is stale with someone there, the day it was told, and the
     highest CO₂ of the last night. ``told`` and ``night`` are kept in the setting ``air_watch``
-    (so a restart neither tells twice nor forgets the night); ``high_since`` is not."""
+    (so a restart neither tells twice nor forgets the night); ``high_since`` and ``there_at``
+    are not."""
 
     high_since: dict[str, datetime] = field(default_factory=dict)
+    there_at: dict[str, datetime] = field(default_factory=dict)  # someone was last seen there
     told: dict[str, str] = field(default_factory=dict)  # room → the day (local date)
     night: dict[str, float] = field(default_factory=dict)  # room → highest ppm while asleep
     night_day: str = ""  # the day (local date) that night began
@@ -99,8 +105,8 @@ class AirWatch:
         day: str,
         now: datetime,
     ) -> tuple[list[tuple[str, float]], set[str]]:
-        """One look (every quarter of an hour). ``there``: the rooms where someone is.
-        Returns the rooms to tell now, and the rooms whose heads-up stays."""
+        """One look (every minute). ``there``: the rooms where someone is. Returns the rooms to
+        tell now, and the rooms whose heads-up stays – none while the house sleeps."""
         if asleep and not self.asleep:
             self.night, self.night_day = {}, day  # a new night
         if asleep != self.asleep:
@@ -109,24 +115,30 @@ class AirWatch:
         tell: list[tuple[str, float]] = []
         keep: set[str] = set()
         for area_id, ppm in sorted(co2.items()):
-            if self.told.get(area_id) == day and ppm >= CO2_FRESH:
+            if self.told.get(area_id) == day and ppm >= CO2_FRESH and not asleep:
                 keep.add(area_id)
-            if ppm < CO2_HIGH or area_id not in there:
+            here = area_id in there
+            if here:
+                self.there_at[area_id] = now
+            seen = self.there_at.get(area_id)
+            if ppm < CO2_HIGH or seen is None or now - seen >= AWAY_FOR:
                 self.high_since.pop(area_id, None)
                 continue
             if asleep:
-                if ppm > self.night.get(area_id, 0.0):
+                if here and ppm > self.night.get(area_id, 0.0):
                     self.night[area_id] = round(ppm)
                     self.changed = True
                 self.high_since.pop(area_id, None)
                 continue
             since = self.high_since.setdefault(area_id, now)
-            if now - since < CO2_FOR or self.told.get(area_id) == day:
+            if not here or now - since < CO2_FOR or self.told.get(area_id) == day:
                 continue
             self.told[area_id] = day
             self.changed = True
             tell.append((area_id, ppm))
             keep.add(area_id)
+        if not asleep:  # a sensor that is away for a moment takes no heads-up with it
+            keep |= {a for a, d in self.told.items() if d == day and a not in co2}
         for area_id in [a for a, d in self.told.items() if d < day]:
             del self.told[area_id]  # only today's are needed
             self.changed = True

@@ -1,5 +1,12 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.23":
+  one: "Is de lucht in een ruimte te lang slecht, dan krijg je dat nu meteen op je telefoon."
+  list:
+    - "Zit iemand een kwartier lang in een ruimte met te veel CO₂, dan krijgt wie thuis is meteen een bericht om even te luchten. Eerst kwam dat pas in het overzicht van de dag."
+    - "Het bericht staat ook op Huis. Is de lucht weer fris of gaat het huis slapen, dan verdwijnt het vanzelf."
+    - "HouseMind kijkt nu elke minuut naar het CO₂, in plaats van elk kwartier. Even tegen de sensor ademen geeft dus geen bericht."
+    - "Je krijgt het hooguit één keer per dag per ruimte, en niet als het huis slaapt of in je stille uren. Met Niet meer tonen stopt het voor die ruimte."
 "0.4.22":
   one: "HouseMind past zich beter aan elk huis aan: graden, geld, het weekend en meer dan één boiler."
   list:
