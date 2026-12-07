@@ -1,5 +1,12 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.21":
+  one: "Een lamp die knippert als waarschuwing, gaat daarna weer gewoon vanzelf uit."
+  list:
+    - "Laat een automatisering een lamp knipperen, zoals bij slechte lucht, dan dacht HouseMind soms dat een ander systeem die lamp stuurde. De lamp bleef dan aan in een lege ruimte. Dat is hersteld."
+    - "Springt een lamp binnen een minuut om en weer terug, dan is dat knipperen. Dat geldt nu ook voor een schakelaar die een lamp is."
+    - "De waarschuwing blijft gewoon werken. HouseMind blijft alleen van de lamp af zolang het knipperen duurt."
+    - "Springt een lamp maar één keer om, of duurt het langer dan een minuut, dan verandert er niets: HouseMind kijkt daar alleen mee."
 "0.4.20":
   one: "Een afstandsbediening of knop telt nu altijd als jouw hand, wat hij ook bedient: licht, gordijnen, muziek of iets anders."
   list:

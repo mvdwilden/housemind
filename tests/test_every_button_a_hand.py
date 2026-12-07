@@ -16,6 +16,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from housemind.core.model import Source
 from housemind.knowledge.catalog import Step
 from housemind.safety.gate import ActionRequest, Layer, Outcome
@@ -163,10 +165,13 @@ async def test_a_switch_that_starts_itself_stays_a_lamp(tmp_path: Path) -> None:
     await hm.stop()
 
 
-async def test_what_is_new_names_what_housemind_may_now_operate(tmp_path: Path) -> None:
-    """After the update, on Involved, What is new says once which devices HouseMind may operate
-    now: the curtains of the remote and the switch that was taken for its own button. A house
-    without such a button gets no such line."""
+async def test_what_is_new_names_what_housemind_may_now_operate(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """After the update to 0.4.20, on Involved, What is new says once which devices HouseMind
+    may operate now: the curtains of the remote and the switch that was taken for its own
+    button. A house without such a button gets no such line."""
+    monkeypatch.setattr(views, "__version__", "0.4.20")
     hm, _clock, _ha = await _start(tmp_path, {CURTAINS: CURTAINS_CONFIG, SELF: SELF_CONFIG})
     assert hm.gate is not None
     hm.gate.state.roles[WALL] = "light"

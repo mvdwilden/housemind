@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 from datetime import UTC, datetime
 from typing import Any
 
@@ -32,6 +33,8 @@ from housemind.ha.adapter import (
 _NO_EFFECT = frozenset(
     {"delay", "wait_template", "wait_for_trigger", "condition", "stop", "variables"}
 )
+# Steps where a sequence may stop, wait for long or go another way.
+_MAY_STOP = frozenset({"condition", "stop", "wait_template", "wait_for_trigger", "choose", "if"})
 _TARGET_KEYS = ("entity_id", "area_id", "device_id", "floor_id", "label_id")
 _DIM = ("brightness_increase", "brightness_decrease")  # a lamp's device actions (E4.20)
 
@@ -422,8 +425,11 @@ def _branches(raw: dict[str, Any]) -> list[Any]:
 
 def _lamps_end(actions: Any) -> bool | None:
     """What a sequence leaves its lamps as (E3.52): True when the last it does with lamps is
-    put them out or bring a scene back, False when it leaves them on, None without lamps. With
-    a choice every way through has to end so."""
+    put them out or bring a scene back, or when it only switches them over and back; False when
+    it leaves them on, None without lamps. With a choice every way through has to end so."""
+    over = _switched_over(actions)
+    if over:
+        return _back(over)
     for raw in reversed(_as_list(actions)):
         if isinstance(raw, list):
             found = _lamps_end(raw)
@@ -442,16 +448,69 @@ def _action_ends(raw: dict[str, Any]) -> bool | None:
         return all(inside)
     if isinstance(raw.get("scene"), str):
         return True
-    action = raw.get("action") or raw.get("service")
-    if isinstance(action, str):
-        domain, _, service = action.partition(".")
-    else:
-        domain, service = str(raw.get("domain") or ""), str(raw.get("type") or "")
+    domain, service = _service(raw)
     if domain == "scene":
         return True if service == "turn_on" else None  # scene.create only remembers
     if domain in ("light", "switch") and service in ("turn_on", "turn_off", "toggle"):
         return service == "turn_off"
     return None
+
+
+def _service(raw: dict[str, Any]) -> tuple[str, str]:
+    """The domain and service of one action, also of a device action."""
+    action = raw.get("action") or raw.get("service")
+    if isinstance(action, str):
+        domain, _, service = action.partition(".")
+        return domain, service
+    return str(raw.get("domain") or ""), str(raw.get("type") or "")
+
+
+def _back(over: Counter[str]) -> bool:
+    """Switched over an even number of times, every lamp is as it was."""
+    return all(times % 2 == 0 for times in over.values())
+
+
+def _switched_over(actions: Any) -> Counter[str] | None:
+    """How often a sequence switches each lamp over (E3.52): a warning that blinks. None when
+    it does anything else with a lamp, or may stop or wait with a lamp not as it was."""
+    found: Counter[str] = Counter()
+    for raw in _as_list(actions):
+        if isinstance(raw, dict) and raw.get("enabled") is False:
+            continue
+        # A string is a condition in its short form.
+        may_stop = isinstance(raw, str) or (isinstance(raw, dict) and bool(_MAY_STOP & set(raw)))
+        over = None if may_stop and not _back(found) else _action_over(raw)
+        if over is None:
+            return None
+        found.update(over)
+    return found
+
+
+def _action_over(raw: Any) -> Counter[str] | None:
+    if isinstance(raw, list):
+        return _switched_over(raw)
+    if not isinstance(raw, dict):
+        return Counter()
+    found: Counter[str] = Counter()
+    if branches := _branches(raw):
+        repeat = raw.get("repeat")
+        count = repeat.get("count") if isinstance(repeat, dict) else 1
+        # One way of more, or repeated until something: only back as it was is certain.
+        certain = count if isinstance(count, int) and not {"choose", "if"} & set(raw) else None
+        for over in map(_switched_over, branches):
+            if over is None or (certain is None and not _back(over)):
+                return None
+            for lamp, times in over.items():
+                found[lamp] += times * (1 if certain is None else certain)
+        return found
+    domain, service = _service(raw)
+    if isinstance(raw.get("scene"), str) or domain in ("scene", "homeassistant"):
+        return None
+    if domain not in ("light", "switch") or service not in ("turn_on", "turn_off", "toggle"):
+        return found
+    places = (_mapping(raw.get("target")), _mapping(raw.get("data")), raw)
+    lamps = {ref for place in places for key in _TARGET_KEYS for ref in _ids(place.get(key))}
+    return Counter(lamps) if service == "toggle" and lamps else None
 
 
 def _longest_wait(actions: Any) -> float:
@@ -504,6 +563,7 @@ def parse_automation(state: State, config: dict[str, Any] | None) -> HAAutomatio
     besides: list[str] = []
     actions = config.get("actions", config.get("action"))
     _walk(actions, steps, other, starts, besides)
+    over = _switched_over(actions)
     return HAAutomation(
         entity_id=state.entity_id,
         name=name,
@@ -518,6 +578,7 @@ def parse_automation(state: State, config: dict[str, Any] | None) -> HAAutomatio
         conditions=tuple(parse_conditions(config.get("conditions", config.get("condition")))),
         ends=_lamps_end(actions) is True,
         wait_s=_longest_wait(actions),
+        over_and_back=_back(over) if over else False,
     )
 
 

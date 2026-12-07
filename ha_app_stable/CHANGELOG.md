@@ -13,6 +13,15 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.21 – 07-12-2026
+
+A lamp that blinks as a warning goes off by itself again afterwards, as usual.
+
+- When an automation made a lamp blink, for example because of bad air, HouseMind sometimes thought another system controlled that lamp. The lamp then stayed on in an empty room. That is fixed.
+- A lamp that switches over and back within a minute is blinking. That now also goes for a switch that is a lamp.
+- The warning keeps working. HouseMind only keeps off the lamp while it blinks.
+- If a lamp switches over just once, or it takes longer than a minute, nothing changes: HouseMind only watches.
+
 ## 0.4.20 – 04-12-2026
 
 A remote or button now always counts as your hand, whatever it operates: lights, curtains, music or anything else.

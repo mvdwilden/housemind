@@ -1,5 +1,12 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.21":
+  one: "Eine Lampe, die als Warnung blinkt, geht danach wieder wie gewohnt von selbst aus."
+  list:
+    - "Ließ eine Automatisierung eine Lampe blinken, etwa bei schlechter Luft, dachte HouseMind manchmal, ein anderes System steuere diese Lampe. Die Lampe blieb dann in einem leeren Raum an. Das ist behoben."
+    - "Schaltet eine Lampe innerhalb einer Minute um und wieder zurück, dann blinkt sie. Das gilt jetzt auch für einen Schalter, der eine Lampe ist."
+    - "Die Warnung funktioniert weiter. HouseMind bleibt nur von der Lampe weg, solange sie blinkt."
+    - "Schaltet eine Lampe nur einmal um, oder dauert es länger als eine Minute, ändert sich nichts: HouseMind schaut dort nur zu."
 "0.4.20":
   one: "Eine Fernbedienung oder Taste zählt jetzt immer als deine Hand, egal was sie bedient: Licht, Vorhänge, Musik oder etwas anderes."
   list:

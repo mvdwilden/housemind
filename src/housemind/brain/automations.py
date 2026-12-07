@@ -22,9 +22,10 @@ HouseMind never makes, changes or deletes an automation (E1.12). It reads them:
   a person's act and what a press may operate is knowledge, ``knowledge/hand.yaml``). A device
   the automation itself operates is never its button: a lamp that starts it stays a lamp.
 - **A signal** (E3.52): an automation that nothing of daily life starts and that only uses lamps
-  to show something – the colour of the alarm, the blink of the doorbell – does not light a room.
-  It holds nothing, teaches nothing and stays on. HouseMind keeps off the lamp while the signal
-  lasts; one that leaves the lamp on, until that lamp changes (``Reading.signal``).
+  to show something – the colour of the alarm, the blink of the doorbell or of bad air, also with
+  the switch of a lamp – does not light a room. It holds nothing, teaches nothing and stays on.
+  HouseMind keeps off the lamp while the signal lasts; one that leaves the lamp on, until that
+  lamp changes (``Reading.signal``).
 - **Along with its lamps** (E3.52): an automation that teaches nothing but only switches lamps of
   rules goes off with those rules, in the same question (``Reading.lamps_only``).
 
@@ -76,7 +77,7 @@ _SENSED = {
 }
 _SENSED_STATE = {"detected": "on", "opened": "on", "cleared": "off", "closed": "off"}
 # A sign on a lamp (E3.52): a colour or effect, not a brightness or warmth a room is lit with; or
-# a lamp that goes on and within this time off again.
+# a lamp that within this time is as it was: on and off again, or switched over and back.
 _SIGN_DATA = frozenset(
     {
         "rgb_color",
@@ -431,12 +432,13 @@ def _is_lamp(entity_id: str, roles: dict[str, str]) -> bool:
     return entity_id.split(".", 1)[0] == "light" or roles.get(entity_id) == "light"
 
 
-def _gives_a_sign(automation: HAAutomation) -> bool:
-    """It shows something with a lamp (E3.52): a colour or effect, or on and soon off again."""
+def _gives_a_sign(automation: HAAutomation, blinks: bool) -> bool:
+    """It shows something with a lamp (E3.52): a colour or effect, or a blink: on and soon off
+    again. ``blinks``: switched over and back, or the switch of a lamp on and off again."""
     lit = [step for step in automation.steps if step.action == "light.turn_on"]
     if any(_SIGN_DATA & set(step.data) for step in lit):
         return True
-    return bool(lit) and automation.ends and automation.wait_s <= _BLINK_SECONDS
+    return (bool(lit) or blinks) and automation.ends and automation.wait_s <= _BLINK_SECONDS
 
 
 def read_automation(
@@ -475,9 +477,12 @@ def read_automation(
     plain = automation.readable and not automation.other and not automation.starts
     verbs: set[str] = set()
     theirs: set[str] = set()  # the parts of HouseMind its devices belong to
+    switched: dict[str, set[str]] = {}  # what it does with lamps and switches, and which (E3.52)
     for step in automation.steps:
         targets, exact = _targets(step, model, registry)
         controls |= targets
+        if step.action.startswith(("light.", "switch.")):
+            switched.setdefault(step.action.partition(".")[2], set()).update(targets)
         does = verb(step)
         if does is not None:
             verbs.add(does)
@@ -529,6 +534,11 @@ def read_automation(
     unnamed += max(0, automation.other - len(automation.starts))
     lamps = {e for e in controls if _is_lamp(e, roles)}
     own = whole and bool(learned) and hand is None
+    # The same lamp over and back, or on and off again: another lamp off ends no blink.
+    over, on = switched.get("toggle", set()), switched.get("turn_on", set())
+    blinks = (automation.over_and_back and bool(over) and over <= lamps) or (
+        bool(on) and on <= lamps & switched.get("turn_off", set())
+    )
     # Nothing of daily life starts it, and of what HouseMind steers it only touches lamps.
     signal = (
         hand is None
@@ -538,7 +548,7 @@ def read_automation(
         and bool(automation.triggers)
         and bool(lamps)
         and theirs <= {"lighting"}
-        and _gives_a_sign(automation)
+        and _gives_a_sign(automation, blinks)
     )
     lamps_only = (
         plain

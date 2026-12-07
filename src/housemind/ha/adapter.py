@@ -106,10 +106,13 @@ class HAAutomation:
     # What must be true, in the same terms as a trigger ("state", "sun", "time" …), also
     # inside and/or/not: only to say in plain words what it does (E12.13, B-346).
     conditions: tuple[HATrigger, ...] = ()
-    # Whether every way through it ends with its lamps out or put back (a scene), and its longest
-    # wait in seconds: whether a signal is over by itself, and how long it lasts (E3.52).
+    # Whether every way through it ends with its lamps out or put back (a scene, or switched over
+    # and back), and its longest wait in seconds: whether a signal is over by itself, and how
+    # long it lasts (E3.52).
     ends: bool = False
     wait_s: float = 0.0
+    # Whether all it does with lamps and switches is switch them over and back (E3.52).
+    over_and_back: bool = False
 
 
 @dataclass(frozen=True, slots=True)

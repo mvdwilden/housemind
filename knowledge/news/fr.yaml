@@ -1,5 +1,12 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.21":
+  one: "Une lampe qui clignote pour avertir s’éteint ensuite de nouveau toute seule, comme d’habitude."
+  list:
+    - "Quand une automatisation faisait clignoter une lampe, par exemple à cause d’un air mauvais, HouseMind croyait parfois qu’un autre système commandait cette lampe. Elle restait alors allumée dans une pièce vide. C’est corrigé."
+    - "Une lampe qui change d’état puis revient en moins d’une minute clignote. Cela vaut maintenant aussi pour un interrupteur qui est une lampe."
+    - "L’avertissement continue de fonctionner. HouseMind laisse la lampe tranquille seulement pendant qu’elle clignote."
+    - "Si une lampe ne change d’état qu’une fois, ou si cela dure plus d’une minute, rien ne change : HouseMind se contente d’observer."
 "0.4.20":
   one: "Une télécommande ou un bouton compte désormais toujours comme ta main, quoi qu’il commande : lumière, rideaux, musique ou autre chose."
   list:
