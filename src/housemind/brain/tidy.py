@@ -805,9 +805,17 @@ MARKABLE = frozenset(
 # What a choice may be about: 'Laat zo' for a reference or for Home Assistant keeping all its
 # backups (E14.9), 'Geen dubbele' for a duplicate, 'Laat aan' and 'Laat staan' for an
 # automation that has not run for long (B-240), 'Ik maak back-ups buiten Home Assistant'
-# (B-241), and 'Bewust houden' for old loose backups (E14.9).
+# (B-241), and 'Bewust houden' for old loose backups (E14.9). 'Laat zo' also for a proposal of
+# Namen en indeling (E14.3).
 CHOICES = {
-    "leave": ("missing_ref", "backup_keep_all"),
+    "leave": (
+        "missing_ref",
+        "backup_keep_all",
+        "naming_room",
+        "naming_name",
+        "naming_label",
+        "naming_category",
+    ),
     "not_duplicate": ("duplicate",),
     "keep_on": ("unused_on",),
     "keep": ("unused_off",),

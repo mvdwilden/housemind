@@ -47,6 +47,14 @@ export interface LogAlarm extends When {
   state: "armed" | "triggered" | "disarmed" | "back";
   text: string;
 }
+/** Names, rooms, labels and categories in Home Assistant, changed or put back (E14.3): one
+ * line for one 'Doe maar', and by whom. */
+export interface LogNaming extends When {
+  type: "naming";
+  id: string;
+  back: boolean;
+  text: string;
+}
 export interface LogBriefing extends When {
   type: "briefing";
   text: string;
@@ -79,7 +87,7 @@ export interface LogAi extends When {
   cost: number; // in the currency of Home Assistant
   currency: string; // its sign
 }
-export type LogItem = LogDone | LogNotice | LogTalk | LogBriefing | LogSaid | LogReport | LogAi | LogPart | LogAlarm;
+export type LogItem = LogDone | LogNotice | LogTalk | LogBriefing | LogSaid | LogReport | LogAi | LogPart | LogAlarm | LogNaming;
 export interface Logbook {
   today: string;
   items: LogItem[];
@@ -99,6 +107,7 @@ export function kindOf(item: LogItem): LogKind {
   if (item.type === "done") return item.outcome === "observed" ? "watched" : "done";
   if (item.type === "talk") return "talks";
   if (item.type === "ai") return "ai";
+  if (item.type === "naming") return "done"; // HouseMind did it, after 'Doe maar' (E14.3)
   return "notices";
 }
 

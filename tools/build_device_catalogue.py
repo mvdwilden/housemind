@@ -134,8 +134,8 @@ HARD_LIMITS = [
     "Never open a lock.",
     "Never open a garage door, a gate or a door.",
     "Never make, change or delete your automations, scripts or scenes in Home Assistant. "
-    "It only switches an automation off after your yes, when it takes over that job, and on "
-    "again whenever you want.",
+    "It only switches an automation off when it does that job itself on Autonomous, or after your "
+    "yes, and on again when it stops or whenever you want.",
     "Never touch a device an administrator protected.",
     "Never a camera image: HouseMind does not look at, keep or send images.",
 ]

@@ -216,8 +216,8 @@ async def test_only_who_a_message_is_for_can_close_it(tmp_path: Path) -> None:
     await hm._raise(
         Kind.IMPORTANT,
         "test:admins",
-        "notify.automation_take_over",
-        {"name": "Hall"},
+        "notify.automation_taken_over",
+        {"names": "‘Hall’", "count": 1},
         hm.world.snapshot(hm.clock.now()),
         concerns="admins",
     )

@@ -62,8 +62,9 @@ aarch64, such as a Raspberry Pi 4 or 5).
 - **It asks before it acts.** Per skill and per room it goes in three steps: it observes, it
   proposes ("Shall I turn on the light in the hall?"), and once it has proven itself it acts on
   its own. What you do yourself always wins, and every action has **Why?** and **Undo**.
-- **Your automations become its lessons.** It reads the automations you already have, learns
-  what they do, and asks before it takes one over. Wall switches and buttons stay yours.
+- **Your automations become its lessons.** It reads the automations you already have and
+  learns what they do. Once it does all of it itself, that automation goes off; if it stops, it
+  goes back on. Wall switches and buttons stay yours.
 - **Vesta, the voice of your home.** Ask anything by typing or talking, in the app or through
   Assist: *"Which lights are still on?"* – in plain words, also without any AI.
 - **Everyone their own level.** Carefree, Informed, Involved or Expert: from one calm screen to

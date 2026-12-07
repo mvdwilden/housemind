@@ -269,6 +269,8 @@ async def _set(hm: HouseMind, key: str, value: Any) -> bool:
         return True
     if key in ("tidy_choices", "tidy_marks"):
         return await hm.tidy_read_in(key, value)
+    if key == "naming_style":  # the room in the names in Home Assistant (E14.3)
+        return isinstance(value, str) and await hm.naming_style(value)
     return await hm.set_house_setting(key, value)
 
 

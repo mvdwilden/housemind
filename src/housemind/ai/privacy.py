@@ -366,6 +366,22 @@ def switch_facts(model: HouseModel, labels: Labels, entity: Entity) -> dict[str,
     return facts
 
 
+def thing_facts(model: HouseModel, labels: Labels, entity: Entity) -> dict[str, Any]:
+    """What an AI may know of a device to say in plain words what it is (E14.3): what it may know
+    of a switch. A device that still bears the name its integration gave it is often called after
+    its type ("SLZB-06"): that is no name of a person, so the type may go along."""
+    facts = switch_facts(model, labels, entity)
+    device = model.devices.get(entity.device_id) if entity.device_id else None
+    if device is not None and not device.named_by_person:
+        own = device.name.strip().casefold()
+        pairs = [(name, label) for name, label in labels.names if name.strip().casefold() != own]
+        for key in ("manufacturer", "model"):
+            value = getattr(device, key)
+            if isinstance(value, str) and value.strip():
+                facts[key] = _scrub(_replace(value.strip(), pairs))[:40]
+    return facts
+
+
 def entity_facts(model: HouseModel, labels: Labels, entity: Entity) -> dict[str, Any]:
     """What an AI may know of an entity to say its function (E12.9, design 51.4): what it
     may know of a switch, its unit and category, and what the integration calls it – its own

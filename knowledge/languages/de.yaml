@@ -1012,7 +1012,7 @@ ui:
       also: "Auch in anderen Räumen: {names}"
   tidy:  # Check-up (E14.1, B-245)
     title: "Check-up von Home Assistant"
-    intro: "HouseMind schaut jede Stunde, ob in Home Assistant etwas kaputt ist. Es löscht nie etwas und ändert nichts an dem, was du gemacht hast."
+    intro: "HouseMind schaut jede Stunde, ob in Home Assistant etwas kaputt ist. Es löscht nie etwas und ändert nur etwas, wenn du das sagst."
     count:
       one: "1 Sache zum Ansehen"
       other: "{count} Sachen zum Ansehen"
@@ -1291,6 +1291,99 @@ ui:
       battery_settings: "Der Hausspeicher {name} steht nicht in den Energieeinstellungen von Home Assistant."
       charger_settings: "Die Ladestation {name} steht nicht in den Energieeinstellungen von Home Assistant."
       sum: "Heute ging {kwh} kWh mehr raus als reinkam. Wahrscheinlich fehlt eine Messung."
+  naming:  # Namen und Ordnung im Check-up (E14.3)
+    title: "Namen und Ordnung"
+    intro: "Klare Namen helfen dir in Home Assistant, und mir, um zu wissen, was ein Gerät tut. Ich ändere erst etwas, wenn du auf Mach das tippst."
+    rule: "Die Regel: Der Name sagt, was es ist, der Raum sagt, wo es steht."
+    none: "Alles hat einen klaren Namen und Platz."
+    none_here: "Hier ist alles klar."
+    kind:
+      room: "Raum"
+      name: "Name"
+      label: "Label"
+      category: "Kategorie"
+    style: "Raum im Namen"
+    keep: "Stehen lassen"
+    short: "Entfernen"
+    keep_note: "Der Raum darf im Namen bleiben. Ich nenne nur, was abweicht."
+    short_note: "Kurze Namen. Den Raum ergänzt Home Assistant selbst."
+    nothing_now:
+      room: "kein Raum"
+      name: "kein Name"
+      label: "kein Label"
+      category: "keine Kategorie"
+    becomes: "wird"
+    choose: "Diesen Vorschlag für {name} wählen"
+    helps: "hilft HouseMind"
+    fresh:
+      label: "neues Label"
+      category: "neue Kategorie"
+    why:
+      room:
+        no_room: "Der Name nennt {room}."
+        no_room_choose: "Das hat noch keinen Raum. Wähle einen."
+        group: "Die Lampen dieser Gruppe sind in {room}."
+        other_room: "Der Name nennt {room}, aber es steht woanders."
+      name:
+        technical: "Das ist ein technischer Name."
+        short: "‚{short}‘ passt zu {room}."
+        postcode: "Im Namen steht eine Adresse."
+        as_room: "Es heißt genauso wie der Raum."
+        style: "So heißen die meisten Dinge in deinem Haus."
+        style_short: "Der Raum muss nicht im Namen stehen."
+        twice: "Diesen Namen gibt es zweimal im selben Raum."
+        own: "Ich weiß keinen guten Namen dafür. Tippe selbst einen ein."
+      label:
+        like_rest: "{count} von {of} dieser Art haben dieses Label."
+        family: "Fast alles, was mit ‚{head}‘ beginnt, hat dieses Label."
+        switch_role: "Hier hängt eine Lampe dran. Home Assistant sieht nur einen Schalter."
+        switch_name: "Der Name sagt, was dranhängt. Home Assistant sieht nur einen Schalter."
+      category:
+        family: "Was mit ‚{head}‘ beginnt, steht schon in dieser Kategorie."
+        does: "Das passt zu dem, was es bedient."
+        energy: "Hier geht es um Energie oder Laden."
+        ai: "Die KI denkt, dass es hierum geht."
+    joins: "Es macht dann bei den Regeln von {room} mit."
+    warn_room: "Achtung: {names} bedient einen ganzen Raum oder ein Stockwerk. Das hier geht dann mit."
+    warn_label: "Achtung: {names} bedient alles mit diesem Label. Das hier geht dann mit."
+    warn_more: "{count} weitere"
+    edit: "Ändern"
+    your_name: "Neuer Name für {name}"
+    your_room: "Raum für {name}"
+    pick_room: "Wähle einen Raum"
+    leave: "So lassen"
+    leave_label: "{name} so lassen"
+    tick_all: "Alles ankreuzen"
+    tick_none: "Nichts ankreuzen"
+    chosen:
+      one: "1 gewählt"
+      other: "{count} gewählt"
+    go: "Mach das"
+    busy: "Läuft…"
+    done: "Erledigt"
+    back: "Zurücksetzen"
+    back_label: "{name} zurücksetzen"
+    back_all: "Alles zurücksetzen"
+    back_all_ask: "Soll ich alles zurücksetzen, wie es war?"
+    done_line: "{kind}: {was} → {now}"
+    told:
+      done:
+        one: "Erledigt. 1 Sache in Home Assistant geändert."
+        other: "Erledigt. {count} Dinge in Home Assistant geändert."
+      partly: "{count} geklappt, {failed} nicht. Was nicht geklappt hat, steht noch da."
+      nothing: "Das hat nicht geklappt. Es hat sich nichts geändert."
+      back:
+        one: "Zurückgesetzt."
+        other: "{count} Dinge zurückgesetzt."
+      kept: "Zurückgesetzt: {count}. Was du danach selbst geändert hast, habe ich so gelassen: {kept}."
+      not_back: "Nicht alles ließ sich zurücksetzen. Was nicht geklappt hat, steht noch da."
+    log:
+      done:
+        one: "Namen und Ordnung: 1 Sache in Home Assistant geändert, von {who}."
+        other: "Namen und Ordnung: {count} Dinge in Home Assistant geändert, von {who}."
+      back:
+        one: "Namen und Ordnung: 1 Sache zurückgesetzt, von {who}."
+        other: "Namen und Ordnung: {count} Dinge zurückgesetzt, von {who}."
   automations:
     count:
       one: "1 Automatisierung in Home Assistant."
@@ -1302,7 +1395,7 @@ ui:
       learning: "HouseMind lernt davon"
       rest: "Bleibt, wie es ist"
     title: "Vorhandene Automatisierungen"
-    note: "HouseMind erstellt oder löscht nie Automatisierungen. Es lernt von deinen und lässt ihre Geräte in Ruhe, solange sie an sind. Kann HouseMind die Aufgabe selbst übernehmen, fragt es, ob es eine ausschalten darf. Das kannst du jederzeit rückgängig machen."
+    note: "HouseMind erstellt oder löscht nie Automatisierungen. Es lernt von deinen und lässt ihre Geräte in Ruhe, solange sie an sind. Macht HouseMind auf Selbstständig alles, was eine Automatisierung macht, geht sie von selbst aus. Macht HouseMind es nicht mehr, geht sie sofort wieder an. Was du selbst ein- oder ausschaltest, bleibt so."
     none: "Es gibt keine Automatisierungen in Home Assistant."
     teaches: "Ich lerne daraus: {what}"
     does: "Was sie macht: {text}"  # in plain words, from AI (B-346)
@@ -1327,13 +1420,14 @@ ui:
       left_alone: "Bleibt an. Etwas, das diese Automatisierung bedient, lasse ich auf deinen Wunsch in Ruhe. Darum macht es die Automatisierung."  # B-518
       hand: "Bleibt an. Das ist ein Knopf oder Schalter von euch. Was er tut, zählt als eure eigene Hand."
       signal: "Bleibt an. Das ist ein Signal, etwa eine Farbe beim Alarm oder bei der Türklingel. Es hält nichts auf; nur die Lampe lasse ich in Ruhe, solange es dauert."  # E3.52
-      along: "Bleibt an, bis ich die Regeln dieser Lampen gut genug mache. Dann frage ich, ob sie mit aus darf."  # E3.52
+      along: "Bleibt an, bis ich diese Geräte auf Selbstständig selbst bediene. Dann geht sie von selbst aus."  # E3.52
       kept: "Du hast entschieden, diese anzulassen."
-      ready: "Das kann ich jetzt selbst. Darf ich diese Automatisierung ausschalten?"
+      ready: "Das mache ich auf Selbstständig selbst. Diese Automatisierung geht von selbst aus, außer eine andere für dieselben Geräte bleibt an."
+      danger: "Bleibt an. Diese Automatisierung hilft bei Gefahr, etwa bei Rauch, Wasser oder Sturm. Die schalte ich nie von selbst aus."  # E3.52
       learning: "Bleibt an. Ich lerne noch, das selbst zu machen."
   knowledge:  # Was HouseMind über dein Zuhause weiß (E3.21, B-343)
     title: "Was HouseMind über dein Zuhause weiß"
-    note: "Was HouseMind selbst nicht erkennt, leitet es zuerst aus dem ab, was Geräte tun, ohne KI. Ist die KI an, hilft sie mit dem, was übrig bleibt: was jede Entität ist, Räume, Schalter, Automatisierungen und wo die Regeln unsicher sind. Die KI bekommt dafür keine Namen von Menschen und keine Namen, die ihr vergeben habt. Nur Arten, Marke und Typ eines Geräts, wie die Integration eine Entität selbst nennt, und den Namen eines Raums ohne Namen von Menschen. Was HouseMind meint, steht hier, bis du sagst, ob es stimmt. Auch danach kannst du es jederzeit wieder ändern."
+    note: "Was HouseMind selbst nicht erkennt, leitet es zuerst aus dem ab, was Geräte tun, ohne KI. Ist die KI an, hilft sie mit dem, was übrig bleibt: was jede Entität ist, Räume, Schalter, Automatisierungen, ein klarer Name für ein Gerät und wo die Regeln unsicher sind. Die KI bekommt dafür keine Namen von Menschen und keine Namen, die ihr vergeben habt. Nur Arten, Marke und Typ eines Geräts, wie die Integration eine Entität selbst nennt, und den Namen eines Raums ohne Namen von Menschen. Was HouseMind meint, steht hier, bis du sagst, ob es stimmt. Auch danach kannst du es jederzeit wieder ändern."
     recognised:
       one: "Erkannt: 1 Gerät hat HouseMind selbst erkannt, ohne KI."
       other: "Erkannt: {count} Geräte hat HouseMind selbst erkannt, ohne KI."
@@ -1797,6 +1891,7 @@ ui:
       report: "Der Wochenbericht in Worten"
       unusual: "Etwas Ungewöhnliches als Frage"
       suggest_rules: "Hausregeln vorschlagen"
+      names: "Namen vorschlagen"
       image: "Ein Kamerabild beschreiben"
     alarm:  # the alarm in the Logboek (E9.12, E9.15)
       armed: "Der Alarm ({name}) wurde eingeschaltet: {mode}."
@@ -2136,7 +2231,7 @@ ui:
     learning_text: "Darf ich aus dem lernen, was im Haus passiert? Das bleibt im Haus. Ohne das reagiere ich nur auf Notfälle."
     pets: Haustiere
     pets_text: "Laufen Haustiere durchs Haus? Dann zählt Bewegung in ihren Räumen nicht als Person, während das Haus schläft oder niemand zu Hause ist."
-    automations: "Deine vorhandenen Automatisierungen bleiben an. HouseMind lernt von ihnen und lässt ihre Geräte in Ruhe. Erst wenn HouseMind eine Aufgabe selbst kann, fragt es, ob es eine ausschalten darf."
+    automations: "Deine vorhandenen Automatisierungen bleiben an. HouseMind lernt von ihnen und lässt ihre Geräte in Ruhe. Erst wenn HouseMind auf Selbstständig alles macht, was eine Automatisierung macht, geht sie aus. Hört HouseMind damit auf, geht sie wieder an."
     done: Fertig
     later: Später
   about_text: "Ein Haus, das selbst denkt – ruhig, nachvollziehbar und sicher."
@@ -2221,6 +2316,18 @@ ui:
     muted_title: "Nicht mehr anzeigen"
     muted_none: "Es sind keine Nachrichten ausgeschaltet."
     muted_hint: "Was ein Administrator mit ‚Nicht mehr anzeigen‘ ausgeschaltet hat. Das gilt für alle im Haus; Notfälle kommen immer."
+naming:  # what HouseMind calls things in Home Assistant, after Doe maar (E14.3)
+  all_lamps: "Alle Lampen"
+  lamps: "Lampen"
+  group:
+    light: "Licht"
+    covers: "Vorhänge und Sonnenschutz"
+    climate: "Klima und Luft"
+    energy: "Energie"
+    security: "Sicherheit"
+    media: "Musik und TV"
+    household: "Haushalt und Garten"
+    messages: "Meldungen"
 steps:
   "off": "Aus"  # a part that is off (E4.3)
   observe: Beobachten
@@ -2603,6 +2710,9 @@ notify:
   automation_given_back:
     one: "Die Automation {names} ist wieder an. Das mache ich nicht mehr selbst; so bleibt nichts liegen."
     other: "Die Automationen {names} sind wieder an. Das mache ich nicht mehr selbst; so bleibt nichts liegen."
+  automation_taken_over:  # went off by itself (E3.50)
+    one: "Die Automatisierung {names} ist jetzt aus: Das mache ich ab jetzt selbst. Schaltest du sie wieder ein, bleibt sie an."
+    other: "Die Automatisierungen {names} sind jetzt aus: Das mache ich ab jetzt selbst. Schaltest du eine wieder ein, bleibt sie an."
   device_hot: "{name} wird heiß: {temperature}. Eine Steckdose oder ein Schalter, der so warm wird, kann eine Brandgefahr sein; schau, was angeschlossen ist. Sonst tue ich nichts."
   device_very_hot: "{name} ist sehr heiß: {temperature}. Das kann eine Brandgefahr sein: schau jetzt nach und zieh den Stecker, wenn das sicher geht. Sonst tue ich nichts."
   outside_smoke: "Ein Sensor draußen ({area}) hat einen Rauchmelder gehört. Er kommt vielleicht von den Nachbarn; schau kurz, ob alles in Ordnung ist. Sonst tue ich nichts."
@@ -2660,6 +2770,7 @@ notify:
     down_update:
       one: "Seit dem Update von Home Assistant startet die Integration {name} nicht. Dadurch funktioniert 1 Entität nicht."
       other: "Seit dem Update von Home Assistant startet die Integration {name} nicht. Dadurch funktionieren {count} Entitäten nicht."
+    naming: "Ich habe {count} Dinge in Home Assistant gesehen, die klarer sein könnten, wie Namen und Räume. ‚Ansehen‘ zeigt sie."
     overview:
       one: "In Home Assistant gibt es 1 Sache zum Anschauen. ‚Ansehen‘ zeigt sie."
       other: "In Home Assistant gibt es {count} Dinge zum Anschauen. ‚Ansehen‘ zeigt sie."
@@ -2810,7 +2921,6 @@ notify:
     one: "Darf ich das ab jetzt selbst tun: {what}? Ich habe {days} Tage zugeschaut und hätte es fast immer genauso gemacht. {names} geht dann aus. {stops}Stellt es jemand in einer Woche oft zurück, frage ich wieder, und sie geht wieder an."
     other: "Darf ich das ab jetzt selbst tun: {what}? Ich habe {days} Tage zugeschaut und hätte es fast immer genauso gemacht. {names} gehen dann aus. {stops}Stellt es jemand in einer Woche oft zurück, frage ich wieder, und sie gehen wieder an."
   proof_stops: "Dann stoppt auch: {what}. "
-  automation_take_over: "Ich kann jetzt selbst tun, was die Automatisierung „{name}“ macht. Darf ich sie ausschalten? Es wird nichts gelöscht, und du kannst das jederzeit rückgängig machen."
   answer:
     from_now: "Ab jetzt selbst"  # E4.9
     from_now_yes: "Ja, ab jetzt selbst"
@@ -3531,7 +3641,7 @@ help:
     q6: "Was macht HouseMind nie?"
     a6: "Es schaltet nie einen Alarm aus, entriegelt nie ein Schloss und öffnet nie ein Garagentor, ein Tor oder eine Tür. Auch nicht im Notfall."
     q7: "Was passiert mit meinen Automatisierungen?"
-    a7: "HouseMind erstellt oder löscht nie Automatisierungen und lässt ihre Geräte in Ruhe. Stellst du im Gehirn unter ‚Bereit für Selbstständigkeit?‘ eine Regel auf Selbstständig, schaltet HouseMind die Automatisierung, die sie steuert, sofort aus und macht es selbst; tut sie mehr, fragt es zuerst. Lief alles, was sie tut, oft genug gut, fragt HouseMind einmal unter Wartet auf dich; nach Ja geht sie aus, und HouseMind macht es selbst. Geht es zurück auf Vorschlagen oder Beobachten, geht die Automatisierung sofort wieder an. Rückgängig machen geht immer."
+    a7: "HouseMind erstellt oder löscht nie Automatisierungen und lässt ihre Geräte in Ruhe, solange sie an sind. Macht HouseMind auf Selbstständig alles, was eine Automatisierung tut, geht sie von selbst aus, auch eine neue. Macht HouseMind es nicht mehr, geht sie sofort wieder an. Tut sie auch etwas anderes oder hilft sie bei Gefahr wie Rauch oder Wasser, bleibt sie an, und HouseMind lässt ihre Geräte in Ruhe. Was du selbst ein- oder ausschaltest, bleibt so. Du siehst es im Gehirn unter ‚Bereit für Selbstständigkeit?‘."
     q8: "Kann HouseMind das Auto laden?"
     a8: "Nein. HouseMind steuert die Ladestation und die Hausbatterie nicht. Im Tab Energie siehst du aber, wie voll das Auto ist und ob es lädt. Frag {name} zum Beispiel ‚lade das Auto bis 7:00 voll‘, dann nennt sie den günstigsten Moment."
     q9: "Woran sehe ich, dass es sich lohnt?"
@@ -3575,7 +3685,7 @@ help:
     q28: "Was macht der Check-up?"
     a28: "HouseMind schaut jede Stunde, was in Home Assistant kaputt ist, auch Backups und Speicher. Wichtiges kommt sofort als Meldung; ‚Ansehen‘ zeigt, was es ist. Die ganze Seite Check-up steht auf Experte im Menü."
     q29: "Zählt ein Knopf oder Wandschalter als Automatisierung?"
-    a29: "Nein. Eine Automatisierung, die nur startet, wenn jemand eine Taste drückt oder einen Schalter umlegt, ist eure eigene Hand, egal was sie bedient: Lampen, Vorhänge, Musik, Heizung, eine Szene oder die Alarmanlage, auch wenn eine Nachricht dazugehört. HouseMind bedient diese Geräte mit und fragt nie, ob es sie ausschalten darf; der Knopf funktioniert weiter. Was sie tut, zählt wie etwas, das ihr getan habt, also lässt HouseMind das Gerät danach eine Weile in Ruhe. Den Schalter selbst schaltet HouseMind nie; schaltet die Automatisierung nur denselben Schalter, bleibt er eine gewöhnliche Lampe. Die Alarmanlage schaltet HouseMind nie aus, und ein Schloss öffnet es nie."
+    a29: "Nein. Eine Automatisierung, die nur startet, wenn jemand eine Taste drückt oder einen Schalter umlegt, ist eure eigene Hand, egal was sie bedient: Lampen, Vorhänge, Musik, Heizung, eine Szene oder die Alarmanlage, auch wenn eine Nachricht dazugehört. HouseMind bedient diese Geräte mit und schaltet die Automatisierung nie aus; der Knopf funktioniert weiter. Was sie tut, zählt wie etwas, das ihr getan habt, also lässt HouseMind das Gerät danach eine Weile in Ruhe. Den Schalter selbst schaltet HouseMind nie; schaltet die Automatisierung nur denselben Schalter, bleibt er eine gewöhnliche Lampe. Die Alarmanlage schaltet HouseMind nie aus, und ein Schloss öffnet es nie."
     q30: "Was sehe ich unter Netzwerk?"
     a30: "Wähle unter Zuhause › Räume ‘Netzwerk’. {name} steht in der Mitte, mit ihrem Wort darunter; um sie herum die Räume, mit ihren Geräten als kleine Punkte. Tut HouseMind etwas, fließt zwanzig Sekunden lang eine Linie vom Raum über {name} zum Gerät: ‘fließt gerade’. Darunter bleibt stehen, was es zuletzt tat, mit der Uhrzeit und ‘Warum?’. Fragt HouseMind etwas, bleibt eine gepunktete Linie, solange die Frage offen ist: ‘wartet auf dich’. Darunter stehen die Frage und ‘Mach es’ und ‘Jetzt nicht’. Ist die KI an, siehst du einen gepunkteten Ring um {name}: Die KI denkt mit, entscheidet aber nie."
     q31: "Woher weiß HouseMind, ob Morgen, Abend oder Nacht ist?"
@@ -3583,7 +3693,7 @@ help:
     q32: "Wann macht HouseMind etwas ab jetzt selbst?"
     a32: "Wenn es oft genug gut lief: standardmäßig 85 von 100 Mal, 10-mal gesehen, in mindestens einer Woche. Dann steht eine Frage unter ‚Wartet auf dich‘, die nicht abläuft: ‚Ja, ab jetzt selbst‘, ‚Noch nicht‘ oder ‚Nie‘. Ein Ja reicht. Steuert es eine Automatisierung, bekommt nur ein Administrator die Frage, und nach Ja geht sie aus. Stellt es jemand in einer Woche zweimal zurück, fragt HouseMind wieder zuerst, und die Automatisierung geht wieder an."
     q33: "Hält das Licht vom Alarm oder der Türklingel einen Raum auf?"
-    a33: "Nein. So eine Automatisierung gibt ein Signal: eine Farbe oder ein Blinken, das nicht durch jemanden im Raum, eine Tür, die Sonne oder die Uhrzeit beginnt. Auch eine Lampe, die bei schlechter Luft blinkt, gehört dazu, und ein Schalter, der eine Lampe ist: innerhalb einer Minute hin und wieder zurück ist ein Blinken. Sie bleibt an, hält nichts auf, und HouseMind lernt nichts daraus. Solange das Signal dauert, bleibt HouseMind von der Lampe weg. Bleibt die Lampe danach an, etwa bei einem ausgelösten Alarm, dann bis diese Lampe sich ändert. Eine Automatisierung, die nur Lampen schaltet, geht in der Frage mit, sobald deren Regeln bewiesen sind. Tut sie mehr, schaltet sie etwa auch eine Steckdose, dann bleibt sie an und behält nur ihre eigene Lampe."
+    a33: "Nein. So eine Automatisierung gibt ein Signal: eine Farbe oder ein Blinken, das nicht durch jemanden im Raum, eine Tür, die Sonne oder die Uhrzeit beginnt. Auch eine Lampe, die bei schlechter Luft blinkt, gehört dazu, und ein Schalter, der eine Lampe ist: innerhalb einer Minute hin und wieder zurück ist ein Blinken. Sie bleibt an, hält nichts auf, und HouseMind lernt nichts daraus. Solange das Signal dauert, bleibt HouseMind von der Lampe weg. Bleibt die Lampe danach an, etwa bei einem ausgelösten Alarm, dann bis diese Lampe sich ändert. Eine Automatisierung, die nur Geräte bedient, die HouseMind auf Selbstständig macht, geht von selbst aus. Tut sie mehr, schaltet sie etwa auch eine Steckdose, dann bleibt sie an und behält nur ihre eigenen Geräte."
     q34: "Wann gehen die Vorhänge im Schlafzimmer auf?"
     a34: "Wenn du aufgestanden bist, niemand mehr in dem Raum schläft und es draußen hell ist. Sieht ein Sensor, wer im Bett liegt oder im Raum ist, wartet HouseMind, bis er ein paar Minuten leer ist. Ohne solchen Sensor öffnet es sie nur, wenn alle weg sind, oder zu einem Zeitpunkt, den es von euch gelernt hat. In einem Raum, in dem heute Nacht niemand geschlafen hat, gehen sie mit dem Rest des Hauses auf."
     q35: "Ich habe ein Gerät hinzugefügt. Bekommt es von selbst Regeln?"
@@ -3634,7 +3744,7 @@ help:
     q23: "Wie entferne ich HouseMind?"
     a23: "Geh zu Hauseinstellungen › Neu beginnen › HouseMind entfernen und tippe auf ‚Alles zurückgeben‘. Automatisierungen, die HouseMind ausgeschaltet hat, gehen wieder an, und die Verbindung in Home Assistant verschwindet. Entferne danach die App in Home Assistant. Notfallreaktionen funktionieren bis dahin."
     q24: "Was macht der Check-up?"
-    a24: "Im Menü unter Check-up schaut HouseMind jede Stunde, was kaputt ist, auch Backups und Speicher; ‚Jetzt prüfen‘ schaut sofort. Es löscht nie etwas; ausschalten nur nach deinem Ja, mit ‚Wieder einschalten‘. ‚Absichtlich aus‘, ‚So lassen‘, ‚Kein Doppel‘ und ‚Bewusst behalten‘ beenden eine Frage. Wichtiges kommt sofort, mit ‚Ansehen‘."
+    a24: "Im Menü unter Check-up schaut HouseMind jede Stunde, was kaputt ist, auch Backups und Speicher; ‚Jetzt prüfen‘ schaut sofort. Es löscht nie etwas; ausschalten nur nach deinem Ja, mit ‚Wieder einschalten‘. ‚Namen und Ordnung‘ schlägt klare Namen, Räume, Labels und Kategorien vor; erst nach ‚Mach das‘ ändert sich etwas, und ‚Zurücksetzen‘ geht immer. ‚Absichtlich aus‘, ‚So lassen‘, ‚Kein Doppel‘ und ‚Bewusst behalten‘ beenden eine Frage. Wichtiges kommt sofort, mit ‚Ansehen‘."
     q25: "Kann ich ausschalten, dass {name} ihr Fenster von selbst öffnet?"
     a25: "Ja, für das ganze Haus. Ein Administrator schaltet es in Hauseinstellungen, in der Gruppe {name}, aus. Dann springt ihre Frage bei niemandem mehr auf und wartet im Logbuch. Tippe auf {name} oder auf ‚Frag {name}‘, dann stellt sie sie trotzdem. Eine eigene Wahl pro Person gibt es nicht mehr."
     q26: "Was sehe ich unter Netzwerk?"
@@ -3644,6 +3754,8 @@ help:
     q28: "Wie stelle ich die Stufen einer Lampe ein?"  # Standen voor lampen (E5.11)
     a28: "Jede Lampe dimmt anders: 40 % ist bei der einen Lampe noch hell und bei der anderen schon Dämmerung. Darum hat jede Lampe vier Stufen: Gedimmt, Normal, Hell und Maximal. Öffne als Administrator auf Experte im Gehirn den Reiter Geräte und Entitäten und tippe bei einer Lampe auf ‘Stufen’. Schiebe jede Stufe auf den Prozentwert, der sich bei dieser Lampe richtig anfühlt, und wähle die Farbe: Sie folgt dem Tagesrhythmus, oder du legst sie fest, von warm bis weiß. Mit ‘Ausprobieren’ geht die Lampe selbst auf diese Stufe; ‘Alle vier zeigen’ geht sie nacheinander durch. Solange das Fenster offen ist, lässt HouseMind die Lampe in Ruhe. Mit ‘Fertig’ oder wenn du das Fenster schließt, ist sie wieder, wie sie war. Tippe auf ‘Speichern’: Das gilt nur für diese Lampe. Mit ‘Eine Stufe ausprobieren’ bei einem Raum siehst du, ob alle Lampen dort zusammenpassen. HouseMind spricht danach in Stufen: ‘Darf ich das Esszimmer auf Gedimmt stellen?’"
 daily_words:
+  hazard: "rauch, rauchmelder, brand, feuer, gas, kohlenmonoxid, leck, wasserleck, einbruch, sirene"  # a danger in a sensor's name: what it starts never goes off by itself (E3.52)
+  storm: "wind, windgeschwindigkeit, böe, böen, sturm, regen, niederschlag, frost, hagel"  # bad weather, the same
   fault_danger: "überhitz, ueberhitz, zu heiß, übertemperatur, überlast, ueberlast, überspannung, ueberspannung, überstrom, ueberstrom, überleistung"  # a device's own fault that can be dangerous (E9.29)
   camera_dark: "ist dunkel, dunkel"  # a camera's own sensor that says it is dark (30-11-2026)
   grid_meter: "bezug, netzbezug, verbrauch, stromzähler, zählerstand"  # what a grid meter is called (Check-up, B-267)

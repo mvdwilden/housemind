@@ -306,6 +306,12 @@ class Database:
         removed["energy_quarters"] = await self.execute(
             "DELETE FROM energy_quarters WHERE start < ?", (cutoff,)
         )
+        # Namen en indeling (E14.3): what can still go back stays; what went back goes.
+        removed["naming_changes"] = await self.execute(
+            "DELETE FROM naming_changes WHERE status != 'done' AND at < ? "
+            "AND (back_at IS NULL OR back_at < ?)",
+            (cutoff, cutoff),
+        )
         removed["spoken"] = await self.execute("DELETE FROM spoken WHERE at < ?", (cutoff,))
         # What Vesta said to whom goes after 30 days like the conversations (E15.6); the last
         # line per person and topic stays, so what was told once is not told again.

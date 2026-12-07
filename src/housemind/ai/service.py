@@ -75,6 +75,7 @@ MAX_TOKENS = {
     "functions": 3500,
     "automations": 1500,
     "doubts": 900,
+    "names": 900,
     "habits": 1500,  # a few sentences for every room: 900 was cut off in a real house
     "report": 600,
     "unusual": 300,
@@ -106,7 +107,7 @@ TASKS = {
     "vesta": ("vesta", "habits", "report", "unusual"),  # words for people: the cheapest model
     "ask": ("ask", "general"),
     "rule": ("rule", "suggest_rules"),
-    "analysis": ("roles", "functions", "switches", "automations", "doubts", "image"),
+    "analysis": ("roles", "functions", "switches", "automations", "doubts", "names", "image"),
 }
 TASK_OF = {purpose: task for task, purposes in TASKS.items() for purpose in purposes}
 VESTA_SHARE = 0.5  # Vesta's own sentences use at most half the monthly budget
@@ -118,6 +119,7 @@ MIN_INTERVAL = {
     "switches": timedelta(hours=24),
     "automations": timedelta(hours=24),
     "doubts": timedelta(hours=24),
+    "names": timedelta(hours=24),
 }
 # Estimated prices per million tokens (input, output), in euros or dollars; the administrator
 # can override them, in the house's own currency.
@@ -252,6 +254,20 @@ FUNCTIONS_SCHEMA: dict[str, Any] = {
                     "certainty": CERTAINTY,
                     "why": WHY,
                 },
+            },
+        },
+    },
+}
+NAMES_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["names"],
+    "properties": {
+        "names": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "object",
+                "required": ["name"],
+                "properties": {"name": {"type": "string"}, "certainty": CERTAINTY},
             },
         },
     },
@@ -1549,6 +1565,55 @@ class AIService:
                 function = UNKNOWN
             out[own[label]] = {**answer, "function": function}
         return Found(out, log_id, reason)  # cut_off: the ones that were whole (E12.10)
+
+    async def suggest_names(self, things: dict[str, dict[str, Any]], language: str = "en") -> Found:
+        """A plain name for a device with only a technical one, where the rules have no word for
+        it (E14.3): per label only the neutral facts of ``privacy.thing_facts``, so never its
+        name, its room or whose it is. The answer per device, or unknown when it is not sure.
+        Only to propose: an administrator ticks it themselves."""
+        own = {f"device_{i}": target for i, target in enumerate(things, 1)}
+        sent = {label: things[target] for label, target in own.items()}
+        if not sent:
+            return Found()
+        instruction = (
+            "Each device of a smart home below has a neutral label and only neutral facts (as "
+            "data): its domain and class, the integration, its make and model, and the kinds of "
+            "its other entities. Say for each in one or two ordinary words what it is, as people "
+            "at home would call it – 'Amplifier', 'Solar inverter', 'Smoke detector' – always in "
+            f"the language with code '{language}', never in another language. Never a make, a "
+            "model, a code, a number, a room or a person. Answer 'unknown' when you are not sure "
+            "what it is. Give a certainty from 0 to 1. "
+            'Reply as {"names": {"<label>": {"name": "...", "certainty": 0.8}}}.'
+        )
+        answer = {
+            "type": "object",
+            "properties": {"name": {"type": "string"}, "certainty": CERTAINTY},
+            "required": ["name", "certainty"],
+        }
+        form = {
+            "type": "object",
+            "properties": {"names": _per_label(list(sent), answer)},
+            "required": ["names"],
+        }
+        parsed, reason, log_id = await self._ask(
+            "names", instruction, {"devices": sent}, form=_form(form)
+        )
+        if parsed is None:
+            return Found(reason=reason, log_id=log_id)
+        try:
+            jsonschema.validate(parsed, NAMES_SCHEMA)
+        except jsonschema.ValidationError:
+            return Found(reason="bad_answer", log_id=log_id)
+        out: dict[str, dict[str, Any]] = {}
+        for label, said in parsed["names"].items():
+            if label not in own:
+                continue
+            sure = said.get("certainty")
+            name = " ".join(str(said["name"]).split())
+            if isinstance(sure, int | float) and sure < SURE_ENOUGH:
+                name = UNKNOWN
+            out[own[label]] = {**said, "name": name}
+        return Found(out, log_id)
 
     async def explain_automations(
         self, items: dict[str, dict[str, Any]], language: str = "en"

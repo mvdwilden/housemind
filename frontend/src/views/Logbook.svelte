@@ -190,8 +190,9 @@
       <p class="me"><span class="sr">{t("ui.logbook.you")}: </span>{item.question}</p>
       <p class="hm"><span class="sr">{snap.vesta?.name ?? "Vesta"}: </span>{item.answer}</p>
     </div>
-  {:else if item.type === "part"}
-    <!-- A part turned off or on again (E4.3): who, and when. -->
+  {:else if item.type === "part" || item.type === "naming"}
+    <!-- A part turned off or on again (E4.3), or names changed in Home Assistant (E14.3): who,
+         and when. -->
     <div class="card">
       <Cells columns={own} {item} />
       <p>{item.text}</p>

@@ -1,7 +1,7 @@
 """Existing Home Assistant automations (E1.12, E3.49, E3.50, E4.10, E9.1, E13.19).
 
-HouseMind learns from them, keeps off their devices while they are on, asks an administrator
-before it switches one off – never deletes – and switches them back on when it gives back.
+HouseMind learns from them, keeps off their devices while they are on, switches one off – never
+deletes – when it does its work itself on Autonomous, and switches it back on when it gives back.
 """
 
 from __future__ import annotations
@@ -505,45 +505,32 @@ async def test_no_learning_from_automations_without_consent(tmp_path: Path) -> N
     await hm.stop()
 
 
-async def test_asks_yes_or_no_turns_off_and_gives_back(tmp_path: Path) -> None:
+async def test_goes_off_on_autonomous_and_gives_back(tmp_path: Path) -> None:
+    """Until 0.4.26 it asked, yes or no; now Autonomous is the yes (E3.50)."""
     hm, clock, ha = await start(tmp_path)
     assert hm.learning is not None and hm.gate is not None
     await hm.tick()
-    assert hm.automations.status[HALL] is Status.SEEN  # not ready yet: nothing asked
+    assert hm.automations.status[HALL] is Status.SEEN  # not ready yet: it stays on
+    assert not any(c[0].startswith("automation.") for c in ha.calls)
     # HouseMind now does the hall light itself (E3.50, 20.12).
     hm.learning.steps[("light_on_entry", "hall")] = Step.AUTONOMOUS
     await clock.advance(16 * 60)
     await hm.tick()
-    assert hm.automations.status[HALL] is Status.OFFERED
-    assert not any(c[0].startswith("automation.") for c in ha.calls)  # only asked
-    proposed = await hm.db.fetchone(
-        "SELECT outcome FROM decisions WHERE entity_id = ? ORDER BY id DESC", (HALL,)
-    )
-    assert proposed is not None and proposed["outcome"] == "proposed"
-    admin = await admin_view(hm)
-    notices = await views.notifications(hm, "nl", admin=True)
-    offer = next(n for n in notices if "Hall light at motion" in n["text"])
-    assert offer["kind"] == "learning" and offer["actions"] == ["yes", "no"]
-    assert "wis niets" in offer["text"]
-    assert not [n for n in await views.notifications(hm, "nl") if n["actions"] == ["yes", "no"]]
-    settings = await views.house_settings(hm, "nl")
-    row = next(a for a in settings["automations"] if a["id"] == HALL)
-    assert row["state"] == "ready" and row["canTurnOff"]
-    assert admin.is_admin
-
-    result = await hm.answer_automation(HALL, True, "demo-user-1")
-    assert result["ok"]
     assert ("automation.turn_off", HALL, {}) in ha.calls
     assert ha.states[HALL].state == "off" and HALL in ha.automation_configs  # never deleted
     assert hm.automations.status[HALL] is Status.TURNED_OFF
     assert "light.hall" not in hm.gate.state.other_system
-    assert not any("Hall light at motion" in n["text"] for n in await hm.notifications())
-    recent = list(hm.recent.values())[-1].decision
+    admin = await admin_view(hm)
+    assert admin.is_admin
+    settings = await views.house_settings(hm, "nl")
+    row = next(a for a in settings["automations"] if a["id"] == HALL)
+    assert row["state"] == "taken_over" and row["canTurnOn"]
+    recent = next(r.decision for r in hm.recent.values() if r.decision.request.entity_id == HALL)
     assert hm.explain(recent, 2, "nl")[0].startswith(
         'Ik heb de automatisering "Hall light at motion"'
     )
     await clock.advance(16 * 60)
-    await hm.tick()  # it stays off: HouseMind does not ask again
+    await hm.tick()  # it stays off
     assert hm.automations.status[HALL] is Status.TURNED_OFF
 
     # E13.19: before removal it goes back on – also during a pause.
@@ -558,7 +545,8 @@ async def test_asks_yes_or_no_turns_off_and_gives_back(tmp_path: Path) -> None:
     await hm.pause(None)
     await clock.advance(16 * 60)
     await hm.tick()
-    assert hm.automations.status[HALL] is Status.SEEN  # given back: nothing is asked
+    assert hm.automations.status[HALL] is Status.SEEN  # given back: nothing goes off again
+    assert ha.states[HALL].state == "on"
     await hm.stop()
 
 
@@ -571,18 +559,17 @@ async def test_no_means_no_and_switching_back_on_means_keep_it(tmp_path: Path) -
     }
     hm, clock, ha = await start(tmp_path, {HALL: HALL_CONFIG, "automation.kitchen": kitchen})
     assert hm.learning is not None and hm.gate is not None
+    # No: it stays on, and HouseMind keeps off the hall light.
+    assert (await hm.leave_automation(HALL, "demo-user-1"))["ok"]
     hm.learning.steps[("light_on_entry", "hall")] = Step.AUTONOMOUS
     hm.learning.steps[("light_on_entry", "kitchen")] = Step.AUTONOMOUS
     await hm.tick()
-    assert hm.automations.status[HALL] is Status.OFFERED
-    # No: HouseMind does not ask again, and keeps off the hall light.
-    await hm.answer_automation(HALL, False, "demo-user-1")
     assert hm.automations.status[HALL] is Status.DECLINED
     late = await hm.answer_automation(HALL, True, "demo-user-2")  # the first answer counts
     assert late == {"ok": False, "reason": "already_answered"}
     assert ha.states[HALL].state == "on"
-    # Yes for the kitchen, then someone switches it back on in Home Assistant.
-    assert (await hm.answer_automation("automation.kitchen", True, "demo-user-1"))["ok"]
+    # The kitchen's went off; then someone switches it back on in Home Assistant.
+    assert ha.states["automation.kitchen"].state == "off"
     await ha.simulate("automation.kitchen", "on", by=Source.PERSON)
     assert hm.automations.status["automation.kitchen"] is Status.DECLINED
     assert {"light.hall", "light.kitchen"} <= hm.gate.state.other_system
@@ -634,9 +621,9 @@ async def test_mixed_automation_stays_on(tmp_path: Path) -> None:
     await hm.stop()
 
 
-async def test_only_autonomous_in_its_rooms_is_enough_to_ask(tmp_path: Path) -> None:
-    """Without proof (E4.9) only the skill on Autonomous in the automation's own room makes
-    HouseMind ask (20.12, E3.50): another room is not enough."""
+async def test_only_autonomous_in_its_rooms_is_enough(tmp_path: Path) -> None:
+    """Without proof (E4.9) only the skill on Autonomous in the automation's own room makes it
+    go off (20.12, E3.50): another room is not enough."""
     hm, clock, _ = await start(tmp_path)
     assert hm.learning is not None
     now = clock.now()
@@ -656,7 +643,7 @@ async def test_only_autonomous_in_its_rooms_is_enough_to_ask(tmp_path: Path) -> 
     hm.learning.steps[("light_on_entry", "hall")] = Step.AUTONOMOUS
     await clock.advance(16 * 60)
     await hm.tick()
-    assert hm.automations.status[HALL] is Status.OFFERED
+    assert hm.automations.status[HALL] is Status.TURNED_OFF
     await hm.stop()
 
 
@@ -665,7 +652,7 @@ async def test_a_renamed_automation_keeps_its_story(tmp_path: Path) -> None:
     assert hm.learning is not None
     hm.learning.steps[("light_on_entry", "hall")] = Step.AUTONOMOUS
     await hm.tick()
-    assert (await hm.answer_automation(HALL, True, "demo-user-1"))["ok"]
+    assert ha.states[HALL].state == "off"
     await ha.rename_entity(HALL, "automation.hall_light_motion")
     await hm._sync_automations()
     assert hm.automations.status == {"automation.hall_light_motion": Status.TURNED_OFF}
@@ -674,14 +661,18 @@ async def test_a_renamed_automation_keeps_its_story(tmp_path: Path) -> None:
 
 
 async def test_phone_buttons_answer_the_question(tmp_path: Path) -> None:
+    """The one question that is left: proven, but not yet on Autonomous (E4.9)."""
     hm, _, ha = await start(tmp_path)
     assert hm.learning is not None and hm.router is not None
     await admin_view(hm)  # an administrator with a phone
     await hm._refresh_people()
-    hm.learning.steps[("light_on_entry", "hall")] = Step.AUTONOMOUS
+    for _ in range(12):
+        hm.learning._add("light_on_entry", "hall", "workday|19:30", Result.HIT, hm.clock.now())
+    hm.learning.first_seen[("light_on_entry", "hall")] = hm.clock.now() - timedelta(days=8)
+    hm.learning.steps[("light_on_entry", "hall")] = Step.PROPOSE
     await hm.tick()
     delivery = next(d for d in hm.router.deliveries if "Hall light at motion" in d.message)
-    yes = next(code for code, label in delivery.actions if label == "Ja, zet uit")
+    yes = next(code for code, label in delivery.actions if label.startswith("Ja"))
     await ha.press_notification_action("HM|1|forged")  # a fake button does nothing
     assert hm.automations.status[HALL] is Status.OFFERED
     await ha.press_notification_action(yes)
@@ -695,7 +686,6 @@ async def test_own_switch_is_recognised(tmp_path: Path) -> None:
     assert hm.learning is not None
     hm.learning.steps[("light_on_entry", "hall")] = Step.AUTONOMOUS
     await hm.tick()
-    await hm.answer_automation(HALL, True, "demo-user-1")
     # Its own switch-off is not a person keeping the automation off or on (E11.38).
     assert hm.automations.status[HALL] is Status.TURNED_OFF
     # An automation that runs a device is the automation, not a person: no "people win".
@@ -709,8 +699,7 @@ async def test_only_administrators_switch_automations_over_the_websocket(tmp_pat
     hm, _, ha = await start(tmp_path)
     assert hm.learning is not None
     hm.learning.steps[("light_on_entry", "hall")] = Step.AUTONOMOUS
-    await hm.tick()
-    offer = next(n for n in await hm.notifications() if str(n["topic"]).startswith("automation:"))
+    await hm.leave_automation(HALL, "demo-user-1")  # kept on, with a button to switch it off
 
     async def said(ws: Any) -> str:
         while True:
@@ -721,7 +710,6 @@ async def test_only_administrators_switch_automations_over_the_websocket(tmp_pat
     async with TestClient(TestServer(create_app(hm, tmp_path, ingress_only=False))) as client:
         resident = await client.ws_connect("/api/ws", headers={"X-Remote-User-Id": "demo-user-2"})
         await resident.send_json({"type": "automation", "entity": HALL, "turn": "off"})
-        await resident.send_json({"type": "notification", "id": int(offer["id"]), "action": "yes"})
         await resident.send_json({"type": "orb_tap"})
         await said(resident)  # the messages before it were handled: nothing happened
         assert ha.states[HALL].state == "on"
@@ -729,9 +717,8 @@ async def test_only_administrators_switch_automations_over_the_websocket(tmp_pat
 
         admin = await client.ws_connect("/api/ws", headers={"X-Remote-User-Id": "demo-user-1"})
         await admin.send_json({"type": "hello", "browserLanguage": "nl"})
-        await admin.send_json({"type": "notification", "id": int(offer["id"]), "action": "yes"})
-        await admin.send_json({"type": "orb_tap"})
-        await said(admin)
+        await admin.send_json({"type": "automation", "entity": HALL, "turn": "off"})
+        assert "staat uit" in await said(admin)
         assert ha.states[HALL].state == "off"
         await admin.send_json({"type": "automation", "entity": HALL, "turn": "on"})
         assert "weer aan" in await said(admin)

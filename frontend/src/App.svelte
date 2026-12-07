@@ -45,7 +45,7 @@
   import { demoNow, demoTime, percent } from "./lib/play";
   import { detectBrowser } from "./lib/michelp";
   import { othersWaiting, type Logbook as LogbookData } from "./lib/logbook";
-  import type { DeviceRow, EnergySettingsView, HouseKnowledgeView, HouseSettings, IntegrationView, Later, MyData, Notice, PlayView, ReadyPart, Room, TestView, TidyView, Why } from "./lib/types";
+  import type { DeviceRow, EnergySettingsView, HouseKnowledgeView, HouseSettings, IntegrationView, Later, MyData, NamingView, Notice, PlayView, ReadyPart, Room, TestView, TidyView, Why } from "./lib/types";
 
   const conn = new Connection();
   conn.connect();
@@ -198,7 +198,11 @@
   conn.onopen = (offer) => {
     if (offer.sheet === "readiness") return showReadiness(offer.section);
     if (offer.sheet === "settings" && !snap?.user.isAdmin) return;
-    if (offer.section === "tidy") return showTidy();
+    if (offer.section === "tidy" || offer.section === "naming") {
+      showTidy();
+      if (offer.section === "naming") spot("naming"); // Namen en indeling on that page (E14.3)
+      return;
+    }
     open(offer.sheet === "settings" ? "settings" : "preferences");
     focusSection = offer.section;
     spot(offer.section);
@@ -361,7 +365,9 @@
     if (activeTab === "brain" && level >= 4 && brainTab === "devices") conn.get("devices"); // when its tab opens; then it follows by itself (E11.49)
   });
   $effect(() => {
-    if (activeTab === "tidy") conn.get("tidy"); // Home Assistant netjes, when its page opens (E14.1)
+    if (activeTab !== "tidy") return;
+    conn.get("tidy"); // Home Assistant netjes, when its page opens (E14.1)
+    conn.get("naming"); // and Namen en indeling on it (E14.3)
   });
 
   // Logboek (E11.34): the lines when it opens, and again when the house changed – at most once
@@ -412,7 +418,10 @@
       conn.get("energy_settings");
       conn.get("integration");
     }
-    if (name === "tidy") conn.get("tidy");
+    if (name === "tidy") {
+      conn.get("tidy");
+      conn.get("naming");
+    }
   }
 
   function talk(text: string): void {
@@ -604,7 +613,7 @@
               knowledge={conn.data.house_knowledge as HouseKnowledgeView | undefined} get={(w) => conn.get(w)} focus={brainFocus}
               onexclude={(ids) => { conn.send({ type: "house_setting", key: "excluded", value: ids }); setTimeout(() => conn.get("devices"), 300); }} />
           {:else if activeTab === "tidy"}
-            <Tidy tidy={conn.data.tidy as TidyView | undefined} lang={snap.language} {t} send={(m) => conn.send(m)} />
+            <Tidy tidy={conn.data.tidy as TidyView | undefined} naming={conn.data.naming as NamingView | undefined} lang={snap.language} {t} send={(m) => conn.send(m)} />
           {:else if activeTab === "test"}
             <TestPanel view={conn.data.test as TestView | undefined} demo={Boolean(demo)} {t} send={(m) => conn.send(m)} onhelp={testHelp} />
           {/if}
@@ -681,7 +690,7 @@
             {level} lang={snap.language} {t} send={(m) => conn.send(m)} get={(w) => conn.get(w)} onreadiness={() => showReadiness()}
             onknowledge={() => showReadiness("knowledge")} focus={focusSection} />
         {:else if sheet === "tidy"}
-          <TidyGroup tidy={conn.data.tidy as TidyView | undefined} lang={snap.language} {t} send={(m) => conn.send(m)} />
+          <TidyGroup tidy={conn.data.tidy as TidyView | undefined} naming={conn.data.naming as NamingView | undefined} lang={snap.language} {t} send={(m) => conn.send(m)} />
         {:else if sheet === "readiness"}
           <Readiness parts={(conn.data.readiness as ReadyPart[] | undefined) ?? snap.readiness ?? []} lang={snap.language} {t} compact={!tabs.includes("brain")}
             onlimit={snap.user.isAdmin ? () => conn.onopen?.({ sheet: "settings", section: "max_step" }) : undefined}

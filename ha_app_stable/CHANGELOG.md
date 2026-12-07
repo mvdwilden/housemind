@@ -13,6 +13,29 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.26 – 07-12-2026
+
+If HouseMind does something on Autonomous, the automation for it now goes off by itself, and back on when HouseMind stops.
+
+- If HouseMind does everything an automation does on Autonomous, that automation goes off by itself, without a question. That goes for lamps, curtains, heating and everything else HouseMind operates.
+- If you make a new automation for such a device later, it goes off by itself too. The administrators get a message about it.
+- If HouseMind no longer does it, for example because you set it back or leave it alone, the automation goes back on at once.
+- What you turn on or off yourself stays that way.
+- If an automation also does something HouseMind does not do, it stays on and HouseMind leaves its devices alone. Buttons, signals and help with danger, such as smoke, water or a storm, always stay on.
+- The manual has a new look, with drawings and clear steps.
+- After the update you do not have to set anything up again.
+
+## 0.4.25 – 07-12-2026
+
+The Check-up now proposes clear names, rooms, labels and categories, and changes them in Home Assistant when you say yes.
+
+- New in the Check-up: Names and order. You see what is unclear in Home Assistant, such as a technical name or a lamp without a room, and what HouseMind would make of it.
+- Tick what you want, change a name yourself if you like another one better, and tap Go ahead. Only then does something change.
+- The rule: the name says what it is, the room says where it is. If you do it another way, HouseMind follows yours.
+- Your automations and dashboards keep working, and so does the old name when you say it. With Put back everything is as it was.
+- With AI on, it thinks of a plain name for a device that only has a code. Without AI the rest works too.
+- After the update you do not have to set anything up again.
+
 ## 0.4.24 – 07-12-2026
 
 If you leave something alone, HouseMind is now honest about it, and the rest of the house simply works on.

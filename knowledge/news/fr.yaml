@@ -1,5 +1,24 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.26":
+  one: "Si HouseMind fait quelque chose en Autonome, l'automatisation correspondante se désactive maintenant d'elle-même, et se réactive quand HouseMind arrête."
+  list:
+    - "Si HouseMind fait en Autonome tout ce que fait une automatisation, elle se désactive d'elle-même, sans question. Cela vaut pour les lampes, les rideaux, le chauffage et tout ce que HouseMind commande."
+    - "Si tu crées plus tard une nouvelle automatisation pour un tel appareil, elle se désactive aussi d'elle-même. Les administrateurs reçoivent un message."
+    - "Si HouseMind ne le fait plus, par exemple parce que tu reviens en arrière ou que tu laisses l'appareil tranquille, l'automatisation se réactive aussitôt."
+    - "Ce que tu actives ou désactives toi-même reste ainsi."
+    - "Si une automatisation fait aussi quelque chose que HouseMind ne fait pas, elle reste active et HouseMind ne touche pas à ses appareils. Les boutons, les signaux et l'aide en cas de danger, comme la fumée, l'eau ou une tempête, restent toujours actifs."
+    - "Le manuel a un nouveau look, avec des dessins et des étapes claires."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
+"0.4.25":
+  one: "Le Check-up propose maintenant des noms, des pièces, des étiquettes et des catégories clairs, et les change dans Home Assistant quand tu dis oui."
+  list:
+    - "Nouveau dans le Check-up : Noms et classement. Tu vois ce qui n'est pas clair dans Home Assistant, comme un nom technique ou une lampe sans pièce, et ce que HouseMind en ferait."
+    - "Coche ce que tu veux, modifie un nom toi-même si tu en préfères un autre, et touche Vas-y. C'est seulement alors que quelque chose change."
+    - "La règle : le nom dit ce que c'est, la pièce dit où c'est. Si vous faites autrement, HouseMind suit votre manière."
+    - "Tes automatisations et tableaux de bord continuent de marcher, et l'ancien nom aussi quand tu le dis. Avec Remettre, tout redevient comme avant."
+    - "Si l'IA est activée, elle trouve un nom simple pour un appareil qui n'a qu'un code. Sans IA, le reste marche aussi."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.24":
   one: "Si tu laisses quelque chose tranquille, HouseMind le dit maintenant honnêtement, et le reste de la maison continue normalement."
   list:

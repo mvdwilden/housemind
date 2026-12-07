@@ -28,6 +28,7 @@ from housemind.ha.adapter import (
     HATrigger,
     HistoryChange,
 )
+from housemind.knowledge.words import plain
 
 # Steps inside an automation's actions that change no device (waiting, checking, variables).
 _NO_EFFECT = frozenset(
@@ -118,6 +119,9 @@ def build_model(
                 if isinstance(pair, list | tuple) and len(pair) == 2
             ),
             tuple(str(x) for x in d.get("labels") or ()),
+            service=d.get("entry_type") == "service",
+            disabled=d.get("disabled_by") is not None,
+            named_by_person=bool(d.get("name_by_user")),
         )
     registry = {e["entity_id"]: e for e in entities}
     for entity_id in sorted(set(registry) | set(states)):
@@ -159,6 +163,7 @@ def build_model(
             config_entry_id=reg.get("config_entry_id"),
             original_name=reg.get("original_name"),
             named_by_person=bool(reg.get("name")),
+            follows_device=bool(reg.get("has_entity_name")),
             icon=reg.get("icon") or None,  # only what a person chose; never original_icon
         )
     return model
@@ -202,6 +207,36 @@ def refs_of(config: Any) -> tuple[str, ...]:
         elif isinstance(node, list):
             for item in node:
                 walk(item)
+
+    walk(config)
+    return tuple(dict.fromkeys(found))
+
+
+_AIM_KEYS = {"area_id": "area", "floor_id": "floor", "label_id": "label"}
+_AIM_TEMPLATE = re.compile(
+    r"\b(area|floor|label)_(?:entities|devices|areas)\(\s*['\"]([^'\"]+)['\"]"
+)
+
+
+def aims_of(config: Any) -> tuple[str, ...]:
+    """The rooms, floors and labels a configuration steers as a whole: ``area:keuken``. What
+    gets that room or label later is steered too, so HouseMind says so first (E14.3). Also the
+    ones a template names, by their id or their name."""
+    found: list[str] = []
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                kind = _AIM_KEYS.get(str(key))
+                if kind is not None:
+                    found.extend(f"{kind}:{i}" for i in _ids(value) if "{" not in i)
+                walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+        elif isinstance(node, str) and "{" in node:
+            found.extend(f"{kind}:{plain(name)}" for kind, name in _AIM_TEMPLATE.findall(node))
+            found.extend(f"{kind}:{name}" for kind, name in _AIM_TEMPLATE.findall(node))
 
     walk(config)
     return tuple(dict.fromkeys(found))
@@ -575,6 +610,7 @@ def parse_automation(state: State, config: dict[str, Any] | None) -> HAAutomatio
         besides=tuple(besides),
         starts=tuple(dict.fromkeys(starts)),
         refs=refs_of(config),
+        aims=aims_of(config),
         conditions=tuple(parse_conditions(config.get("conditions", config.get("condition")))),
         ends=_lamps_end(actions) is True,
         wait_s=_longest_wait(actions),
@@ -592,7 +628,12 @@ def parse_script(state: State, config: dict[str, Any] | None) -> HAScript:
     starts: list[str] = []
     _walk(config.get("sequence"), steps, [0], starts)
     return HAScript(
-        state.entity_id, name, tuple(steps), tuple(dict.fromkeys(starts)), refs=refs_of(config)
+        state.entity_id,
+        name,
+        tuple(steps),
+        tuple(dict.fromkeys(starts)),
+        refs=refs_of(config),
+        aims=aims_of(config),
     )
 
 

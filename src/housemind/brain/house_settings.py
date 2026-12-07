@@ -50,6 +50,7 @@ TABLE: dict[str, Setting] = {
     "energy": Setting(None, in_file=True),
     "tidy_choices": Setting({}, in_file=True),
     "tidy_marks": Setting({}, in_file=True),
+    "naming_style": Setting(None, in_file=True),  # the room in the names: keep, short (E14.3)
     # Only on the screen: a yes given in this house is asked again (QA 2, M-2).
     "consent_learning": Setting(False, screen=True, example=True),
     "history_learning": Setting(True, screen=True, example=False),

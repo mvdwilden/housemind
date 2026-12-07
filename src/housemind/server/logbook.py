@@ -140,6 +140,32 @@ def alarm_text(hm: HouseMind, lang: str, row: dict[str, Any]) -> str:
     return t(lang, "ui.logbook.alarm.back_covers")
 
 
+async def _naming_items(hm: HouseMind, lang: str, since: str, end: str) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for moment, by, what in (("at", "user_id", "done"), ("back_at", "back_by", "back")):
+        rows = await hm.db.fetchall(
+            f"SELECT min(c.id) AS id, c.{moment} AS moment, count(*) AS n, p.display_name "  # noqa: S608
+            f"FROM naming_changes c LEFT JOIN people p ON p.user_id = c.{by} "
+            f"WHERE c.{moment} >= ? AND c.{moment} < ? "
+            + ("AND c.status = 'back' " if what == "back" else "")
+            + f"GROUP BY c.{moment} ORDER BY c.{moment} DESC LIMIT 100",
+            (since, end),
+        )
+        for row in rows:
+            who = str(row["display_name"] or hm.languages.text(lang, "ui.parts.someone"))
+            key = f"ui.naming.log.{what}"
+            out.append(
+                {
+                    "type": "naming",
+                    "id": f"{what}-{row['id']}",
+                    "back": what == "back",
+                    "text": hm.languages.text(lang, key, count=int(row["n"]), who=who),
+                    **_when(hm, datetime.fromisoformat(str(row["moment"]))),
+                }
+            )
+    return out
+
+
 def _pause_item(hm: HouseMind, lang: str, row: Any) -> dict[str, Any]:
     """A pause or a resume, and who (QA 3, gat 3): someone without a name is a wall tablet,
     Assist or an automation."""
@@ -415,6 +441,10 @@ async def logbook(
                 **_when(hm, datetime.fromisoformat(str(row["at"]))),
             }
         )
+
+    # Namen en indeling (E14.3): one line for each 'Doe maar' and each 'Zet terug', with who and
+    # how many.
+    items += await _naming_items(hm, lang, since.isoformat(), end)
 
     # What HouseMind said aloud in the morning and before bed (E10.11), with its words and the
     # room – for everyone who has the Logboek: it was said in the house.

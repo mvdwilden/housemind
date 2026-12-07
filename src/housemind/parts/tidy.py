@@ -117,6 +117,7 @@ class TidyPart(Part):
         ) -> int | None: ...
         async def _resolve(self, topic: str) -> None: ...
         def _tracked(self, *prefixes: str) -> list[str]: ...
+        async def _naming_tell(self, day: str, quiet: bool) -> set[str]: ...
 
         _raised: dict[str, tuple[Kind, str, datetime]]
 
@@ -330,7 +331,11 @@ class TidyPart(Part):
                 "notify.tidy.down_update" if after else "notify.tidy.down",
                 {"name": f.name, "count": len(f.follows)},
             )
-        current |= await self._tidy_daily(snapshot.local.date().isoformat())
+        day = snapshot.local.date().isoformat()
+        current |= await self._tidy_daily(day)
+        said = await self.db.get_setting("tidy_told", {}) or {}
+        quiet = bool(said.get("topic")) and said.get("day") == day  # one line a day
+        current |= await self._naming_tell(day, quiet or self.tidy_checked is None)
         for topic in self._tracked("tidy:"):
             if topic not in current:
                 await self._resolve(topic)

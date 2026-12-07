@@ -15,8 +15,9 @@ The outcome is always one of: executed, proposal, observed only, or denied *with
 
 A device that another system or an existing Home Assistant automation controls is only
 watched (E3.50, E3.53): HouseMind keeps off it, but still learns from what happens to it (E3.49).
-An existing automation is only ever switched off after a person's yes, and back on when a
-person or the give-back asks for it (E3.50, E13.19).
+An existing automation is only ever switched off after a person's yes – to that automation, or to
+Autonomous for everything it does –, and back on when a person or the give-back asks for it, or
+when HouseMind no longer does its work (E3.50, E13.19).
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ from typing import Any
 
 from housemind.core.clock import Clock
 from housemind.core.model import Entity, HouseModel
-from housemind.ha.adapter import ActionResult, HomeAssistant
+from housemind.ha.adapter import REGISTRY_FIELDS, ActionResult, HomeAssistant
 from housemind.knowledge.catalog import Catalog, DeviceKind, SafetyClass, Step
 from housemind.knowledge.matcher import recognise
 from housemind.safety.hard_limits import AUTOMATION_SWITCH, hard_limit_reason
@@ -574,6 +575,66 @@ class SafetyGate:
             )
         self._last_change[entity_id] = now
         return Decision(request, Outcome.EXECUTED, None, Step.AUTONOMOUS, tuple(checks), now)
+
+    async def submit_naming(
+        self,
+        kind: str,
+        target: str,
+        changes: dict[str, Any],
+        layer: Layer,
+        created_at: datetime,
+        user_id: str | None,
+    ) -> Decision:
+        """Another name, room, label or category in Home Assistant, after an administrator's
+        'Doe maar', or as it was (E14.3): the same six steps as every action. Only what
+        REGISTRY_FIELDS names, so never an id, and nothing is switched off, hidden or deleted.
+        Not while an alarm goes or HouseMind is off; as it was: always."""
+        now = self._clock.now()
+        back = layer is Layer.RESTORE
+        request = ActionRequest(
+            layer,
+            target,
+            "registry.order",
+            reason="undo" if back else "naming",
+            created_at=created_at,
+            user_id=user_id,
+        )
+        checks: list[Check] = []
+
+        def deny(name: str, why: str) -> Decision:
+            checks.append(Check(name, False, why))
+            return Decision(request, Outcome.DENIED, why, None, tuple(checks), now)
+
+        # 1. Real and valid
+        held = self.model.devices if kind == "device" else self.model.entities
+        if target not in held:
+            return deny("1_valid", "unknown_entity")
+        if now - created_at > _STALE_AFTER:
+            return deny("1_valid", "stale_context")
+        checks.append(Check("1_valid", True))
+        # 2. Allowed: only these, and never HouseMind's own
+        if not changes or not set(changes) <= REGISTRY_FIELDS.get(kind, frozenset()):
+            return deny("2_allowed", "not_allowed")
+        entity = self.model.entities.get(target)
+        if entity is not None and entity.platform == "housemind":
+            return deny("2_allowed", "not_allowed")
+        checks.append(Check("2_allowed", True, "registry"))
+        # 3. May it now
+        if not back and (self.state.inactive or self.state.alarm):
+            return deny("3_now", "paused")
+        checks.append(Check("3_now", True))
+        # 4. Step: only a person's yes
+        if layer not in (Layer.PERSON_ANSWER, Layer.RESTORE) or (not back and user_id is None):
+            return deny("4_step", "person_only")
+        checks.append(Check("4_step", True, "person"))
+        checks.append(Check("5_sensible", True))  # one device or entity per request
+        # 6. Done: Home Assistant confirms.
+        result = await self._ha.set_in_registry(kind, target, changes)
+        checks.append(Check("6_done", result.ok, result.error or ""))
+        outcome = Outcome.EXECUTED if result.ok else Outcome.FAILED
+        why = None if result.ok else "device_did_not_respond"
+        step = Step.AUTONOMOUS if result.ok else None
+        return Decision(request, outcome, why, step, tuple(checks), now)
 
     def _quarter(self, request: ActionRequest, now: datetime) -> int | None:
         """The testkwartier this everyday request falls in, if any (E17.8)."""

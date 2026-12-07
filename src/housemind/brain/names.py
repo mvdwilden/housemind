@@ -333,7 +333,7 @@ class Names:
 
     # -- the words of a name -------------------------------------------------------------
 
-    def _ordinary(self, word: str) -> bool:
+    def ordinary(self, word: str) -> bool:
         """A word some language knows as a thing, a place or a small word – never a name."""
         low = word.lower()
         for lexicon in self.lexicons.values():
@@ -349,7 +349,7 @@ class Names:
             low.endswith(suffix) and low[: -len(suffix)] in self.people
             for suffix in ("'s", "’s", "s")
         )
-        return known and not self._ordinary(word)
+        return known and not self.ordinary(word)
 
     def tokens(
         self, name: str, lexicon: Lexicon, device_id: str | None = None, people: bool = False
@@ -411,7 +411,7 @@ class Names:
         """Ordinary words in lower case (German keeps its capitals); a name stays a name."""
         if lexicon.grammar == "de":
             return " ".join(words)
-        return " ".join(w.lower() if self._ordinary(w) or w.isupper() else w for w in words)
+        return " ".join(w.lower() if self.ordinary(w) or w.isupper() else w for w in words)
 
     def _room_words(self, area_id: str | None, lexicon: Lexicon) -> list[str]:
         """A room's words: without a person's name ("Slaapkamer Anna" → slaapkamer), unless

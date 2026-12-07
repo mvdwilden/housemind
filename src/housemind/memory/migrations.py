@@ -392,4 +392,23 @@ MIGRATIONS: list[list[str]] = [
     [
         "ALTER TABLE spoken ADD COLUMN text TEXT",
     ],
+    # 27 -> 28: Namen en indeling (E14.3): what HouseMind changed in Home Assistant after a 'Doe
+    # maar', with how it was – so it can always go back, and for the Logboek.
+    [
+        """CREATE TABLE IF NOT EXISTS naming_changes (
+            id INTEGER PRIMARY KEY,
+            at TEXT NOT NULL,
+            user_id TEXT,
+            kind TEXT NOT NULL,
+            target TEXT NOT NULL,
+            name TEXT NOT NULL,
+            was TEXT NOT NULL,
+            became TEXT NOT NULL,
+            steps TEXT NOT NULL,
+            status TEXT NOT NULL,
+            back_at TEXT,
+            back_by TEXT
+        )""",
+        "CREATE INDEX IF NOT EXISTS naming_changes_at ON naming_changes(at)",
+    ],
 ]

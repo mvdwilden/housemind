@@ -1,6 +1,6 @@
 # HouseMind – Device catalogue
 
-*HouseMind 0.2.37, commit `dd9ed48`, 2026-11-07. 46 kinds of device. Generated from HouseMind's own knowledge files, so it says what this version really does.*
+*HouseMind 0.4.26, commit `05a7ba3`, 2026-12-07. 46 kinds of device. Generated from HouseMind's own knowledge files, so it says what this version really does.*
 
 HouseMind recognises devices by Home Assistant's own terms – the domain, the device class, the colour modes and the supported features – and never by brand or model. For every kind of device, the catalogue says what HouseMind may do with it, how far it may go on its own, and what it learns. Every action, whatever its source, passes the same safety gate, and a person always wins: switch something yourself, and HouseMind leaves it alone for a while.
 
@@ -29,7 +29,7 @@ These are in the code itself. No file, update or setting can loosen them:
 - Never turn an alarm off.
 - Never open a lock.
 - Never open a garage door, a gate or a door.
-- Never make, change or delete your automations, scripts or scenes in Home Assistant. It only switches an automation off after your yes, when it takes over that job, and on again whenever you want.
+- Never make, change or delete your automations, scripts or scenes in Home Assistant. It only switches an automation off when it does that job itself on Autonomous, or after your yes, and on again when it stops or whenever you want.
 - Never touch a device an administrator protected.
 - Never a camera image: HouseMind does not look at, keep or send images.
 
@@ -39,10 +39,10 @@ Lamps, and switches or plugs that power a lamp.
 
 | Device | Recognised by | Safety class | Highest step | Who decides | What HouseMind may do | A person wins | Skills |
 |---|---|---|---|---|---|---|---|
-| Light that only switches on and off | `light`; colour modes `onoff` | Free | Autonomous | House | turn on (transition 0–30 s); turn off (transition 0–30 s) | until the room is empty, at most 4 h | light when entering, light off when leaving, night light |
-| Dimmable light | `light`; colour modes `brightness` | Free | Autonomous | House | turn on (brightness 1–100 %, transition 0–300 s); turn off (transition 0–30 s) | until the room is empty, at most 4 h | light when entering, light off when leaving, night light, dim warning |
-| Light with colour temperature or colour | `light`; colour modes `color_temp`, `hs`, `rgb`, `rgbw`, `rgbww`, `xy` | Free | Autonomous | House | turn on (brightness 1–100 %, colour temperature 2000–6500 K, transition 0–300 s); turn off (transition 0–30 s) | until the room is empty, at most 4 h | light when entering, light off when leaving, night light, dim warning, daylight rhythm |
-| Switch or plug that powers a lamp | `switch`; role `light` (HouseMind gives this role) | Free | Autonomous | House | turn on; turn off | until the room is empty, at most 4 h | light when entering, light off when leaving |
+| Light that only switches on and off | `light`; colour modes `onoff` | Free | Autonomous | House | turn on (transition 0–30 s); turn off (transition 0–30 s) | until the room is empty, at most 0.5 h | light when entering, light off when leaving, night light |
+| Dimmable light | `light`; colour modes `brightness` | Free | Autonomous | House | turn on (brightness 1–100 %, transition 0–300 s); turn off (transition 0–30 s) | until the room is empty, at most 0.5 h | light when entering, light off when leaving, night light, dim warning |
+| Light with colour temperature or colour | `light`; colour modes `color_temp`, `hs`, `rgb`, `rgbw`, `rgbww`, `xy` | Free | Autonomous | House | turn on (brightness 1–100 %, colour temperature 2000–6500 K, transition 0–300 s, color name gold / hotpink / limegreen / mediumpurple / orange / red / royalblue / turquoise, hs color 0–360 and 0–100, flash long); turn off (transition 0–30 s) | until the room is empty, at most 0.5 h | light when entering, light off when leaving, night light, dim warning, daylight rhythm |
+| Switch or plug that powers a lamp | `switch`; role `light` (HouseMind gives this role) | Free | Autonomous | House | turn on; turn off | until the room is empty, at most 0.5 h | light when entering, light off when leaving |
 
 ## Curtains, blinds, windows and doors
 
@@ -50,7 +50,7 @@ Everything that opens and closes.
 
 | Device | Recognised by | Safety class | Highest step | Who decides | What HouseMind may do | A person wins | Skills |
 |---|---|---|---|---|---|---|---|
-| Curtain, blind, shade or shutter | `cover`; device class `curtain`, `blind`, `shade`, `shutter` | Careful | Autonomous | House | open cover; close cover; stop cover; set cover position (position 0–100 %); set cover tilt position (tilt 0–100 %) | until the next part of the day, at most 6 h | closing the curtains at dusk, opening the curtains in the morning, privacy street side, sun protection |
+| Curtain, blind, shade or shutter | `cover`; device class `curtain`, `blind`, `shade`, `shutter` | Careful | Autonomous | House | open cover; close cover; stop cover; set cover position (position 0–100 %); set cover tilt position (tilt 0–100 %) | until the next part of the day, at most 6 h | closing the curtains at dusk, opening the curtains in the morning, opening the curtains when you get up, privacy street side, sun protection |
 | Awning | `cover`; device class `awning` | Careful | Autonomous | House | open cover; close cover; stop cover; set cover position (position 0–100 %) | until the next part of the day, at most 4 h | sun protection, retract wind rain |
 | Motorised window | `cover`; device class `window` | Safe direction only | Autonomous | House | close cover; open cover (propose only) | until the next part of the day, at most 4 h | close on rain |
 | Ventilation damper | `cover`; device class `damper` | Free | Autonomous | House | open cover; close cover; set cover position (position 0–100 %) | until the situation changes, at most 4 h | – |
@@ -114,7 +114,7 @@ The careful fallback for every kind of device in Home Assistant.
 | Any other number setting | `number` | Propose only | Observe | Person | Nothing: read only | – | – |
 | Any other choice setting | `select` | Propose only | Observe | Person | Nothing: read only | – | – |
 | Any other button | `button` | Never | Observe | Person | Nothing: read only | – | – |
-| Media player *(experimental: off until an administrator turns it on)* | `media_player` | Careful | Propose | Person | turn off (propose only) | until the situation changes, at most 4 h | – |
+| Media player *(experimental: off until an administrator turns it on)* | `media_player` | Careful | Propose | Person | turn off (propose only); media pause (propose only) | until the situation changes, at most 4 h | – |
 | Robot vacuum *(experimental: off until an administrator turns it on)* | `vacuum` | Careful | Autonomous | Shared | start; return to base | until the situation changes, at most 4 h | – |
 | Robot lawn mower *(experimental: off until an administrator turns it on)* | `lawn_mower` | Propose only | Propose | Shared | start mowing (propose only); dock | until the situation changes, at most 4 h | – |
 | Event (button presses, doorbell, detections) | `event` | Never | Observe | Person | Nothing: read only | – | – |

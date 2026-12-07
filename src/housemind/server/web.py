@@ -41,6 +41,7 @@ from housemind.runtime import DOMAINS, HouseMind
 from housemind.safety.gate import Decision, Layer
 from housemind.server import bridge, manual, views
 from housemind.server.logbook import logbook
+from housemind.server.naming_view import naming_view
 from housemind.server.tidy_view import tidy_view
 
 _LOGGER = logging.getLogger(__name__)
@@ -1342,8 +1343,9 @@ class Session:
             return
         if topic.startswith("tidy:") and action == "view":
             # 'Bekijken' (B-245): Home Assistant netjes, also on Carefree and Informed.
-            if await self._admin():
-                await self.send({"type": "open", "sheet": "settings", "section": "tidy"})
+            if await self._admin():  # at Namen en indeling when it is about that (E14.3)
+                section = "naming" if topic == "tidy:naming" else "tidy"
+                await self.send({"type": "open", "sheet": "settings", "section": section})
             return
         if topic.startswith(("label_lamp:", "label_system:")) and action in ("yes", "no"):
             if await self._admin():
@@ -1902,6 +1904,42 @@ class Session:
         else:
             return
         await self.send({"type": "data", "what": "tidy", "data": tidy_view(self.hm)})
+        if do == "undo_choice" and key.startswith("naming_"):  # it may be proposed again (E14.3)
+            await self.send({"type": "data", "what": "naming", "data": await naming_view(self.hm)})
+
+    async def on_naming(self, data: dict[str, Any]) -> None:
+        """Namen en indeling (E14.3): 'Doe maar' for what is ticked, 'Laat zo', 'Zet terug' and
+        how the house names its things. Only administrators, only from this page."""
+        if not await self._admin():
+            return
+        do, uid = data.get("do"), self.user_id
+        if do == "apply":
+            items = [x for x in data.get("items") or [] if isinstance(x, dict)]
+            result = await self.hm.naming_do(items, uid)
+            key = "ui.naming.told.partly" if result["failed"] else "ui.naming.told.done"
+            if not result["done"]:
+                key = "ui.naming.told.nothing"
+            await self._tell(key, count=result["done"], failed=result["failed"])
+        elif do == "leave":
+            ok = await self.hm.tidy_choose(str(data.get("key") or ""), "leave", uid)
+            await self._tell("ui.tidy.done.saved" if ok else "ui.tidy.done.not")
+        elif do in ("back", "back_all"):
+            change = data.get("id")
+            if do == "back" and not isinstance(change, int):
+                return
+            result = await self.hm.naming_back(uid, change if do == "back" else None)
+            key = "ui.naming.told.kept" if result["kept"] else "ui.naming.told.back"
+            if result["failed"]:
+                key = "ui.naming.told.not_back"
+            await self._tell(key, count=result["back"], kept=result["kept"])
+        elif do == "style":
+            if not await self.hm.naming_style(str(data.get("style") or "")):
+                return
+        else:
+            return
+        await self.send({"type": "data", "what": "naming", "data": await naming_view(self.hm)})
+        if do == "leave":
+            await self.send({"type": "data", "what": "tidy", "data": tidy_view(self.hm)})
 
     async def on_automation(self, data: dict[str, Any]) -> None:
         """Switch an existing automation off (after a yes) or back on (E3.50). Never delete.
@@ -2165,6 +2203,8 @@ class Session:
             result = await self.hm.integration_status()
         elif what == "tidy" and viewer.is_admin:
             result = tidy_view(self.hm)  # Home Assistant netjes (E14.1, B-245)
+        elif what == "naming" and viewer.is_admin:
+            result = await naming_view(self.hm)  # Namen en indeling (E14.3)
         elif what == "ai_preview" and viewer.is_admin:
             result = await views.ai_preview(self.hm, self.lang, self.user_id)
         elif what == "muted" and viewer.is_admin:

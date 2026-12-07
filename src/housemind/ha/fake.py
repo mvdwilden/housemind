@@ -13,8 +13,18 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from housemind.core.clock import Clock
-from housemind.core.model import Context, Entity, HouseModel, Source, State, StateChange
+from housemind.core.model import (
+    Category,
+    Context,
+    Entity,
+    HouseModel,
+    Label,
+    Source,
+    State,
+    StateChange,
+)
 from housemind.ha.adapter import (
+    REGISTRY_FIELDS,
     ActionResult,
     ConnectionListener,
     EventListener,
@@ -284,6 +294,11 @@ class FakeHomeAssistant:
         # Supervisor to ask, as in a demo house.
         self.install: Installation | None = None
         self.registry_writes: list[tuple[str, bool]] = []  # entities switched off or on (B-243)
+        # Names, rooms, labels and categories changed (E14.3), and what the registry will not do.
+        self.order_writes: list[tuple[str, str, dict[str, Any]]] = []
+        self.registry_refuses: set[str] = set()
+        self.own_names: dict[str, str] = {}  # a device's name before a person gave it one
+        self.aliases: dict[str, list[str | None]] = {}
         # The recorder: every change, with who did it (E4.14); tests add older ones. What the
         # house started with is the state before anything was recorded.
         self.recorded: list[HistoryChange] = []
@@ -433,6 +448,52 @@ class FakeHomeAssistant:
         self.model.entities[entity_id] = replace(entity, disabled=not enabled)
         self.registry_writes.append((entity_id, enabled))
         return ActionResult(True)
+
+    async def set_in_registry(
+        self, kind: str, target: str, changes: dict[str, Any]
+    ) -> ActionResult:
+        """As Home Assistant does it (E14.3): an empty name gives back the integration's."""
+        if not changes or not set(changes) <= REGISTRY_FIELDS.get(kind, frozenset()):
+            return ActionResult(False, error="not_allowed")
+        if target in self.registry_refuses:
+            return ActionResult(False, error="no_answer")
+        new = dict(changes)
+        if "labels" in new:
+            new["labels"] = tuple(new["labels"])
+        device, entity = self.model.devices.get(target), self.model.entities.get(target)
+        if kind == "device" and device is not None:
+            if "name" in new:
+                own = self.own_names.setdefault(target, device.name)
+                new["named_by_person"] = new["name"] is not None
+                new["name"] = new["name"] or own
+            self.model.devices[target] = replace(device, **new)
+        elif kind == "entity" and entity is not None:
+            if "aliases" in new:
+                self.aliases[target] = list(new.pop("aliases"))
+            if "categories" in new:
+                merged = {**entity.categories, **new["categories"]}
+                new["categories"] = {scope: c for scope, c in merged.items() if c}
+            if "name" in new:
+                new["named_by_person"] = new["name"] is not None
+                new["name"] = new["name"] or entity.original_name or target
+            self.model.entities[target] = replace(entity, **new)
+        else:
+            return ActionResult(False, error="unknown")
+        self.order_writes.append((kind, target, dict(changes)))
+        return ActionResult(True)
+
+    async def new_label(self, name: str, icon: str | None) -> str | None:
+        label_id = name.lower().replace(" ", "_")
+        self.model.labels[label_id] = Label(label_id, name, icon)
+        return label_id
+
+    async def new_category(self, scope: str, name: str, icon: str | None) -> str | None:
+        category_id = f"{scope}_{name.lower().replace(' ', '_')}"
+        self.model.categories[category_id] = Category(category_id, scope, name, icon)
+        return category_id
+
+    async def spoken_names(self, entity_id: str) -> list[str | None] | None:
+        return list(self.aliases.get(entity_id, []))
 
     async def energy_validate(self) -> dict[str, Any]:
         return dict(self.energy_validation)

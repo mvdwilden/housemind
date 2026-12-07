@@ -9,10 +9,12 @@ HouseMind never makes, changes or deletes an automation (E1.12). It reads them:
   knowledge (``from_automations`` in ``knowledge/skills``), not code.
 - **Keep off** (E3.50): while an automation is on, HouseMind only watches the devices it
   controls – the gate's "another system" (E3.53) – and learns from what happens to them.
-- **Take over** (E3.50): once HouseMind can do everything an automation does – it is autonomous
-  in that domain, or it predicts the automation well enough (the thresholds of E4.8) – it asks
-  an administrator, yes or no, whether it may switch the automation off. Never delete;
-  switching it back on is always possible.
+- **Take over** (E3.50): on Autonomous HouseMind does it, so an automation goes off by itself
+  once HouseMind does everything it does: it teaches the rules, or its devices have them
+  (``Reading.devices_only``). Autonomous is the yes; the administrators hear which went off. One
+  that does more stays on and HouseMind keeps off its devices, until an administrator says yes.
+  No longer Autonomous: back on at once. Never delete; switching it back on is always possible,
+  and what a person switches stays so.
 - **Give back** (E13.19): before HouseMind is removed, every automation it switched off goes
   back on.
 - **The hand of the resident** (E4.20): an automation that only starts when a person presses a
@@ -26,8 +28,10 @@ HouseMind never makes, changes or deletes an automation (E1.12). It reads them:
   the switch of a lamp – does not light a room. It holds nothing, teaches nothing and stays on.
   HouseMind keeps off the lamp while the signal lasts; one that leaves the lamp on, until that
   lamp changes (``Reading.signal``).
-- **Along with its lamps** (E3.52): an automation that teaches nothing but only switches lamps of
-  rules goes off with those rules, in the same question (``Reading.lamps_only``).
+- **Along with its devices** (E3.52): an automation that only operates devices HouseMind has rules
+  for goes off with those rules, also when it teaches none of them (``Reading.devices_only``).
+- **Danger** (E3.52): smoke, gas, water, frost, storm, an alarm. What such a thing starts never
+  goes off by itself (``Reading.danger``); when it only switches lamps it is a signal.
 
 Every switch is an action request through the safety gate (E9.1). This module only reads,
 decides what to ask, and remembers what HouseMind switched off.
@@ -55,9 +59,29 @@ TURN_OFF = "automation.turn_off"
 TURN_ON = "automation.turn_on"
 PRESENCE = frozenset({"motion", "occupancy", "presence"})
 OPENINGS = frozenset({"door", "window", "opening", "garage_door"})
+# A danger that starts an automation (E3.52), in Home Assistant's own words: a sensor's kind, or a
+# trigger word. And bad weather, which HouseMind's everyday rules do not watch for.
+HAZARDS = frozenset(
+    [
+        "smoke",
+        "gas",
+        "carbon_monoxide",
+        "co",
+        "heat",
+        "cold",
+        "moisture",
+        "safety",
+        "tamper",
+        "problem",
+    ]
+)
+HAZARD_DOMAINS = frozenset({"alarm_control_panel", "siren"})
+STORMS = frozenset({"wind_speed", "precipitation", "precipitation_intensity"})
+FROST_C = 10.0  # a thermometer that starts something below this is a guard against frost
 # Device triggers name what happened instead of the new state.
 _ON_TYPES = frozenset({"motion", "occupied", "present", "opened", "turned_on"})
 _OFF_TYPES = frozenset({"no_motion", "not_occupied", "not_present", "not_opened", "turned_off"})
+_STARTS = frozenset({"vacuum.start"})  # a device that is started instead of switched on
 _HEAT = frozenset({"set_temperature", "set_preset_mode", "set_hvac_mode", "turn_on", "turn_off"})
 _VALUE_KEYS = {
     "brightness_pct": "brightness_pct",
@@ -107,8 +131,8 @@ _ANY_ON_OFF = frozenset({"homeassistant.turn_on", "homeassistant.turn_off", "hom
 class Status(StrEnum):
     SEEN = "seen"  # known; on, or switched off by someone else
     OFFERED = "offered"  # HouseMind asked whether it may switch it off
-    DECLINED = "declined"  # someone said no or switched it back on: HouseMind asks no more
-    TURNED_OFF = "turned_off"  # off after a yes; goes back on when HouseMind gives back
+    DECLINED = "declined"  # someone said no or switched it on themselves: it stays on
+    TURNED_OFF = "turned_off"  # HouseMind does it; goes back on when HouseMind no longer does
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,11 +156,12 @@ class Reading:
     # What a hand lets HouseMind operate because it does more than lamps and switches, or
     # because a device that starts it is no button of its own (E4.20) – for Wat is nieuw.
     freed: frozenset[str] = frozenset()
-    # A signal, and one that only switches lamps without teaching a rule (E3.52); ``does``: what
-    # it does with devices, in the words of ``from_automations``.
+    # A signal (E3.52), and one that does nothing but operate devices HouseMind has a part for;
+    # ``acts``: what it does with which device, in the words of ``from_automations``.
     signal: bool = False
-    lamps_only: bool = False
-    does: frozenset[str] = frozenset()
+    devices_only: bool = False
+    acts: frozenset[tuple[str, str]] = frozenset()
+    danger: bool = False  # smoke, water, a storm, an alarm can start it: never off by itself
 
     @property
     def entity_id(self) -> str:
@@ -154,6 +179,10 @@ class HandWords:
     domains: set[str] = field(default_factory=set)  # a switch or button in Home Assistant
     does: set[str] = field(default_factory=set)  # what a press may operate
     along: set[str] = field(default_factory=set)  # what may come along: a message
+    # A danger or bad weather in a sensor's name (E3.52), in every language: no trigger of these
+    # is everyday life.
+    hazard: set[str] = field(default_factory=set)
+    storm: set[str] = field(default_factory=set)
 
 
 def load_hand_words(directories: Iterable[Path]) -> HandWords:
@@ -263,7 +292,49 @@ def verb(step: HAStep) -> str | None:
         if service == "set_cover_position" and isinstance(position, int | float):
             return "open" if position > 0 else "close"
         return None
+    if step.action in _STARTS:
+        return "start"
+    speed = step.data.get("percentage")
+    if step.action == "fan.set_percentage" and isinstance(speed, int | float):
+        return "turn_on" if speed > 0 else "turn_off"
     return service if service in ("turn_on", "turn_off") else None
+
+
+def danger(
+    trigger: HATrigger,
+    model: HouseModel,
+    registry: dict[str, Entity],
+    words: HandWords | None = None,
+    refs: tuple[str, ...] = (),
+) -> str | None:
+    """Whether this trigger is a danger (E3.52): a "hazard" – smoke, gas, water, an alarm –, bad
+    weather ("storm", also frost) or none. ``refs``: what the automation points to, for a
+    template, which names nothing itself."""
+    family, _, what = trigger.platform.partition(".")
+    if what and family in HAZARDS | HAZARD_DOMAINS:
+        return "hazard"
+    ids = trigger.entity_ids
+    if trigger.platform == "template":
+        ids = (*ids, *(r.removeprefix("entity:") for r in refs if r.startswith("entity:")))
+    found: str | None = None
+    for ref in ids:
+        entity = _entity(model, registry, ref)
+        domain = entity.domain if entity is not None else ref.split(".", 1)[0]
+        kind = entity.device_class if entity is not None else None
+        said: set[str] = set()
+        if words is not None and domain in ("sensor", "binary_sensor"):
+            said = set(re.split(r"[\W\d_]+", f"{ref} {entity.name if entity else ''}".lower()))
+        if domain in HAZARD_DOMAINS or kind in HAZARDS or (words and said & words.hazard):
+            return "hazard"
+        frost = (
+            (kind == "temperature" or trigger.attribute == "current_temperature")
+            and trigger.platform == "numeric_state"
+            and trigger.below is not None
+            and trigger.below <= FROST_C
+        )
+        if domain == "weather" or kind in STORMS or frost or (words and said & words.storm):
+            found = "storm"
+    return found
 
 
 def _targets(step: HAStep, model: HouseModel, registry: dict[str, Entity]) -> tuple[set[str], bool]:
@@ -428,7 +499,7 @@ def _values(step: HAStep, keys: Iterable[str]) -> dict[str, float]:
     return out
 
 
-def _is_lamp(entity_id: str, roles: dict[str, str]) -> bool:
+def is_lamp(entity_id: str, roles: dict[str, str]) -> bool:
     return entity_id.split(".", 1)[0] == "light" or roles.get(entity_id) == "light"
 
 
@@ -475,8 +546,9 @@ def read_automation(
     stops: list[str] = []
     unnamed = 0
     plain = automation.readable and not automation.other and not automation.starts
-    verbs: set[str] = set()
+    acts: set[tuple[str, str]] = set()
     theirs: set[str] = set()  # the parts of HouseMind its devices belong to
+    worked = {str(p.get("works_on")) for p in params.values()}  # a kind a rule names itself
     switched: dict[str, set[str]] = {}  # what it does with lamps and switches, and which (E3.52)
     for step in automation.steps:
         targets, exact = _targets(step, model, registry)
@@ -485,7 +557,7 @@ def read_automation(
             switched.setdefault(step.action.partition(".")[2], set()).update(targets)
         does = verb(step)
         if does is not None:
-            verbs.add(does)
+            acts |= {(entity_id, does) for entity_id in targets}
         if not exact or not targets or does is None:
             whole = False
             plain = False
@@ -496,6 +568,8 @@ def read_automation(
             area = model.area_of(entity_id)
             if domain is not None:
                 theirs.add(domain)
+            elif not is_lamp(entity_id, roles) and entity_id.split(".", 1)[0] not in worked:
+                plain = False  # a device HouseMind has no part for
             skills = []
             if domain is not None and area is not None and does is not None:
                 role = area_roles.get(area.id, "other")
@@ -532,14 +606,16 @@ def read_automation(
         if name not in stops:
             stops.append(name)
     unnamed += max(0, automation.other - len(automation.starts))
-    lamps = {e for e in controls if _is_lamp(e, roles)}
+    lamps = {e for e in controls if is_lamp(e, roles)}
     own = whole and bool(learned) and hand is None
     # The same lamp over and back, or on and off again: another lamp off ends no blink.
     over, on = switched.get("toggle", set()), switched.get("turn_on", set())
     blinks = (automation.over_and_back and bool(over) and over <= lamps) or (
         bool(on) and on <= lamps & switched.get("turn_off", set())
     )
-    # Nothing of daily life starts it, and of what HouseMind steers it only touches lamps.
+    dangers = [danger(t, model, registry, words, automation.refs) for t in automation.triggers]
+    # Nothing of daily life starts it, and of what HouseMind steers it only touches lamps: a
+    # colour or a blink, or whatever it does with them at smoke, water or an alarm.
     signal = (
         hand is None
         and not learned
@@ -548,21 +624,13 @@ def read_automation(
         and bool(automation.triggers)
         and bool(lamps)
         and theirs <= {"lighting"}
-        and _gives_a_sign(automation, blinks)
+        and (_gives_a_sign(automation, blinks) or all(d == "hazard" for d in dangers))
     )
-    lamps_only = (
-        plain
-        and hand is None
-        and not signal
-        and not learned
-        and bool(automation.steps)
-        and controls == lamps
-        and bool(lamps)
-    )
+    devices_only = plain and hand is None and not signal and bool(controls)
     return Reading(
         automation,
         frozenset(controls),
-        frozenset(domains | theirs if lamps_only else domains),
+        frozenset(domains | theirs if devices_only and not learned else domains),
         tuple(learned),
         values,
         own,
@@ -572,8 +640,10 @@ def read_automation(
         switches,
         freed,
         signal,
-        lamps_only,
-        frozenset(verbs),
+        devices_only,
+        frozenset(acts),
+        # A lamp has nothing to fear from the weather.
+        "hazard" in dangers or ("storm" in dangers and controls != lamps),
     )
 
 

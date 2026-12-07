@@ -28,6 +28,7 @@
   // in Home Assistant, where the administrator decides (E1.12).
   import DeviceIcon from "./DeviceIcon.svelte";
   import AskFirst from "./AskFirst.svelte";
+  import NamingGroup from "./NamingGroup.svelte";
   import Filters from "./Filters.svelte";
   import Overview from "./Overview.svelte";
   import Pager from "./Pager.svelte";
@@ -37,16 +38,17 @@
   import { pageOf, ROWS } from "../lib/lists";
   import { openBeside } from "../lib/openha";
   import { checkedAfter, every, keepLine, size, tidyLines, tidyTitle, unusedLine } from "../lib/tidy";
-  import type { TidyView } from "../lib/types";
+  import type { NamingView, TidyView } from "../lib/types";
   import type { T } from "../lib/ui";
 
   interface Props {
     tidy: TidyView | undefined;
+    naming: NamingView | undefined; // Namen en indeling (E14.3)
     lang: string;
     t: T;
     send: (message: Record<string, unknown>) => void;
   }
-  let { tidy, lang, t, send }: Props = $props();
+  let { tidy, naming, lang, t, send }: Props = $props();
 
   let checking = $state(false);
   $effect(() => {
@@ -57,6 +59,7 @@
   function check(): void {
     checking = true;
     send({ type: "tidy", do: "check" });
+    send({ type: "get", what: "naming" });
   }
 
   // From six cards on: the overview per kind, the filter bar and pages (B-245, B-258, E11.8).
@@ -410,6 +413,11 @@
           <ul class="rows">{#each up.back as e (e.entityId)}<li><span class="what"><b>{e.name}</b>{#if e.room}<span class="muted">{e.room}</span>{/if}</span></li>{/each}</ul>
         {/if}
       {/if}
+    {/if}
+
+    {#if naming}
+      <!-- Names, rooms, labels and categories that could be clearer (E14.3). -->
+      <NamingGroup {naming} {lang} {t} {send} />
     {/if}
 
     {#if tidy.off?.length}

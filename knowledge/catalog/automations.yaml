@@ -1,7 +1,8 @@
 # Existing Home Assistant automations (E1.12, E3.49, E3.50, E13.19).
 # HouseMind never makes, changes or deletes an automation; it reads them to learn. It may only
-# switch one off after a person's yes, and switch it back on. Maximum step "propose": HouseMind
-# can never do either by itself. The code adds the same limit (hard limits and the gate).
+# switch one off after a person's yes – to that automation, or to Autonomous for all it does –
+# and switch it back on. Maximum step "propose": no rule, no plan and no AI can ever do either.
+# The code adds the same limit (hard limits and the gate).
 schema: 1
 kinds:
   - key: automation.existing

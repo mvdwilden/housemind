@@ -186,13 +186,15 @@ def automation_state(hm: HouseMind, reading: Reading, given_back: bool) -> str:
         return "asked"  # proven: the question is in Wacht op jou (E4.9)
     if hm.left_with(reading):
         return "left_alone"  # what it works on is left alone (B-518)
-    if hm.lamp_rules(reading):
-        return "along"  # goes off with the rules of its lamps (E3.52)
-    if not reading.whole:
+    if not hm.does_all(reading):
         return "stays"
     if status is AutomationStatus.DECLINED:
         return "kept"
-    return "ready" if hm.ready_to_take_over(reading) else "learning"
+    if reading.danger:
+        return "danger"  # smoke, water, an alarm: never off by itself (E3.52)
+    if hm.ready_to_take_over(reading):
+        return "ready"
+    return "learning" if reading.whole else "along"  # with the rules of its devices (E3.52)
 
 
 class Readiness:
@@ -745,7 +747,7 @@ class Readiness:
         if self.admin:
             status = hm.automations.status.get(reading.entity_id, AutomationStatus.SEEN)
             off = status is AutomationStatus.TURNED_OFF
-            whole = reading.automation.enabled and reading.whole
+            whole = reading.automation.enabled and hm.does_all(reading)
             row["canTurnOff"] = whole and hm.ready_to_take_over(reading) and not off
             row["canTurnOn"] = off
         return row

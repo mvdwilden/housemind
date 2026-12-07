@@ -1011,7 +1011,7 @@ ui:
       also: "Ook in andere ruimtes: {names}"
   tidy:  # Check-up (E14.1, B-245)
     title: "Check-up van Home Assistant"
-    intro: "HouseMind kijkt elk uur of er in Home Assistant iets stuk is. Het verwijdert nooit iets en verandert niets aan wat jij maakte."
+    intro: "HouseMind kijkt elk uur of er in Home Assistant iets stuk is. Het verwijdert nooit iets en verandert alleen iets als jij dat zegt."
     count:
       one: "1 ding om naar te kijken"
       other: "{count} dingen om naar te kijken"
@@ -1290,6 +1290,99 @@ ui:
       battery_settings: "De thuisbatterij {name} staat niet in de energie-instellingen van Home Assistant."
       charger_settings: "De laadpaal {name} staat niet in de energie-instellingen van Home Assistant."
       sum: "Vandaag ging er {kwh} kWh meer uit dan erin kwam. Waarschijnlijk mist een meting."
+  naming:  # Namen en indeling in Check-up (E14.3)
+    title: "Namen en indeling"
+    intro: "Duidelijke namen helpen jou in Home Assistant, en mij om te weten wat een apparaat doet. Ik verander pas iets als jij op Doe maar tikt."
+    rule: "De regel: de naam zegt wat het is, de ruimte zegt waar het staat."
+    none: "Alles heeft een duidelijke naam en plek."
+    none_here: "Hier is alles duidelijk."
+    kind:
+      room: "Ruimte"
+      name: "Naam"
+      label: "Label"
+      category: "Categorie"
+    style: "Ruimte in de naam"
+    keep: "Laten staan"
+    short: "Weghalen"
+    keep_note: "De ruimte mag in de naam blijven. Ik noem alleen wat afwijkt."
+    short_note: "Korte namen. De ruimte zet Home Assistant er zelf bij."
+    nothing_now:
+      room: "nog geen ruimte"
+      name: "geen naam"
+      label: "geen label"
+      category: "geen categorie"
+    becomes: "wordt"
+    choose: "Kies dit voorstel voor {name}"
+    helps: "helpt HouseMind"
+    fresh:
+      label: "nieuw label"
+      category: "nieuwe categorie"
+    why:
+      room:
+        no_room: "De naam noemt {room}."
+        no_room_choose: "Dit hoort nog bij geen ruimte. Kies er een."
+        group: "De lampen van deze groep staan in {room}."
+        other_room: "De naam noemt {room}, maar het staat ergens anders."
+      name:
+        technical: "Dit is een technische naam."
+        short: "‘{short}’ past bij {room}."
+        postcode: "Er staat een adres in de naam."
+        as_room: "Het heet hetzelfde als de ruimte."
+        style: "Zo heten de meeste dingen in jouw huis."
+        style_short: "De ruimte hoeft niet in de naam."
+        twice: "Deze naam is er twee keer in dezelfde ruimte."
+        own: "Ik weet er geen goede naam voor. Typ er zelf een."
+      label:
+        like_rest: "{count} van de {of} van deze soort hebben dit label."
+        family: "Bijna alles wat met ‘{head}’ begint, heeft dit label."
+        switch_role: "Hier hangt een lamp aan. Home Assistant ziet alleen een schakelaar."
+        switch_name: "De naam zegt wat eraan hangt. Home Assistant ziet alleen een schakelaar."
+      category:
+        family: "Wat met ‘{head}’ begint, staat al in deze categorie."
+        does: "Dat past bij wat dit bedient."
+        energy: "Dit gaat over energie of laden."
+        ai: "AI denkt dat dit hierover gaat."
+    joins: "Het doet dan mee met de regels van {room}."
+    warn_room: "Let op: {names} bedient een hele ruimte of verdieping. Dit gaat dan mee."
+    warn_label: "Let op: {names} bedient alles met dit label. Dit gaat dan mee."
+    warn_more: "nog {count}"
+    edit: "Pas aan"
+    your_name: "Nieuwe naam voor {name}"
+    your_room: "Ruimte voor {name}"
+    pick_room: "Kies een ruimte"
+    leave: "Laat zo"
+    leave_label: "Laat {name} zo"
+    tick_all: "Alles aanvinken"
+    tick_none: "Niets aanvinken"
+    chosen:
+      one: "1 gekozen"
+      other: "{count} gekozen"
+    go: "Doe maar"
+    busy: "Bezig…"
+    done: "Gedaan"
+    back: "Zet terug"
+    back_label: "Zet {name} terug"
+    back_all: "Zet alles terug"
+    back_all_ask: "Zal ik alles terugzetten zoals het was?"
+    done_line: "{kind}: {was} → {now}"
+    told:
+      done:
+        one: "Gedaan. 1 ding aangepast in Home Assistant."
+        other: "Gedaan. {count} dingen aangepast in Home Assistant."
+      partly: "{count} gelukt, {failed} niet. Wat niet lukte, staat er nog."
+      nothing: "Dat lukte niet. Er is niets veranderd."
+      back:
+        one: "Teruggezet."
+        other: "{count} dingen teruggezet."
+      kept: "Teruggezet: {count}. Wat je daarna zelf veranderde, liet ik zo: {kept}."
+      not_back: "Niet alles kon terug. Wat niet lukte, staat er nog."
+    log:
+      done:
+        one: "Namen en indeling: 1 ding aangepast in Home Assistant, door {who}."
+        other: "Namen en indeling: {count} dingen aangepast in Home Assistant, door {who}."
+      back:
+        one: "Namen en indeling: 1 ding teruggezet, door {who}."
+        other: "Namen en indeling: {count} dingen teruggezet, door {who}."
   automations:
     count:
       one: "1 automatisering in Home Assistant."
@@ -1301,7 +1394,7 @@ ui:
       learning: "HouseMind leert hiervan"
       rest: "Blijft zoals het is"
     title: Bestaande automatiseringen
-    note: HouseMind maakt of wist nooit automatiseringen. Het leert van de jouwe en blijft van hun apparaten af zolang ze aan staan. Kan HouseMind het zelf, dan vraagt het of het een automatisering mag uitzetten. Dat kun je altijd terugdraaien.
+    note: "HouseMind maakt of wist nooit automatiseringen. Het leert van de jouwe en blijft van hun apparaten af zolang ze aan staan. Doet HouseMind op Autonoom alles wat een automatisering doet, dan gaat die vanzelf uit. Doet HouseMind het niet meer, dan gaat hij meteen weer aan. Wat je zelf aan- of uitzet, blijft zo."
     none: Er zijn geen automatiseringen in Home Assistant.
     teaches: "Ik leer hiervan: {what}"
     does: "Wat hij doet: {text}"  # in plain words, from AI (B-346)
@@ -1326,13 +1419,14 @@ ui:
       left_alone: "Blijft aan. Iets wat deze automatisering bedient, laat ik op jouw verzoek met rust. Daarom doet de automatisering het."  # B-518
       hand: Blijft aan. Dit is een knop of schakelaar van jullie. Wat hij doet, telt als jullie eigen hand.
       signal: "Blijft aan. Dit is een signaal, zoals een kleur bij het alarm of de deurbel. Het houdt me nergens tegen; alleen laat ik de lamp met rust zolang het duurt."  # E3.52
-      along: "Blijft aan tot ik de regels van deze lampen goed genoeg doe. Dan vraag ik of hij mee uit mag."  # E3.52
+      along: "Blijft aan tot ik deze apparaten zelf bedien op Autonoom. Dan gaat hij vanzelf uit."  # E3.52
       kept: Je hebt gekozen om deze aan te laten.
-      ready: Dit kan ik nu zelf. Mag ik deze automatisering uitzetten?
+      ready: "Dit doe ik zelf op Autonoom. Deze automatisering gaat vanzelf uit, tenzij een andere voor dezelfde apparaten aan blijft."
+      danger: "Blijft aan. Deze automatisering helpt bij gevaar, zoals rook, water of storm. Die zet ik nooit vanzelf uit."  # E3.52
       learning: Blijft aan. Ik leer nog om dit zelf te doen.
   knowledge:  # Wat HouseMind van je huis weet (E3.21, B-343)
     title: "Wat HouseMind van je huis weet"
-    note: "Wat HouseMind zelf niet herkent, leidt het eerst af uit wat apparaten doen, zonder AI. Staat AI aan, dan helpt die met wat overblijft: wat elke entiteit is, ruimtes, schakelaars, automatiseringen en waar de regels twijfelen. AI krijgt daarvoor geen namen van mensen, en geen namen die jullie gaven. Alleen soorten, merk en type van een apparaat, hoe de integratie een entiteit zelf noemt, en de naam van een ruimte zonder namen van mensen. Wat HouseMind denkt, staat hier tot je zegt of het klopt. Ook daarna kun je het altijd weer aanpassen."
+    note: "Wat HouseMind zelf niet herkent, leidt het eerst af uit wat apparaten doen, zonder AI. Staat AI aan, dan helpt die met wat overblijft: wat elke entiteit is, ruimtes, schakelaars, automatiseringen, een duidelijke naam voor een apparaat en waar de regels twijfelen. AI krijgt daarvoor geen namen van mensen, en geen namen die jullie gaven. Alleen soorten, merk en type van een apparaat, hoe de integratie een entiteit zelf noemt, en de naam van een ruimte zonder namen van mensen. Wat HouseMind denkt, staat hier tot je zegt of het klopt. Ook daarna kun je het altijd weer aanpassen."
     recognised:
       one: "Herkend: 1 apparaat herkende HouseMind zelf, zonder AI."
       other: "Herkend: {count} apparaten herkende HouseMind zelf, zonder AI."
@@ -1796,6 +1890,7 @@ ui:
       report: "Het weekoverzicht in woorden"
       unusual: "Iets ongewoons als vraag"
       suggest_rules: "Huisregels voorstellen"
+      names: "Namen voorstellen"
       image: "Een camerabeeld beschrijven"
     alarm:  # the alarm in the Logboek (E9.12, E9.15)
       armed: "Het alarm ({name}) ging aan: {mode}."
@@ -2135,7 +2230,7 @@ ui:
     learning_text: Mag ik leren van wat er in huis gebeurt? Dit blijft in huis. Zonder leren reageer ik alleen op noodgevallen.
     pets: Huisdieren
     pets_text: "Lopen er huisdieren door het huis? Dan telt beweging in hun ruimtes niet als een persoon terwijl het huis slaapt of er niemand thuis is."
-    automations: Je bestaande automatiseringen blijven aan. HouseMind leert ervan en blijft van hun apparaten af. Pas als HouseMind iets zelf kan, vraagt het of het een automatisering mag uitzetten.
+    automations: "Je bestaande automatiseringen blijven aan. HouseMind leert ervan en blijft van hun apparaten af. Pas als HouseMind op Autonoom alles doet wat een automatisering doet, gaat die uit. Stopt HouseMind ermee, dan gaat hij weer aan."
     done: Klaar
     later: Later
   about_text: Een huis dat zelf denkt – rustig, uitlegbaar en veilig.
@@ -2220,6 +2315,18 @@ ui:
     muted_title: "Niet meer tonen"
     muted_none: "Er staan geen meldingen uit."
     muted_hint: "Wat een beheerder met ‘Niet meer tonen’ uitzette. Dat geldt voor iedereen in huis; nood komt altijd."
+naming:  # what HouseMind calls things in Home Assistant, after Doe maar (E14.3)
+  all_lamps: "Alle lampen"
+  lamps: "Lampen"
+  group:
+    light: "Licht"
+    covers: "Gordijnen en zonwering"
+    climate: "Klimaat en lucht"
+    energy: "Energie"
+    security: "Beveiliging"
+    media: "Muziek en tv"
+    household: "Huishouden en tuin"
+    messages: "Meldingen"
 steps:
   "off": "Uit"  # a part that is off (E4.3)
   observe: Observeren
@@ -2598,6 +2705,9 @@ notify:
   automation_given_back:
     one: "De automatisering {names} staat weer aan. Dit doe ik niet meer zelf; zo blijft er niets liggen."
     other: "De automatiseringen {names} staan weer aan. Dit doe ik niet meer zelf; zo blijft er niets liggen."
+  automation_taken_over:  # went off by itself (E3.50)
+    one: "De automatisering {names} staat nu uit: dit doe ik voortaan zelf. Zet je hem weer aan, dan blijft hij aan."
+    other: "De automatiseringen {names} staan nu uit: dit doe ik voortaan zelf. Zet je er een weer aan, dan blijft die aan."
   device_hot: "{name} wordt heet: {temperature}. Een stopcontact of schakelaar die zo warm wordt, kan brandgevaar geven; kijk wat erin zit. Verder doe ik niets."
   device_very_hot: "{name} is erg heet: {temperature}. Dit kan brandgevaar geven: kijk er nu naar, en haal de stekker eruit als dat veilig kan. Verder doe ik niets."
   outside_smoke: "Een sensor buiten ({area}) hoorde een rookalarm. Het komt misschien van de buren; kijk even of alles goed is. Verder doe ik niets."
@@ -2656,6 +2766,7 @@ notify:
     down_update:
       one: "Sinds de update van Home Assistant start de koppeling {name} niet. Daardoor werkt 1 entiteit niet."
       other: "Sinds de update van Home Assistant start de koppeling {name} niet. Daardoor werken {count} entiteiten niet."
+    naming: "Ik zag {count} dingen in Home Assistant die duidelijker kunnen, zoals namen en ruimtes. ‘Bekijken’ laat ze zien."
     overview:
       one: "In Home Assistant is 1 ding om naar te kijken. ‘Bekijken’ laat het zien."
       other: "In Home Assistant zijn {count} dingen om naar te kijken. ‘Bekijken’ laat ze zien."
@@ -2806,7 +2917,6 @@ notify:
     one: "Mag ik dit voortaan zelf doen: {what}? Ik keek {days} dagen mee en had het bijna altijd net zo gedaan. {names} gaat dan uit. {stops}Zet iemand het in een week vaak terug, dan vraag ik het weer en gaat ze weer aan."
     other: "Mag ik dit voortaan zelf doen: {what}? Ik keek {days} dagen mee en had het bijna altijd net zo gedaan. {names} gaan dan uit. {stops}Zet iemand het in een week vaak terug, dan vraag ik het weer en gaan ze weer aan."
   proof_stops: "Dan stopt ook: {what}. "
-  automation_take_over: 'Ik kan nu zelf doen wat de automatisering "{name}" doet. Mag ik die uitzetten? Ik wis niets, en je kunt het altijd terugdraaien.'
   answer:
     from_now: "Voortaan zelf"  # E4.9
     from_now_yes: "Ja, voortaan zelf"
@@ -3527,7 +3637,7 @@ help:
     q6: Wat doet HouseMind nooit?
     a6: Het zet nooit een alarm uit, doet nooit een slot open en opent nooit een garagedeur, poort of deur. Ook niet bij nood.
     q7: Wat gebeurt er met mijn automatiseringen?
-    a7: "HouseMind maakt of wist nooit automatiseringen en blijft van hun apparaten af. Zet je in Brein bij ‘Klaar voor autonomie?’ een regel op Autonoom, dan zet HouseMind de automatisering die hem stuurt meteen uit en doet het zelf; doet ze meer, dan vraagt het eerst. Ging alles wat zij doet vaak genoeg goed, dan vraagt HouseMind het één keer bij Wacht op jou; na ja gaat ze uit en doet HouseMind het zelf. Gaat het terug naar Voorstellen of Observeren, dan gaat de automatisering meteen weer aan. Terugdraaien kan altijd."
+    a7: "HouseMind maakt of wist nooit automatiseringen en blijft van hun apparaten af zolang ze aan staan. Doet HouseMind op Autonoom alles wat een automatisering doet, dan gaat ze vanzelf uit, ook een nieuwe. Doet HouseMind het niet meer, dan gaat ze meteen weer aan. Doet ze ook iets anders, of helpt ze bij gevaar zoals rook of water, dan blijft ze aan en laat HouseMind haar apparaten met rust. Wat je zelf aan- of uitzet, blijft zo. Je ziet het in Brein bij ‘Klaar voor autonomie?’."
     q8: "Kan HouseMind de auto laden?"
     a8: "Nee. HouseMind stuurt de lader en de thuisbatterij niet. Op het tabblad Energie zie je wel hoe vol de auto is en of hij laadt. Vraag {name} bijvoorbeeld ‘laad de auto vol voor 7:00’, dan zegt ze het goedkoopste moment."
     q9: "Hoe weet ik of het iets oplevert?"
@@ -3571,7 +3681,7 @@ help:
     q28: "Wat doet de Check-up?"
     a28: "HouseMind kijkt elk uur wat er stuk is in Home Assistant, ook back-ups en schijf. Iets belangrijks komt meteen als melding; ‘Bekijken’ laat zien wat er is. De hele pagina Check-up staat op Expert in het menu."
     q29: "Telt een knop of wandschakelaar als een automatisering?"
-    a29: "Nee. Een automatisering die alleen start als iemand op een knop drukt of een schakelaar omzet, is jullie eigen hand, wat ze ook bedient: lampen, gordijnen, muziek, verwarming, een scène of het alarm, ook als er een bericht bij gaat. HouseMind bedient die apparaten gewoon mee en vraagt nooit om haar uit te zetten; de knop blijft werken. Wat ze doet, telt als iets wat jullie deden, dus HouseMind blijft daarna even van het apparaat af. De schakelaar zelf zet HouseMind nooit om; zet de automatisering alleen diezelfde schakelaar om, dan blijft het een gewone lamp. Het alarm zet HouseMind nooit uit en een slot opent het nooit."
+    a29: "Nee. Een automatisering die alleen start als iemand op een knop drukt of een schakelaar omzet, is jullie eigen hand, wat ze ook bedient: lampen, gordijnen, muziek, verwarming, een scène of het alarm, ook als er een bericht bij gaat. HouseMind bedient die apparaten gewoon mee en zet haar nooit uit; de knop blijft werken. Wat ze doet, telt als iets wat jullie deden, dus HouseMind blijft daarna even van het apparaat af. De schakelaar zelf zet HouseMind nooit om; zet de automatisering alleen diezelfde schakelaar om, dan blijft het een gewone lamp. Het alarm zet HouseMind nooit uit en een slot opent het nooit."
     q30: "Wat zie ik bij Netwerk?"
     a30: "Kies bij Huis › Ruimtes ‘Netwerk’. {name} staat in het midden, met haar woord eronder; om haar heen de ruimtes, met hun apparaten als stipjes. Doet HouseMind iets, dan stroomt twintig seconden een lijn van de ruimte via {name} naar het apparaat: ‘stroomt nu’. Eronder blijft staan wat het laatst deed, met de tijd en ‘Waarom?’. Vraagt HouseMind iets, dan blijft een stippellijn staan zolang de vraag open is: ‘wacht op jou’. Eronder staan de vraag en ‘Doe het’ en ‘Nu niet’. Staat AI aan, dan zie je een gestippelde ring om {name}: de AI denkt mee, maar beslist niet."
     q31: "Hoe weet HouseMind of het ochtend, avond of nacht is?"
@@ -3579,7 +3689,7 @@ help:
     q32: "Wanneer doet HouseMind iets voortaan zelf?"
     a32: "Als het vaak genoeg goed ging: standaard 85 van de 100 keer, 10 keer gezien, in minstens een week. Dan staat er één vraag bij ‘Wacht op jou’, die niet verloopt: ‘Ja, voortaan zelf’, ‘Nog niet’ of ‘Nooit’. Eén ja is genoeg. Stuurt een automatisering het, dan krijgt alleen een beheerder de vraag, en gaat ze na ja uit. Zet iemand het in een week twee keer terug, dan vraagt HouseMind het weer eerst en gaat de automatisering weer aan."
     q33: "Houdt het licht van het alarm of de deurbel een ruimte tegen?"
-    a33: "Nee. Zo'n automatisering geeft een signaal: een kleur of een knipper, die niet begint door iemand in de ruimte, een deur, de zon of de tijd. Ook een lamp die knippert bij slechte lucht hoort daarbij, en een schakelaar die een lamp is: binnen een minuut heen en weer terug is een knipper. Ze blijft aan, houdt niets tegen en HouseMind leert er niets van. Zolang het signaal duurt, blijft HouseMind van de lamp af. Blijft de lamp daarna aan, zoals bij een alarm dat afgaat, dan tot die lamp verandert. Een automatisering die alleen lampen schakelt, gaat mee in de vraag zodra hun regels bewezen zijn. Doet ze meer, zoals ook een stopcontact schakelen, dan blijft ze aan en houdt ze alleen haar eigen lamp."
+    a33: "Nee. Zo'n automatisering geeft een signaal: een kleur of een knipper, die niet begint door iemand in de ruimte, een deur, de zon of de tijd. Ook een lamp die knippert bij slechte lucht hoort daarbij, en een schakelaar die een lamp is: binnen een minuut heen en weer terug is een knipper. Ze blijft aan, houdt niets tegen en HouseMind leert er niets van. Zolang het signaal duurt, blijft HouseMind van de lamp af. Blijft de lamp daarna aan, zoals bij een alarm dat afgaat, dan tot die lamp verandert. Een automatisering die alleen apparaten bedient die HouseMind op Autonoom doet, gaat vanzelf uit. Doet ze meer, zoals ook een stopcontact schakelen, dan blijft ze aan en houdt ze alleen haar eigen apparaten."
     q34: "Wanneer gaan de gordijnen in de slaapkamer open?"
     a34: "Als je uit bed bent, niemand meer in die ruimte slaapt en het buiten licht is. Ziet een sensor wie er in bed ligt of in de ruimte is, dan wacht HouseMind tot die een paar minuten leeg is. Zonder zo'n sensor doet het ze alleen open als iedereen weg is, of op een moment dat het van jullie leerde. In een ruimte waar vannacht niemand sliep, gaan ze open met de rest van het huis."
     q35: "Ik heb een apparaat toegevoegd. Krijgt het vanzelf regels?"
@@ -3630,7 +3740,7 @@ help:
     q23: "Hoe verwijder ik HouseMind?"
     a23: "Ga naar Huisinstellingen › Opnieuw beginnen › HouseMind verwijderen en tik op ‘Alles teruggeven’. Automatiseringen die HouseMind uitzette, gaan weer aan en de koppeling in Home Assistant gaat weg. Verwijder daarna de App in Home Assistant. Noodreacties werken tot dan."
     q24: "Wat doet de Check-up?"
-    a24: "In het menu bij Check-up kijkt HouseMind elk uur wat er stuk is, ook back-ups en schijf; ‘Nu nakijken’ kijkt meteen. Het wist nooit iets; uitzetten kan na je ja, met ‘Terugzetten’. ‘Bewust uit’, ‘Laat zo’, ‘Geen dubbele’ en ‘Bewust houden’ stoppen een vraag. Iets belangrijks komt meteen, met ‘Bekijken’."
+    a24: "In het menu bij Check-up kijkt HouseMind elk uur wat er stuk is, ook back-ups en schijf; ‘Nu nakijken’ kijkt meteen. Het wist nooit iets; uitzetten kan na je ja, met ‘Terugzetten’. ‘Namen en indeling’ stelt duidelijke namen, ruimtes, labels en categorieën voor; pas na ‘Doe maar’ verandert er iets, en ‘Zet terug’ kan altijd. ‘Bewust uit’, ‘Laat zo’, ‘Geen dubbele’ en ‘Bewust houden’ stoppen een vraag. Iets belangrijks komt meteen, met ‘Bekijken’."
     q25: "Kan ik uitzetten dat {name} zelf haar venster opent?"
     a25: "Ja, voor het hele huis. Een beheerder zet het bij Huisinstellingen, in de groep {name}, uit. Dan springt haar vraag bij niemand meer open en wacht hij in Logboek. Tik op {name} of op ‘Vraag {name}’, dan stelt ze hem alsnog. Een eigen keuze per persoon is er niet meer."
     q26: "Wat zie ik bij Netwerk?"
@@ -3640,6 +3750,8 @@ help:
     q28: "Hoe stel ik de standen van een lamp in?"  # Standen voor lampen (E5.11)
     a28: "Elke lamp dimt anders: 40% is bij de ene lamp nog fel en bij de andere al schemer. Daarom heeft elke lamp vier standen: Gedimd, Normaal, Helder en Maximaal. Kies als beheerder op Expert in Brein het tabje Apparaten en entiteiten, en tik bij een lamp op ‘Standen’. Schuif per stand naar het percentage dat bij die lamp goed voelt, en kies de kleur: die volgt het dagritme, of je zet hem vast van warm tot wit. Met ‘Proef’ gaat de lamp zelf naar die stand; ‘Laat alle vier zien’ loopt ze af. Zolang het venster open is, blijft HouseMind van de lamp af. Met ‘Klaar’ of als je het venster sluit, staat hij weer zoals hij was. Tik op ‘Bewaren’: dat geldt alleen voor deze lamp. Met ‘Proef een stand’ bij een ruimte zie je of alle lampen daar bij elkaar passen. HouseMind praat daarna in standen: ‘Mag ik de eetkamer op Gedimd zetten?’"
 daily_words:
+  hazard: "rook, rookmelder, brand, gas, koolmonoxide, lek, lekkage, waterlek, inbraak, sirene"  # a danger in a sensor's name: what it starts never goes off by itself (E3.52)
+  storm: "wind, windsnelheid, windstoot, windstoten, storm, regen, neerslag, vorst, hagel"  # bad weather, the same
   fault_danger: "oververhit, te heet, overbelast, overspanning, overstroom, te hoge stroom"  # a device's own fault that can be dangerous (E9.29)
   camera_dark: "is donker, donker"  # a camera's own sensor that says it is dark (30-11-2026)
   grid_meter: "afname, afgenomen, levering, geleverd, verbruik, verbruikt, elektriciteitsmeter, slimme meter, stroommeter"  # what a grid meter is called (Check-up, B-267)

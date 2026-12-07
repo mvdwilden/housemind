@@ -58,7 +58,7 @@ async def _taken_over(hm: HouseMind, clock: Any) -> None:
     hm.learning.steps[("light_on_entry", "hall")] = Step.AUTONOMOUS  # its own room (20.12)
     await clock.advance(16 * 60)
     await hm.tick()
-    assert (await hm.answer_automation(HALL, True, "demo-user-1"))["ok"]
+    await hm.settled()
     assert hm.automations.status[HALL] is Status.TURNED_OFF
 
 

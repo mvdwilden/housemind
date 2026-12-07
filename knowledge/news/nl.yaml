@@ -1,5 +1,24 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.26":
+  one: "Doet HouseMind iets op Autonoom, dan gaat de automatisering daarvoor nu vanzelf uit, en weer aan als HouseMind ermee stopt."
+  list:
+    - "Doet HouseMind op Autonoom alles wat een automatisering doet, dan gaat die vanzelf uit, zonder vraag. Dat geldt voor lampen, gordijnen, verwarming en alles wat HouseMind verder bedient."
+    - "Maak je later een nieuwe automatisering voor zo'n apparaat, dan gaat ook die vanzelf uit. De beheerders krijgen daar een bericht van."
+    - "Doet HouseMind het niet meer, bijvoorbeeld omdat je het terugzet of met rust laat, dan gaat de automatisering meteen weer aan."
+    - "Wat je zelf aan- of uitzet, blijft zo."
+    - "Doet een automatisering ook iets wat HouseMind niet doet, dan blijft ze aan en laat HouseMind haar apparaten met rust. Knoppen, signalen en hulp bij gevaar, zoals rook, water of storm, blijven altijd aan."
+    - "De handleiding heeft een nieuw uiterlijk, met tekeningen en duidelijke stappen."
+    - "Na de update hoef je niets opnieuw in te stellen."
+"0.4.25":
+  one: "De Check-up stelt nu duidelijke namen, ruimtes, labels en categorieën voor, en past ze aan in Home Assistant als jij ja zegt."
+  list:
+    - "Nieuw in de Check-up: Namen en indeling. Je ziet wat in Home Assistant onduidelijk is, zoals een technische naam of een lamp zonder ruimte, en wat HouseMind ervan zou maken."
+    - "Vink aan wat je wilt, pas een naam zelf aan als je dat mooier vindt, en tik op Doe maar. Pas dan verandert er iets."
+    - "De regel: de naam zegt wat het is, de ruimte zegt waar het staat. Doen jullie het anders, dan volgt HouseMind jullie manier."
+    - "Je automatiseringen en dashboards blijven werken, en de oude naam ook als je hem zegt. Met Zet terug is alles weer zoals het was."
+    - "Staat AI aan, dan bedenkt die een gewone naam voor een apparaat met alleen een code. Zonder AI werkt de rest ook."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.24":
   one: "Laat je iets met rust, dan is HouseMind daar nu eerlijk over, en de rest van het huis werkt gewoon door."
   list:

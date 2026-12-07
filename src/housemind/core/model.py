@@ -90,6 +90,9 @@ class Device:
     # when HA does not list them (E3.28).
     identifiers: tuple[str, ...] = ()
     labels: tuple[str, ...] = ()  # label ids (E3.14)
+    service: bool = False  # a program or an add-on, no real device (E14.3)
+    disabled: bool = False
+    named_by_person: bool = False  # a person gave it this name; else its integration did
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,6 +122,9 @@ class Entity:
     # of their own: then that name never goes to an AI (E12.9).
     original_name: str | None = None
     named_by_person: bool = False
+    # Home Assistant puts its device's name in front of its own itself (E14.3): a new name for
+    # the device is then its new name too.
+    follows_device: bool = False
     icon: str | None = None  # the icon a person chose in HA ("mdi:fridge"; E11.15), not HA's own
     # "light", "sensor" …: worked out once, not at each of the many times a round asks for it
     # (code QA 3, punt 14).

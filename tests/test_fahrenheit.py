@@ -21,6 +21,7 @@ from housemind.core.clock import SimulatedClock
 from housemind.core.model import Device, Entity, State, StateChange
 from housemind.demo.houses import load_demo_house
 from housemind.energy.own import Owned
+from housemind.ha.adapter import HAAutomation, HATrigger
 from housemind.ha.fake import FakeHomeAssistant
 from housemind.ha.units import Units
 from housemind.ha.websocket import WebSocketHomeAssistant
@@ -392,3 +393,29 @@ async def test_a_house_in_celsius_passes_untouched() -> None:
     assert units.state(state) is state
     data = {"temperature": 20.5}
     assert units.action("climate.set_temperature", "climate.living", data) is data
+
+
+def test_what_starts_an_automation_is_read_in_degrees_celsius_too() -> None:
+    """ "Below 41" is frost in a house in Fahrenheit and a warm day in one in Celsius: an automation
+    that guards against frost is known by it (E3.52)."""
+    units = Units("°F")
+    sensor = Entity("sensor.out", "reg-out", "Out", device_class="temperature", unit="°F")
+    humid = Entity("sensor.damp", "reg-damp", "Damp", device_class="humidity", unit="%")
+    units.entity(sensor)
+    units.entity(humid)
+    frost = HAAutomation(
+        "automation.frost",
+        "Frost",
+        True,
+        triggers=(
+            HATrigger("numeric_state", ("sensor.out",), below=41),
+            HATrigger("numeric_state", ("reg-out",), above=86),
+            HATrigger(
+                "numeric_state", ("climate.hall",), attribute="current_temperature", below=50
+            ),
+            HATrigger("numeric_state", ("sensor.damp",), above=70),
+        ),
+    )
+    read = [(t.below, t.above) for t in units.automation(frost).triggers]
+    assert read == [(5, None), (None, 30), (10, None), (None, 70)]
+    assert Units("°C").automation(frost) is frost

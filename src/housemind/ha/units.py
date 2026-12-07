@@ -13,7 +13,7 @@ from typing import Any
 
 from housemind.core.degrees import CELSIUS, FAHRENHEIT, is_fahrenheit, to_celsius, to_fahrenheit
 from housemind.core.model import Entity, HouseModel, State
-from housemind.ha.adapter import HAAutomation, HAScript, HAStep, HistoryChange
+from housemind.ha.adapter import HAAutomation, HAScript, HAStep, HATrigger, HistoryChange
 
 _THERMOSTATS = ("climate", "water_heater")
 # What a thermostat says in Home Assistant's own unit, whatever unit the device itself has.
@@ -53,6 +53,7 @@ class Units:
     _numbers: set[str] = field(default_factory=set)  # entities set by number, in Fahrenheit
     _inches: dict[str, bool] = field(default_factory=dict)  # weather entity → rain in inches
     _warm: dict[str, bool] = field(default_factory=dict)  # weather entity → in Fahrenheit
+    _sensors: set[str] = field(default_factory=set)  # what measures in Fahrenheit, by either id
 
     @property
     def fahrenheit(self) -> bool:
@@ -128,6 +129,8 @@ class Units:
     def entity(self, entity: Entity) -> Entity:
         """The unit and the limits the registry keeps of an entity."""
         unit = CELSIUS if entity.unit == FAHRENHEIT else entity.unit
+        if unit != entity.unit:
+            self._sensors |= {entity.entity_id, entity.registry_id}
         limits = entity.capabilities
         if self.fahrenheit and entity.domain in _THERMOSTATS:
             limits = _converted(limits, _THERMOSTAT_KEYS)
@@ -141,10 +144,24 @@ class Units:
         return model
 
     def automation(self, automation: HAAutomation) -> HAAutomation:
-        """What an automation sets a thermostat to."""
+        """What an automation sets a thermostat to, and the temperature that starts it."""
+        triggers = tuple(self._trigger(t) for t in automation.triggers)
+        if triggers != automation.triggers:
+            automation = replace(automation, triggers=triggers)
         if not self.fahrenheit:
             return automation
         return replace(automation, steps=self._steps(automation.steps))
+
+    def _trigger(self, trigger: HATrigger) -> HATrigger:
+        if trigger.attribute is None:
+            warm = bool(self._sensors & set(trigger.entity_ids))
+        else:
+            warm = self.fahrenheit and trigger.attribute == "current_temperature"
+        if not warm:
+            return trigger
+        below = None if trigger.below is None else _celsius(trigger.below)
+        above = None if trigger.above is None else _celsius(trigger.above)
+        return replace(trigger, below=below, above=above)
 
     def script(self, script: HAScript) -> HAScript:
         return replace(script, steps=self._steps(script.steps)) if self.fahrenheit else script

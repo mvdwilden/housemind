@@ -1,0 +1,26 @@
+# Names and order in Home Assistant (E14.3): words HouseMind needs to see that a name, a label or
+# a category could be clearer. Nothing here knows one house; a house may add words in its own file.
+
+# Words in capitals that are no abbreviation of a room.
+not_short: [led, usb, pir, rgb, rgbw, hdmi, nas, ups, hub, hvac, dsmr, vmc, wtw, mev, tvoc, voc, dab, poe, lan, wan, wifi, ap, ipad, imac, pv, ev, ir, rf, cct, ble, nfc]
+# Two capitals after four digits that are a unit, so no postcode: "2000 LM".
+units: [lm, kw, wh, kwh, mw, va, hz, db, mm, cm, km, kg, gb, mb, tb, pm, am, rh, lx, lux, bt, pa, ah]
+# Small words around a room's name that go with it: "Lamp in de keuken" → "Lamp".
+joining:
+  nl: [in, op, bij, van, voor, aan, de, het, een]
+  en: [in, on, at, of, for, the, a, an, by]
+  de: [in, im, am, auf, an, bei, von, vom, der, die, das, dem, den, für]
+  fr: [dans, sur, de, du, des, le, la, les, au, aux, à, en, pour]
+# The groups automations, scripts and scenes are ordered in, and a switch's label. "parts" are the
+# parts of the filters; "words" find a category or label the house has already, in any language.
+groups:
+  light: {parts: [lighting], icon: "mdi:lightbulb", words: [light, lights, lighting, licht, lichten, verlichting, lampen, beleuchtung, lampe, lampen, eclairage, lumiere, lumieres]}
+  covers: {parts: [covers], icon: "mdi:blinds", words: [curtain, curtains, blind, blinds, shutter, shutters, shades, gordijn, gordijnen, zonwering, rolluiken, vorhange, rollladen, beschattung, rideaux, volets, stores]}
+  climate: {parts: [climate, air], icon: "mdi:thermometer", words: [climate, heating, cooling, hvac, ventilation, air, klimaat, verwarming, ventilatie, lucht, klima, heizung, luftung, climat, chauffage]}
+  energy: {parts: [], icon: "mdi:lightning-bolt", words: [energy, energie, solar, zonnepanelen, zonne energie, batterij, thuisbatterij, home battery, strom, photovoltaik, heimspeicher, solaire, electricite, power, stroom, ev, laadpaal, wallbox]}
+  security: {parts: [security], icon: "mdi:shield-home", words: [security, safety, alarm, beveiliging, veiligheid, sicherheit, securite]}
+  media: {parts: [media], icon: "mdi:music", words: [media, music, muziek, musik, musique, tv, audio, entertainment]}
+  household: {parts: [cleaning, garden, water], icon: "mdi:home", words: [household, cleaning, garden, huishouden, schoonmaken, tuin, haushalt, garten, menage, maison, jardin, appliances, apparaten]}
+  messages: {parts: [messages], icon: "mdi:bell", words: [notification, notifications, messages, alerts, meldingen, berichten, benachrichtigungen, meldungen, notifications, messages]}
+# What an automation, script or scene is called when it is about energy.
+energy: [energie, energy, stroom, zonnepanelen, zonnepaneel, thuisbatterij, teruglevering, laadpaal, dynamisch tarief, solar, home battery, electricity price, wallbox, strompreis, heimspeicher, solaranlage, photovoltaik, panneaux solaires, batterie domestique, borne de recharge]

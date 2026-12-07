@@ -167,6 +167,7 @@ from housemind.parts.emergencies import EmergenciesPart
 from housemind.parts.ha_changes import HAChangesPart
 from housemind.parts.heat_cool import HeatCoolPart
 from housemind.parts.labels import LabelsPart
+from housemind.parts.naming import NamingPart
 from housemind.parts.proof import ProofPart
 from housemind.parts.rules_follow import RulesFollowPart
 from housemind.parts.testing import Play, Quarter, TestingPart, Try
@@ -302,6 +303,7 @@ class HouseMind(
     VestaPart,
     LabelsPart,
     TidyPart,
+    NamingPart,
     UnderstandingPart,
     WordsPart,
     IntegrationLink,
@@ -413,11 +415,12 @@ class HouseMind(
         self._kept_off: set[str] = set()  # devices of automations that are on (E3.50)
         # Automations an administrator wants kept off after a step back (E4.25).
         self._keep_off_chosen: set[str] = set()
-        self._left_back: set[str] = set()  # given back, as its devices are left alone (B-518)
+        self._agreed: set[str] = set()  # off after a yes, though they do more (E4.25)
+        self._tried_off: dict[str, datetime] = {}  # did not go off by itself, when (E3.50)
         self._proof_answers: dict[str, dict[str, str]] = {}  # E4.9: "not yet" and "never"
         self._proof_offers: dict[str, list[str]] = {}  # the question → the automations in it
         self._proof_memo: dict[tuple[str, str], bool] | None = None
-        self._lamp_rules: dict[str, list[tuple[str, str]]] = {}  # E3.52: found once per sync
+        self._device_rules: dict[str, list[tuple[str, str]]] = {}  # E3.52: found once per sync
         self.learning_allowed = False  # B-20: only after a "yes"
         # Starting again (E13.4, E13.17, E13.18, E13.20): "Nog niet actief" until an administrator
         # finished the
@@ -448,6 +451,7 @@ class HouseMind(
         self.skill_params: dict[str, dict[str, Any]] = {}
         self.scripts: list[HAScript] = []  # Home Assistant's scripts, read only (E1.12, E11.45)
         self._tidy_setup()  # Home Assistant tidy (E14.1, B-235)
+        self._naming_setup()  # names and order in Home Assistant (E14.3)
         # Learning from the history in Home Assistant (E4.14): the reading, and what it said.
         self.history_status = history.HistoryStatus()
         self.history_automations: dict[str, history.AutomationHistory] = {}
@@ -710,6 +714,7 @@ class HouseMind(
         )
         await history.load(self)
         await self.automations.load()
+        await self.load_agreed()
         await self._sync_automations()
         await self._daylight_start(self.clock.now())
         await self._test_start()  # a test still open before a restart goes back (B-394)
@@ -2898,6 +2903,8 @@ class HouseMind(
             # The thumbs from before they left the app (B-505): kept until they age out, no
             # longer theirs.
             "UPDATE thumbs SET user_id = NULL WHERE user_id = ?",
+            "UPDATE naming_changes SET user_id = NULL WHERE user_id = ?",
+            "UPDATE naming_changes SET back_by = NULL WHERE back_by = ?",
         ):
             await self.db.execute(sql, (user_id,))
         await self.db.execute("DELETE FROM notifications WHERE concerns = ?", (f"user:{user_id}",))
@@ -3292,8 +3299,6 @@ class HouseMind(
         self.gate.state.excluded = set(await self.setting("excluded") or [])
         kept = await self.db.get_setting("automation_keep_off", []) or []
         self._keep_off_chosen = {str(e) for e in kept}  # E4.25
-        back = await self.db.get_setting("automation_left_back", []) or []
-        self._left_back = {str(e) for e in back}
         self._proof_answers = dict(await self.db.get_setting("proof_answers", {}) or {})  # E4.9
         self._proof_offers = dict(await self.db.get_setting("proof_offers", {}) or {})
         # Devices an administrator added to the hard limits: the list only grows (E9.3).
@@ -3319,9 +3324,9 @@ class HouseMind(
     ) -> dict[str, Any]:
         """Before removing HouseMind (E13.19): every automation HouseMind switched off goes back
         on, all domains go back to Observe, and the link in HA goes (the device, the Assist
-        agent and her own pipeline). ``False`` takes it up again as before; the automations
-        then stay on until an administrator says yes again (E3.50), and the link can be placed
-        again."""
+        agent and her own pipeline). ``False`` takes it up again as before: what
+        HouseMind then does on Autonomous, an automation no longer has to (E3.50), and the link
+        can be placed again."""
         failed: list[str] = []
         linked = True
         if yes:
@@ -3467,7 +3472,6 @@ class HouseMind(
         await self._load_house_settings()
         if key == "excluded":
             # What is left alone is the automation's again, at once; and the other way (B-518).
-            self.forget_lamp_rules()
             await self.match_automations(None)
         if key in ("consent_learning", "history_learning") and value is True:
             if self.history_status.read_at is None:

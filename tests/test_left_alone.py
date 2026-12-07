@@ -186,7 +186,7 @@ async def test_also_when_only_one_of_its_lamps_is_left_alone(tmp_path: Path) -> 
 
 async def test_left_alone_first_then_autonomous_switches_no_automation_off(tmp_path: Path) -> None:
     """The lamp is left alone already, and then the room goes to Autonomous: the automation
-    stays on and nobody is asked to switch it off."""
+    stays on and nobody is asked to switch it off. No longer left alone: off by itself (E3.50)."""
     hm, _clock, ha = await start(tmp_path, {HALL: HALL_CONFIG})
     await _expert(hm)
     await _seen(hm)
@@ -196,9 +196,9 @@ async def test_left_alone_first_then_autonomous_switches_no_automation_off(tmp_p
     assert "question" not in await _row(hm, "light_on_entry", "hall")
     assert not (await hm.turn_off_automation(HALL, "demo-user-1", along=True))["ok"]
     assert ha.states[HALL].state == "on"
-    await hm.set_house_setting("excluded", [])  # it was never HouseMind's: the row asks
-    assert ha.states[HALL].state == "on"
-    assert (await _row(hm, "light_on_entry", "hall"))["question"]["kind"] == "off"
+    await hm.set_house_setting("excluded", [])
+    assert ha.states[HALL].state == "off"
+    assert "question" not in await _row(hm, "light_on_entry", "hall")
     await hm.stop()
 
 
@@ -234,8 +234,8 @@ async def test_after_a_restart_it_is_still_taken_again(tmp_path: Path) -> None:
     await hm.set_admin_step("light_on_entry@hall", "autonomous", "demo-user-1")
     await hm.set_house_setting("excluded", ["light.hall"])
     assert ha.states[HALL].state == "on"
-    hm._left_back = set()
-    await hm._load_house_settings()  # as at a start
+    await hm.load_agreed()  # as at a start
+    await hm._load_house_settings()
     await hm.set_house_setting("excluded", [])
     assert ha.states[HALL].state == "off"
     await hm.stop()

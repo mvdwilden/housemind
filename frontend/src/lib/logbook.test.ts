@@ -94,6 +94,18 @@ describe("the logbook (E11.34)", () => {
     expect(logId(ai)).toBe("ai-5");
   });
 
+  it("names and rooms changed after 'Doe maar' are something HouseMind did, found by their words (E14.3)", () => {
+    const named: LogItem = {
+      type: "naming", id: "2026-12-07T11:00:00+00:00", back: false,
+      text: "Namen en indeling: 2 dingen aangepast in Home Assistant, door Bewoner 1.", ...when("2026-10-19", "10:00"),
+    };
+    const lines = [...items, named];
+    expect(kindOf(named)).toBe("done");
+    const defs = logFilters(lines, 2, (key: string) => key);
+    expect(filtered(lines, defs, { kind: ["done"] })).toContain(named);
+    expect(filtered(lines, defs, {}, "namen en indeling", logText)).toEqual([named]);
+  });
+
   it("what was said aloud is a message of the house, found by its room and its words (E10.11)", () => {
     const said: LogItem = {
       type: "said", id: 9, kind: "briefing", title: "Vandaag in het kort, hardop gezegd in Keuken",

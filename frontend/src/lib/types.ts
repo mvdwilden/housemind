@@ -608,7 +608,7 @@ export interface LampEventView {
 export interface AutomationView {
   id: string;
   name: string;
-  state: "taken_over" | "still_off" | "off" | "unreadable" | "hand" | "signal" | "along" | "stays" | "kept" | "ready" | "asked" | "learning";
+  state: "taken_over" | "still_off" | "off" | "unreadable" | "hand" | "signal" | "danger" | "left_alone" | "along" | "stays" | "kept" | "ready" | "asked" | "learning";
   text: string;
   teaches: string[];
   canTurnOff: boolean;
@@ -977,6 +977,33 @@ export interface TidyView {
   off: { target: string; name: string; kind: "entity" | "automation"; reason: string; at: string }[]; // B-243
   decided: { key: string; choice: string; name: string; at: string; count?: number }[]; // B-244
   marks: { target: string; name: string; how: string; start: string | null; end: string | null; until: string | null; reviewAt: string; at: string }[]; // B-239
+}
+
+/** Namen en indeling in Check-up (E14.3): one proposal, as Nu → Voorstel. */
+export interface NamingItem {
+  key: string;
+  kind: "room" | "name" | "label" | "category";
+  name: string; // what it is called now
+  room: string | null;
+  icon: string | null;
+  now: string; // its room, name or labels now, in words; empty: none
+  to: string; // the proposal in words; empty: a person says it
+  value: string; // the proposal as Home Assistant knows it: a name, or an id
+  fresh: boolean; // a new label or category
+  why: string;
+  params: Record<string, string | number>;
+  ticked: boolean;
+  ai: boolean;
+  helps: boolean; // HouseMind itself gets wiser from it
+  joins: boolean; // it will join the rules of its new room
+  warns: string[]; // automations that steer the whole room or label
+  warnsMore: number;
+}
+export interface NamingView {
+  style: "keep" | "short"; // the room in the names
+  rooms: { id: string; name: string }[];
+  items: NamingItem[];
+  done: { id: number; at: string; kind: NamingItem["kind"]; name: string; now: string; was: string }[];
 }
 
 /** The rhythm of the house (E3.41, E3.42, chapter 35). */

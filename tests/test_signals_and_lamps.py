@@ -2,7 +2,7 @@
 
 A signal – the colour of the alarm, the blink of the doorbell – does not light a room: it holds
 nothing, teaches nothing and stays on, and HouseMind keeps off the lamp while it lasts. An
-automation that teaches nothing but only switches lamps of rules goes along in their one question.
+automation that teaches nothing but only operates devices of rules goes along in their question.
 One that does more keeps its own lamp, not the room.
 """
 
@@ -360,10 +360,10 @@ def test_a_lamp_in_a_signal_is_no_light_of_the_room() -> None:
     assert not engine._signalling("light.other", clock.now())
 
 
-# -- along with its lamps --------------------------------------------------------------------
+# -- along with its devices -----------------------------------------------------------------
 
 
-async def test_lamps_only_goes_along_in_the_one_question(tmp_path: Path) -> None:
+async def test_devices_only_goes_along_in_the_one_question(tmp_path: Path) -> None:
     """It teaches nothing, but all it does is what proven rules do with their lamps: named in the
     question and off with the yes. A step back brings it on again."""
     hm, clock, ha = await start(tmp_path, {HALL: HALL_CONFIG, TV_OFF: TV_OFF_CONFIG})
@@ -372,9 +372,9 @@ async def test_lamps_only_goes_along_in_the_one_question(tmp_path: Path) -> None
     _prove(hm, OFF)
     await hm._sync_automations()
     reading = hm.automations.readings[TV_OFF]
-    assert reading.lamps_only and not reading.learned and not reading.signal
+    assert reading.devices_only and not reading.learned and not reading.signal
     assert reading.domains == {"lighting"}
-    assert hm.lamp_rules(reading) == [OFF]
+    assert hm.device_rules(reading) == [OFF]
     assert automation_state(hm, reading, False) == "along"
     await _review(hm)
     card = await _about(hm, "automation:")
@@ -411,7 +411,7 @@ async def test_it_waits_for_every_rule_of_its_lamps(tmp_path: Path) -> None:
     # The rule that puts lamps out is not proven: nothing to take over yet.
     hm.learning.steps[OFF] = Step.PROPOSE
     hm.learning.first_seen[OFF] = hm.clock.now()
-    hm.forget_lamp_rules()
+    hm.forget_device_rules()
     await _review(hm)
     assert await _about(hm, "automation:") is None
     _prove(hm, OFF)
@@ -432,7 +432,7 @@ async def test_a_message_in_it_means_it_does_not_go_along(tmp_path: Path) -> Non
     _prove(hm, OFF)
     await hm._sync_automations()
     reading = hm.automations.readings[TV_OFF]
-    assert not reading.lamps_only and hm.lamp_rules(reading) == []
+    assert not reading.devices_only and hm.device_rules(reading) == []
     assert not hm.can_go(reading)
     await hm.stop()
 

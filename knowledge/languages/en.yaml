@@ -1012,7 +1012,7 @@ ui:
       also: "Also in other rooms: {names}"
   tidy:  # Check-up (E14.1, B-245)
     title: "Home Assistant check-up"
-    intro: "HouseMind checks every hour whether something is broken in Home Assistant. It never deletes anything and never changes what you made."
+    intro: "HouseMind checks every hour whether something is broken in Home Assistant. It never deletes anything and only changes something when you say so."
     count:
       one: "1 thing to look at"
       other: "{count} things to look at"
@@ -1291,6 +1291,99 @@ ui:
       battery_settings: "The home battery {name} is not in Home Assistant's energy settings."
       charger_settings: "The charge point {name} is not in Home Assistant's energy settings."
       sum: "Today {kwh} kWh more went out than came in. A measurement is probably missing."
+  naming:  # Names and order in Check-up (E14.3)
+    title: "Names and order"
+    intro: "Clear names help you in Home Assistant, and help me to know what a device does. I only change something when you tap Go ahead."
+    rule: "The rule: the name says what it is, the room says where it is."
+    none: "Everything has a clear name and place."
+    none_here: "Everything is clear here."
+    kind:
+      room: "Room"
+      name: "Name"
+      label: "Label"
+      category: "Category"
+    style: "Room in the name"
+    keep: "Keep"
+    short: "Remove"
+    keep_note: "The room may stay in the name. I only mention what differs."
+    short_note: "Short names. Home Assistant adds the room itself."
+    nothing_now:
+      room: "no room"
+      name: "no name"
+      label: "no label"
+      category: "no category"
+    becomes: "becomes"
+    choose: "Choose this proposal for {name}"
+    helps: "helps HouseMind"
+    fresh:
+      label: "new label"
+      category: "new category"
+    why:
+      room:
+        no_room: "The name mentions {room}."
+        no_room_choose: "This has no room yet. Choose one."
+        group: "The lamps in this group are in {room}."
+        other_room: "The name mentions {room}, but it is somewhere else."
+      name:
+        technical: "This is a technical name."
+        short: "‘{short}’ fits {room}."
+        postcode: "There is an address in the name."
+        as_room: "It has the same name as the room."
+        style: "Most things in your home are named like this."
+        style_short: "The room does not need to be in the name."
+        twice: "This name is there twice in the same room."
+        own: "I do not know a good name for it. Type one yourself."
+      label:
+        like_rest: "{count} of the {of} of this kind have this label."
+        family: "Almost everything that starts with ‘{head}’ has this label."
+        switch_role: "A lamp hangs on this. Home Assistant only sees a switch."
+        switch_name: "The name says what hangs on it. Home Assistant only sees a switch."
+      category:
+        family: "What starts with ‘{head}’ is already in this category."
+        does: "That fits what this operates."
+        energy: "This is about energy or charging."
+        ai: "AI thinks this is what it is about."
+    joins: "It then joins the rules of {room}."
+    warn_room: "Note: {names} operates a whole room or floor. This will go along."
+    warn_label: "Note: {names} operates everything with this label. This will go along."
+    warn_more: "{count} more"
+    edit: "Change"
+    your_name: "New name for {name}"
+    your_room: "Room for {name}"
+    pick_room: "Choose a room"
+    leave: "Leave it"
+    leave_label: "Leave {name} as it is"
+    tick_all: "Tick all"
+    tick_none: "Tick none"
+    chosen:
+      one: "1 chosen"
+      other: "{count} chosen"
+    go: "Go ahead"
+    busy: "Working…"
+    done: "Done"
+    back: "Put back"
+    back_label: "Put {name} back"
+    back_all: "Put everything back"
+    back_all_ask: "Shall I put everything back as it was?"
+    done_line: "{kind}: {was} → {now}"
+    told:
+      done:
+        one: "Done. 1 thing changed in Home Assistant."
+        other: "Done. {count} things changed in Home Assistant."
+      partly: "{count} done, {failed} not. What did not work is still in the list."
+      nothing: "That did not work. Nothing has changed."
+      back:
+        one: "Put back."
+        other: "{count} things put back."
+      kept: "Put back: {count}. What you changed yourself since then, I left as it is: {kept}."
+      not_back: "Not everything could go back. What did not work is still in the list."
+    log:
+      done:
+        one: "Names and order: 1 thing changed in Home Assistant, by {who}."
+        other: "Names and order: {count} things changed in Home Assistant, by {who}."
+      back:
+        one: "Names and order: 1 thing put back, by {who}."
+        other: "Names and order: {count} things put back, by {who}."
   automations:
     count:
       one: "1 automation in Home Assistant."
@@ -1302,7 +1395,7 @@ ui:
       learning: "HouseMind learns from these"
       rest: "Stays as it is"
     title: Existing automations
-    note: HouseMind never makes or deletes automations. It learns from yours and leaves their devices alone while they are on. When HouseMind can do the job itself, it asks whether it may turn one off. You can always undo that.
+    note: "HouseMind never makes or deletes automations. It learns from yours and leaves their devices alone while they are on. When HouseMind does everything an automation does, on Autonomous, that automation goes off by itself. When HouseMind no longer does it, it goes back on at once. What you turn on or off yourself stays that way."
     none: There are no automations in Home Assistant.
     teaches: "I learn from it: {what}"
     does: "What it does: {text}"  # in plain words, from AI (B-346)
@@ -1327,13 +1420,14 @@ ui:
       left_alone: "Stays on. You asked me to leave alone something this automation operates, so the automation does it."  # B-518
       hand: Stays on. This is a button or switch of yours. What it does counts as your own hand.
       signal: "Stays on. This is a signal, like a colour for the alarm or the doorbell. It holds nothing back; I only leave the lamp alone while it lasts."  # E3.52
-      along: "Stays on until I do the rules of these lamps well enough. Then I'll ask whether it may go off too."  # E3.52
+      along: "Stays on until I operate these devices myself on Autonomous. Then it goes off by itself."  # E3.52
       kept: You chose to keep this one on.
-      ready: I can do this myself now. May I turn this automation off?
+      ready: "I do this myself on Autonomous. This automation goes off by itself, unless another one for the same devices stays on."
+      danger: "Stays on. This automation helps in case of danger, such as smoke, water or a storm. I never turn it off by myself."  # E3.52
       learning: Stays on. I am still learning to do this myself.
   knowledge:  # What HouseMind knows of your home (E3.21, B-343)
     title: "What HouseMind knows of your home"
-    note: "What HouseMind does not recognise itself, it first works out from what devices do, without AI. With AI on, AI helps with what is left: what each entity is, rooms, switches, automations and where the rules are not sure. AI gets no names of people for this, and no names you gave. Only kinds, the make and model of a device, what the integration itself calls an entity, and the name of a room without names of people. What HouseMind thinks stays here until you say whether it is right. Afterwards too, you can always change it again."
+    note: "What HouseMind does not recognise itself, it first works out from what devices do, without AI. With AI on, AI helps with what is left: what each entity is, rooms, switches, automations, a clear name for a device and where the rules are not sure. AI gets no names of people for this, and no names you gave. Only kinds, the make and model of a device, what the integration itself calls an entity, and the name of a room without names of people. What HouseMind thinks stays here until you say whether it is right. Afterwards too, you can always change it again."
     recognised:
       one: "Recognised: HouseMind recognised 1 device itself, without AI."
       other: "Recognised: HouseMind recognised {count} devices itself, without AI."
@@ -1797,6 +1891,7 @@ ui:
       report: "The weekly report in words"
       unusual: "Something unusual as a question"
       suggest_rules: "Suggesting house rules"
+      names: "Suggesting names"
       image: "Describing a camera image"
     alarm:  # the alarm in the Logboek (E9.12, E9.15)
       armed: "The alarm ({name}) was switched on: {mode}."
@@ -2136,7 +2231,7 @@ ui:
     learning_text: May I learn from what happens in the house? This stays in the house. Without it I only react to emergencies.
     pets: Pets
     pets_text: "Are there pets that move around the house? Then movement in their rooms does not count as a person while the house sleeps or nobody is home."
-    automations: Your existing automations stay on. HouseMind learns from them and leaves their devices alone. Only when HouseMind can do the job itself does it ask whether it may turn one off.
+    automations: "Your existing automations stay on. HouseMind learns from them and leaves their devices alone. Only when HouseMind does everything an automation does, on Autonomous, does that automation go off. When HouseMind stops doing it, it goes back on."
     done: Done
     later: Later
   about_text: A house that thinks for itself – calm, explainable and safe.
@@ -2221,6 +2316,18 @@ ui:
     muted_title: "Don't show again"
     muted_none: "No messages are switched off."
     muted_hint: "What an administrator switched off with ‘Don't show again’. It counts for everyone at home; emergencies always come."
+naming:  # what HouseMind calls things in Home Assistant, after Doe maar (E14.3)
+  all_lamps: "All lamps"
+  lamps: "Lamps"
+  group:
+    light: "Light"
+    covers: "Curtains and blinds"
+    climate: "Climate and air"
+    energy: "Energy"
+    security: "Security"
+    media: "Music and TV"
+    household: "Household and garden"
+    messages: "Notifications"
 steps:
   "off": "Off"  # a part that is off (E4.3)
   observe: Observe
@@ -2602,6 +2709,9 @@ notify:
   automation_given_back:
     one: "The automation {names} is on again. I no longer do this myself, so nothing is left undone."
     other: "The automations {names} are on again. I no longer do this myself, so nothing is left undone."
+  automation_taken_over:  # went off by itself (E3.50)
+    one: "The automation {names} is now off: I do this myself from now on. If you turn it back on, it stays on."
+    other: "The automations {names} are now off: I do this myself from now on. If you turn one back on, it stays on."
   device_hot: "{name} is getting hot: {temperature}. A socket or switch that gets this hot can be a fire risk; check what is plugged in. I do nothing else."
   device_very_hot: "{name} is very hot: {temperature}. This can be a fire risk: check it now, and pull the plug if it is safe to do so. I do nothing else."
   outside_smoke: "A sensor outside ({area}) heard a smoke alarm. It may come from the neighbours; please check that all is well. I do nothing else."
@@ -2659,6 +2769,7 @@ notify:
     down_update:
       one: "Since the update of Home Assistant, the integration {name} does not start. Because of that, 1 entity does not work."
       other: "Since the update of Home Assistant, the integration {name} does not start. Because of that, {count} entities do not work."
+    naming: "I saw {count} things in Home Assistant that could be clearer, like names and rooms. ‘View’ shows them."
     overview:
       one: "There is 1 thing to look at in Home Assistant. ‘View’ shows it."
       other: "There are {count} things to look at in Home Assistant. ‘View’ shows them."
@@ -2809,7 +2920,6 @@ notify:
     one: "May I do this myself from now on: {what}? I watched for {days} days and would almost always have done the same. {names} then goes off. {stops}If someone often puts it back in a week, I ask again and it goes back on."
     other: "May I do this myself from now on: {what}? I watched for {days} days and would almost always have done the same. {names} then go off. {stops}If someone often puts it back in a week, I ask again and they go back on."
   proof_stops: "This stops too: {what}. "
-  automation_take_over: 'I can now do what the automation "{name}" does myself. May I turn it off? Nothing is deleted, and you can always undo this.'
   answer:
     from_now: "Myself from now on"  # E4.9
     from_now_yes: "Yes, from now on"
@@ -3530,7 +3640,7 @@ help:
     q6: What does HouseMind never do?
     a6: It never turns off an alarm, never unlocks a lock and never opens a garage door, gate or door. Not even in an emergency.
     q7: What happens to my automations?
-    a7: "HouseMind never makes or deletes automations and leaves their devices alone. If you set a rule to Autonomous in Brain under ‘Ready for autonomy?’, HouseMind turns off the automation that steers it at once and does it itself; if the automation does more, it asks first. Once everything it does went well often enough, HouseMind asks once in Waiting for you; after yes it goes off and HouseMind does it itself. If it goes back to Propose or Observe, the automation goes back on at once. You can always undo that."
+    a7: "HouseMind never makes or deletes automations and leaves their devices alone while they are on. If HouseMind does everything an automation does on Autonomous, that automation goes off by itself, a new one too. If HouseMind no longer does it, it goes back on at once. If it also does something else, or helps with danger such as smoke or water, it stays on and HouseMind leaves its devices alone. What you switch on or off yourself stays that way. You see it in Brain under ‘Ready for autonomy?’."
     q8: "Can HouseMind charge the car?"
     a8: "No. HouseMind does not steer the charger or the home battery. On the Energy tab you do see how full the car is and whether it charges. Ask {name} for example ‘charge the car full by 7:00’, and she tells you the cheapest moment."
     q9: "How do I know it pays off?"
@@ -3574,7 +3684,7 @@ help:
     q28: "What does the Check-up do?"
     a28: "HouseMind checks hourly what is broken in Home Assistant, also backups and disk. Important things come at once as a message; ‘View’ shows what it is. The whole Check-up page is in the menu on Expert."
     q29: "Does a button or wall switch count as an automation?"
-    a29: "No. An automation that only starts when someone presses a button or flips a switch is your own hand, whatever it operates: lamps, curtains, music, heating, a scene or the alarm, also when a message goes along. HouseMind works those devices as well and never asks to turn it off; the button keeps working. What it does counts as something you did, so HouseMind then leaves the device alone for a while. HouseMind never flips the switch itself; if the automation only switches that same switch, it stays an ordinary lamp. HouseMind never turns the alarm off and never opens a lock."
+    a29: "No. An automation that only starts when someone presses a button or flips a switch is your own hand, whatever it operates: lamps, curtains, music, heating, a scene or the alarm, also when a message goes along. HouseMind works those devices as well and never turns it off; the button keeps working. What it does counts as something you did, so HouseMind then leaves the device alone for a while. HouseMind never flips the switch itself; if the automation only switches that same switch, it stays an ordinary lamp. HouseMind never turns the alarm off and never opens a lock."
     q30: "What do I see under Network?"
     a30: "Under Home › Rooms, choose ‘Network’. {name} stands in the middle, with her word under her; around her are the rooms, with their devices as small dots. When HouseMind does something, a line flows for twenty seconds from the room through {name} to the device: ‘flowing now’. Under it stays what it did last, with the time and ‘Why?’. When HouseMind asks something, a dotted line stays for as long as the question is open: ‘waiting for you’. Under it are the question and ‘Do it’ and ‘Not now’. When AI is on, you see a dotted ring around {name}: the AI thinks along, but never decides."
     q31: "How does HouseMind know whether it is morning, evening or night?"
@@ -3582,7 +3692,7 @@ help:
     q32: "When does HouseMind do something itself from now on?"
     a32: "When it went well often enough: by default 85 times out of 100, seen 10 times, over at least a week. Then one question stands at ‘Waiting for you’, and it does not expire: ‘Yes, from now on’, ‘Not yet’ or ‘Never’. One yes is enough. If an automation steers it, only an administrator gets the question, and after yes it goes off. If someone puts it back twice in a week, HouseMind asks first again and the automation goes back on."
     q33: "Does the light of the alarm or the doorbell hold a room back?"
-    a33: "No. Such an automation gives a signal: a colour or a blink that is not started by someone in the room, a door, the sun or the time. A lamp that blinks when the air is bad counts too, and so does a switch that is a lamp: over and back within a minute is a blink. It stays on, holds nothing back and HouseMind learns nothing from it. While the signal lasts, HouseMind keeps off the lamp. If the lamp stays on afterwards, as with an alarm going off, until that lamp changes. An automation that only switches lamps goes along in the question once their rules are proven. If it does more, such as switching a socket too, it stays on and keeps only its own lamp."
+    a33: "No. Such an automation gives a signal: a colour or a blink that is not started by someone in the room, a door, the sun or the time. A lamp that blinks when the air is bad counts too, and so does a switch that is a lamp: over and back within a minute is a blink. It stays on, holds nothing back and HouseMind learns nothing from it. While the signal lasts, HouseMind keeps off the lamp. If the lamp stays on afterwards, as with an alarm going off, until that lamp changes. An automation that only operates devices HouseMind does on Autonomous goes off by itself. If it does more, such as switching a socket too, it stays on and keeps only its own devices."
     q34: "When do the curtains in the bedroom open?"
     a34: "When you are out of bed, nobody sleeps in that room any more and it is light outside. If a sensor sees who is in bed or in the room, HouseMind waits until it has been empty for a few minutes. Without such a sensor it only opens them when everyone is out, or at a moment it learned from you. In a room nobody slept in last night, they open with the rest of the house."
     q35: "I added a device. Does it get rules by itself?"
@@ -3633,7 +3743,7 @@ help:
     q23: "How do I remove HouseMind?"
     a23: "Go to House settings › Start again › Removing HouseMind and tap ‘Give everything back’. Automations HouseMind turned off go back on and the link in Home Assistant goes. Then remove the App in Home Assistant. Emergency reactions work until then."
     q24: "What does the Check-up do?"
-    a24: "In the menu, in the Check-up, HouseMind checks hourly what is broken, also backups and disk; ‘Check now’ checks at once. It never deletes; it switches off only after your yes, with ‘Switch back on’. ‘Off on purpose’, ‘Leave it’, ‘Not a duplicate’ and ‘Keep on purpose’ stop a question. Important things come at once, with ‘View’."
+    a24: "In the menu, in the Check-up, HouseMind checks hourly what is broken, also backups and disk; ‘Check now’ checks at once. It never deletes; it switches off only after your yes, with ‘Switch back on’. ‘Names and order’ proposes clear names, rooms, labels and categories; something only changes after ‘Go ahead’, and ‘Put back’ is always possible. ‘Off on purpose’, ‘Leave it’, ‘Not a duplicate’ and ‘Keep on purpose’ stop a question. Important things come at once, with ‘View’."
     q25: "Can I turn off that {name} opens her window by herself?"
     a25: "Yes, for the whole house. An administrator turns it off in House settings, in the group {name}. Then her question no longer pops up for anyone and waits in Logbook. Tap {name} or ‘Ask {name}’ and she still asks it. There is no own choice per person any more."
     q26: "What do I see under Network?"
@@ -3643,6 +3753,8 @@ help:
     q28: "How do I set the levels of a lamp?"  # Standen voor lampen (E5.11)
     a28: "Every lamp dims differently: 40% is still bright on one lamp and dusk on another. That is why every lamp has four levels: Dimmed, Normal, Bright and Full. As an administrator on Expert, open the Devices and entities tab in Brain, and tap ‘Levels’ at a lamp. Move each level to the percentage that feels right on that lamp, and choose its colour: it follows the day's rhythm, or you fix it from warm to white. With ‘Try’ the lamp itself goes to that level; ‘Show all four’ goes through them. While the window is open, HouseMind leaves the lamp alone. With ‘Done’ or when you close the window, it is back as it was. Tap ‘Save’: that is only for this lamp. With ‘Try a level’ at a room you see whether all lamps there match. HouseMind then speaks in levels: ‘Shall I set the dining room to Dimmed?’"
 daily_words:
+  hazard: "smoke, gas, monoxide, leak, flood, burglary, intrusion, siren"  # a danger in a sensor's name: what it starts never goes off by itself (E3.52)
+  storm: "wind, gust, gusts, storm, rain, rainfall, precipitation, frost, freeze, hail"  # bad weather, the same
   fault_danger: "overheat, overtemperature, over temperature, overcurrent, over current, overpower, over power, overvoltage, over voltage, overload"  # a device's own fault that can be dangerous (E9.29)
   camera_dark: "is dark, dark"  # a camera's own sensor that says it is dark (30-11-2026)
   grid_meter: "import, imported, delivered, consumption, consumed, electricity meter, energy meter, smart meter, grid"  # what a grid meter is called (Check-up, B-267)

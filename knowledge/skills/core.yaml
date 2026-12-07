@@ -7,6 +7,9 @@
 # what it does (turn_on, turn_off, open, close, heat), when it starts (presence_on/off,
 # opening_on/off, sun_down/up, people_arrive/leave, time_morning/day/evening/night) and which
 # of its values HouseMind takes over as start knowledge.
+# does – the same words, for a rule no automation teaches: what the rule does with its devices, so
+# an automation that does the same goes off with it (E3.52). works_on – the kind of device, for a
+# rule whose devices no kind in the catalogue names.
 # Which rooms get a rule as soon as they have the device (E3.8, design 72): the skills a
 # device's kind names in the catalogue, where the room fits ``in``/``only_in``/``never_in``, and
 # where the room has what the rule needs. needs – what the room must measure as well: humidity,
@@ -129,6 +132,7 @@ skills:
   # apart from heating.
   cool_on_presence:
     domain: climate
+    does: [heat]
     learn_from: answers
     modes: [cool, heat_cool]
     cool_c: {bedroom: 22.0, child_bedroom: 22.0, other: 24.0}
@@ -136,6 +140,7 @@ skills:
   # in the room itself; a day away uses its own "away".
   keep_temperature:
     domain: climate
+    does: [heat]
     learn_from: answers
     modes: [heat_cool]
   # Lower only after a day away – a vacation, a business trip – or at once on vacation (E7.1);
@@ -164,12 +169,14 @@ skills:
     from_automations: {does: [heat], when: [opening_on]}
   ventilate_humidity:
     domain: air
+    does: [turn_on, turn_off]
     learn_from: answers
     needs: [humidity]
     on_pct: 70
     off_pct: 60
   ventilate_co2:
     domain: air
+    does: [turn_on, turn_off]
     learn_from: answers
     needs: [carbon_dioxide]
     on_ppm: 1000
@@ -227,6 +234,8 @@ skills:
     after_minutes: 30
   vacuum_when_away:
     domain: cleaning
+    works_on: vacuum
+    does: [start]
     experimental: true
     learn_from: answers
     hours: [9, 18]

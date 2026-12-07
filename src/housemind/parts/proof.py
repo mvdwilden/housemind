@@ -15,15 +15,15 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from housemind.brain.automations import Automations, Reading
+from housemind.brain.automations import Automations, Reading, house_domain, is_lamp
 from housemind.brain.automations import Status as AutomationStatus
 from housemind.brain.learning import Learning
 from housemind.brain.notify import SAFETY_SKILLS, Kind
 from housemind.brain.rules import RuleBook
 from housemind.brain.skills import SkillEngine
 from housemind.core.clock import Clock
-from housemind.core.model import HouseModel
-from housemind.knowledge.catalog import Step
+from housemind.core.model import Entity, HouseModel
+from housemind.knowledge.catalog import Catalog, Step
 from housemind.memory.database import Database
 from housemind.parts import Part
 from housemind.safety.gate import SafetyGate, watched
@@ -41,11 +41,16 @@ PROOF_ACTIONS = (
 PROOF_KEYS = ("notify.proof_rule", "notify.proof_automation")
 
 
+def _done_by(params: dict[str, Any]) -> tuple[str, ...]:
+    """What a rule does with its devices, in the words of ``from_automations``."""
+    return tuple(params.get("does") or (params.get("from_automations") or {}).get("does") or ())
+
+
 class ProofPart(Part):
     """Proof and one yes (E4.9)."""
 
     if TYPE_CHECKING:  # what this part uses of HouseMind (it is mixed into HouseMind)
-        _lamp_rules: dict[str, list[tuple[str, str]]]
+        _device_rules: dict[str, list[tuple[str, str]]]
         _proof_answers: dict[str, dict[str, str]]
         _proof_memo: dict[tuple[str, str], bool] | None
         _proof_offers: dict[str, list[str]]
@@ -53,6 +58,7 @@ class ProofPart(Part):
         activated: Any
         area_roles: dict[str, str]
         automations: Automations
+        catalog: Catalog
         clock: Clock
         db: Database
         experimental: set[str]
@@ -67,6 +73,7 @@ class ProofPart(Part):
         world: World | None
 
         def autonomous_here(self, skill: str, area_id: str) -> bool: ...
+        def goes_off(self, reading: Reading) -> bool: ...
         def domain_cap(self, domain: str) -> Step | None: ...
         def _skill_step(
             self, skill: str, area_id: str | None, entity_id: str | None = None
@@ -145,58 +152,87 @@ class ProofPart(Part):
                 go.update((r.entity_id, r) for r in here)
         return list(go.values()), list(stay.values()), list(every.values()), free
 
-    # -- what an automation that teaches nothing does with its lamps -------------------------
+    # -- what does everything an automation does ---------------------------------------------
 
     def rules_of(self, reading: Reading) -> list[tuple[str, str]]:
-        """The rules that do what this automation does: the ones it teaches, or the ones of
-        its lamps (E3.52). None when something it works on is left alone: that stays its."""
+        """The rules that do what this automation does: the ones it teaches, and the ones of
+        its devices (E3.52). None when something it works on is left alone: that stays its."""
         if self._hm.left_with(reading):
             return []
-        return list(reading.learned) or self.lamp_rules(reading)
+        rules = list(reading.learned)
+        return rules + [rule for rule in self.device_rules(reading) if rule not in rules]
+
+    def does_all(self, reading: Reading) -> bool:
+        """HouseMind's rules do everything this automation does (E3.50): it teaches them all, or
+        its devices have them. Nothing else would stop with it."""
+        return reading.whole or bool(self.device_rules(reading))
 
     def can_go(self, reading: Reading) -> bool:
         """HouseMind could do what this automation does, once its rules are proven."""
         return bool(self.rules_of(reading))
 
-    def forget_lamp_rules(self) -> None:
-        self._lamp_rules = {}
+    def forget_device_rules(self) -> None:
+        self._device_rules = {}
 
-    def lamp_rules(self, reading: Reading) -> list[tuple[str, str]]:
-        """It teaches nothing and only switches lamps (E3.52): the rules that do the same with
-        each of them. Empty when one of its lamps has no such rule: then it stays on."""
-        if not reading.lamps_only or self.learning is None or self.skills is None:
-            return []
-        found = self._lamp_rules.get(reading.entity_id)
+    def device_rules(self, reading: Reading) -> list[tuple[str, str]]:
+        """It only operates devices of HouseMind (E3.52): the rules that do the same with each of
+        them. Empty when it does more, or one of its devices has no such rule: it stays on."""
+        if reading.whole or not reading.devices_only or self.learning is None:
+            return []  # whole: the rules it teaches are all of it
+        found = self._device_rules.get(reading.entity_id)
         if found is None:
-            found = self._lamp_rules[reading.entity_id] = self._find_lamp_rules(reading)
+            found = self._device_rules[reading.entity_id] = self._find_device_rules(reading)
         return found
 
-    def _find_lamp_rules(self, reading: Reading) -> list[tuple[str, str]]:
-        assert self.learning is not None and self.skills is not None
+    def _find_device_rules(self, reading: Reading) -> list[tuple[str, str]]:
+        if self.learning is None or self.skills is None or self.gate is None:
+            return []
         known = set(self.learning.steps) | set(self.learning.first_seen)
+        # One HouseMind never saw yet counts once it is on Autonomous: it does it the first time.
+        known |= {rule for rule in self._hm.rules_possible() if self.autonomous_here(*rule)}
+        roles = self.gate.state.roles
         rules: list[tuple[str, str]] = []
-        for entity_id in sorted(reading.controls):
+        for entity_id, does in sorted(reading.acts):
             if entity_id in self.model.groups:
                 continue  # its lamps are there too
             unit = self.model.unit(entity_id)
-            area = self.model.area_of(unit or entity_id)
-            if unit is None or area is None:
+            device = self.model.entities.get(unit) if unit is not None else None
+            area = self.model.area_of(unit) if unit is not None else None
+            if device is None or area is None:
                 return []  # left alone: nothing HouseMind would do
-            role = self.area_roles.get(area.id, "other")
-            for does in sorted(reading.does):
-                fit = [
-                    (skill, area.id)
-                    for skill, params in self.skill_params.items()
-                    if params.get("domain") == "lighting"
-                    and does in (params.get("from_automations") or {}).get("does", ())
-                    and (skill, area.id) in known
-                    and not self.skills._not_here(skill, area.id, role)
-                    and any(e.entity_id == unit for e in self.skills.units_of(skill, area.id))
-                ]
-                if not fit:
-                    return []
-                rules.extend(rule for rule in fit if rule not in rules)
+            kind = self.skills._kind(device)
+            if kind is None or kind.max_step is not Step.AUTONOMOUS:
+                return []  # a lock, an alarm: only ever a proposal
+            part = (
+                "lighting"
+                if is_lamp(entity_id, roles)
+                else house_domain(device, self.catalog, roles, self.skill_params)
+            )
+            fit = [
+                (skill, area.id)
+                for skill, params in self.skill_params.items()
+                if does in _done_by(params)
+                and (skill, area.id) in known
+                and self._works_on(skill, device, area.id, part)
+            ]
+            if not fit:
+                return []
+            rules.extend(rule for rule in fit if rule not in rules)
         return rules
+
+    def _works_on(self, skill: str, device: Entity, area_id: str, part: str | None) -> bool:
+        """This rule works on this device, here."""
+        assert self.skills is not None
+        params = self.skill_params[skill]
+        if params.get("works_on") is not None:
+            return bool(params["works_on"] == device.domain)
+        if params.get("domain") != part:
+            return False
+        if self.skills._not_here(skill, area_id, self.area_roles.get(area_id, "other")):
+            return False
+        if self.blind_here(skill, area_id) or not self._hm.rule_there(skill, area_id):
+            return False  # it never acts here
+        return any(e.entity_id == device.entity_id for e in self.skills.units_of(skill, area_id))
 
     # -- whether one question may come -----------------------------------------------------
 
@@ -313,8 +349,8 @@ class ProofPart(Part):
         if all(r.learned for r in bundle) and all(
             self.autonomous_here(*p) for r in bundle for p in r.learned
         ):
-            return None  # all on Autonomous already: the question of E3.50 asks that
-        return bundle
+            return None  # all on Autonomous already: off by itself, or the question in the row
+        return None if all(self.goes_off(r) for r in bundle) else bundle
 
     def goes_along(self, reading: Reading) -> list[tuple[str, str]]:
         """What an automation does without teaching it, under the same lamps (``goes_with``):
@@ -367,8 +403,8 @@ class ProofPart(Part):
         ]
         stops: list[Any] = []
         for reading in bundle:
-            if reading.lamps_only:
-                continue  # its lamps are in the rules: it is named, and nothing else stops
+            if self.device_rules(reading):
+                continue  # its devices are in the rules: it is named, and nothing else stops
             stops.extend(name for name in reading.stops if name not in stops)
             if reading.stops_other:
                 stops.append(
@@ -561,5 +597,6 @@ class ProofPart(Part):
         self._proof_offers = {}
         await self.db.set_setting("proof_answers", {})
         await self.db.set_setting("proof_offers", {})
+        await self._hm.forget_agreed()
         for topic in self._tracked(READY):
             await self._resolve(topic)

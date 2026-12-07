@@ -18,6 +18,7 @@ from housemind.core.clock import Clock
 from housemind.core.model import HouseModel, State, StateChange
 from housemind.ha import supervisor
 from housemind.ha.adapter import (
+    REGISTRY_FIELDS,
     ActionResult,
     ConnectionListener,
     EventListener,
@@ -578,6 +579,57 @@ class WebSocketHomeAssistant:
         if entry is None or disabled == enabled:
             return ActionResult(False, error="not_confirmed")
         return ActionResult(True)
+
+    async def set_in_registry(
+        self, kind: str, target: str, changes: dict[str, Any]
+    ) -> ActionResult:
+        """Another name, room, label or category (E14.3). Anything else never goes out: no id,
+        nothing switched off or hidden."""
+        if not changes or not set(changes) <= REGISTRY_FIELDS.get(kind, frozenset()):
+            return ActionResult(False, error="not_allowed")
+        if kind == "device":
+            names = {"name": "name_by_user"}  # the name the integration gave stays underneath
+            command: dict[str, Any] = {
+                "type": "config/device_registry/update",
+                "device_id": target,
+                **{names.get(key, key): value for key, value in changes.items()},
+            }
+        else:
+            command = {"type": "config/entity_registry/update", "entity_id": target, **changes}
+        try:
+            result = await self._command(command)
+        except (HAConnectionError, TimeoutError) as err:
+            return ActionResult(False, error=str(err) or "no_answer")
+        entry = result.get("entity_entry") if isinstance(result, dict) else None
+        entry = entry if isinstance(entry, dict) else result
+        return ActionResult(isinstance(entry, dict), error=None if entry else "not_confirmed")
+
+    async def new_label(self, name: str, icon: str | None) -> str | None:
+        return await self._new({"type": "config/label_registry/create", "name": name}, icon)
+
+    async def new_category(self, scope: str, name: str, icon: str | None) -> str | None:
+        return await self._new(
+            {"type": "config/category_registry/create", "scope": scope, "name": name}, icon
+        )
+
+    async def _new(self, command: dict[str, Any], icon: str | None) -> str | None:
+        try:
+            result = await self._command({**command, "icon": icon} if icon else command)
+        except (HAConnectionError, TimeoutError):
+            return None
+        found = result if isinstance(result, dict) else {}
+        made = found.get("label_id") or found.get("category_id")
+        return str(made) if made else None
+
+    async def spoken_names(self, entity_id: str) -> list[str | None] | None:
+        try:
+            result = await self._command(
+                {"type": "config/entity_registry/get", "entity_id": entity_id}
+            )
+        except (HAConnectionError, TimeoutError):
+            return None
+        names = result.get("aliases") if isinstance(result, dict) else None
+        return list(names) if isinstance(names, list) else None
 
     async def energy_validate(self) -> dict[str, Any]:
         """Home Assistant's own check of its energy settings (B-267), read only."""

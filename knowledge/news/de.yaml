@@ -1,5 +1,24 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.26":
+  one: "Macht HouseMind etwas auf Selbstständig, geht die Automatisierung dafür jetzt von selbst aus, und wieder an, wenn HouseMind damit aufhört."
+  list:
+    - "Macht HouseMind auf Selbstständig alles, was eine Automatisierung tut, geht sie von selbst aus, ohne Frage. Das gilt für Lampen, Vorhänge, Heizung und alles, was HouseMind sonst bedient."
+    - "Machst du später eine neue Automatisierung für so ein Gerät, geht auch sie von selbst aus. Die Administratoren bekommen darüber eine Nachricht."
+    - "Macht HouseMind es nicht mehr, etwa weil du es zurückstellst oder in Ruhe lässt, geht die Automatisierung sofort wieder an."
+    - "Was du selbst ein- oder ausschaltest, bleibt so."
+    - "Tut eine Automatisierung auch etwas, was HouseMind nicht macht, bleibt sie an, und HouseMind lässt ihre Geräte in Ruhe. Knöpfe, Signale und Hilfe bei Gefahr, etwa Rauch, Wasser oder Sturm, bleiben immer an."
+    - "Die Anleitung hat ein neues Aussehen, mit Zeichnungen und klaren Schritten."
+    - "Nach dem Update musst du nichts neu einstellen."
+"0.4.25":
+  one: "Der Check-up schlägt jetzt klare Namen, Räume, Labels und Kategorien vor und ändert sie in Home Assistant, wenn du Ja sagst."
+  list:
+    - "Neu im Check-up: Namen und Ordnung. Du siehst, was in Home Assistant unklar ist, zum Beispiel ein technischer Name oder eine Lampe ohne Raum, und was HouseMind daraus machen würde."
+    - "Kreuze an, was du willst, ändere einen Namen selbst, wenn dir ein anderer besser gefällt, und tippe auf Mach das. Erst dann ändert sich etwas."
+    - "Die Regel: Der Name sagt, was es ist, der Raum sagt, wo es steht. Macht ihr es anders, folgt HouseMind eurer Art."
+    - "Deine Automatisierungen und Dashboards funktionieren weiter, und der alte Name auch, wenn du ihn sagst. Mit Zurücksetzen ist alles wieder wie vorher."
+    - "Ist die KI an, überlegt sie sich einen normalen Namen für ein Gerät, das nur einen Code hat. Ohne KI funktioniert der Rest auch."
+    - "Nach dem Update musst du nichts neu einstellen."
 "0.4.24":
   one: "Lässt du etwas in Ruhe, sagt HouseMind das jetzt ehrlich, und der Rest des Hauses läuft einfach weiter."
   list:

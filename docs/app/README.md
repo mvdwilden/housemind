@@ -96,9 +96,9 @@ glowing colour tells you at a glance how the house is doing.
 ## Your automations become its lessons
 
 HouseMind reads the automations you already have and learns what they do. Once it does the same
-job well, it asks whether it may take one over, and then does it better: the outside light also
-comes on when nobody is home. Step back, and your automation goes back on. Wall switches, remotes
-and buttons stay yours.
+job itself, that automation goes off by itself, and HouseMind does it better: the outside light
+also comes on when nobody is home. Step back, and your automation goes back on. Wall switches,
+remotes and buttons stay yours.
 
 ## One house, everyone their own level
 

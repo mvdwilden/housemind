@@ -89,8 +89,8 @@ from housemind.world.world import World, WorldState
 _LOGGER = logging.getLogger(__name__)
 
 # The questions of reading the house, each a job of its own in the AI's queue: rooms,
-# switches, automations, and where the rules doubt (B-359).
-READING = ("roles", "functions", "switches", "automations", "doubts")
+# switches, automations, where the rules doubt (B-359), and names for what has none (E14.3).
+READING = ("roles", "functions", "switches", "automations", "doubts", "names")
 ASK_AGAIN = timedelta(days=7)  # the house once a week again; an AI's "not sure" too (E3.12)
 ASK_AGAIN_LOCAL = timedelta(days=1)  # with an AI in the house: every day (E12.6)
 PER_QUESTION = 20  # switches, automations and scripts in one question; the rest the next time
@@ -161,6 +161,7 @@ class UnderstandingPart(Part):
         async def _label_role_back(self, entity_id: str, found: Finding | None) -> None: ...
         def _tracked(self, *prefixes: str) -> list[str]: ...
         async def _resolve(self, topic: str) -> None: ...
+        async def _read_names(self) -> None: ...
 
         async def _raise(
             self,
@@ -422,6 +423,7 @@ class UnderstandingPart(Part):
             ("switches", self._read_switches),
             ("automations", self._read_automations),
             ("doubts", self._read_doubts),
+            ("names", self._read_names),
         )
         queued = False
         for kind, job in jobs:

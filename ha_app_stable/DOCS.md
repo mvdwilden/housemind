@@ -101,16 +101,18 @@ tries them on the spot.
   automation stops it, with the reason. Walk around yourself puts one part of a room on
   Autonomous for 5, 15 or 60 minutes, with the real sensors. A test never counts for learning.
 - **It takes over what your automations did.** An automation teaches it what it does, such as
-  the outside light at sunset, or the driveway light when you come home in the dark. On
-  Autonomous, HouseMind asks to switch that automation off and does it itself – and chooses
-  what is best: the outside light also goes on when nobody is home, so the house looks lived in.
+  the outside light at sunset, or the driveway light when you come home in the dark. Once
+  HouseMind does all of that itself on Autonomous, the automation goes off by itself – a new one
+  too, for every kind of device – and HouseMind chooses what is best: the outside light also goes
+  on when nobody is home, so the house looks lived in. If HouseMind stops, the automation goes
+  back on at once. What you switch on or off yourself stays that way. An automation that does
+  more, or guards against danger such as smoke, water or a storm, stays on.
 - **A button or switch stays yours.** An automation that only passes on a wall switch, a remote
-  or a button in the app is your own hand: HouseMind works those lamps too, never asks to switch
+  or a button in the app is your own hand: HouseMind works those lamps too, never switches
   it off, and what it does counts as you.
 - **A signal holds nothing back.** An automation that only shows something with a lamp, such as a
   colour for the alarm or a blink for the doorbell, stays on and teaches nothing. HouseMind keeps
-  off the lamp while the signal lasts. An automation that only switches lamps goes along in the
-  question once their rules are proven; one that does more keeps only its own lamp.
+  off the lamp while the signal lasts. One that does more keeps only its own devices.
 - **Your choice stands while you are there.** If you work a lamp yourself, HouseMind keeps off it
   as long as someone is in the room. If the room has been empty and someone comes in, that is a
   new moment. Without a presence or motion sensor it cannot see that a room is empty, so it does
@@ -169,8 +171,10 @@ What is only for your information comes together in the overview of the day.
 
 Administrators also get the **Check-up**: every hour HouseMind looks at what is broken in Home
 Assistant itself – an integration that does not start, a device that does not respond, a
-duplicate entity – and explains it in plain words. It never deletes anything, and only switches
-something off after a yes.
+duplicate entity – and explains it in plain words. It never deletes anything, and only changes
+something after a yes. Under **Names and order** it proposes clearer names, rooms, labels and
+categories. Tick what you like and choose **Go ahead**: then HouseMind changes them in Home
+Assistant. Your automations keep working, and you can always put it back.
 
 ## Everything it does, with the reason
 

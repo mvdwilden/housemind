@@ -113,6 +113,7 @@ class HAAutomation:
     wait_s: float = 0.0
     # Whether all it does with lamps and switches is switch them over and back (E3.52).
     over_and_back: bool = False
+    aims: tuple[str, ...] = ()  # the rooms, floors and labels it steers as a whole (E14.3)
 
 
 @dataclass(frozen=True, slots=True)
@@ -169,6 +170,7 @@ class HAScript:
     starts: tuple[str, ...] = ()
     readable: bool = True
     refs: tuple[str, ...] = ()  # all it points to (B-236)
+    aims: tuple[str, ...] = ()  # the rooms, floors and labels it steers as a whole (E14.3)
 
 
 @dataclass(frozen=True, slots=True)
@@ -200,6 +202,13 @@ class Subscription:
 
     def cancel(self) -> None:
         self._cancel()
+
+
+# What HouseMind may change in Home Assistant's registries, after a 'Doe maar' (E14.3).
+REGISTRY_FIELDS = {
+    "device": frozenset({"name", "area_id", "labels"}),
+    "entity": frozenset({"name", "area_id", "labels", "categories", "aliases"}),
+}
 
 
 class HomeAssistant(Protocol):
@@ -275,6 +284,28 @@ class HomeAssistant(Protocol):
     async def set_entity_enabled(self, entity_id: str, enabled: bool) -> ActionResult:
         """Switch an entity off in the registry, or back on (B-243). Only through the safety
         gate, only after a yes, never deleting anything (E1.12)."""
+        ...
+
+    async def set_in_registry(
+        self, kind: str, target: str, changes: dict[str, Any]
+    ) -> ActionResult:
+        """Another name, room, label or category for a device or entity (E14.3): ``kind`` is
+        "device" or "entity", ``changes`` only what is in REGISTRY_FIELDS. Only through the
+        safety gate, only after an administrator's 'Doe maar'. Never an id, and never switching
+        off or hiding anything."""
+        ...
+
+    async def new_label(self, name: str, icon: str | None) -> str | None:
+        """A new label in Home Assistant (E14.3): its id, or None when that did not work."""
+        ...
+
+    async def new_category(self, scope: str, name: str, icon: str | None) -> str | None:
+        """A new category for automations, scripts or scenes (E14.3): its id, or None."""
+        ...
+
+    async def spoken_names(self, entity_id: str) -> list[str | None] | None:
+        """The other names an entity listens to (E14.3): so that an old name still works when
+        someone says it. Reading only; None when it could not say."""
         ...
 
     async def energy_validate(self) -> dict[str, Any]:
