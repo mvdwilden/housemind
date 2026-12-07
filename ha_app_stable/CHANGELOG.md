@@ -13,6 +13,18 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.28 – 07-12-2026
+
+You now see the house itself on your screen, with the weather, the sun and the lights of this moment.
+
+- On the wall tablet the house fills the whole screen, with Vesta beside it. On your phone and computer it is at the top of Home, and on Carefree behind Vesta.
+- The weather is real: sun, clouds, rain, snow, fog or a thunderstorm. The sun rises, stands high or low, and sets again. At night you see the moon.
+- The windows glow where a light is on. Solar panels, home battery and charge point are only there if your house has them.
+- When HouseMind does something, a small light goes from Vesta to that window.
+- Every room now has its own drawing: from kitchen and bedroom to music room, home cinema, library or attic. Give the room an icon in Home Assistant if you want another one.
+- Want to try it first? In a demo house, tap Try the wall tablet at the top. You change the time and the weather yourself, and see what happens to the house. The example is also on HouseMind's website.
+- After the update you do not have to set anything up again.
+
 ## 0.4.27 – 07-12-2026
 
 The proposals in Names and order now fit your house better.

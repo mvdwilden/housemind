@@ -574,6 +574,7 @@ ui:
     room: "Pièce"
     readiness: "Prêt pour l'autonomie ?"
     tidy: "Check-up de Home Assistant"  # opened by Bekijken below Expert (E14.1)
+    show: "Ta maison sur la tablette murale"  # the example of the wall tablet, in the demo house (E11.56)
   day:
     did: "Aujourd'hui, j'ai ajusté {what}."
     camera:
@@ -2478,6 +2479,36 @@ area_roles:
   utility: "buanderie, cellier, chaufferie, local technique, lingerie, cave, sous-sol, débarras, placard, dressing, cagibi, garde-manger"
   garage: "garage, abri, remise, appentis"
   outside: "jardin, terrasse, balcon, cour, allée, extérieur, véranda, potager, piscine"
+# Mots qui révèlent le dessin d'une pièce particulière (E11.55). Séparés par des virgules ; un mot
+# court seulement comme mot entier, un mot plus long aussi au début ou à la fin d'un mot composé.
+# Ce n'est qu'une image : ce que fait HouseMind vient de area_roles.
+room_drawings:
+  cinema: "cinéma, home cinéma, salle de projection"
+  games: "gaming, billard, salle de billard, fléchettes, salle d'arcade, jeux vidéo"
+  music: "musique, piano, salle de répétition"
+  library: "bibliothèque, salle de lecture, coin lecture"
+  tv: "tv, télé, télévision, salle multimédia"
+  dressing: "dressing, garde robe, vestiaire, penderie"
+  hobby: "loisirs, loisirs créatifs, atelier, couture, peinture"
+  gym: "salle de sport, sport, fitness, musculation, gym"
+  wellness: "sauna, spa, bien être, hammam, bain à remous"
+  pool: "piscine"
+  bar: "bar, cave à vin, cave à vins, pub"
+  calm: "yoga, méditation, salle de prière, zen"
+  pets: "chenil, chien, chiens, chats, animaux"
+  practice: "cabinet médical, cabinet de soins, massage, salon de coiffure"
+  velvet: "sm, bdsm, donjon"
+  baby: "bébé, nurserie"
+  child_bedroom: "salle de jeux, salle de jeu, coin jeux"
+  conservatory: "véranda, jardin d'hiver, serre, orangerie"
+  utility: "buanderie, lingerie, arrière cuisine"
+  workshop: "bricolage, abri de jardin, remise, appentis"
+  terrace: "terrasse, balcon, patio, pergola"
+  driveway: "allée, parking, rue"
+  technical: "local technique, chaufferie, serveur, tableau électrique"
+  pantry: "cellier, garde manger, débarras, cagibi, placard, rangement"
+  attic: "grenier, combles"
+  cellar: "cave, sous sol"
 # Mots qui révèlent le rôle d'un appareil d'énergie (H10, E8.1). Séparés par des virgules ; reconnus
 # au début d'un mot dans les noms d'entités et d'appareils ; chaque fichier de langue peut en ajouter.
 energy_words:
@@ -3551,7 +3582,7 @@ help:
     a19: "Cet écran n'a plus de contact avec HouseMind pendant un moment, par exemple pendant une mise à jour ou quand le réseau était coupé. HouseMind lui-même continue de fonctionner. L'écran se reconnecte tout seul : aussitôt quand tu reviens ou que le réseau est revenu, sinon en dix secondes au plus. Si le message est toujours là après une minute, recharge la page."
   l2:
     q1: "Qu'est-ce que je vois ?"
-    a1: "En haut, tu vois comment ça va. En dessous, au plus trois cartes qui t'attendent, une phrase sur ce que HouseMind a pensé, et une carte pour chaque pièce. Tout le reste est dans le Journal."
+    a1: "En haut, tu vois la maison, avec {name} et comment ça va. En dessous, au plus trois cartes qui t'attendent, une phrase sur ce que HouseMind a pensé, et une carte pour chaque pièce. Tout le reste est dans le Journal."
     q2: "Quel est le message après une action ?"
     a2: "Il dit ce que HouseMind vient d'essayer de lui-même alors que cette règle est encore sur Proposer. Touche ‘Pourquoi ?’ pour la raison, ou ‘Annuler’ pour revenir en arrière. Sur Autonome, HouseMind le fait simplement, sans message ; tu le vois dans le Journal."
     q3: "Combien de notifications vais-je recevoir ?"
@@ -3626,6 +3657,10 @@ help:
     a38: "Tant que quelqu'un est dans la pièce, ton choix tient, quelques heures au plus. Si la pièce a été vide et que quelqu'un entre, c'est un nouveau moment : la lumière se rallume comme d'habitude quand il fait sombre. Si tu reviens en moins de 2 minutes, tout reste comme tu l'as laissé. Si tu éteins une lampe alors que personne n'est dans cette pièce, par exemple avec un bouton qui éteint tout, cela vaut tout de suite. Si tu l'allumes ainsi, elle reste allumée."
     q39: "Pourquoi la couleur de la lumière change-t-elle avec la journée ?"
     a39: "La lumière suit la journée : plus vive et plus blanche le jour, plus douce et plus chaude le soir. Si tu as Adaptive Lighting, HouseMind lit ses réglages et les reprend : en Autonome, il le fait lui-même ; en dessous, Adaptive Lighting le fait encore. Sans cette intégration, HouseMind fait lui-même une telle ligne, d’après ce qu’il a appris dans cette pièce pour le soir et le jour. Si tu choisis autre chose, cela reste ainsi jusqu’à ce que la lampe s’éteigne. Si tu le fais souvent, HouseMind s’en souvient."
+    q40: "Que montre la maison dessinée ?"
+    a40: "Comment c'est maintenant : la météo, où est le soleil, et où une lumière est allumée ou les rideaux fermés. Les panneaux solaires, la batterie domestique et la borne de recharge n'y sont que si votre maison en a ; la voiture, quand elle est branchée. Une petite lueur va de {name} à la fenêtre où HouseMind vient de faire quelque chose. Il n'y a rien à régler. Envie d'essayer d'abord ? Dans une maison de démo, touche Essayer la tablette murale en haut."
+    q41: "Quel dessin pour une pièce ?"
+    a41: "HouseMind le choisit d'après le nom : une salle de musique, un home cinéma, une bibliothèque ou un grenier a son propre dessin. Si le nom ne dit rien, la pièce reçoit un dessin sans usage précis. Tu en veux un autre ? Donne à la pièce une icône qui convient dans Home Assistant, comme un piano ou une étagère de livres."
   l3:
     q1: "Que sont les propositions ?"
     a1: "Quand HouseMind n'est pas encore sûr, il demande d'abord. Tu réponds ‘Fais-le’, ‘Pas maintenant’, ‘Moi-même désormais’ ou ‘Jamais’. ‘Moi-même désormais’ le fait maintenant et désormais sans demander. ‘Jamais’ devient une règle de la maison après ta confirmation. Avec l'IA, HouseMind peut aussi proposer aux administrateurs au plus trois règles de la maison par semaine, à partir de ce qu'il a appris, avec la raison. Seulement ‘jamais’ ou une température maximale, et seulement après ton oui ; après non, cette proposition ne revient pas."
@@ -4002,6 +4037,15 @@ report:
     thoughts: "Décisions : {proposed} proposées, {denied} arrêtées par la barrière de sécurité."
 tablet:
   weather: "{temp}, {condition}"
+# The house itself, as it is now (E11.54): where the sun is, in one sentence.
+living_house:
+  sun:
+    rises: "Le soleil se lève à {time}"
+    rising: "Le soleil se lève"
+    sets: "Le soleil se couche à {time}"
+    high: "Le soleil est haut et se couche à {time}"
+    setting: "Le soleil se couche"
+    gone: "Le soleil vient de se coucher"
 integration:
   # "Besparing" in HA while HouseMind still measures (E8.7).
   measuring:
@@ -4160,6 +4204,49 @@ test:  # Tester la maison (E17.4, E17.5, E17.8, E17.9, E17.10, E17.11, E17.12, d
     stop: "Arrêter"
   stop_all: "Arrêter le test et tout remettre"
   alarm: "Il y a une urgence en ce moment. Tu pourras tester à nouveau quand tout sera sûr."
+# The example of the wall tablet (E11.56): in the demo house and on the web page.
+show:
+  open: "Essayer la tablette murale"
+  intro: "C'est un exemple. Change l'heure ou la météo, et regarde ce qui arrive à la maison."
+  nothing: "La maison de démo n'en remarque rien."
+  more: "En savoir plus sur HouseMind"  # on the web page: to the rest of the site
+  frame: "L'exemple de la tablette murale"
+  time: "Quelle heure est-il ?"
+  play: "Jouer une journée"
+  stop: "Arrêter"
+  weather: "Quel temps fait-il ?"
+  sky:
+    sunny: "Soleil"
+    cloudy: "Nuages"
+    rainy: "Pluie"
+    lightning-rainy: "Orage"
+    snowy: "Neige"
+    fog: "Brouillard"
+  has: "Qu'a la maison ?"
+  part:
+    solar: "Panneaux solaires"
+    battery: "Batterie domestique"
+    charger: "Borne et voiture"
+  vesta: "Que fait {name} ?"
+  ask: "Demande-lui quelque chose"
+  lamp: "Elle allume ou éteint"
+  question: "Elle te demande quelque chose"
+  asked: "Toi : « Quelles lampes sont encore allumées ? »"
+  looking: "Je regarde…"
+  lamps: "La lumière est allumée ici : {rooms}."
+  lamps_none: "Aucune lampe n'est allumée."
+  lamp_on: "Quelqu'un est entré dans la cuisine. J'ai allumé la lumière."
+  lamp_off: "Il n'y a plus personne dans la cuisine. J'ai éteint la lumière."
+  close_curtains: "Je ferme les rideaux du salon ?"
+  open_curtains: "J'ouvre les rideaux du salon ?"
+  why: "Vous le faites souvent vers cette heure."
+  closed: "Les rideaux sont fermés."
+  opened: "Les rideaux sont ouverts."
+  not_now: "D'accord, je les laisse ainsi."
+  from_now: "D'accord, je le ferai moi-même désormais."
+  never: "D'accord, je ne le ferai plus jamais."
+  paused: "Avec Pause, tu m'arrêtes un moment."
+  night: "Tout le monde dort. Je veille."
 play:
   open: "Jouer la maison"
   bar: "Maison de démo"

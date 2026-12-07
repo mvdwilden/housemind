@@ -26,6 +26,13 @@ No automations, scenes or dashboards to build, and it always tells you why it do
 
 [![Add the HouseMind repository to your Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fmvdwilden%2Fhousemind)
 
+## Try it in your browser
+
+[![The wall tablet at sunset: the time, the weather and Vesta, beside the house with its lights on](docs/app/images/tablet.jpg)](https://mvdwilden.github.io/housemind/try/)
+
+This is what a tablet on the wall shows. [Open the example](https://mvdwilden.github.io/housemind/try/), change the time and the
+weather, and see what happens to the house. There is nothing to install.
+
 ## HouseMind in twelve pages
 
 All that HouseMind can do, in pictures. Tap a page to read it, or
@@ -67,6 +74,8 @@ aarch64, such as a Raspberry Pi 4 or 5).
   goes back on. Wall switches and buttons stay yours.
 - **Vesta, the voice of your home.** Ask anything by typing or talking, in the app or through
   Assist: *"Which lights are still on?"* – in plain words, also without any AI.
+- **Your house at a glance.** The screen shows the house as it is now: the weather, the sun, the
+  lights that are on. Full screen on a tablet on the wall.
 - **Everyone their own level.** Carefree, Informed, Involved or Expert: from one calm screen to
   every decision and a test of the house.
 - **Any device, any brand.** It works out what each entity is, treats a group of lamps as one,

@@ -54,6 +54,8 @@ export interface Room {
   occupied: boolean;
   dark: boolean;
   lightsOn: number;
+  closed?: boolean | null; // the curtains; null without (E11.55)
+  drawing?: string; // which drawing its card has (E11.55)
   temperature: number | null;
   summary: string;
   devices: Device[];
@@ -457,6 +459,7 @@ export interface Snapshot {
   dayNote?: { kind: string; source: string; text: string } | null;
   areas: { id: string; name: string }[];
   tablet: TabletView | null;
+  livingHouse?: LivingHouseView | null; // the house itself, as it is now (E11.54)
   rooms?: Room[];
   notifications?: Notice[];
   proposals?: ProposalView[];
@@ -808,6 +811,30 @@ export interface Toast {
   id: number;
   text: string;
   undo: boolean;
+}
+
+/** The house itself, as it is now (E11.54): what the drawing shows. What is not known is null;
+ *  what the house does not have is not there. */
+export interface LivingHouseView {
+  weather: string | null; // Home Assistant's own word for the weather
+  weatherText: string | null;
+  sun: {
+    height: number; // degrees above the horizon
+    top: number; // how high it comes today
+    day: boolean;
+    way: number; // from sunrise (0) to sunset (1), or through the night
+    morning: boolean; // the colours of the dawn, or of the evening
+    moon: number; // 0 new, 0.5 full
+    text: string | null;
+  } | null;
+  // light: 0 off, 1 soft, 2 on; closed: the curtains, null without
+  windows: Record<string, { light: number; closed: boolean | null; someone: boolean }>;
+  energy: {
+    solar?: { watts: number | null };
+    battery?: { pct: number | null; watts: number | null };
+    charger?: { car: boolean; pct: number | null; watts: number };
+  };
+  did?: { window: string; at: string } | null; // the lamp or curtain HouseMind just switched
 }
 
 export interface TabletView {

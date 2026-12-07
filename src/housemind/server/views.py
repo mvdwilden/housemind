@@ -69,6 +69,7 @@ from housemind.memory.database import KEEP_DAYS, KEEP_LONGER
 from housemind.parts.proof import PROOF_KEYS, READY
 from housemind.runtime import DOMAINS, LEVELS, RESIDENT_TOP_LEVEL, HouseMind
 from housemind.safety.gate import Decision, Layer, Outcome
+from housemind.server.living_house import living_house, weather_text
 from housemind.world.calendar import DayType, day_type
 
 PREF_CHOICES: dict[str, tuple[str, ...]] = {
@@ -283,6 +284,8 @@ async def snapshot(hm: HouseMind, viewer: Viewer) -> dict[str, Any]:
             for a in sorted(hm.model.areas.values(), key=lambda a: a.name)
         ],
         "tablet": tablet_view(hm, viewer.tablet, lang) if viewer.tablet else None,
+        # The house itself, as it is now (E11.54): the weather, the sun, lamps and curtains.
+        "livingHouse": living_house(hm, lang, energy_live(hm)),
         "onboarding": {
             "person": not viewer.preferences.get("onboarded"),
             "house": viewer.is_admin
@@ -539,31 +542,18 @@ def tablet_view(hm: HouseMind, area_id: str, lang: str) -> dict[str, Any] | None
     """A wall tablet (E11.6): its room first, awake when someone is there, dark at night."""
     if hm.world is None or area_id not in hm.model.areas:
         return None
-    t = hm.languages.text
     snap = hm.world.look(hm.clock.now())  # a screen only looks (design 70.1)
     # Dark in the house's night (code QA 3, punt 6); 23:00 – 6:00 only without a rhythm yet.
     part = house_part(hm, snap.now)
     clock_night = snap.local.hour >= 23 or snap.local.hour < 6
     night = snap.mode.value == "sleep" or (part == "night" if part is not None else clock_night)
-    weather = None
-    found = sorted(e for e in hm.world.states if e.startswith("weather."))
-    if found:
-        state = hm.world.states[found[0]]
-        temp = state.attributes.get("temperature")
-        if isinstance(temp, int | float) and state.state not in ("unknown", "unavailable"):
-            weather = t(
-                lang,
-                "tablet.weather",
-                temp=hm.languages.degrees(lang, float(temp), 0),
-                condition=t(lang, f"weather.{state.state}"),
-            )
     room = next((r for r in rooms(hm, lang, 2) if r["id"] == area_id), None)
     return {
         "area": area_id,
         "name": hm.model.areas[area_id].name,
         "awake": snap.occupied(area_id),
         "night": night,
-        "weather": weather,
+        "weather": weather_text(hm, lang),
         "summary": room["summary"] if room else "",
         "scenes": room["scenes"] if room else [],
         "doorbell": security.doorbell_view(hm),  # 30 seconds, kiosk mode only (E9.24)
@@ -678,10 +668,13 @@ def rooms(hm: HouseMind, lang: str, level: int) -> list[dict[str, Any]]:
                 "floor": area.floor_id,
                 "role": hm.area_roles.get(area.id, "other"),
                 "icon": icons.area_icon(area, hm.area_roles.get(area.id)),  # E11.14
+                "drawing": hm.room_drawings.of(area, hm.area_roles.get(area.id)),  # E11.55
                 "active": _active(devices),
                 "occupied": occupied,
                 "dark": bool(snap.dark.get(area.id)),
                 "lightsOn": len(lights_on),
+                # The curtains, for the drawing of the room (E11.55); None without.
+                "closed": covers_closed == covers_total if covers_total else None,
                 "temperature": temperature,
                 "summary": " · ".join(parts),
                 "devices": devices,
@@ -2825,6 +2818,13 @@ async def energy(
         if not hidden(u["entity"])
     ]
     return out
+
+
+def energy_live(hm: HouseMind) -> dict[str, Any] | None:
+    """What flows now, as Energie shows it; None in a house without energy."""
+    if hm.energy is None or hm.world is None or not hm.energy.setup.has_any:
+        return None
+    return _live(hm.energy.flows_now(hm.world.states), hm.world.states)
 
 
 def _live(flows: Any, states: dict[str, Any]) -> dict[str, Any]:

@@ -73,6 +73,8 @@ def page(code: str, t: dict[str, Any], site: dict[str, Any], codes: list[str]) -
         tagline=e(t["tagline"]),
         add=e(site["add_repository"]),
         install=e(t["install_button"]),
+        try_title=e(t["try_title"]),
+        try_text=e(t["try_text"]),
         simple=e(t["simple"]),
         technical=e(t["technical"]),
         what_title=e(t["what_title"]),

@@ -1,13 +1,16 @@
 <script lang="ts">
-  // The wall tablet (E11.6): the room it hangs in first, big Orb, clock and weather, Ask and
-  // Pause. Awake when someone is in the room or just touched it; nearly dark at night.
+  // The wall tablet (E11.6): the house itself over the whole screen as it is now (E11.54), Vesta
+  // beside it, the clock and the weather, and below it the room it hangs in, Ask and Pause.
+  // Awake when someone is in the room or just touched it; nearly dark at night.
   import { trap } from "../lib/focus";
   import Orb from "../lib/Orb.svelte";
   import Glyph from "../components/Glyph.svelte";
+  import LivingHouse from "../components/LivingHouse.svelte";
   import ProposalCard from "../components/ProposalCard.svelte";
   import { cover, fullscreen, keepAwake, kioskWanted, uncover, type KioskWindow } from "../lib/kiosk";
   import { doorbellToShow } from "../lib/doorbell";
   import { openMoreInfo } from "../lib/openha";
+  import { sceneOf } from "../lib/livinghouse";
   import { orbLook } from "../lib/orb";
   import type { Snapshot } from "../lib/types";
   import type { T } from "../lib/ui";
@@ -23,15 +26,22 @@
     onexit: () => void;
     speaking?: boolean;
     listening?: boolean;
+    // In the example (E11.56): at a time someone chooses, in a frame on the page instead of over
+    // the whole screen – so no kiosk mode, and no Stop. onfull: show it over the whole screen.
+    at?: Date;
+    framed?: boolean;
+    full?: boolean;
+    onfull?: () => void;
   }
-  let { snap, orb, t, said, send, onpause, onanswer, onexit, speaking = false, listening = false }: Props = $props();
+  let { snap, orb, t, said, send, onpause, onanswer, onexit, speaking = false, listening = false, at, framed = false, full = false, onfull }: Props = $props();
   const tablet = $derived(snap.tablet!);
   const orbState = $derived(orb ?? snap.orb);
   const look = $derived(orbLook(orbState, Math.max(1, snap.level)));
-  let now = $state(new Date());
+  let clockNow = $state(new Date());
+  const now = $derived(at ?? clockNow);
   let touched = $state(0);
   $effect(() => {
-    const timer = setInterval(() => (now = new Date()), 15000);
+    const timer = setInterval(() => (clockNow = new Date()), 15000);
     return () => clearInterval(timer);
   });
   // Kiosk mode (E11.6): only HouseMind on the screen, and the screen kept on.
@@ -41,7 +51,8 @@
   } catch {
     storage = undefined;
   }
-  const kiosk = kioskWanted(storage);
+  // svelte-ignore state_referenced_locally
+  const kiosk = !framed && kioskWanted(storage);
   $effect(() => {
     if (!kiosk) return;
     const win = window as unknown as KioskWindow;
@@ -83,45 +94,101 @@
   $effect(() => {
     if (alarm) touched = Date.now();
   });
-  const recently = $derived(now.getTime() - touched < 60000);
+  const recently = $derived(clockNow.getTime() - touched < 60000);
   const awake = $derived(tablet.awake || recently);
   const clock = $derived(now.toLocaleTimeString(snap.language, { hour: "2-digit", minute: "2-digit" }));
+  const date = $derived(now.toLocaleDateString(snap.language, { weekday: "long", day: "numeric", month: "long" }));
+  // The house itself (E11.54). Asleep at night the screen is black: nothing is drawn.
+  const scene = $derived(sceneOf(snap.livingHouse, now.getHours() + now.getMinutes() / 60));
+  const black = $derived(tablet.night && !awake);
+  const asks = $derived(Boolean(snap.proposals?.length) && !tablet.night);
+  const glyph = $derived(scene.bright && awake && !tablet.night ? look.deep : look.color);
+  let orbAt: HTMLElement | undefined = $state();
+  // The place it has: the whole screen, or its frame. The sizes follow from that, not from the
+  // window: 1% of the width, less when it is not high.
+  let high = $state(window.innerHeight);
+  let across = $state(window.innerWidth);
+  const upright = $derived(high > across);
+  const unit = $derived(upright ? Math.min(across * 0.0139, high * 0.0093) : Math.min(across * 0.01, high * 0.016));
+  // As large as the screen allows: 200 on a tablet of 1280 by 800, smaller on a small one.
+  const orbSize = $derived(Math.round(Math.max(90, Math.min(210, high * 0.25, across * 0.27)) * (awake && !asks ? 1 : 0.62)));
   function touch() {
     touched = Date.now();
-    now = new Date();
+    clockNow = new Date();
   }
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="tablet" class:asleep={!awake} class:night={tablet.night} onpointerdown={touch} onkeydown={touch}>
+<div class="tablet" class:asleep={!awake} class:night={tablet.night} class:asks class:framed class:upright class:low={!upright && high <= 900} class:lower={!upright && high <= 680}
+  bind:clientHeight={high} bind:clientWidth={across} style:--u="{unit}px" style:--w="{across / 100}px" style:--h="{high / 100}px"
+  style:--words={scene.words} style:--veil={scene.veil} style:--ground={scene.ground} onpointerdown={touch} onkeydown={touch}>
+  {#if !black}
+    <div class="scene" data-scene>
+      <LivingHouse {scene} box="0 96 1280 800" tall={framed ? "540 -200 760 1140" : "540 -120 760 1140"} vesta={look.color} language={snap.language} numbers={awake ? 1 : 0}
+        did={snap.livingHouse?.did} from={orbAt} />
+    </div>
+    <div class="veil"></div>
+  {/if}
+
+  <div class="page">
   <header>
-    <span class="clock">{clock}</span>
-    {#if tablet.weather}<span class="weather">{tablet.weather}</span>{/if}
+    <div class="when">
+      <span class="clock">{clock}</span>
+      <span class="date">{date}</span>
+      {#if tablet.weather}<span class="weather">{tablet.weather}</span>{/if}
+      {#if awake && snap.livingHouse?.sun?.text}<span class="sun">{snap.livingHouse.sun.text}</span>{/if}
+    </div>
+    {#if awake}
+      <div class="corner">
+        {#if framed}
+          {#if onfull}<button class="exit" onclick={onfull}>{full ? t("ui.close") : t("ui.tablet.fullscreen")}</button>{/if}
+        {:else}
+          <button class="exit" onclick={() => fullscreen(window as unknown as KioskWindow)}>{t("ui.tablet.fullscreen")}</button>
+          <button class="exit" onclick={() => { uncover(window as unknown as KioskWindow); onexit(); }}>{t("ui.tablet.exit")}</button>
+        {/if}
+      </div>
+    {/if}
   </header>
 
-  <main>
-    <Orb state={orbState} level={Math.max(1, snap.level)} size={awake ? 220 : 120} {speaking} {listening} label="{t(look.textKey)}. {t('orb.tap_hint')}"
-      ontap={() => send({ type: "orb_tap" })} onhold={onpause} />
-    {#if awake}
-      <h1><Glyph shape={look.shape} color={look.color} deep={look.deep} size={20} /> {t(look.textKey)}</h1>
-      <p class="room"><strong>{tablet.name}</strong> · {tablet.summary}</p>
-      {#if said}<p class="said" role="status">{said}</p>{/if}
+  <!-- In the example it is a part of a page that has its own main part and its own title. -->
+  <svelte:element this={framed ? "div" : "main"} class="middle">
+    <div class="vesta">
+      <span class="orb-at" style:--o="{orbSize}px" bind:this={orbAt}>
+        <Orb state={orbState} level={Math.max(1, snap.level)} size={orbSize} {speaking} {listening} label="{t(look.textKey)}. {t('orb.tap_hint')}"
+          ontap={() => send({ type: "orb_tap" })} onhold={onpause} />
+      </span>
+      {#if awake}
+        <div class="words">
+          <svelte:element this={framed ? "p" : "h1"} class="state"><Glyph shape={look.shape} color={glyph} deep={glyph} size={20} /> {t(look.textKey)}</svelte:element>
+          {#if said}<p class="said" role="status">{said}</p>{:else if snap.line}<p class="line">{snap.line}</p>{/if}
+        </div>
+      {/if}
+    </div>
+    {#if awake && asks}
+      <div class="question"><ProposalCard proposal={snap.proposals![0]} {t} onanswer={(a) => onanswer(snap.proposals![0].id, a)} /></div>
+    {/if}
+  </svelte:element>
+
+  {#if awake}
+    <footer>
+      <p class="room"><strong>{tablet.name}</strong> <span>{tablet.summary}</span></p>
       {#if tablet.scenes.length}
-        <div class="chips" aria-label={t("ui.scenes.title")}>
+        <div class="chips" role="group" aria-label={t("ui.scenes.title")}>
           {#each tablet.scenes as scene (scene.id)}
             <button class="chip" onclick={() => send({ type: "scene", area: tablet.area, id: scene.id })}>{scene.name}</button>
           {/each}
         </div>
       {/if}
-      {#if snap.proposals?.length && !tablet.night}
-        <ProposalCard proposal={snap.proposals[0]} {t} onanswer={(a) => onanswer(snap.proposals![0].id, a)} />
-      {/if}
       <div class="actions">
-        <button class="pill" onclick={() => send({ type: "orb_tap" })}>{t("ui.ask")}</button>
         <button class="pill" onclick={onpause}>{t("ui.pause")}</button>
+        <button class="pill ask" onclick={() => send({ type: "orb_tap" })}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+          {t("ui.ask_vesta")}
+        </button>
       </div>
-    {/if}
-  </main>
+    </footer>
+  {/if}
+  </div>
 
   {#if alarm}
     <div class="alarm" class:fire={alarm.kind !== "burglary"} role="alertdialog" aria-modal="true" aria-label={alarm.title} tabindex="-1" use:trap data-alarm>
@@ -139,45 +206,81 @@
       <button class="pill" onclick={() => (closedAt = ring.at)}>{t("ui.tablet.doorbell_close")}</button>
     </div>
   {/if}
-
-  {#if awake}
-    <div class="corner">
-      <button class="exit" onclick={() => fullscreen(window as unknown as KioskWindow)}>{t("ui.tablet.fullscreen")}</button>
-      <button class="exit" onclick={() => { uncover(window as unknown as KioskWindow); onexit(); }}>{t("ui.tablet.exit")}</button>
-    </div>
-  {/if}
 </div>
 
 <style>
-  .tablet { min-height: 100dvh; display: flex; flex-direction: column; padding: 24px 28px; gap: 16px; background: var(--bg); color: var(--text); transition: background 1.2s, opacity 1.2s; }
-  header { display: flex; justify-content: space-between; align-items: baseline; }
-  .clock { font-size: calc(56px * var(--text-scale)); font-weight: 300; letter-spacing: 1px; }
-  .weather { font-size: calc(20px * var(--text-scale)); color: var(--muted); }
-  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
-  h1 { margin: 6px 0 0; font-size: calc(28px * var(--text-scale)); display: inline-flex; align-items: center; gap: 8px; }
-  .room { margin: 0; font-size: calc(18px * var(--text-scale)); color: var(--muted); }
-  .said { margin: 0; font-size: calc(18px * var(--text-scale)); max-width: 40ch; }
-  .chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-  .chip { min-height: 48px; padding: 0 20px; border-radius: 24px; border: 1px solid var(--line); background: var(--surface); color: inherit; font-size: calc(17px * var(--text-scale)); cursor: pointer; }
-  .actions { display: flex; gap: 12px; }
-  .pill { min-height: 52px; padding: 0 28px; border-radius: 26px; border: 1px solid var(--line); background: var(--surface); color: inherit; font-size: calc(18px * var(--text-scale)); cursor: pointer; }
-  .corner { align-self: flex-end; display: flex; gap: 8px; }
-  .exit { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: calc(13px * var(--text-scale)); cursor: pointer; }
-  .asleep { background: #000; color: #555; }
-  .asleep header { opacity: 0.35; }
-  .night.asleep main { opacity: 0.2; }
+  /* One size for everything, --u: worked out above from the place it has. --w and --h are 1% of
+     its width and height. */
+  .tablet { position: relative; isolation: isolate; overflow: hidden; height: 100vh; height: 100dvh; background: var(--ground); color: var(--words); transition: color 0.6s; }
+  .tablet.framed { height: 100%; }
+  .tablet.night { transition: none; } /* woken at night its words are readable at once */
+  .page { height: 100%; overflow: hidden auto; display: flex; flex-direction: column; gap: calc(1.2 * var(--u)); padding: calc(2.6 * var(--u)) calc(2.8 * var(--u)) calc(2.2 * var(--u)); }
+  .page > :global(*) { flex-shrink: 0; }
+  .scene { position: absolute; inset: 0; z-index: -2; transition: filter 1.2s, opacity 1.2s; }
+  .veil { position: absolute; inset: 0; z-index: -1; pointer-events: none; transition: background 0.6s; background: linear-gradient(90deg, color-mix(in srgb, var(--veil) 62%, transparent), color-mix(in srgb, var(--veil) 57%, transparent) 46%, color-mix(in srgb, var(--veil) 40%, transparent) 50%, color-mix(in srgb, var(--veil) 18%, transparent) 55%, color-mix(in srgb, var(--veil) 5%, transparent) 60%, transparent 64%); }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-left: calc(2.2 * var(--u)); }
+  .when { display: flex; flex-direction: column; }
+  .clock { font-family: var(--font-display); font-weight: 600; font-size: calc(max(60px, 10.2 * var(--u)) * var(--text-scale)); line-height: 1; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; margin-left: -0.04em; }
+  .date { font-size: calc(max(17px, 2.05 * var(--u)) * var(--text-scale)); margin-top: 0.4em; }
+  .weather { font-size: calc(max(17px, 2.05 * var(--u)) * var(--text-scale)); font-weight: 600; }
+  .sun { font-size: calc(max(16px, 1.7 * var(--u)) * var(--text-scale)); }
+  .corner { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .exit { min-height: 44px; padding: 0 14px; border-radius: 22px; border: none; background: color-mix(in srgb, var(--veil) 62%, transparent); color: inherit; font-size: calc(15px * var(--text-scale)); cursor: pointer; }
+  .middle { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; gap: calc(1.4 * var(--u)); width: min(100%, calc(43 * var(--w))); min-width: 320px; }
+  .vesta { display: flex; align-items: center; gap: calc(1.4 * var(--u)); padding: calc(1.6 * var(--u)) 0 0 calc(2 * var(--u)); }
+  .orb-at { flex: none; display: grid; margin: calc(var(--o) * -0.16); }
+  .words { min-width: 0; }
+  .state { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: calc(max(24px, 2.9 * var(--u)) * var(--text-scale)); line-height: 1.12; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+  .line, .said { margin: 0.35em 0 0; font-size: calc(max(17px, 1.8 * var(--u)) * var(--text-scale)); line-height: 1.35; text-wrap: balance; }
+  .question { --vesta-ring: initial; max-width: 540px; padding-left: calc(2.2 * var(--u)); color: var(--text); }
+  .question :global(> *) { box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28); }
+  footer { display: flex; flex-wrap: wrap; align-items: center; gap: calc(1 * var(--u)); padding: calc(1.2 * var(--u)) calc(1.4 * var(--u)) calc(1.2 * var(--u)) calc(2.2 * var(--u)); border-radius: calc(2.4 * var(--u)); background: rgba(9, 14, 28, 0.84); color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.14); }
+  .room { margin: 0; flex: 1 1 220px; min-width: 0; font-size: calc(max(16px, 1.55 * var(--u)) * var(--text-scale)); color: #d4ddf0; }
+  .room strong { display: block; font-family: var(--font-display); font-weight: 600; font-size: calc(max(19px, 2 * var(--u)) * var(--text-scale)); color: #fff; }
+  .chips, .actions { display: flex; flex-wrap: wrap; gap: calc(0.9 * var(--u)); }
+  .chip, .pill { min-height: max(52px, calc(4.6 * var(--h))); padding: 0 calc(1.9 * var(--u)); border-radius: 32px; border: 1.5px solid rgba(255, 255, 255, 0.36); background: rgba(255, 255, 255, 0.08); color: inherit; font-size: calc(max(16px, 1.6 * var(--u)) * var(--text-scale)); font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .ask { display: inline-flex; align-items: center; gap: 10px; background: #5ed4c4; border-color: #5ed4c4; color: #06201d; }
+  /* A tablet that hangs upright: the sky with the words above, the house below. */
+  .upright .veil { background: linear-gradient(180deg, color-mix(in srgb, var(--veil) 62%, transparent), color-mix(in srgb, var(--veil) 57%, transparent) 36%, color-mix(in srgb, var(--veil) 44%, transparent) 41%, color-mix(in srgb, var(--veil) 22%, transparent) 47%, color-mix(in srgb, var(--veil) 7%, transparent) 53%, transparent 59%); }
+  .upright .middle { width: 100%; min-width: 0; justify-content: flex-start; }
+  .upright .room { flex-basis: 100%; }
+  .upright .actions { flex: 1; }
+  .upright .actions .pill { flex: 1; justify-content: center; }
+  .upright .actions .ask { flex: 2; }
+  /* A question on a screen that is not high: the time smaller, so all of it stays in sight. */
+  .low.asks:not(.asleep) .when { display: grid; grid-template-columns: auto auto; column-gap: calc(1.8 * var(--u)); align-items: center; }
+  .low.asks:not(.asleep) .clock { grid-row: 1 / 4; font-size: calc(max(48px, 6.4 * var(--u)) * var(--text-scale)); }
+  .low.asks:not(.asleep) .date { margin: 0; }
+  .low.asks .corner { flex-direction: row; }
+  .low.asks .vesta { padding-top: 0; }
+  .lower.asks .middle { width: calc(56 * var(--w)); }
+  .lower.asks .question :global(.note) { display: none; }
+  /* Nobody there: the house stays to look at, dimmed, with the time. */
+  .asleep { --words: #fff !important; background: #000; color: #fff; }
+  .asleep .scene { filter: brightness(0.5); }
+  .asleep .veil { opacity: 0; }
+  .night.asleep { color: #555; }
+  .night.asleep .middle { opacity: 0.2; }
   .night.asleep header { opacity: 0; }
-  /* At night less light, but text that stays readable (M-25, WCAG 1.4.3): black, softer text
-     that still reaches 4.5:1, and only the Orb itself dimmed. */
-  .night:not(.asleep) { background: #000; --text: #b4bccf; --muted: #9099b0; --surface: #0b0e16; --line: #2a3145; --edge: #5d6884; }
+  /* At night less light, but text that stays readable (M-25, WCAG 1.4.3): black, the house only
+     just there, softer text that still reaches 4.5:1, and the Orb itself dimmed. */
+  .night:not(.asleep) { --text: #b4bccf; --muted: #9099b0; --surface: #0b0e16; --line: #2a3145; --edge: #5d6884; background: #000; color: #b4bccf; }
+  .night:not(.asleep) .scene { opacity: 0.4; }
+  .night:not(.asleep) .veil { display: none; }
   .night:not(.asleep) :global(.orb) { filter: brightness(0.6); }
+  .night:not(.asleep) footer { background: #0b0e16; color: #b4bccf; box-shadow: inset 0 0 0 1.5px #2a3145; }
+  .night:not(.asleep) .room, .night:not(.asleep) .exit { color: #9099b0; }
+  .night:not(.asleep) .room strong { color: #b4bccf; }
+  .night:not(.asleep) .exit { background: #0b0e16; }
+  .night:not(.asleep) :is(.chip, .pill) { background: none; border-color: #5d6884; color: #b4bccf; }
   .alarm { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; background: #B3261E; color: #fff; text-align: center; }
   .alarm h2 { margin: 0; font-size: calc(34px * var(--text-scale)); }
   .alarm .where { margin: 0; font-size: calc(22px * var(--text-scale)); }
   .alarm .advice { margin: 0; max-width: 34ch; font-size: calc(20px * var(--text-scale)); }
   .alarm img { max-width: 100%; max-height: 50dvh; border-radius: 16px; background: #000; }
   .alarm .pill { background: #fff; color: #B3261E; border: 0; font-weight: 600; }
-  .doorbell { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; background: var(--bg); color: var(--text); }
+  .doorbell { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; background: var(--ink); color: var(--text); }
+  .doorbell .pill { border-color: var(--edge); background: var(--surface); }
   .doorbell h2 { margin: 0; font-size: calc(26px * var(--text-scale)); }
   .doorbell img { max-width: 100%; max-height: 70dvh; border-radius: 16px; background: #000; }
   .doorbell .none { color: var(--muted); font-size: calc(18px * var(--text-scale)); }

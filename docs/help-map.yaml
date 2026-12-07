@@ -27,7 +27,7 @@ l1:
   q18: {about: [housemind.demo.play.Play, housemind.core.clock.DemoClock, housemind.server.web.Session.on_play, frontend/src/sheets/Play.svelte], labels: [play.open, play.run, play.stop, play.stories.title, play.free.title, play.time.title, play.happened.title, tabs.logbook]}
   q19: {about: [frontend/src/lib/connection.svelte.ts], labels: [ui.offline]}
 l2:
-  q1: {about: [housemind.server.views.snapshot, frontend/src/views/Home.svelte], labels: [tabs.logbook]}
+  q1: {about: [housemind.server.views.snapshot, frontend/src/App.svelte, frontend/src/views/Home.svelte], labels: [tabs.logbook]}
   q2: {about: [housemind.runtime.HouseMind.undo, housemind.runtime.HouseMind.explain], labels: [ui.why, ui.undo]}
   q3: {about: [housemind.brain.notify.BUDGET, housemind.brain.notify.in_quiet, housemind.brain.notify.bundle_time], labels: [ui.my_preferences]}
   q4: {about: [housemind.runtime.HouseMind.talk, frontend/src/App.svelte, housemind.ai.lookups.HouseLookups, housemind.brain.conversation.Topic, housemind.ai.service.partial_answer], labels: [ui.ask_vesta, tabs.logbook]}
@@ -65,6 +65,8 @@ l2:
   q37: {about: [housemind.parts.proof.ProofPart.answer_ready, housemind.brain.learning.Learning.proven], labels: [ui.logbook.waiting, notify.answer.from_now_yes, notify.answer.later, notify.answer.not_ever]}
   q38: {about: [housemind.safety.gate.SafetyGate.evaluate, housemind.parts.thinking.ThinkingPart._people_win, housemind.parts.thinking.ThinkingPart._situation_changed]}
   q39: {about: [housemind.brain.daylight.DaylightBook.on_data, housemind.parts.daylight.DaylightPart._daylight_keep_up, housemind.parts.daylight.DaylightPart._daylight_take]}
+  q40: {about: [housemind.server.living_house.living_house, frontend/src/components/LivingHouse.svelte, frontend/src/lib/livinghouse.ts]}
+  q41: {about: [housemind.brain.room_drawings.RoomDrawings, frontend/src/components/RoomDrawing.svelte]}
 l3:
   q1: {about: [housemind.runtime.HouseMind.answer], labels: [notify.answer.do, notify.answer.not_now, notify.answer.from_now, notify.answer.never]}
   q2: {about: [housemind.knowledge.catalog.Step, housemind.brain.learning.Learning.review_steps, frontend/src/components/StepPill.svelte]}

@@ -1,5 +1,15 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.28":
+  one: "Du siehst jetzt das Haus selbst auf deinem Bildschirm, mit dem Wetter, der Sonne und dem Licht von gerade eben."
+  list:
+    - "Auf dem Wandtablet füllt das Haus den ganzen Bildschirm, mit Vesta daneben. Auf Telefon und Computer steht es oben unter Zuhause, und bei Sorglos hinter Vesta."
+    - "Das Wetter ist echt: Sonne, Wolken, Regen, Schnee, Nebel oder Gewitter. Die Sonne geht auf, steht hoch oder tief und geht wieder unter. Nachts siehst du den Mond."
+    - "Die Fenster leuchten, wo Licht brennt. Solarmodule, Hausbatterie und Ladestation sind nur da, wenn euer Haus sie hat."
+    - "Tut HouseMind etwas, geht ein kleines Licht von Vesta zu diesem Fenster."
+    - "Jeder Raum hat jetzt eine eigene Zeichnung: von Küche und Schlafzimmer bis zu Musikzimmer, Heimkino, Bibliothek oder Dachboden. Gib dem Raum in Home Assistant ein Symbol, wenn du eine andere willst."
+    - "Erst ausprobieren? Tippe in einem Demohaus oben auf Wandtablet ausprobieren. Du änderst die Uhrzeit und das Wetter selbst und siehst, was mit dem Haus passiert. Das Beispiel steht auch auf der Website von HouseMind."
+    - "Nach dem Update musst du nichts neu einstellen."
 "0.4.27":
   one: "Die Vorschläge bei Namen und Ordnung passen jetzt besser zu deinem Haus."
   list:

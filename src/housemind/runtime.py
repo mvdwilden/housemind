@@ -97,6 +97,7 @@ from housemind.brain.proposals import Answer, Proposal, Proposals
 from housemind.brain.report import domain_of, due, week_key
 from housemind.brain.report import lines as report_lines
 from housemind.brain.rhythm import Rhythm, alarm_sensors, daily_words, next_alarm
+from housemind.brain.room_drawings import RoomDrawings
 from housemind.brain.rules import HouseRule, RuleBook, parse_rule, read_back, rule_text
 from housemind.brain.scenes import (
     Scene,
@@ -325,6 +326,7 @@ class HouseMind(
         self.hand_words = load_hand_words(paths.knowledge)  # a button is a person (E4.20)
         self.languages = Languages()
         self.icons = Icons(self.languages)  # one icon per device and room (E11.15)
+        self.room_drawings = RoomDrawings(self.languages)  # one drawing per room (E11.55)
         self.vesta_phrases = Phrases({})  # Vesta's own words (E10.8)
         self._vesta_name: str | None = None  # another name the administrator gave her
         self._vesta_last: dict[tuple[str | None, str], int] = {}
@@ -544,6 +546,7 @@ class HouseMind(
             _LOGGER.warning("Knowledge: %s", warning)
         self.languages = load_languages([p / "languages" for p in self.paths.knowledge])
         self.icons = Icons(self.languages)
+        self.room_drawings = RoomDrawings(self.languages)
         self.vesta_phrases = Phrases.load(self.paths.knowledge)
         self.load_schemes()
         try:

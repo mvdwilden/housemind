@@ -44,6 +44,7 @@ PRIVACY = "<!-- The privacy statement: tools/app_docs.py puts the App's own here
 DIST = ROOT / "frontend" / "dist"
 TZ = ZoneInfo("Europe/Amsterdam")
 PHONE_WIDTH, PHONE_HEIGHT = 390, 844
+EVENING = datetime(2026, 10, 21, 17, 35, tzinfo=TZ)  # the sun goes down
 QUALITY = 62  # small enough to live inside the page
 # Introduced, toured, and What's new of this version read: the pictures show the screens.
 SEEN = {"onboarded": True, "tour": [1, 2, 3, 4]}
@@ -144,12 +145,13 @@ async def _house() -> tuple[Any, Any, Any]:
 
 
 async def _extended() -> Any:
-    """The extended demo house, with a group of lamps, for the devices picture."""
+    """The extended demo house, with a group of lamps for the devices picture and the sun going
+    down for the wall tablet (E11.54)."""
     from housemind.core.clock import SimulatedClock
     from housemind.demo.houses import load_demo_house
     from housemind.runtime import HouseMind, Paths
 
-    clock = SimulatedClock(datetime(2026, 10, 21, 19, 0, tzinfo=TZ).astimezone(UTC))
+    clock = SimulatedClock(EVENING.astimezone(UTC))
     house = load_demo_house("extended", clock, "en")
     data = ROOT / "dist" / "app-docs-extended"
     if data.exists():
@@ -162,6 +164,9 @@ async def _extended() -> Any:
         ("user-4", "Resident", 4, _seen(), clock.now().isoformat()),
     )
     await hm._refresh_people()
+    for lamp in ("light.living_ceiling", "light.kitchen"):
+        await house.ha.simulate(lamp, "on", {"brightness": 200})
+    await hm.tick()
     return hm
 
 
@@ -453,6 +458,24 @@ async def take_shots() -> list[Path]:
         )
         await devices.wait_for_timeout(500)
         await part(devices, "details.grp:has(.tag.radio)", "devices")
+        # The wall tablet, small enough for the page, with the time of the house on its clock.
+        context = await browser.new_context(
+            viewport={"width": 1280, "height": 800},
+            device_scale_factor=0.75,
+            locale="en-US",
+            timezone_id="Europe/Amsterdam",
+            extra_http_headers={"X-Remote-User-Id": "user-4"},
+        )
+        await context.clock.install(time=EVENING)
+        wall = await context.new_page()
+        await wall.add_init_script("localStorage.setItem('housemind.tablet', 'living')")
+        await wall.goto(url)
+        await wall.wait_for_selector(".tablet .orb", timeout=15000)
+        await wall.mouse.click(700, 300)  # awake
+        await wall.wait_for_timeout(2500)
+        path = IMAGES / "tablet.jpg"
+        await wall.screenshot(path=str(path), type="jpeg", quality=74, scale="device")
+        made.append(path)
         await browser.close()
         await other.stop()
     await runner.cleanup()

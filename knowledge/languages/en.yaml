@@ -574,6 +574,7 @@ ui:
     room: Room
     readiness: "Ready for autonomy?"
     tidy: "Home Assistant check-up"  # opened by Bekijken below Expert (E14.1)
+    show: "Your house on the wall tablet"  # the example of the wall tablet, in the demo house (E11.56)
   day:
     did: "Today I adjusted {what}."
     camera:
@@ -2478,6 +2479,36 @@ area_roles:
   utility: "utility, laundry, boiler, technical, basement, cellar, storage, closet, walk-in, pantry, cupboard"
   garage: "garage, carport, shed"
   outside: "garden, yard, terrace, patio, balcony, driveway, outside, porch, deck, lawn, street"
+# Words by which HouseMind knows the drawing of a special room (E11.55). Comma separated; a short
+# word only as a whole word, a longer one also at the start or the end of a compound. It is only
+# a picture: what HouseMind does comes from area_roles.
+room_drawings:
+  cinema: "cinema, home cinema, theater, theatre, movie room, movies, screening room"
+  games: "game, games, game room, gameroom, gaming, billiard, pool room, snooker, darts, man cave, arcade"
+  music: "music, piano, rehearsal room"
+  library: "library, reading room, reading nook, book room"
+  tv: "tv, television, media room, snug"
+  dressing: "dressing room, walk in closet, walk in wardrobe, closet, wardrobe"
+  hobby: "hobby, craft, crafts, craft room, sewing, art room, art studio, atelier"
+  gym: "gym, fitness, workout, exercise room"
+  wellness: "sauna, spa, wellness, hot tub, steam room, whirlpool"
+  pool: "pool, swimming pool, pool house"
+  bar: "bar, home bar, wine cellar, wine room, pub"
+  calm: "yoga, meditation, prayer room, quiet room, zen"
+  pets: "dog room, cat room, pet room, pets, kennel"
+  practice: "treatment room, massage, clinic, hair salon, beauty salon"
+  velvet: "bdsm, dungeon"
+  baby: "nursery, baby"
+  child_bedroom: "playroom, play room, play area"
+  conservatory: "conservatory, sunroom, sun room, greenhouse, orangery, garden room, winter garden"
+  utility: "utility, laundry, scullery, mud room"
+  workshop: "workshop, tool shed, shed"
+  terrace: "terrace, balcony, patio, porch, deck, veranda"
+  driveway: "driveway, carport, street, parking"
+  technical: "technical, plant room, boiler room, server, electrical"
+  pantry: "pantry, larder, storage, storeroom, store room, cupboard"
+  attic: "attic, loft"
+  cellar: "basement, cellar"
 # Words that reveal an energy device's role (H10, E8.1). Comma separated; matched at the start
 # of a word in entity and device names; every language file may add words.
 energy_words:
@@ -3551,7 +3582,7 @@ help:
     a19: "This screen is out of touch with HouseMind for a moment, for example during an update or when the network was gone. HouseMind itself keeps working. The screen connects again by itself: at once when you come back or the network is back, otherwise within ten seconds. If it is still there after a minute, reload the page."
   l2:
     q1: What do I see?
-    a1: "At the top you see how things are. Below that, at most three cards waiting for you, one sentence about what HouseMind thought, and a card for each room. Everything else is in Logbook."
+    a1: "At the top you see the house, with {name} and how things are. Below that, at most three cards waiting for you, one sentence about what HouseMind thought, and a card for each room. Everything else is in Logbook."
     q2: What is the message after an action?
     a2: "It says what HouseMind just tried itself while that rule is still on Propose. Tap ‘Why?’ for the reason, or ‘Undo’ to put it back. On Autonomous HouseMind just does it, without a message; you see it in Logbook."
     q3: How many notifications do I get?
@@ -3626,6 +3657,10 @@ help:
     a38: "As long as someone is in the room, your choice stands, for a few hours at most. If the room has been empty and someone comes in, that is a new moment: the light goes on again as usual when it is dark. If you come back within 2 minutes, it stays as you left it. If you put a lamp out while nobody is in that room, for example with a button that puts everything out, this applies at once. If you put it on that way, it stays on."
     q39: "Why does the colour of the light change with the day?"
     a39: "Light follows the day: brighter and whiter by day, softer and warmer in the evening. If you have Adaptive Lighting, HouseMind reads its settings and takes them over: on Autonomous it does this itself, below that Adaptive Lighting still does. Without that integration HouseMind makes such a line itself, from what it learned in that room for the evening and the day. If you choose something else, it stays that way until the lamp goes out. If you often do, HouseMind remembers it."
+    q40: "What does the drawn house show?"
+    a40: "How things are now: the weather, where the sun is, and where a light is on or the curtains are closed. Solar panels, home battery and charge point are only there if your house has them; the car when it is plugged in. A small light goes from {name} to the window where HouseMind just did something. There is nothing to set up. Want to try it first? In a demo house, tap Try the wall tablet at the top."
+    q41: "Which drawing does a room get?"
+    a41: "HouseMind chooses it from the name: a music room, home cinema, library or attic gets its own drawing. If the name says nothing, the room gets a drawing without a purpose. Want another one? Give the room a fitting icon in Home Assistant, such as a piano or a bookshelf."
   l3:
     q1: What are proposals?
     a1: "When HouseMind is not sure yet, it asks first. You answer ‘Do it’, ‘Not now’, ‘Myself from now on’ or ‘Never’. ‘Myself from now on’ does it now and from now on without asking. ‘Never’ becomes a house rule after you confirm. With AI, HouseMind can also suggest at most three house rules a week to administrators, from what it learned, with why. Only ‘never’ or a maximum temperature, and only after your yes; after no, that suggestion does not come back."
@@ -4002,6 +4037,15 @@ report:
     thoughts: "Decisions: {proposed} proposed, {denied} stopped by the safety gate."
 tablet:
   weather: "{temp}, {condition}"
+# The house itself, as it is now (E11.54): where the sun is, in one sentence.
+living_house:
+  sun:
+    rises: "The sun rises at {time}"
+    rising: "The sun is rising"
+    sets: "The sun sets at {time}"
+    high: "The sun is high and sets at {time}"
+    setting: "The sun is setting"
+    gone: "The sun has just set"
 integration:
   # "Besparing" in HA while HouseMind still measures (E8.7).
   measuring:
@@ -4160,6 +4204,49 @@ test:  # Test the house (E17.4, E17.5, E17.8, E17.9, E17.10, E17.11, E17.12, des
     stop: "Stop"
   stop_all: "Stop the test and put everything back"
   alarm: "There is an emergency now. You can test again when everything is safe."
+# The example of the wall tablet (E11.56): in the demo house and on the web page.
+show:
+  open: "Try the wall tablet"
+  intro: "This is an example. Change the time or the weather, and see what happens to the house."
+  nothing: "The demo house does not notice any of it."
+  more: "More about HouseMind"  # on the web page: to the rest of the site
+  frame: "The example of the wall tablet"
+  time: "What time is it?"
+  play: "Play a day"
+  stop: "Stop"
+  weather: "What is the weather like?"
+  sky:
+    sunny: "Sun"
+    cloudy: "Clouds"
+    rainy: "Rain"
+    lightning-rainy: "Thunder"
+    snowy: "Snow"
+    fog: "Fog"
+  has: "What does the house have?"
+  part:
+    solar: "Solar panels"
+    battery: "Home battery"
+    charger: "Charge point and car"
+  vesta: "What does {name} do?"
+  ask: "Ask her something"
+  lamp: "She does a lamp"
+  question: "She asks you something"
+  asked: "You: ‘Which lamps are still on?’"
+  looking: "Let me look…"
+  lamps: "The light is on here: {rooms}."
+  lamps_none: "There is no lamp on anywhere."
+  lamp_on: "Someone came into the kitchen. I turned the light on."
+  lamp_off: "There is nobody in the kitchen any more. I turned the light off."
+  close_curtains: "Shall I close the curtains in the living room?"
+  open_curtains: "Shall I open the curtains in the living room?"
+  why: "You often do that around this time."
+  closed: "The curtains are closed."
+  opened: "The curtains are open."
+  not_now: "All right, I will leave them."
+  from_now: "All right, from now on I will do that myself."
+  never: "All right, I will never do that again."
+  paused: "With Pause you stop me for a while."
+  night: "Everyone is asleep. I am keeping watch."
 play:
   open: "Play the house"
   bar: "Demo house"

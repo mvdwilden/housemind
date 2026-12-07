@@ -574,6 +574,7 @@ ui:
     room: Raum
     readiness: "Bereit für Selbstständigkeit?"
     tidy: "Check-up von Home Assistant"  # opened by Bekijken below Expert (E14.1)
+    show: "Dein Haus auf dem Wandtablet"  # the example of the wall tablet, in the demo house (E11.56)
   day:
     did: "Heute habe ich {what} angepasst."
     camera:
@@ -2478,6 +2479,36 @@ area_roles:
   utility: "hauswirtschaftsraum, hwr, waschküche, waschraum, wäscheraum, technikraum, technik, heizungsraum, heizraum, hausanschlussraum, abstellraum, keller, abstellkammer, ankleide, ankleidezimmer, schrank, vorratskammer, speisekammer"
   garage: "garage, carport, schuppen, gartenhaus, gerätehaus, werkstatt"
   outside: "garten, terrasse, balkon, hof, innenhof, einfahrt, auffahrt, außenbereich, außen, aussen, draußen, veranda, loggia"
+# Wörter, an denen HouseMind die Zeichnung eines besonderen Raums erkennt (E11.55). Durch Kommas
+# getrennt; ein kurzes Wort nur als ganzes Wort, ein längeres auch am Anfang oder Ende einer
+# Zusammensetzung. Es ist nur ein Bild: Was HouseMind tut, kommt von area_roles.
+room_drawings:
+  cinema: "heimkino, kino, kinoraum, filmzimmer"
+  games: "gaming, gamingzimmer, gamingraum, billard, spielezimmer, darts, snooker"
+  music: "musik, musikzimmer, musikraum, klavierzimmer, klavier, proberaum"
+  library: "bibliothek, lesezimmer, leseecke, bücherzimmer"
+  tv: "tv, fernsehzimmer, fernsehraum, fernseh, medienraum"
+  dressing: "ankleide, kleiderzimmer, kleiderschrank, garderobe"
+  hobby: "hobby, hobbyraum, hobbyzimmer, bastelzimmer, bastelraum, nähzimmer, atelier, malzimmer"
+  gym: "fitness, sportraum, sportzimmer, kraftraum, gym"
+  wellness: "sauna, wellness, spa, whirlpool, dampfbad, infrarotkabine"
+  pool: "schwimmbad, schwimmhalle, pool, poolhaus, schwimmteich"
+  bar: "bar, hausbar, weinkeller, weinzimmer, partykeller, kneipe"
+  calm: "yoga, yogaraum, yogazimmer, meditation, gebetsraum, ruheraum, zen"
+  pets: "hundezimmer, hunderaum, katzenzimmer, tierzimmer, haustiere, hunde, katzen"
+  practice: "praxis, praxisraum, behandlungsraum, massage, friseursalon, kosmetik"
+  velvet: "sm, smzimmer, bdsm, kerker"
+  baby: "babyzimmer, baby"
+  child_bedroom: "spielzimmer, spielecke, spielraum"
+  conservatory: "wintergarten, gewächshaus, orangerie, gartenzimmer"
+  utility: "hauswirtschaftsraum, hwr, waschküche, waschraum"
+  workshop: "werkstatt, werkraum, schuppen, gartenhaus, gerätehaus"
+  terrace: "terrasse, balkon, loggia, veranda, pergola"
+  driveway: "einfahrt, auffahrt, carport, stellplatz, parkplatz"
+  technical: "technikraum, technik, heizungsraum, heizraum, hausanschlussraum, server, serverraum"
+  pantry: "vorratskammer, vorratsraum, speisekammer, abstellraum, abstellkammer, lager, schrank"
+  attic: "dachboden, spitzboden"
+  cellar: "keller, untergeschoss"
 # Wörter, an denen HouseMind Energiegeräte erkennt. Durch Kommas getrennt; sie passen am
 # Wortanfang in Namen von Entitäten und Geräten.
 energy_words:
@@ -3552,7 +3583,7 @@ help:
     a19: "Dieser Bildschirm hat kurz keinen Kontakt zu HouseMind, zum Beispiel während eines Updates oder wenn das Netzwerk weg war. HouseMind selbst arbeitet einfach weiter. Der Bildschirm verbindet sich von selbst wieder: sofort, wenn du zurückkommst oder das Netzwerk wieder da ist, sonst innerhalb von zehn Sekunden. Steht es nach einer Minute noch da, lade die Seite neu."
   l2:
     q1: "Was sehe ich?"
-    a1: "Oben siehst du, wie es läuft. Darunter höchstens drei Karten, die auf dich warten, ein Satz dazu, was HouseMind sich dachte, und eine Karte für jeden Raum. Alles andere steht im Logbuch."
+    a1: "Oben siehst du das Haus, mit {name} und wie es läuft. Darunter höchstens drei Karten, die auf dich warten, ein Satz dazu, was HouseMind sich dachte, und eine Karte für jeden Raum. Alles andere steht im Logbuch."
     q2: "Was ist die Meldung nach einer Aktion?"
     a2: "Sie sagt, was HouseMind gerade selbst versucht hat, während diese Regel noch auf Vorschlagen steht. Tippe auf ‚Warum?‘ für den Grund oder auf ‚Rückgängig‘, um es zurückzustellen. Bei Selbstständig macht HouseMind es einfach, ohne Meldung; du siehst es im Logbuch."
     q3: "Wie viele Benachrichtigungen bekomme ich?"
@@ -3627,6 +3658,10 @@ help:
     a38: "Solange jemand im Raum ist, bleibt deine Wahl bestehen, höchstens ein paar Stunden. War der Raum leer und kommt jemand herein, ist das ein neuer Moment: Das Licht geht wieder wie gewohnt an, wenn es dunkel ist. Kommst du innerhalb von 2 Minuten zurück, bleibt es, wie du es verlassen hast. Schaltest du eine Lampe aus, während niemand in diesem Raum ist, zum Beispiel mit einem Knopf, der alles ausschaltet, gilt das sofort. Schaltest du sie so ein, bleibt sie an."
     q39: "Warum ändert sich die Farbe des Lichts mit dem Tag?"
     a39: "Das Licht folgt dem Tag: tagsüber heller und weißer, abends sanfter und wärmer. Hast du Adaptive Lighting, liest HouseMind dessen Einstellungen und übernimmt sie: auf Autonom macht es das selbst, darunter macht es noch Adaptive Lighting. Ohne diese Integration macht HouseMind selbst so eine Linie, aus dem, was es in diesem Raum für den Abend und den Tag gelernt hat. Wählst du selbst etwas anderes, bleibt es so, bis die Lampe ausgeht. Machst du das oft, merkt HouseMind es sich."
+    q40: "Was zeigt das gezeichnete Haus?"
+    a40: "Wie es gerade ist: das Wetter, wo die Sonne steht und wo Licht brennt oder die Vorhänge zu sind. Solarmodule, Hausbatterie und Ladestation sind nur da, wenn euer Haus sie hat; das Auto, wenn es am Kabel hängt. Ein kleines Licht geht von {name} zu dem Fenster, wo HouseMind gerade etwas getan hat. Du musst nichts einstellen. Erst ausprobieren? Tippe in einem Demohaus oben auf Wandtablet ausprobieren."
+    q41: "Welche Zeichnung bekommt ein Raum?"
+    a41: "HouseMind wählt sie nach dem Namen: Ein Musikzimmer, Heimkino, eine Bibliothek oder ein Dachboden bekommt eine eigene Zeichnung. Sagt der Name nichts, bekommt der Raum eine Zeichnung ohne Zweck. Willst du eine andere? Gib dem Raum in Home Assistant ein passendes Symbol, etwa ein Klavier oder ein Bücherregal."
   l3:
     q1: "Was sind Vorschläge?"
     a1: "Wenn HouseMind noch nicht sicher ist, fragt es zuerst. Du antwortest mit ‚Mach es‘, ‚Jetzt nicht‘, ‚Ab jetzt selbst‘ oder ‚Nie‘. ‚Ab jetzt selbst‘ tut es jetzt und ab jetzt, ohne zu fragen. ‚Nie‘ wird nach deiner Bestätigung zur Hausregel. Mit KI kann HouseMind Administratoren auch einmal pro Woche höchstens drei Hausregeln vorschlagen, aus dem, was es gelernt hat, mit Begründung. Nur ‚nie‘ oder eine Höchsttemperatur, und erst nach deinem Ja; nach Nein kommt dieser Vorschlag nicht wieder."
@@ -4003,6 +4038,15 @@ report:
     thoughts: "Entscheidungen: {proposed} vorgeschlagen, {denied} vom Sicherheitstor gestoppt."
 tablet:
   weather: "{temp}, {condition}"
+# The house itself, as it is now (E11.54): where the sun is, in one sentence.
+living_house:
+  sun:
+    rises: "Die Sonne geht um {time} auf"
+    rising: "Die Sonne geht auf"
+    sets: "Die Sonne geht um {time} unter"
+    high: "Die Sonne steht hoch und geht um {time} unter"
+    setting: "Die Sonne geht unter"
+    gone: "Die Sonne ist gerade untergegangen"
 integration:
   # "Besparing" in HA while HouseMind still measures (E8.7).
   measuring:
@@ -4161,6 +4205,49 @@ test:  # Haus testen (E17.4, E17.5, E17.8, E17.9, E17.10, E17.11, E17.12, design
     stop: "Stopp"
   stop_all: "Test stoppen und alles zurücksetzen"
   alarm: "Gerade gibt es einen Notfall. Testen geht wieder, wenn alles sicher ist."
+# The example of the wall tablet (E11.56): in the demo house and on the web page.
+show:
+  open: "Wandtablet ausprobieren"
+  intro: "Das ist ein Beispiel. Ändere die Uhrzeit oder das Wetter und sieh, was mit dem Haus passiert."
+  nothing: "Das Demohaus merkt davon nichts."
+  more: "Mehr über HouseMind"  # on the web page: to the rest of the site
+  frame: "Das Beispiel des Wandtablets"
+  time: "Wie spät ist es?"
+  play: "Einen Tag abspielen"
+  stop: "Stopp"
+  weather: "Wie ist das Wetter?"
+  sky:
+    sunny: "Sonne"
+    cloudy: "Wolken"
+    rainy: "Regen"
+    lightning-rainy: "Gewitter"
+    snowy: "Schnee"
+    fog: "Nebel"
+  has: "Was hat das Haus?"
+  part:
+    solar: "Solarmodule"
+    battery: "Hausbatterie"
+    charger: "Ladestation und Auto"
+  vesta: "Was tut {name}?"
+  ask: "Frag sie etwas"
+  lamp: "Sie schaltet eine Lampe"
+  question: "Sie fragt dich etwas"
+  asked: "Du: „Welche Lampen sind noch an?“"
+  looking: "Ich schaue kurz…"
+  lamps: "Hier ist Licht an: {rooms}."
+  lamps_none: "Es ist nirgends eine Lampe an."
+  lamp_on: "Jemand kam in die Küche. Ich habe das Licht eingeschaltet."
+  lamp_off: "In der Küche ist niemand mehr. Ich habe das Licht ausgeschaltet."
+  close_curtains: "Soll ich die Vorhänge im Wohnzimmer schließen?"
+  open_curtains: "Soll ich die Vorhänge im Wohnzimmer öffnen?"
+  why: "Um diese Zeit macht ihr das oft."
+  closed: "Die Vorhänge sind zu."
+  opened: "Die Vorhänge sind offen."
+  not_now: "Gut, dann lasse ich sie so."
+  from_now: "Gut, das mache ich ab jetzt selbst."
+  never: "Gut, das mache ich nie wieder."
+  paused: "Mit Pause hältst du mich kurz an."
+  night: "Alle schlafen. Ich passe auf."
 play:
   open: "Das Haus spielen"
   bar: "Demohaus"

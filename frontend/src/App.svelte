@@ -2,6 +2,7 @@
   import Glyph from "./components/Glyph.svelte";
   import Icon from "./components/Icon.svelte";
   import DayRing from "./components/DayRing.svelte";
+  import LivingHouse from "./components/LivingHouse.svelte";
   import Orb from "./lib/Orb.svelte";
   import Sheet from "./components/Sheet.svelte";
   import Notices from "./components/Notices.svelte";
@@ -13,6 +14,7 @@
   import NoticeCard from "./components/NoticeCard.svelte";
   import About from "./sheets/About.svelte";
   import OrbLegend from "./components/OrbLegend.svelte";
+  import ShowHouse from "./components/ShowHouse.svelte";
   import Help, { type HelpFocus } from "./sheets/Help.svelte";
   import HouseSettingsSheet from "./sheets/HouseSettings.svelte";
   import Onboarding from "./sheets/Onboarding.svelte";
@@ -39,6 +41,7 @@
   import { device } from "./lib/device.svelte";
   import { canListen } from "./lib/listen";
   import { Connection } from "./lib/connection.svelte";
+  import { sceneOf } from "./lib/livinghouse";
   import { orbLook, shownOrb } from "./lib/orb";
   import { HeldOrb } from "./lib/orbhold.svelte";
   import { defaultView, menuTabs, tabsFor, translator } from "./lib/ui";
@@ -52,7 +55,7 @@
   // A browser plays sound only after a touch: the first touch anywhere lets her speak later.
   if (typeof window !== "undefined") window.addEventListener("pointerdown", unlockVoice, { once: true });
 
-  type SheetName = "none" | "preferences" | "pause" | "help" | "settings" | "about" | "room" | "readiness" | "orb" | "tidy";
+  type SheetName = "none" | "preferences" | "pause" | "help" | "settings" | "about" | "room" | "readiness" | "orb" | "tidy" | "show";
   let sheet = $state<SheetName>("none");
   let room = $state<Room | null>(null);
   let activeTab = $state("home");
@@ -71,6 +74,16 @@
   // Asleep while the alarm is on (E10.3): "Welterusten · beveiligd".
   const secured = $derived(Boolean(snap?.secured) && look.state === "sleeping" && !conn.listening);
   const word = $derived(snap ? t(conn.listening ? "orb.listening" : look.textKey) + (secured ? ` · ${t("orb.secured_short")}` : "") : "");
+  // The living house (E11.54): on Huis above the cards, with Vesta beside it; on Ontzorgd behind
+  // her one calm screen. Not on a screen that is too low for it, a phone on its side.
+  let across = $state(0); // how wide the page itself is, beside the menu and a column
+  let high = $state(800);
+  const house = $derived(snap?.livingHouse ?? null);
+  const scene = $derived(sceneOf(house, new Date().getHours()));
+  const roomy = $derived(across >= 700);
+  const hero = $derived(Boolean(house) && level >= 2 && activeTab === "home" && high >= 560);
+  const calmHouse = $derived(Boolean(house) && level === 1 && high >= 560);
+  const skyAccent = $derived(scene.bright ? look.deep : look.color);
   const tabs = $derived(tabsFor(level, snap?.features.energy ?? false, snap?.user.isAdmin ?? false));
   const view = $derived(chosenView ?? defaultView(level));
   const openNotices = $derived(snap?.notifications?.length ?? 0);
@@ -78,6 +91,9 @@
 
   // A demo house (E17.3): the bar with the house's own time, running on between pictures.
   const demo = $derived(snap?.demo ?? null);
+  // On Ontzorgd the bar has a row of its own where it does not fit beside the name: everything
+  // is then lower, so the house is too, and stays below the words.
+  const demoBelow = $derived(Boolean(demo) && level === 1 && across < 960);
   let demoAt = $state(Date.now());
   let demoTick = $state(Date.now());
   $effect(() => {
@@ -301,7 +317,7 @@
   // wish from a real house): 2 seconds on Normaal, 4 on Langer, until tapped on Lang. Its time
   // starts once it can be seen – it waits for Vesta's window, the introduction or the tour like
   // every short message (E11.3); with a sheet open it is in the sheet's head.
-  let header = $state<HTMLElement | null>(null);
+  let header = $state<HTMLElement | null>(null); // the part of it with the buttons
   let headerSeen = $state(true);
   $effect(() => {
     if (!header || !scroller || typeof IntersectionObserver === "undefined") return;
@@ -449,6 +465,8 @@
   }
 </script>
 
+<svelte:window bind:innerHeight={high} />
+
 {#if snap?.safeMode}
   <!-- After a failed update (E13.13): only this screen; the emergency reactions keep working. -->
   <SafeMode reason={snap.safeMode} admin={snap.user.isAdmin} {t} />
@@ -493,7 +511,10 @@
       </nav>
     {/if}
 
-    <div class="column">
+    <div class="column" class:roomy class:calm-house={calmHouse} bind:clientWidth={across} style:--sky-words={scene.words} style:--sky-veil={scene.veil} style:--sky-ground={scene.ground} style:--sky-accent={skyAccent}>
+      {#if calmHouse}
+        <div class="backdrop" class:whole={demoBelow && high < 800} data-scene><LivingHouse {scene} fit={{ top: demoBelow && high < 1000 ? -860 : -589, bottom: 840, middle: true }} vesta={look.color} did={house?.did} /><div class="veil"></div></div>
+      {/if}
       <!-- The page scrolls in its own area above Vraag Vesta and the tabs: nothing ever lies
            half under them (redesign step 3; WCAG 2.5.8 and 2.4.11). -->
       <!-- Scrolled down, the header is out of sight: the confirmation stays at the top right. -->
@@ -501,12 +522,19 @@
       <div class="scroller" bind:this={scroller}>
       <!-- The same header on every screen and device: Vesta, Help, the tour, House settings,
            My preferences (E11.2, B-108, E11.4). -->
-      <header bind:this={header} class:stacked={level >= 2} class:with-demo={Boolean(demo)}>
+      <div class="top" class:hero>
+      {#if hero}
+        <div class="picture" data-scene><LivingHouse {scene} fit={roomy ? { top: 110, bottom: 850 } : { top: 160, bottom: 968 }} vesta={look.color} language={snap.language} numbers={roomy ? 1.5 : 0} did={house?.did} /><div class="veil"></div></div>
+      {/if}
+      <header class:stacked={level >= 2} class:with-demo={Boolean(demo)} class:demo-below={demoBelow} class:on-sky={calmHouse || (hero && roomy)}>
+        {#if hero && house && (house.weatherText || house.sun?.text)}
+          <p class="sky">{#if house.weatherText}<strong>{house.weatherText}</strong>{/if}{#if house.sun?.text}<span>{house.sun.text}</span>{/if}</p>
+        {/if}
         {#if level === 1}
           <span class="name">{t("app.name")}</span>
         {:else}
           <div class="status" data-tour="vesta">
-            <Orb state={orb} {level} size={40} speaking={conn.speaking} listening={conn.listening} label="{word}. {t('orb.tap_hint')}"
+            <Orb state={orb} {level} size={hero ? (roomy ? 104 : 62) : 40} speaking={conn.speaking} listening={conn.listening} label="{word}. {t('orb.tap_hint')}"
               ontap={() => conn.send({ type: "orb_tap" })} onhold={() => open("pause")} />
             <div class="words">
               <!-- A tap on her word explains her colours (E11.11). -->
@@ -523,6 +551,8 @@
           <div class="demo">
             <span class="demo-tag">{t("play.bar")}</span>
             <span class="demo-time">{[demoClock, demoState, demo.busy ? `${percent(demo.busy.done)}%` : ""].filter(Boolean).join(" · ")}</span>
+            <!-- The example of the wall tablet (E11.56): on every level and every device. -->
+            <button class="demo-try" onclick={() => open("show")}>{t("show.open")}</button>
           </div>
         {/if}
         {#if snap.tests?.length}
@@ -533,7 +563,7 @@
             <button onclick={() => conn.send({ type: "test", do: "stop_all" })}>{t("test.bar.stop")}</button>
           </div>
         {/if}
-        <div class="corner">
+        <div class="corner" bind:this={header}>
           {#if briefShown && noticesAt === "screen" && headerSeen}{@render brief()}{/if}
           <!-- Help opens the manual; beside it the tour, lit up together in the tour (E11.4). -->
           <span class="pair" data-tour="help">
@@ -552,9 +582,10 @@
           <button class="round" data-tour="prefs" aria-label={t("ui.my_preferences")} title={t("ui.my_preferences")} onclick={() => open("preferences")}><Icon name="person" size={20} /></button>
         </div>
       </header>
+      </div>
 
       {#if level === 1}
-        <main class="calm">
+        <main class="calm" class:on-sky={calmHouse}>
           <div class="ringed" data-tour="vesta">
             <DayRing dots={snap.dayRing ?? []} size={250} {t} />
             <Orb state={orb} {level} size={180} speaking={conn.speaking} listening={conn.listening} label="{word}. {t('orb.tap_hint')}"
@@ -669,7 +700,7 @@
       </Sheet>
     {:else if sheet !== "none"}
       <Sheet title={sheet === "room" && liveRoom ? liveRoom.name : sheet === "help" ? t("ui.manual.title") : t(`ui.sheet.${sheet}`)} closeLabel={t("ui.close")} wide={sheet === "settings" || sheet === "preferences" || sheet === "tidy" || sheet === "help"}
-        full={sheet === "help"} whole={sheet === "help" && big} onclose={() => { conn.said = null; closeHelp(); }}
+        full={sheet === "help"} whole={sheet === "show" || (sheet === "help" && big)} onclose={() => { conn.said = null; closeHelp(); }}
         foot={noticesAt === "sheet" && notices.length ? noticeStack : undefined}
         brief={briefShown && noticesAt === "sheet" ? brief : undefined}>
         {#if sheet === "preferences"}
@@ -697,6 +728,8 @@
             send={(m) => { conn.send(m); setTimeout(() => conn.get("readiness"), 400); }} />
         {:else if sheet === "orb"}
           <OrbLegend {t} now={orb} />
+        {:else if sheet === "show"}
+          <ShowHouse {t} language={snap.language} name={snap.vesta?.name ?? "Vesta"} note={t("show.nothing")} />
         {:else if sheet === "about"}
           <About version={snap.version} {t} speech={snap.speech} languages={snap.languageNames} haOldest={snap.haOldest ?? ""} name={snap.vesta?.name ?? "Vesta"} reaction={snap.reaction} />
         {:else if sheet === "room" && liveRoom}
@@ -769,6 +802,51 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .scroller { position: relative; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
   header { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px 6px; max-width: 1100px; width: 100%; margin: 0 auto; }
+  /* The living house (E11.54): on Huis the page starts with it. On a phone Vesta and her words are
+     on the page below the picture; with more room they are in the sky, with a soft veil behind
+     them so they can always be read. */
+  .top { position: relative; flex: none; isolation: isolate; }
+  .picture { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+  .backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+  .column { isolation: isolate; }
+  /* Under the drawing the colour of its sky, so the words on it are always readable. */
+  .calm-house, .top.hero { background: var(--sky-ground); }
+  .veil { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, color-mix(in srgb, var(--sky-veil) 60%, transparent), color-mix(in srgb, var(--sky-veil) 57%, transparent) 70px, transparent 130px); }
+  .roomy .hero .veil { background: linear-gradient(90deg, color-mix(in srgb, var(--sky-veil) 62%, transparent), color-mix(in srgb, var(--sky-veil) 57%, transparent) 47%, color-mix(in srgb, var(--sky-veil) 46%, transparent) 54%, color-mix(in srgb, var(--sky-veil) 26%, transparent) 62%, color-mix(in srgb, var(--sky-veil) 9%, transparent) 70%, transparent 78%); }
+  .backdrop .veil { background: linear-gradient(180deg, color-mix(in srgb, var(--sky-veil) 62%, transparent), color-mix(in srgb, var(--sky-veil) 57%, transparent) 54%, color-mix(in srgb, var(--sky-veil) 40%, transparent) 60%, color-mix(in srgb, var(--sky-veil) 16%, transparent) 67%, transparent 75%); }
+  .hero header { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); align-items: start; min-height: 312px; padding-bottom: 0; }
+  .hero .sky { grid-column: 1; grid-row: 1; color: var(--sky-words); }
+  .hero .corner { grid-column: 2; grid-row: 1; }
+  .sky { margin: 0; display: flex; flex-direction: column; font-size: calc(14px * var(--text-scale)); line-height: 1.3; min-width: 0; }
+  .sky strong { font-size: calc(16px * var(--text-scale)); }
+  .hero .status { grid-column: 1 / -1; align-self: end; margin: 0 -16px; padding: 0 16px; min-height: 84px; background: var(--ink); border-radius: 26px 26px 0 0; gap: 2px; }
+  .hero .status :global(.orb) { flex: none; margin: -34px -2px -8px -12px; }
+  .hero .status h1 { font-size: calc(23px * var(--text-scale)); }
+  .column:not(.roomy) .hero header.with-demo { row-gap: 0; }
+  .hero .demo, .hero .testing { grid-column: 1 / -1; margin: 0 -16px; padding: 4px 16px; background: var(--ink); }
+  .roomy .hero { --sheet: 26px; }
+  .roomy .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 26px; border-radius: 26px 26px 0 0; background: var(--ink); z-index: -1; }
+  .roomy .hero header { min-height: 318px; padding-bottom: 34px; }
+  .roomy .sky { font-size: calc(15px * var(--text-scale)); padding: 6px 0 0 8px; }
+  .roomy .sky strong { font-size: calc(18px * var(--text-scale)); }
+  .roomy .hero .status { align-self: center; background: none; margin: 0; padding: 0; max-width: 47%; border-radius: 0; }
+  .roomy .hero .status :global(.orb) { margin: -14px 4px -14px -14px; }
+  .roomy .hero .status h1 { font-size: calc(30px * var(--text-scale)); }
+  .roomy .hero .line { font-size: calc(17px * var(--text-scale)); }
+  .roomy .hero .demo, .roomy .hero .testing { margin: 0; padding: 4px 10px; border-radius: 14px; justify-self: start; }
+  .on-sky .status, .on-sky .name, .calm.on-sky .calm-words { --text: var(--sky-words); --muted: var(--sky-words); color: var(--sky-words); }
+  .on-sky .line.why button { text-decoration-color: currentColor; }
+  .on-sky:not(.stacked) :is(.demo, .testing) { padding: 4px 10px; border-radius: 26px; background: var(--ink); }
+  .on-sky :is(.status, .calm-words) :global(.glyph) { color: var(--sky-accent) !important; }
+  .calm.on-sky .ringed { --line: color-mix(in srgb, var(--sky-words) 40%, transparent); --accent: var(--sky-accent); }
+  .calm.on-sky .dots { --edge: var(--sky-words); --accent: var(--sky-accent); }
+  .on-sky .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A small phone: no room for the sun's line beside the buttons, and Vesta's words reach the house. */
+  @media (max-width: 359px) { .sky span { display: none; } }
+  .backdrop.whole .veil { background: color-mix(in srgb, var(--sky-veil) 62%, transparent); }
+  @media (max-height: 700px) { .backdrop .veil { background: color-mix(in srgb, var(--sky-veil) 62%, transparent); } }
+  .calm.on-sky { justify-content: flex-start; }
+  .calm.on-sky .actions { margin-top: auto; }
   .name { font-family: var(--font-display); font-weight: 600; font-size: calc(17px * var(--text-scale)); padding: 6px 4px; }
   .status { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .words { min-width: 0; }
@@ -824,7 +902,7 @@
   }
   header.with-demo { flex-wrap: wrap; row-gap: 8px; }
   .demo { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: calc(14px * var(--text-scale)); margin-right: auto; }
-  header.stacked .demo { order: 3; flex-basis: 100%; }
+  :is(header.stacked, header.demo-below) .demo { order: 3; flex-basis: 100%; }
   @media (max-width: 599px) { .demo { order: 3; flex-basis: 100%; } }
   .testing { display: flex; align-items: center; gap: 8px; font-size: calc(14px * var(--text-scale)); }
   header.stacked .testing { order: 3; }
@@ -832,6 +910,7 @@
   .testing button { min-height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid var(--edge); background: var(--raised); color: var(--text); cursor: pointer; }
   .demo-tag { padding: 2px 10px; border-radius: 11px; border: 1px solid var(--learning); color: var(--learning); font-weight: 600; line-height: 18px; }
   .demo-time { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .demo-try { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--edge); background: var(--surface); color: var(--text); font-size: inherit; font-weight: 600; cursor: pointer; }
   .play-column { flex: none; width: 420px; min-height: 0; overflow-y: auto; padding: 18px 16px 28px; border-left: 1px solid var(--line); background: var(--surface); }
   .offline { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); margin: 0; padding: 6px 12px; border-radius: 10px; background: var(--alert); color: var(--on-alert); font-size: calc(14px * var(--text-scale)); z-index: 30; }
 </style>

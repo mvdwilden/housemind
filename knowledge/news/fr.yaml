@@ -1,5 +1,15 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.28":
+  one: "Tu vois maintenant la maison elle-même sur ton écran, avec la météo, le soleil et les lumières du moment."
+  list:
+    - "Sur la tablette murale, la maison remplit tout l'écran, avec Vesta à côté. Sur ton téléphone et ton ordinateur, elle est en haut de Maison, et en Sans souci derrière Vesta."
+    - "La météo est réelle : soleil, nuages, pluie, neige, brouillard ou orage. Le soleil se lève, est haut ou bas, puis se couche. La nuit, tu vois la lune."
+    - "Les fenêtres brillent là où une lumière est allumée. Les panneaux solaires, la batterie domestique et la borne de recharge n'y sont que si votre maison en a."
+    - "Quand HouseMind fait quelque chose, une petite lueur va de Vesta à cette fenêtre."
+    - "Chaque pièce a maintenant son propre dessin : de la cuisine et la chambre à la salle de musique, au home cinéma, à la bibliothèque ou au grenier. Donne une icône à la pièce dans Home Assistant si tu en veux un autre."
+    - "Envie d'essayer d'abord ? Dans une maison de démo, touche Essayer la tablette murale en haut. Tu changes toi-même l'heure et la météo, et tu vois ce qui arrive à la maison. L'exemple est aussi sur le site de HouseMind."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.27":
   one: "Les propositions de Noms et classement conviennent maintenant mieux à ta maison."
   list:

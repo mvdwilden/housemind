@@ -212,7 +212,20 @@ Everyone in the house picks their own level, and can change it at any time:
   before 7:00".
 - **Expert** – you see and set everything, down to every decision.
 
-After an update, HouseMind tells you once what is new, as much as fits your level: one
+### The house on your screen
+
+![The wall tablet at sunset: the time, the weather and Vesta, beside the house with its lights on](images/tablet.jpg)
+
+Your screen shows the house itself, as it is right now: the real weather, the sun on its way from
+sunrise to sunset, windows that glow where a light is on, and the solar panels, home battery and
+car if you have them. It fills a tablet on the wall, and tops your phone. Every room has a drawing
+of its own, from the kitchen to the music room. There is nothing to set up.
+
+[Try it in your browser](https://mvdwilden.github.io/housemind/try/): change the time and the weather, and see what happens to the house.
+
+### After an update
+
+HouseMind tells you once what is new, as much as fits your level: one
 sentence on Informed, a short list on Involved and Expert, and nothing on Carefree – it just
 works.
 
@@ -258,6 +271,8 @@ Want to look around first? Turn on **Demo mode** in the App's options and pick a
 
 HouseMind then shows that invented house and never touches your own devices or data. Each demo
 house keeps its own memory.
+At the top of a demo house is **Try the wall tablet**: an example of the house on your screen, at any
+time and in any weather.
 
 Everything else is in the app: **My preferences** for each person, **House settings** for
 administrators, **Help** (the question mark), which opens the full manual with a box to ask

@@ -53,7 +53,7 @@
 
 {#if snap.rooms}
   <div data-tour="rooms"><HouseView {view} rooms={snap.rooms} floors={snap.floors ?? [{ id: "_", name: "", rooms: snap.rooms.map((r) => r.id) }]} {t} onopen={onroom} {onview} live={snap.livePath ?? null}
-    {waiting} {orb} level={snap.level} ai={snap.features.ai === "on"} {onanswer} /></div>
+    {waiting} {orb} level={snap.level} day={(snap.livingHouse?.sun?.height ?? 10) > -2} ai={snap.features.ai === "on"} {onanswer} /></div>
 {/if}
 
 {#if snap.level === 2 && snap.readiness?.length}

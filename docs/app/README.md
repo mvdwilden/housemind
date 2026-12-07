@@ -58,6 +58,17 @@ All that HouseMind can do, in pictures. Tap a page to read it, or
 
 You did not set up any of it. HouseMind learned it from you.
 
+## Your house at a glance
+
+![The wall tablet at sunset: the time, the weather and Vesta, beside the house with its lights on](images/tablet.jpg)
+
+Your screen shows the house itself, as it is right now: the real weather, the sun on its way from
+sunrise to sunset, windows that glow where a light is on, and the solar panels, home battery and
+car if you have them. It fills a tablet on the wall, and tops your phone. Every room has a drawing
+of its own, from the kitchen to the music room. There is nothing to set up.
+
+[Try it in your browser](https://mvdwilden.github.io/housemind/try/): change the time and the weather, and see what happens to the house.
+
 ## What it takes off your hands
 
 - **Light that just knows.** On the moment you walk in when it is dark, off once the room has

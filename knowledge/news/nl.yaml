@@ -1,5 +1,15 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.28":
+  one: "Je ziet nu het huis zelf op je scherm, met het weer, de zon en het licht van dit moment."
+  list:
+    - "Op de wandtablet vult het huis het hele scherm, met Vesta ernaast. Op je telefoon en computer staat het bovenaan Huis, en op Ontzorgd achter Vesta."
+    - "Het weer is echt: zon, wolken, regen, sneeuw, mist of onweer. De zon komt op, staat hoog of laag, en gaat weer onder. 's Nachts zie je de maan."
+    - "De ramen gloeien waar licht brandt. Zonnepanelen, thuisbatterij en laadpaal staan er alleen als jullie huis ze heeft."
+    - "Doet HouseMind iets, dan gaat er een lichtje van Vesta naar dat raam."
+    - "Elke ruimte heeft nu een eigen tekening: van keuken en slaapkamer tot muziekkamer, thuisbioscoop, bibliotheek of zolder. Geef de ruimte in Home Assistant een icoon als je een andere wilt."
+    - "Eerst proberen? Tik in een demohuis bovenaan op Probeer de wandtablet. Je zet de tijd en het weer zelf anders, en ziet wat er met het huis gebeurt. Het voorbeeld staat ook op de website van HouseMind."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.27":
   one: "De voorstellen bij Namen en indeling passen nu beter bij jouw huis."
   list:

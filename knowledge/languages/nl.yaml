@@ -573,6 +573,7 @@ ui:
     room: Ruimte
     readiness: "Klaar voor autonomie?"
     tidy: "Check-up van Home Assistant"  # opened by Bekijken below Expert (E14.1)
+    show: "Je huis op de wandtablet"  # the example of the wall tablet, in the demo house (E11.56)
   day:
     did: "Vandaag heb ik {what} bijgestuurd."
     camera:
@@ -2476,6 +2477,36 @@ area_roles:
   utility: "bijkeuken, wasruimte, washok, technische ruimte, cv-ruimte, kelder, berging, kast, inloopkast, voorraadkast, provisiekast, meterkast"
   garage: "garage, carport, schuur"
   outside: "tuin, terras, balkon, oprit, buiten, veranda, erf, straat, stoep, patio, vlonder"
+# Woorden waaraan HouseMind de tekening van een bijzondere ruimte herkent (E11.55). Door komma's
+# gescheiden; een kort woord alleen als heel woord, een langer ook aan het begin of eind van een
+# samenstelling. Het is alleen een plaatje: wat HouseMind doet, komt van area_roles.
+room_drawings:
+  cinema: "thuisbioscoop, bioscoop, bios, filmkamer, filmzaal"
+  games: "gamekamer, gameroom, game, gaming, biljart, poolkamer, poolzaal, snooker, darts, mancave, spelletjeskamer"
+  music: "muziek, pianokamer, piano, vleugelkamer, oefenruimte"
+  library: "bibliotheek, leeskamer, leeshoek, boekenkamer"
+  tv: "tv, tvkamer, televisie, mediakamer, mediaruimte"
+  dressing: "kleedkamer, kledingkamer, inloopkast, kledingkast, garderobe"
+  hobby: "hobby, hobbykamer, hobbyruimte, atelier, knutselkamer, naaikamer, schilderkamer"
+  gym: "fitness, sportkamer, sportruimte, gym, gymzaal, trainingsruimte"
+  wellness: "sauna, wellness, spa, hottub, bubbelbad, stoombad, stoomcabine, whirlpool, hamam"
+  pool: "zwembad, zwemvijver, poolhouse"
+  bar: "bar, thuisbar, wijnkelder, wijnkamer, kroeg, borrelkamer"
+  calm: "yoga, yogakamer, yogaruimte, meditatie, gebedsruimte, gebedskamer, bidkamer, stilteruimte, zen"
+  pets: "hondenkamer, hondenhok, kattenkamer, dierenkamer, huisdieren, honden, katten"
+  practice: "praktijk, behandelkamer, massage, kapsalon, schoonheidssalon"
+  velvet: "sm, smkamer, bdsm, kerker"
+  baby: "babykamer, baby"
+  child_bedroom: "speelkamer, speelhoek, speelruimte, speelzolder"
+  conservatory: "serre, wintertuin, tuinkamer, orangerie, broeikas, kas"
+  utility: "bijkeuken, wasruimte, washok, waskamer"
+  workshop: "werkplaats, klusruimte, klusschuur, klushok, schuur, tuinhuis"
+  terrace: "terras, balkon, patio, loggia, veranda, overkapping, vlonder, prieel"
+  driveway: "oprit, inrit, carport, parkeerplaats, straat, stoep"
+  technical: "meterkast, technische ruimte, cv ruimte, stookruimte, ketelhuis, server, serverruimte, serverkast"
+  pantry: "voorraadkast, voorraadkamer, voorraad, provisiekast, berging, bergruimte, opslag, kast"
+  attic: "zolder, vliering"
+  cellar: "kelder, souterrain"
 energy_words:
   home_battery: "thuisbatterij, thuisaccu, accu, batterijopslag"
   car: "auto, wagen, elektrische auto"
@@ -3548,7 +3579,7 @@ help:
     a19: "Dit scherm is even los van HouseMind, bijvoorbeeld tijdens een update of als het netwerk weg was. HouseMind zelf werkt gewoon door. Het scherm verbindt vanzelf opnieuw: meteen als je terugkomt of het netwerk terug is, anders binnen tien seconden. Staat het er na een minuut nog, vernieuw dan de pagina."
   l2:
     q1: Wat zie ik?
-    a1: "Bovenaan zie je hoe het gaat. Daaronder hooguit drie kaarten die op jou wachten, één zin over wat HouseMind bedacht, en een kaart per ruimte. Al het andere staat in Logboek."
+    a1: "Bovenaan zie je het huis, met {name} en hoe het gaat. Daaronder hooguit drie kaarten die op jou wachten, één zin over wat HouseMind bedacht, en een kaart per ruimte. Al het andere staat in Logboek."
     q2: Wat is het bericht na een actie?
     a2: "Het zegt wat HouseMind net zelf probeerde, terwijl die regel nog op Voorstellen staat. Tik op ‘Waarom?’ voor de reden, of op ‘Ongedaan maken’ om het terug te zetten. Op Autonoom doet HouseMind het gewoon, zonder bericht; je ziet het in Logboek."
     q3: Hoeveel meldingen krijg ik?
@@ -3623,6 +3654,10 @@ help:
     a38: "Zolang er iemand in de ruimte is, blijft jouw keuze staan, hoogstens een paar uur. Is de ruimte leeg geweest en komt iemand binnen, dan is dat een nieuw moment: dan gaat het licht weer gewoon aan als het donker is. Kom je binnen 2 minuten terug, dan blijft het zoals je het liet. Zet je een lamp uit terwijl er niemand in die ruimte is, bijvoorbeeld met een knop die alles uitzet, dan geldt dat meteen. Zet je hem zo aan, dan blijft hij aan."
     q39: "Waarom verandert de kleur van het licht met de dag?"
     a39: "Licht volgt de dag: overdag feller en witter, ’s avonds zachter en warmer. Heb je Adaptive Lighting, dan leest HouseMind die instellingen en neemt het ze over: op Autonoom doet het dat zelf, lager doet Adaptive Lighting het nog. Zonder die integratie maakt HouseMind zelf zo’n lijn, uit wat het in die ruimte voor de avond en de dag leerde. Kies je zelf iets anders, dan blijft dat zo tot de lamp uitgaat. Doe je dat vaak, dan onthoudt HouseMind het."
+    q40: "Wat laat het getekende huis zien?"
+    a40: "Hoe het nu is: het weer, waar de zon staat, en waar licht brandt of de gordijnen dicht zijn. Zonnepanelen, thuisbatterij en laadpaal staan er alleen als jullie huis ze heeft; de auto als hij aan de stekker hangt. Een lichtje gaat van {name} naar het raam waar HouseMind net iets deed. Je hoeft niets in te stellen. Eerst proberen? Tik in een demohuis bovenaan op Probeer de wandtablet."
+    q41: "Welke tekening krijgt een ruimte?"
+    a41: "HouseMind kiest die uit de naam: een muziekkamer, thuisbioscoop, bibliotheek of zolder krijgt een eigen tekening. Zegt de naam niets, dan krijgt de ruimte een tekening zonder bestemming. Wil je een andere? Geef de ruimte in Home Assistant een icoon dat past, zoals een piano of een boekenkast."
   l3:
     q1: Wat zijn voorstellen?
     a1: "Als HouseMind nog niet zeker is, vraagt het eerst. Je kiest ‘Doe het’, ‘Nu niet’, ‘Voortaan zelf’ of ‘Nooit zo’. ‘Voortaan zelf’ doet het nu en voortaan zonder te vragen. ‘Nooit zo’ wordt een huisregel, na jouw bevestiging. Met AI kan HouseMind beheerders ook één keer per week hooguit drie huisregels voorstellen, uit wat het leerde, met waarom. Alleen ‘nooit’ of een maximumtemperatuur, en pas na jouw ja; na nee komt dat voorstel niet terug."
@@ -3999,6 +4034,15 @@ report:
     thoughts: "Besluiten: {proposed} voorgesteld, {denied} tegengehouden door de veiligheidspoort."
 tablet:
   weather: "{temp}, {condition}"
+# The house itself, as it is now (E11.54): where the sun is, in one sentence.
+living_house:
+  sun:
+    rises: "De zon komt om {time} op"
+    rising: "De zon komt op"
+    sets: "De zon gaat om {time} onder"
+    high: "De zon staat hoog en gaat om {time} onder"
+    setting: "De zon gaat onder"
+    gone: "De zon is net onder"
 integration:
   # "Besparing" in HA while HouseMind still measures (E8.7).
   measuring:
@@ -4157,6 +4201,49 @@ test:  # Test het huis (E17.4, E17.5, E17.8, E17.9, E17.10, E17.11, E17.12, desi
     stop: "Stop"
   stop_all: "Stop test en zet alles terug"
   alarm: "Er is nu een noodgeval. Testen kan weer als alles veilig is."
+# The example of the wall tablet (E11.56): in the demo house and on the web page.
+show:
+  open: "Probeer de wandtablet"
+  intro: "Dit is een voorbeeld. Zet de tijd of het weer anders, en kijk wat er met het huis gebeurt."
+  nothing: "Het demohuis merkt hier niets van."
+  more: "Meer over HouseMind"  # on the web page: to the rest of the site
+  frame: "Het voorbeeld van de wandtablet"
+  time: "Hoe laat is het?"
+  play: "Speel een dag af"
+  stop: "Stop"
+  weather: "Wat voor weer is het?"
+  sky:
+    sunny: "Zon"
+    cloudy: "Wolken"
+    rainy: "Regen"
+    lightning-rainy: "Onweer"
+    snowy: "Sneeuw"
+    fog: "Mist"
+  has: "Wat heeft het huis?"
+  part:
+    solar: "Zonnepanelen"
+    battery: "Thuisbatterij"
+    charger: "Laadpaal en auto"
+  vesta: "Wat doet {name}?"
+  ask: "Vraag haar iets"
+  lamp: "Ze doet een lamp"
+  question: "Ze vraagt jou iets"
+  asked: "Jij: ‘Welke lampen zijn nog aan?’"
+  looking: "Even kijken…"
+  lamps: "Hier is het licht aan: {rooms}."
+  lamps_none: "Er is nergens een lamp aan."
+  lamp_on: "Er kwam iemand de keuken in. Ik deed het licht aan."
+  lamp_off: "Er is niemand meer in de keuken. Ik deed het licht uit."
+  close_curtains: "Zal ik de gordijnen in de woonkamer dichtdoen?"
+  open_curtains: "Zal ik de gordijnen in de woonkamer opendoen?"
+  why: "Rond deze tijd doen jullie dat vaak."
+  closed: "De gordijnen zijn dicht."
+  opened: "De gordijnen zijn open."
+  not_now: "Goed, dan laat ik ze zo."
+  from_now: "Goed, dat doe ik voortaan zelf."
+  never: "Goed, dat doe ik nooit meer."
+  paused: "Met Pauze zet je mij even stil."
+  night: "Iedereen slaapt. Ik let op."
 play:
   open: "Speel het huis"
   bar: "Demohuis"

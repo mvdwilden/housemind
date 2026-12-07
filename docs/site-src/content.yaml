@@ -15,6 +15,8 @@ languages:
     simple: Simple
     technical: Technical
     install_button: Add to Home Assistant
+    try_title: "Try it yourself."
+    try_text: "Change the time and the weather, and see what happens to the house."
     what_title: What it does
     what:
     - It starts by watching. After your "yes" it learns, first proposes and only acts on its own once
@@ -22,6 +24,7 @@ languages:
     - Every action has a reason in plain words and can be undone with one tap.
     - Smoke, CO, gas and leaks get an answer from minute one.
     - It plans energy honestly – and shows what it saved, also when it turns out worse.
+    - You see the house itself on your screen, as it is now – the weather, the sun, the lights that are on.
     - It never turns off an alarm, never opens a lock, a garage door, a gate or a door.
     levels_title: Four levels – you choose
     privacy_title: Your house stays yours
@@ -61,6 +64,8 @@ languages:
     simple: Eenvoudig
     technical: Technisch
     install_button: Toevoegen aan Home Assistant
+    try_title: "Probeer het zelf."
+    try_text: "Zet de tijd en het weer anders, en kijk wat er met het huis gebeurt."
     what_title: Wat het doet
     what:
     - Het begint met kijken. Na jouw "ja" leert het, stelt het eerst voor en doet het pas zelf als je
@@ -68,6 +73,7 @@ languages:
     - Elke actie heeft een reden in gewone taal en is met één tik terug te draaien.
     - Rook, koolmonoxide, gas en lekkage krijgen vanaf minuut één een antwoord.
     - Het plant energie eerlijk – en laat zien wat het bespaarde, ook als het tegenvalt.
+    - Je ziet het huis zelf op je scherm, zoals het nu is – het weer, de zon, het licht dat brandt.
     - Het zet nooit een alarm uit en opent nooit een slot, garagedeur, poort of deur.
     levels_title: Vier niveaus – jij kiest
     privacy_title: Je huis blijft van jou
@@ -108,6 +114,8 @@ languages:
     simple: Einfach
     technical: Technisch
     install_button: Zu Home Assistant hinzufügen
+    try_title: "Probier es selbst aus."
+    try_text: "Ändere die Uhrzeit und das Wetter und sieh, was mit dem Haus passiert."
     what_title: Was es tut
     what:
     - Es beginnt mit Zuschauen. Nach deinem „Ja“ lernt es, schlägt zuerst vor und handelt erst selbst,
@@ -115,6 +123,7 @@ languages:
     - Jede Aktion hat einen Grund in einfachen Worten und lässt sich mit einem Tipp rückgängig machen.
     - Rauch, Kohlenmonoxid, Gas und Wasserlecks bekommen ab der ersten Minute eine Antwort.
     - Es plant Energie ehrlich – und zeigt, was es gespart hat, auch wenn es schlechter ausfällt.
+    - Du siehst das Haus selbst auf deinem Bildschirm, wie es gerade ist – das Wetter, die Sonne, das Licht.
     - Es schaltet nie einen Alarm aus und öffnet nie ein Schloss, Garagentor, Tor oder eine Tür.
     levels_title: Vier Stufen – du wählst
     privacy_title: Dein Haus bleibt deins
@@ -156,6 +165,8 @@ languages:
     simple: Simple
     technical: Technique
     install_button: Ajouter à Home Assistant
+    try_title: "Essaie toi-même."
+    try_text: "Change l'heure et la météo, et regarde ce qui arrive à la maison."
     what_title: Ce qu'il fait
     what:
     - Il commence par observer. Après ton « oui », il apprend, propose d'abord et n'agit seul qu'après
@@ -163,6 +174,7 @@ languages:
     - Chaque action a une raison en mots simples et s'annule d'une touche.
     - La fumée, le monoxyde de carbone, le gaz et les fuites ont une réponse dès la première minute.
     - Il planifie l'énergie honnêtement – et montre ce qu'il a économisé, même quand c'est moins bien.
+    - Tu vois la maison elle-même sur ton écran, comme elle est – la météo, le soleil, les lumières allumées.
     - Il ne désactive jamais une alarme et n'ouvre jamais une serrure, une porte de garage, un portail
       ou une porte.
     levels_title: Quatre niveaux – tu choisis

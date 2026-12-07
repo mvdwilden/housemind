@@ -16,10 +16,11 @@
     waiting?: ProposalView | null; // the question still open, as a dotted path with its answers
     orb?: string; // the state Vesta shows now: the network has her in the middle
     level?: number;
+    day?: boolean; // daylight outside, for the drawings of the rooms (E11.55)
     ai?: boolean; // AI is on: its ring around her in the network
     onanswer?: (proposal: number, answer: string) => void; // the waiting question's answers
   }
-  let { view, rooms, floors, t, onopen, onview, live = null, waiting = null, orb = "calm", level = 4, ai = false, onanswer }: Props = $props();
+  let { view, rooms, floors, t, onopen, onview, live = null, waiting = null, orb = "calm", level = 4, day = true, ai = false, onanswer }: Props = $props();
   const VIEWS = ["cards", "plan", "network"] as const;
 </script>
 
@@ -37,7 +38,7 @@
   {:else if view === "network"}
     <Network {rooms} {t} {onopen} {live} {waiting} {orb} {level} {ai} {onanswer} />
   {:else}
-    <RoomCards {rooms} {t} {onopen} />
+    <RoomCards {rooms} {t} {day} {onopen} />
   {/if}
 </section>
 
