@@ -6,7 +6,7 @@
 <!-- HouseMind-handleiding, opgemaakt, voor in de app. Gemaakt uit de online handleiding met maak_opgemaakt.py;
      werkt zonder internet. Dezelfde ids in elke taal. -->
 <title>HouseMind-Anleitung</title>
-<meta name="description" content="Die Anleitung von HouseMind, Version Volltest, nach der Probe in einem echten Haus, in einfachen Worten.">
+<meta name="description" content="Die Anleitung von HouseMind, in einfachen Worten.">
 <script>
   // Het kleurenschema van de app: ?thema=licht of ?thema=donker (ook theme=light/dark).
   (function () {
@@ -1030,6 +1030,7 @@
       <ul>
         <li><strong>Nach Fertig</strong> schaut HouseMind zu, alles auf Beobachten, und dann kommt die <a href="#kennismaking-rondleiding">Tour</a>.</li>
         <li><strong>Die Sprache des Hauses</strong> ist die Sprache, die Home Assistant dem Administrator zeigt. Siehe <a href="#vesta-taal-van-het-huis">Die Sprache des Hauses</a>.</li>
+        <li><strong>Grad, Geld und das Wochenende</strong> übernimmt HouseMind von Home Assistant: Celsius oder Fahrenheit, eure eigene Währung und die freien Tage eures Landes.</li>
         <li><strong>Ein Haus, das schon lief,</strong> gilt als eingerichtet.</li>
       </ul>
       <div class="sub" id="inrichten-assist-pijplijn">
@@ -1574,7 +1575,7 @@
             <div class="naam-rij" role="listitem"><span class="nr-ha">Wohnzimmer<small>eine Gruppe mit vier Lampen</small></span><span class="nr-pijl" aria-hidden="true">→</span><span class="nr-zegt">die Lampen im Wohnzimmer</span></div>
           </div>
         </div>
-        <p>Nur wenn zwei Räume sonst gleich klingen, etwa zwei Schlafzimmer, nennt sie den Namen, der sie unterscheidet. Eine Gruppe nennt sie nach all ihren Lampen; hat die Gruppe einen eigenen Ort, etwa eine Garderobe oder eine Ankleide, nennt sie diesen Ort. Klingen zwei Gruppen gleich, sagt sie das Wort aus ihrem eigenen Namen, etwa oben oder unten. Teilen mehrere Lampen dasselbe Wort, nimmt sie ein Wort dazu. Ein Helfer aus Home Assistant, etwa ‚Vorhänge automatisch‘, ist kein Gerät: Den nennt sie bei seinem eigenen Namen. Listen in der App behalten den Namen aus Home Assistant.</p>
+        <p>Nur wenn zwei Räume sonst gleich klingen, etwa zwei Schlafzimmer, nennt sie den Namen, der sie unterscheidet. Eine Gruppe nennt sie nach all ihren Lampen; hat die Gruppe einen eigenen Ort, etwa eine Garderobe oder eine Ankleide, nennt sie diesen Ort. Klingen zwei Gruppen gleich, sagt sie das Wort aus ihrem eigenen Namen, etwa oben oder unten. Teilen mehrere Lampen dasselbe Wort, nimmt sie ein Wort dazu. Ein Helfer aus Home Assistant, etwa ein Schalter, den du selbst angelegt hast, ist kein Gerät: Den nennt sie bei seinem eigenen Namen. Listen in der App behalten den Namen aus Home Assistant.</p>
       </div>
       <div class="sub" id="vesta-met-of-zonder-ai">
         <h3>Mit oder ohne KI</h3>
@@ -2596,12 +2597,12 @@
           <div class="apparaat">
             <svg class="icoon" aria-hidden="true"><use href="#i-druppel"/></svg>
             <div><h4>Warmwasser</h4>
-              <p>Extra warm, wenn Strom günstig ist oder Sonne übrig ist. Einmal pro Woche 60 °C gegen Legionellen, wenn der Boiler das nicht selbst macht.</p></div>
+              <p>Extra warm, wenn Strom günstig ist oder Sonne übrig ist. Einmal pro Woche 60 °C gegen Legionellen, wenn der Boiler das nicht selbst macht. Hast du mehrere Boiler, machen alle mit.</p></div>
           </div>
           <div class="apparaat">
             <svg class="icoon" aria-hidden="true"><use href="#i-thermo"/></svg>
             <div><h4>Wärmepumpe</h4>
-              <p>Etwas vorheizen, bevor Strom teuer wird, wenn das Haus die Wärme hält.</p></div>
+              <p>Etwas vorheizen, bevor Strom teuer wird, wenn das Haus die Wärme hält. Das gilt für jede Wärmepumpe im Haus.</p></div>
           </div>
           <div class="apparaat">
             <svg class="icoon" aria-hidden="true"><use href="#i-was"/></svg>
@@ -3001,7 +3002,7 @@
         <p>Wie bei den Stufen einer Lampe wählst du an einem Thermostat selbst, wie warm ein Raum sein soll: wenn jemand zu Hause ist, wenn das Haus schläft und wenn niemand da ist. HouseMind nimmt dann deine Werte statt dessen, was es gelernt hat.</p>
         <ul>
           <li><strong>Wo.</strong> Bei Experte, unter Gehirn › <span class="ui">Geräte</span>: Ein Administrator tippt bei einem Thermostat auf <span class="ui">Temperaturen</span>. Was keinen Raum heizt, etwa die Wassertemperatur einer Wärmepumpe, hat keine Temperaturen.</li>
-          <li><strong>Drei Schieberegler:</strong> <span class="ui">Zuhause</span>, <span class="ui">Schlafen</span> und <span class="ui">Weg</span>, in halben Grad und so weit, wie das Thermostat kann. Schlafen und Weg sind nie wärmer als Zuhause. Bei jedem Regler steht, woher der Wert kommt: gelernt, ein Startwert oder dein eigener.</li>
+          <li><strong>Drei Schieberegler:</strong> <span class="ui">Zuhause</span>, <span class="ui">Schlafen</span> und <span class="ui">Weg</span>, in halben Grad (bei Fahrenheit in ganzen) und so weit, wie das Thermostat kann. Schlafen und Weg sind nie wärmer als Zuhause. Bei jedem Regler steht, woher der Wert kommt: gelernt, ein Startwert oder dein eigener.</li>
           <li><strong>Für den ganzen Raum.</strong> Die Temperaturen gehören zum Raum: Hat ein Raum mehrere Thermostate, bekommen alle dieselben.</li>
           <li><strong>Erst nach.</strong> Mit dem zweiten Regler wählst du, wie lange niemand zu Hause sein muss, bevor der Raum auf Weg geht: von sofort bis zu einem Tag. Er beginnt bei einem Tag. Fußbodenheizung und Wärmepumpe heizen langsam auf; früh nach dem Weggehen abzusenken spart dann oft nichts. Im Urlaub geht das Haus sofort auf Weg.</li>
           <li><strong>Kühlen.</strong> Kühlt das Thermostat auch, wechselst du oben zwischen <span class="ui">Heizen</span> und <span class="ui">Kühlen</span>, mit eigenen Werten. Kühlt es gerade, öffnet das Fenster bei Kühlen. Beim Kühlen ist Weg gerade wärmer.</li>
@@ -3326,7 +3327,7 @@
         <h3>Für Experte</h3>
         <div class="sub" id="herstart-geteste-versies-van-home-assistant">
           <h3>Getestete Versionen von Home Assistant</h3>
-          <p class="zacht">Getestet mit Home Assistant 2026.4, 2026.10 und 2026.11. Ist Home Assistant älter als 2026.4, bekommen die Administratoren eine Nachricht Wichtig: „Bitte aktualisiere Home Assistant.“ Auf einer neueren Version fragt HouseMind einen Tag lang zuerst, bei Geräten, bei denen Vorsicht nötig ist.</p>
+          <p class="zacht">Getestet mit Home Assistant 2026.4, 2026.10, 2026.11 und 2026.12. Ist Home Assistant älter als 2026.4, bekommen die Administratoren eine Nachricht Wichtig: „Bitte aktualisiere Home Assistant.“ Auf einer neueren Version fragt HouseMind einen Tag lang zuerst, bei Geräten, bei denen Vorsicht nötig ist.</p>
         </div>
         <div class="sub" id="herstart-home-assistant-os-of-supervised">
           <h3>Home Assistant OS oder Supervised</h3>

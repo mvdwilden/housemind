@@ -1,5 +1,5 @@
 """The energy plan in pictures (E8.20, B-222 – B-225) and Energie on "Klaar voor autonomie?"
-(E8.9, B-226), asked for in the real house: "meer informatie in de grafiek qua (positieve/
+(E8.9, B-226), asked for in a real house: "meer informatie in de grafiek qua (positieve/
 negatieve) stroomprijzen, forecast, mogelijke acties – geen tabellen, maar grafieken", and "is
 Energie ook een domein, net zoals deze?". The home battery and the car are shown as measured,
 before now; HouseMind does not steer them (E8.4, E8.21). Each test fails without it; what it
@@ -19,7 +19,7 @@ from tests.test_energy_screens import _snap, start
 
 
 def _day_with_negative_prices(hm: HouseMind, ha: Any) -> None:
-    """Prices like the real house on 25-10-2026, as its integration gives them (nothing added):
+    """Prices like a real house on 25-10-2026, as its integration gives them (nothing added):
     negative until the afternoon, dear after."""
     _his_price(hm, ha)
     old = ha.states["sensor.electricity_price"]

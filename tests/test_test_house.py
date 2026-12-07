@@ -1,11 +1,7 @@
-"""Test het huis (E17.4, E17.5, E17.6, E17.8, E17.9, E17.10, E17.11, E17.12, design 70, 85),
-from the user's side. The
-administrator's wish (11-11-2026): "Is het ook misschien mogelijk om een teststatus te hebben of
-een testknop, eventueel per ruimte, per actie, om inderdaad live te gaan testen?" – and
-(14-11-2026): "als ik simuleer dat iemand binnenkomt, dan moet ook daadwerkelijk de lamp aan."
-Speel het na says what HouseMind would do in a situation, switching nothing, with per line how
-it goes for real; Doe het echt does it in the house and puts it back after a minute; looking
-never moves the house mode. Each test fails without it; what it checks is its docstring."""
+"""Test het huis (E17.4, E17.5, E17.6, E17.8, E17.9, E17.10, E17.11, E17.12, design 70, 85), from
+the user's side. Speel het na says what HouseMind would do in a situation, switching nothing, with
+per line how it goes for real; Doe het echt does it in the house and puts it back after a minute;
+looking never moves the house mode. Each test fails without it; what it checks is its docstring."""
 
 from __future__ import annotations
 

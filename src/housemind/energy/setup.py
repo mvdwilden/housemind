@@ -190,11 +190,11 @@ class EnergySetup:
     car_soc: str | None = None
     car_plugged: str | None = None
     export_limit: str | None = None  # number
-    boiler: str | None = None  # water_heater
-    # A switch, choice or setting on the boiler's own device for its legionella programme:
-    # then the boiler does it itself (E8.12).
-    boiler_legionella: str | None = None
-    heat_pump: str | None = None  # climate
+    boilers: list[str] = field(default_factory=list)  # every water_heater
+    # The boilers with a switch, choice or setting on their own device for the legionella
+    # programme: those do it themselves (E8.12).
+    boiler_legionella: set[str] = field(default_factory=set)
+    heat_pumps: list[str] = field(default_factory=list)  # every climate that is a heat pump
     appliances: list[Appliance] = field(default_factory=list)
     users: list[str] = field(default_factory=list)  # power sensors of devices that use energy
     managed: list[str] = field(default_factory=list)  # "charger" / "battery": another system steers
@@ -229,15 +229,8 @@ class EnergySetup:
 
     def controllable(self) -> list[str]:
         """What the energy plan may steer (each still through the safety gate)."""
-        found = [
-            e
-            for e in (
-                self.export_limit,
-                self.boiler,
-                self.heat_pump,
-            )
-            if e
-        ]
+        found = [self.export_limit] if self.export_limit else []
+        found += self.boilers + self.heat_pumps
         return found + [a.start for a in self.appliances]
 
     def summary(self) -> dict[str, Any]:
@@ -246,8 +239,8 @@ class EnergySetup:
             "solar": bool(self.solar_energy or self.solar_power),
             "battery": bool(self.battery_soc or self.battery_in),
             "car": bool(self.chargers or self.car_plugged or self.charger_power or self.car_soc),
-            "boiler": bool(self.boiler),
-            "heatPump": bool(self.heat_pump),
+            "boiler": bool(self.boilers),
+            "heatPump": bool(self.heat_pumps),
             "prices": bool(self.price or self.fixed_price),
             "appliances": len(self.appliances),
             "managedCharger": "charger" in self.managed,
@@ -633,14 +626,10 @@ def detect(
             setup.car_soc = setup.car_soc or entity.entity_id
         if entity.domain == "number" and _has_word(label, words["export_limit"]):
             setup.export_limit = setup.export_limit or entity.entity_id
-        if entity.domain == "water_heater" and not setup.boiler:
-            setup.boiler = entity.entity_id
-        if (
-            entity.domain == "climate"
-            and _has_word(label, words["heat_pump"])
-            and not setup.heat_pump
-        ):
-            setup.heat_pump = entity.entity_id
+        if entity.domain == "water_heater":
+            setup.boilers.append(entity.entity_id)
+        if entity.domain == "climate" and _has_word(label, words["heat_pump"]):
+            setup.heat_pumps.append(entity.entity_id)
 
     # Appliances that may be started remotely (E3.4): only a washing machine, dryer or
     # dishwasher – never a cooking appliance – and only with a control that really starts it
@@ -669,16 +658,15 @@ def detect(
                 )
             )
 
-    if setup.boiler and setup.boiler in model.entities:
-        setup.boiler_legionella = next(
-            (
-                e.entity_id
-                for e in _siblings(model, [setup.boiler])
-                if e.domain in ("switch", "select", "number", "binary_sensor", "sensor")
-                and _has_word(_label(model, e), words["legionella"])
-            ),
-            None,
+    setup.boiler_legionella = {
+        boiler
+        for boiler in setup.boilers
+        if any(
+            e.domain in ("switch", "select", "number", "binary_sensor", "sensor")
+            and _has_word(_label(model, e), words["legionella"])
+            for e in _siblings(model, [boiler])
         )
+    }
 
     setup.chargers = _chargers(model, consumers, by_name, setup, words)
     setup.charger_power = next(

@@ -48,6 +48,9 @@ class FakeWsServer:
         self.starting = 0  # how many more times get_config says HA is still starting
         self.accepting = True  # False: HA is away (restarting)
         self.speaking_s = 0.0  # how long an announcement takes to be said
+        self.temperature_unit: str | None = None  # the unit Home Assistant is set to
+        self.forecast: list[dict[str, Any]] = []  # what weather.get_forecasts answers
+        self.history: dict[str, list[dict[str, Any]]] = {}  # the recorder's rows per entity
 
     async def drop(self) -> None:
         """Home Assistant restarts: every connection closes and new ones are refused."""
@@ -105,8 +108,21 @@ class FakeWsServer:
                     "language": "nl",
                     "country": "NL",
                     "time_zone": "Europe/Amsterdam",
+                    **(
+                        {"unit_system": {"temperature": self.temperature_unit}}
+                        if self.temperature_unit
+                        else {}
+                    ),
                 },
             )
+        elif kind == "history/history_during_period":
+            await self._result(ws, msg_id, self.history)
+        elif kind == "logbook/get_events":
+            await self._result(ws, msg_id, [])
+        elif kind == "call_service" and msg["domain"] == "weather":
+            entity_id = msg["target"]["entity_id"]
+            response = {entity_id: {"forecast": self.forecast}}
+            await self._result(ws, msg_id, {"response": response})
         elif kind == "subscribe_events":
             self.subscriptions.setdefault(msg["event_type"], []).append(msg_id)
             await self._result(ws, msg_id, None)

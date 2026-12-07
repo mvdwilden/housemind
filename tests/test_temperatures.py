@@ -113,10 +113,10 @@ async def _start(tmp_path: Path) -> tuple[HouseMind, FakeHomeAssistant]:
     clock = SimulatedClock(NOON.astimezone(UTC))
     house = load_demo_house("family_home", clock, "nl")
     ha = house.ha
-    ha.model.devices["socket"] = Device("socket", "WCD Versterkers", "living")
+    ha.model.devices["socket"] = Device("socket", "Stopcontact versterker", "living")
     ha.model.devices["air"] = Device("air", "Temperatuursensor", "living")
     for entity, value in (
-        (Entity("switch.wcd", "r-wcd", "WCD Versterkers", device_id="socket"), "on"),
+        (Entity("switch.wcd", "r-wcd", "Stopcontact versterker", device_id="socket"), "on"),
         (
             Entity(
                 "sensor.wcd_device_temperature",
@@ -176,7 +176,7 @@ async def test_a_socket_that_gets_too_hot_is_reported(tmp_path: Path) -> None:
     told = await hot()
     assert told and told[0]["kind"] == "important"
     text = hm.languages.text("nl", str(told[0]["text_key"]), **json.loads(str(told[0]["params"])))
-    assert text.startswith("WCD Versterkers wordt heet: 72 °C")
+    assert text.startswith("Stopcontact versterker wordt heet: 72 °C")
     hm._refresh_orb()
     assert hm.status.orb == "attention"
     await ha.simulate("sensor.wcd_device_temperature", "88")

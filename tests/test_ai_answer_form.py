@@ -1,12 +1,10 @@
-"""The form of an AI's answer (E12.10). The administrator's question (02-11-2026): "Als je iets
-aan AI vraagt, en AI geeft iets terug aan HM, hoe weet HM nou wat er staat en hoe je het moet
-interpreteren? ... Volgens mij stuurt AI vaak iets terug waar HM er niks mee kan." In the real
-house four of thirty answers were lost: after five lookups the AI gave nothing for "Zet de
+"""The form of an AI's answer (E12.10). HouseMind has to be able to tell what an AI answered. In
+a real house four of thirty answers were lost: after five lookups the AI gave nothing for "Zet de
 lichten in de garage aan", twice the answer about what each device is did not fit, and once the
-stories per room did not. So: each question goes with the form of its answer, and a service
-that can holds the AI to it; of an answer that was cut off, what was whole counts; and an AI
-that gives no answer in its form is asked once more, plainly. Each test fails without the
-build; what it checks is in its docstring."""
+stories per room did not. So: each question goes with the form of its answer, and a service that
+can holds the AI to it; of an answer that was cut off, what was whole counts; and an AI that gives
+no answer in its form is asked once more, plainly. Each test fails without the build; what it
+checks is in its docstring."""
 
 from __future__ import annotations
 
@@ -189,7 +187,7 @@ async def test_what_was_whole_of_an_answer_that_did_not_fit_counts(tmp_path: Pat
 
 
 async def test_the_stories_per_room_that_were_whole_are_used(tmp_path: Path) -> None:
-    """The stories per room ran out of room in the real house, and every room lost its story.
+    """The stories per room ran out of room in a real house, and every room lost its story.
     Now the rooms whose story was whole get it."""
     hm, _, _ = await start(tmp_path)
     kitchen, bathroom = hm.ai.labels.area("kitchen"), hm.ai.labels.area("bathroom")

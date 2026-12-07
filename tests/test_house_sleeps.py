@@ -1,5 +1,5 @@
 """The house goes to sleep at night (E3.46), also with lights that are no sign of someone awake.
-Found in the real house: in ten days the house never slept at night, so HouseMind learned no
+Found in a real house: in ten days the house never slept at night, so HouseMind learned no
 bedtime and no wake-up time. In the bedrooms a presence sensor's status LED and two cupboard
 lamps were 'on' day and night; each counted as "a bedroom light is on". Each test fails
 without the fix.
@@ -113,7 +113,7 @@ async def _hall_presence(hm: object, ha: object) -> str:
 async def test_a_hall_sensor_that_keeps_seeing_someone_lets_the_house_sleep(
     tmp_path: Path,
 ) -> None:
-    """E3.47, found in the real house: on a Friday evening the presence sensor in the hall
+    """E3.47, found in a real house: on a Friday evening the presence sensor in the hall
     comes on and says "someone" all night, while nobody stands in the hall. In a hall people
     pass: coming in counts, staying does not. After 20 quiet minutes the house sleeps, and its
     bedtime and the next morning's wake-up count for the weekend in Brein › Ritme."""

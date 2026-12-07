@@ -1,9 +1,7 @@
-"""The screen connects again at once (E16.7, B-371), in a real browser. The administrator's
-question (03-11-2026): "ik zie af en toe, als ik HM open in HA, en deze stond daar nog, dan zie
-ik deze melding: 'Geen verbinding – opnieuw proberen…'. Gaat dat vanzelf weer opnieuw
-verbinden?" It did, but each try waited twice as long as the one before, up to half a minute,
-and in a tab in the background longer still. Now the screen tries at once when you come back
-to it or the network is back, and while you look at it never waits more than ten seconds.
+"""The screen connects again at once (E16.7, B-371), in a real browser. "Geen verbinding – opnieuw
+proberen…" stayed on the screen: each try waited twice as long as the one before, up to half a
+minute, and in a tab in the background longer still. Now the screen tries at once when you come
+back to it or the network is back, and while you look at it never waits more than ten seconds.
 
 Runs only on request, like tests/test_ui.py:
 ``uv run pytest -m ui tests/test_ui_reconnect.py`` (needs a built frontend and

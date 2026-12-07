@@ -1,7 +1,7 @@
 """A lamp that blinks as a warning by being switched over and back is a signal, also when it
 is a switch that is a lamp (E3.52).
 
-In the real house an automation that the air sensor starts blinks a bedroom lamp when the air
+In a real house an automation that the air sensor starts blinks a bedroom lamp when the air
 is bad: it switches the wall switch of that lamp over six times, two seconds apart, and sends a
 message. HouseMind took that automation for another system that steers the lamp and only
 watched it: the room was empty for a long time and the lamp stayed on all day. An even number
@@ -43,7 +43,7 @@ def _blink(times: int, seconds: float) -> list[dict[str, Any]]:
 
 
 def _air_warning(times: int = 6, seconds: float = 2) -> dict[str, Any]:
-    """As the air warning in the real house: a message at every level, and with bad air the
+    """As the air warning in a real house: a message at every level, and with bad air the
     lamp blinks too."""
 
     def level(name: str, **limits: float) -> dict[str, Any]:
@@ -127,7 +127,7 @@ async def test_a_switch_that_blinks_as_a_warning_is_a_signal(tmp_path: Path) -> 
 
 
 async def test_on_autonomous_the_empty_room_puts_the_blinking_switch_out(tmp_path: Path) -> None:
-    """As in the real house: someone switched the lamp on and left the room. On Autonomous
+    """As in a real house: someone switched the lamp on and left the room. On Autonomous
     HouseMind puts it out once the room has been empty for longer than its wait – the air
     warning does not keep HouseMind off it."""
     hm, clock, ha = await _start(tmp_path, _air_warning())

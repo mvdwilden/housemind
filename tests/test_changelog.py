@@ -1,10 +1,7 @@
-"""The changelog in Home Assistant is simple and readable (the administrator's wish,
-01-11-2026: "hou de ChangeLog eenvoudiger en leesbaarder, en ruim alles op tot versie 0.2.0"; and
-27-11-2026: "Kan je de changelog bij de installatie beperken? Begin vanaf versie 0.4.0 en houd bij
-wat je bijgewerkt hebt").
-Per version it says what the app says after an update – the English What's new, one sentence and
-a short list – made by tools/changelog.py. Before, it held requirement numbers, file names and
-every detail since the first build: 113 KB."""
+"""The changelog in Home Assistant is simple and readable and starts at 0.4.0. Per version it says
+what the app says after an update – the English What's new, one sentence and a short list – made by
+tools/changelog.py. Before, it held requirement numbers, file names and every detail since the
+first build: 113 KB."""
 
 from __future__ import annotations
 

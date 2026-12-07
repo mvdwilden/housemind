@@ -1,18 +1,15 @@
-"""A group goes first, and left alone is left alone (E3.29). The administrator's wish
-(04-11-2026), with screenshots from the real house: "Ik wil dat HM voorkeur geeft aan groepen,
-als het bv gaat om een groep lampen oid. Dan wil ik geen individuele lampen zien in het
-logboek, 'Klaar voor autonomie?', beslisspoor, gedachtestroom etc. Maw, devices die met rust
-worden gelaten, moeten met rust worden gelaten, en als er een groep aanwezig is, dan heeft deze
-de voorkeur."
+"""A group goes first, and left alone is left alone (E3.29). Where there is a group, HouseMind
+shows and uses the group – in the Logboek, in "Klaar voor autonomie?", in the decision trail and in
+the stream of thoughts – never its lamps one by one.
 
-In the real house a camera saw someone on the driveway in the dark: "Wat ik bedacht" and the
+In a real house a camera saw someone on the driveway in the dark: "Wat ik bedacht" and the
 decision trail named six spots one by one, each "niet gedaan", instead of their Zigbee2MQTT
 group. And on "Klaar voor autonomie?" the lamps of the dining room were every lamp of its two
 groups, and four switches "Charging protection" stood among the lamps of the living room.
 
-His choice (04-11-2026): a lamp ticked "Met rust laten" is never addressed on its own, but a
-group that steers it takes it along; a group ticked holds itself and all that is in it. Each
-test fails without the change; what it checks is its docstring."""
+A lamp ticked "Met rust laten" is never addressed on its own, but a group that steers it takes it
+along; a group ticked holds itself and all that is in it. Each test fails without the change; what
+it checks is its docstring."""
 
 from __future__ import annotations
 

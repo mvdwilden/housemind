@@ -1,10 +1,8 @@
-"""More people than phones (B-508). The administrator (30-11-2026): "Het systeem zegt ook hele
-tijd: één persoon thuis, terwijl er meerdere personen in een huis rondlopen. Waarom pikken de
-sensoren niet op dat er meerdere mensen zijn?" Home Assistant knew one person. Now, when
-presence sensors in two rooms each see someone at the same time for a few minutes – or a
-camera sees a person in another room – the line says "minstens 2 mensen thuis". Someone walking
-from one room into the next is no second person. Each test fails without the change; what it
-checks is its docstring."""
+"""More people than phones (B-508). With one phone in Home Assistant it said "one person home"
+while several walked around. Now, when presence sensors in two rooms each see someone at the same
+time for a few minutes – or a camera sees a person in another room – the line says "minstens 2
+mensen thuis". Someone walking from one room into the next is no second person. Each test fails
+without the change; what it checks is its docstring."""
 
 from __future__ import annotations
 

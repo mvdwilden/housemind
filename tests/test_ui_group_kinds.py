@@ -1,9 +1,7 @@
-"""Each kind of group in the demo, in a real browser (E3.29). The administrator's wish
-(04-11-2026): "kan je in de demo, naast een groep Zigbee2MQTT, ook andere type/merken groepen
-neerzetten? zoals Philips Hue, ZHA, etc? … in mijn huidige HA-installatie heb ik enkel
-Zigbee2MQTT, maar ik wil in de demo dit wel kunnen zien". In Brein › Apparaten of the extended
-demo house each kind stands with its own name, says whether it switches its lamps in one go,
-and – when it only gathers – why.
+"""Each kind of group in the demo, in a real browser (E3.29). Next to Zigbee2MQTT also Hue, ZHA and
+the others, as not every house has them. In Brein › Apparaten of the extended demo house each kind
+stands with its own name, says whether it switches its lamps in one go, and – when it only gathers
+– why.
 
 Runs only on request, like tests/test_ui.py: ``uv run pytest -m ui tests/test_ui_group_kinds.py``
 (needs a built frontend and ``uv run playwright install chromium`` once)."""

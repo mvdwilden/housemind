@@ -1,9 +1,7 @@
-"""Help is the manual (E11.4, B-432), from the user's side. The administrator's wish of
-12-11-2026: "Als je op het help-icoon klikt, ga je al meteen naar de uitgebreide handleiding
-pop-up, en ik wil dat je een nieuw icoontje maakt met rondleiding. Daarmee vervalt de oude versie
-van de help pop-up." The short questions per level are not shown any more, so every place that
-pointed at one now points at its part of the manual: Vesta's Lees meer, and what she says in
-Assist. Each test fails without it; what it checks is in its docstring."""
+"""Help is the manual (E11.4, B-432), from the user's side. The question mark opens the manual, the
+compass starts the tour, and the old Help is gone. The short questions per level are not shown any
+more, so every place that pointed at one now points at its part of the manual: Vesta's Lees meer,
+and what she says in Assist. Each test fails without it; what it checks is in its docstring."""
 
 from __future__ import annotations
 

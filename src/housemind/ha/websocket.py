@@ -45,6 +45,7 @@ from housemind.ha.translate import (
     parse_script,
     parse_state,
 )
+from housemind.ha.units import Units
 
 _LOGGER = logging.getLogger(__name__)
 AI_TASK_WAIT = 90.0  # seconds an AI task of Home Assistant may take (E12.4)
@@ -122,6 +123,7 @@ class WebSocketHomeAssistant:
         self._users: tuple[float, list[HAUser]] | None = None
         self._actions: tuple[float, dict[str, set[str]]] | None = None
         self.tracker = SourceTracker(clock)
+        self.units = Units()
         self._connection_listeners: list[ConnectionListener] = []
         self._reconnector: asyncio.Task[None] | None = None
         self._closing = False
@@ -191,20 +193,30 @@ class WebSocketHomeAssistant:
         deadline = loop.time() + STARTING_WAIT_S
         while True:
             config = await self._command({"type": "get_config"})
+            self._read_units(config)
             state = (config or {}).get("state")
             if state in (None, "RUNNING") or loop.time() >= deadline:
                 return
             await asyncio.sleep(self.starting_poll_s)
 
+    def _read_units(self, config: Any) -> None:
+        unit = ((config or {}).get("unit_system") or {}).get("temperature")
+        if isinstance(unit, str):
+            self.units.temperature = unit
+
+    def in_ha_units(self, action: str, entity_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        return self.units.action(action, entity_id, data)
+
     async def ha_config(self) -> HAConfig:
         config = await self._command({"type": "get_config"}) or {}
+        self._read_units(config)
         return HAConfig(
             version=str(config.get("version") or self._ha_version or "unknown"),
             language=str(config.get("language") or "en"),
             country=config.get("country"),
             time_zone=str(config.get("time_zone") or "UTC"),
             currency=str(config.get("currency") or "EUR"),
-            temperature_unit=str((config.get("unit_system") or {}).get("temperature") or "°C"),
+            temperature_unit=self.units.temperature,
             latitude=_degrees(config.get("latitude")),
             longitude=_degrees(config.get("longitude")),
         )
@@ -358,8 +370,8 @@ class WebSocketHomeAssistant:
                     await listener(event_type)
 
     async def _handle_state_changed(self, data: dict[str, Any]) -> None:
-        old = parse_state(data.get("old_state"))
-        new = parse_state(data.get("new_state"))
+        old = self.units.state(parse_state(data.get("old_state")))
+        new = self.units.state(parse_state(data.get("new_state")))
         entity_id = str(data.get("entity_id"))
         context = new.context if new else None
         change = StateChange(
@@ -383,7 +395,7 @@ class WebSocketHomeAssistant:
         raw = await self._command({"type": "get_states"})
         states = {}
         for item in raw or []:
-            state = parse_state(item)
+            state = self.units.state(parse_state(item))
             if state is not None:
                 states[state.entity_id] = state
         return states
@@ -401,9 +413,10 @@ class WebSocketHomeAssistant:
             scope: await self._optional({"type": "config/category_registry/list", "scope": scope})
             for scope in CATEGORY_SCOPES
         }
-        return build_model(
+        model = build_model(
             floors or [], areas or [], devices or [], entities or [], states, labels, categories
         )
+        return self.units.model(model)
 
     async def _optional(self, command: dict[str, Any]) -> list[dict[str, Any]]:
         """A registry the house may well do without (labels, categories – E3.14): an older or
@@ -424,7 +437,7 @@ class WebSocketHomeAssistant:
                     "type": "call_service",
                     "domain": domain,
                     "service": service,
-                    "service_data": dict(data or {}),
+                    "service_data": self.units.action(action, entity_id, dict(data or {})),
                     "target": {"entity_id": entity_id},
                 }
             )
@@ -482,7 +495,8 @@ class WebSocketHomeAssistant:
             except (HAConnectionError, TimeoutError):
                 raw = None  # unknown to HA's editor: HouseMind cannot read what it does
             config = raw.get("config") if isinstance(raw, dict) else None
-            found.append(parse_automation(state, config if isinstance(config, dict) else None))
+            read = parse_automation(state, config if isinstance(config, dict) else None)
+            found.append(self.units.automation(read))
         return found
 
     async def history(
@@ -504,7 +518,7 @@ class WebSocketHomeAssistant:
         book = await self._command(
             {"type": "logbook/get_events", **span, "entity_ids": entity_ids}, wait=120
         )
-        return parse_history(raw, book, self.tracker.own_user_id)
+        return self.units.history(parse_history(raw, book, self.tracker.own_user_id))
 
     async def history_start(self) -> datetime | None:
         now = datetime.now(UTC)
@@ -534,7 +548,8 @@ class WebSocketHomeAssistant:
             except (HAConnectionError, TimeoutError):
                 raw = None
             config = raw.get("config") if isinstance(raw, dict) else None
-            found.append(parse_script(state, config if isinstance(config, dict) else None))
+            read = parse_script(state, config if isinstance(config, dict) else None)
+            found.append(self.units.script(read))
         return found
 
     def on_state_change(self, listener: StateListener) -> Subscription:
@@ -724,13 +739,16 @@ class WebSocketHomeAssistant:
 
     async def daily_forecast(self, entity_id: str) -> list[dict[str, Any]]:
         found = await self._response("weather", "get_forecasts", {"type": "daily"}, entity_id)
-        forecast = (found or {}).get("forecast") if isinstance(found, dict) else None
-        return [f for f in forecast if isinstance(f, dict)] if isinstance(forecast, list) else []
+        return self._forecast(entity_id, found)
+
+    def _forecast(self, entity_id: str, found: Any) -> list[dict[str, Any]]:
+        rows = found.get("forecast") if isinstance(found, dict) else None
+        rows = [f for f in rows if isinstance(f, dict)] if isinstance(rows, list) else []
+        return self.units.forecast(entity_id, rows)
 
     async def hourly_forecast(self, entity_id: str) -> list[dict[str, Any]]:
         found = await self._response("weather", "get_forecasts", {"type": "hourly"}, entity_id)
-        forecast = (found or {}).get("forecast") if isinstance(found, dict) else None
-        return [f for f in forecast if isinstance(f, dict)] if isinstance(forecast, list) else []
+        return self._forecast(entity_id, found)
 
     async def calendar_events(
         self, entity_id: str, start: datetime, end: datetime

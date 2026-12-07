@@ -1,8 +1,7 @@
-"""The part of the day from the house's own rhythm (E3.44), from the user's side. The
-administrator's wish (03-11-2026): "Waar ik op zoek ben is dat HM, voor alle mogelijke HA
-installaties, begrijpt welke ritme gaande is" – night, morning, day and evening from what the
-house does and what HouseMind learned, not from the clock; the clock only while a time is not
-known yet. Each test fails without it; what it checks is its docstring."""
+"""The part of the day from the house's own rhythm (E3.44), from the user's side. In every Home
+Assistant HouseMind understands night, morning, day and evening from what the house does and what
+HouseMind learned, not from the clock; the clock only while a time is not known yet. Each test
+fails without it; what it checks is its docstring."""
 
 from __future__ import annotations
 

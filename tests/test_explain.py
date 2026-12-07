@@ -105,7 +105,7 @@ async def test_why_not(tmp_path: Path) -> None:
 async def test_what_did_not_happen_says_what_she_wanted_and_what_stopped_it(
     tmp_path: Path,
 ) -> None:
-    """Found in the real house: "I did not dimmed one of the TVs …, because nobody has been in
+    """Found in a real house: "I did not dimmed one of the TVs …, because nobody has been in
     the room" – wrong English, and the reason for wanting it instead of the one that stopped
     it. Now: what she wanted and why, then what stopped her."""
     explainer = await _explainer(tmp_path)

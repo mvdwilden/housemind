@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, time
 from typing import Any
 
+from housemind.core.degrees import typed
 from housemind.core.model import HouseModel
 from housemind.i18n.catalog import Languages
 from housemind.knowledge.catalog import Step
@@ -38,8 +39,6 @@ CATEGORIES: dict[str, set[str]] = {
     "close": {"cover.close_cover"},
     "heat": {"climate.set_temperature", "water_heater.set_temperature"},
 }
-WEEKDAYS = (0, 1, 2, 3, 4)  # Monday to Friday
-WEEKEND = (5, 6)
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,6 +65,9 @@ class HouseRule:
         start = self.time_from or time(0, 0)
         end = self.time_to or time(23, 59, 59)
         return start <= now < end if start <= end else (now >= start or now < end)
+
+
+RULE_HEAT = (5.0, 35.0)  # the highest temperature a rule can have, in Celsius
 
 
 @dataclass(slots=True)
@@ -221,7 +223,7 @@ def parse_rule(text: str, lang: str, languages: Languages, model: HouseModel) ->
     for w in warmer:
         m = re.search(re.escape(w) + r"\s+(\d{1,2}(?:[.,]\d)?)", t)
         if m:
-            value = float(m.group(1).replace(",", "."))
+            value = typed(float(m.group(1).replace(",", ".")), languages.unit)
             area = _find_area(t, model)
             return HouseRule(
                 "area" if area else "house", area or "*", "limit", "heat", value, source_text=text
@@ -317,7 +319,7 @@ def read_back(rule: HouseRule, lang: str, languages: Languages, model: HouseMode
     days = _days(rule.days, lang, languages)
     when = f"{when} {days}".strip()
     if rule.effect == "limit":
-        value = languages.number(lang, rule.value or 0)
+        value = languages.degrees(lang, rule.value or 0)
         said = languages.text(lang, "rules.readback_limit", value=value, scope=scope, when=when)
         return " ".join(said.split())
     group = "rules.action_device" if rule.scope_type == "entity" else "rules.action"
@@ -332,9 +334,9 @@ def _days(days: tuple[int, ...], lang: str, languages: Languages) -> str:
     found = tuple(sorted(set(days)))
     if not found or found == tuple(range(7)):
         return ""
-    if found == WEEKEND:
+    if set(found) == languages.weekend:
         return languages.text(lang, "rules.days.weekend")
-    if found == WEEKDAYS:
+    if set(found) == set(range(7)) - languages.weekend:
         return languages.text(lang, "rules.days.weekdays")
     names = ", ".join(languages.text(lang, f"ui.weekday.{d}") for d in found)
     return languages.text(lang, "rules.days.some", days=names)

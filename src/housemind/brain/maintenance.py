@@ -9,11 +9,10 @@
 - a filter that needs replacing (a sensor that counts down);
 - putting the bins out: the evening before a pickup, from a calendar or a waste sensor;
 - a boiler that has not heated for more than a day and is far below its own setting (E7.7):
-  found in the house, a heat pump that stopped heating while nobody noticed until the shower
-  was cold;
+  a heat pump that stops heating goes unnoticed until the shower is cold;
 - water that runs away quietly in the night (E9.27): a water meter that counts on in every
   hour between one and five, a little each hour – a dripping tap or a toilet that keeps
-  running. In the real house the meter stood still in those hours, but for a single toilet;
+  running. In a house without one the meter stands still then, but for a single toilet;
 - a device that reports a fault itself (E9.29): a binary sensor of the class "problem" that
   stays on – overheating, overcurrent or overload is important, the rest information.
 HA's own updates are counted for the house report only; HA already shows them itself.
@@ -21,6 +20,7 @@ HA's own updates are counted for the house report only; HA already shows them it
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -38,8 +38,7 @@ NO_VALUE = frozenset({"unavailable", "unknown"})
 # A boiler that does not heat (E7.7, B-450). 26 hours, not 24: a boiler that heats once a day
 # at a fixed time never gets there, even when it starts a little later one day.
 BOILER_NOT_HEATED = timedelta(hours=26)
-BOILER_BELOW = 10.0  # degrees below its own setting (°C) …
-BOILER_BELOW_F = 18.0  # … the same in °F
+BOILER_BELOW = 10.0  # degrees below its own setting
 BOILER_RISE = 2.0  # this much above the lowest since: it heats (sensors step by 0.5 or 1)
 # Water in the night (E9.27): a reading at 1, 2, 3, 4 and 5 o'clock; every hour at least
 # LEAK_MIN litres and at most LEAK_MAX (more is someone using water, or water that keeps running,
@@ -50,18 +49,6 @@ LEAK_MAX_L = 60.0
 LITRES = {"l": 1.0, "L": 1.0, "m³": 1000.0, "m3": 1000.0, "gal": 3.785, "ft³": 28.317}
 # A device's own fault (E9.29): on this long, so a blink is nothing.
 PROBLEM_AFTER = timedelta(minutes=2)
-DANGER_WORDS = (
-    "overheat",
-    "overtemperature",
-    "overcurrent",
-    "overpower",
-    "overvoltage",
-    "overload",
-    "oververhit",
-    "overbelast",
-    "overspanning",
-    "overstroom",
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -285,13 +272,10 @@ class BoilerWatch:
         model: HouseModel,
         states: dict[str, State],
         now: datetime,
-        fahrenheit: bool = False,
         away: bool = False,
     ) -> list[Finding]:
         """One look per quarter: the boilers that have not heated for more than a day and are
         far below their own setting."""
-        below = BOILER_BELOW_F if fahrenheit else BOILER_BELOW
-        rise = BOILER_RISE * (1.8 if fahrenheit else 1.0)
         found: list[Finding] = []
         seen: set[str] = set()
         for entity in sorted(model.entities.values(), key=lambda e: e.entity_id):
@@ -319,10 +303,10 @@ class BoilerWatch:
             low = self.low.get(entity_id)
             if low is None or temp < low:
                 self.low[entity_id] = low = temp
-            if temp >= low + rise:
+            if temp >= low + BOILER_RISE:
                 self._restart(entity_id, now, temp)  # it heats
                 continue
-            if target is None or temp > target - below:
+            if target is None or temp > target - BOILER_BELOW:
                 continue
             if now - self.since[entity_id] < BOILER_NOT_HEATED:
                 continue
@@ -408,9 +392,12 @@ class WaterNight:
 # -- a device that reports a fault itself (E9.29) ---------------------------------------------
 
 
-def problems(model: HouseModel, states: dict[str, State], now: datetime) -> list[Finding]:
+def problems(
+    model: HouseModel, states: dict[str, State], now: datetime, danger_words: Sequence[str]
+) -> list[Finding]:
     """The faults devices report themselves: a "problem" sensor that has been on for two
-    minutes. Overheating, overcurrent or overload is important ("problem_danger")."""
+    minutes. Overheating, overcurrent or overload is important ("problem_danger"): the words
+    for those in every language (``daily_words.fault_danger``)."""
     found: list[Finding] = []
     for entity in sorted(model.entities.values(), key=lambda e: e.entity_id):
         if entity.domain != "binary_sensor" or entity.device_class != "problem":
@@ -426,7 +413,7 @@ def problems(model: HouseModel, states: dict[str, State], now: datetime) -> list
             for x in (entity.entity_id, entity.name, entity.original_name, entity.translation_key)
             if x
         )
-        danger = any(word in label for word in DANGER_WORDS)
+        danger = any(word in label for word in danger_words)
         what = entity.original_name or entity.name
         found.append(
             Finding(

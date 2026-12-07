@@ -378,17 +378,17 @@ filter:
 
 device_hot:
   je:
-    - "{device} wordt erg warm, {temperature} °C. Kijk wat erin zit, want het kan brandgevaar geven."
-    - "Let op: {device} is {temperature} °C, dat is te warm. Kijk er even naar."
-    - "{device} is heet geworden, {temperature} °C. Haal de stekker eruit als dat veilig kan."
-    - "{device} meet {temperature} °C, dat is te warm en even kijken is verstandig."
-    - "{device} loopt op tot {temperature} °C en dat vertrouw ik niet. Wil je even kijken?"
+    - "{device} wordt erg warm, {temperature}. Kijk wat erin zit, want het kan brandgevaar geven."
+    - "Let op: {device} is {temperature}, dat is te warm. Kijk er even naar."
+    - "{device} is heet geworden, {temperature}. Haal de stekker eruit als dat veilig kan."
+    - "{device} meet {temperature}, dat is te warm en even kijken is verstandig."
+    - "{device} loopt op tot {temperature} en dat vertrouw ik niet. Wil je even kijken?"
   u:
-    - "{device} wordt erg warm, {temperature} °C. Kijkt u wat erin zit, want het kan brandgevaar geven."
-    - "Let op: {device} is {temperature} °C, dat is te warm. Kijkt u er even naar."
-    - "{device} is heet geworden, {temperature} °C. Haal de stekker eruit als dat veilig kan."
-    - "{device} meet {temperature} °C, dat is te warm en even kijken is verstandig."
-    - "{device} loopt op tot {temperature} °C en dat vertrouw ik niet. Wilt u even kijken?"
+    - "{device} wordt erg warm, {temperature}. Kijkt u wat erin zit, want het kan brandgevaar geven."
+    - "Let op: {device} is {temperature}, dat is te warm. Kijkt u er even naar."
+    - "{device} is heet geworden, {temperature}. Haal de stekker eruit als dat veilig kan."
+    - "{device} meet {temperature}, dat is te warm en even kijken is verstandig."
+    - "{device} loopt op tot {temperature} en dat vertrouw ik niet. Wilt u even kijken?"
 
 guests_unconfirmed:
   je:

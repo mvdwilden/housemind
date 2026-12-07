@@ -175,7 +175,7 @@ async def test_people_win_closed_again_stays_closed_today(tmp_path: Path) -> Non
 
 
 async def test_an_automation_opening_bedroom_curtains_teaches_the_row(tmp_path: Path) -> None:
-    """As in the real house: open at sunrise when a helper says it is morning."""
+    """As in a real house: open at sunrise when a helper says it is morning."""
     automation = {
         "alias": "Slaapkamer - Gordijnen open bij zonsopgang",
         "triggers": [

@@ -1,6 +1,5 @@
 """One question at a time, with her buttons, and she listens after a tap (E10.30, B-379), in a real
-browser with a pretend microphone. The administrator's wish (07-11-2026): "ik wil gewoon dat de
-gebruiker weer op Vesta klikt om een nieuwe vraag te stellen".
+browser with a pretend microphone. A new question is a tap on Vesta.
 
 Runs only on request, like tests/test_ui.py: ``uv run pytest -m ui tests/test_ui_vesta_question.py``
 (needs a built frontend and ``uv run playwright install chromium`` once)."""

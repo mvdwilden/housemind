@@ -454,7 +454,7 @@ def find(
 
 def _bundle(findings: list[Finding]) -> list[Finding]:
     """Two or more entities of one integration that are no longer provided, or unavailable,
-    are one card (B-258): 'Victron: 76 entiteiten niet meer geleverd'. Their times stay per
+    are one card (B-258): 'Zonnepanelen: 76 entiteiten niet meer geleverd'. Their times stay per
     entity in ``seen``; one entity alone keeps its own card."""
     groups: dict[tuple[str, str], list[Finding]] = {}
     out: list[Finding] = []

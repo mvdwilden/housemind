@@ -286,8 +286,7 @@ class Knowing:
         return self.hm.names.where(area, lang) or self.hm.names.room(area, lang)
 
     def _degrees(self, value: float, lang: str) -> str:
-        unit = self.hm.config.temperature_unit if self.hm.config else "°C"
-        return f"{self.hm.languages.number(lang, value, 1)} {unit}"
+        return self.hm.languages.degrees(lang, value, 1)
 
     async def _warm(self, area: str | None, lang: str, user_id: str | None) -> str:
         assert self.hm.world is not None

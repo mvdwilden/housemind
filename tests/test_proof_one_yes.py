@@ -1,5 +1,5 @@
 """Proof and one yes (E4.9, B-375): "hoe zou HouseMind sneller over kunnen gaan naar voorstellen
-en dan naar autonoom, maar dan ook echt naar autonoom?" In the real house 0 of 44 rules were on
+en dan naar autonoom, maar dan ook echt naar autonoom?" In a real house 0 of 44 rules were on
 Autonomous after twenty days: repetition did not count for that step, only answers did, and 34
 rules could not ask because an automation steers them. Now repetition is the proof and one yes
 is enough. Each test fails without the build."""
@@ -630,7 +630,7 @@ async def test_nothing_is_asked_on_a_wall_tablet(tmp_path: Path) -> None:
 async def test_one_lamp_of_a_group_under_an_automation_leaves_the_group_free(
     tmp_path: Path,
 ) -> None:
-    """Found in the real house: an automation on one lamp held a whole group, so a whole room
+    """Found in a real house: an automation on one lamp held a whole group, so a whole room
     could only watch, and the card did not say so."""
     hm, ha, clock = await _group_house(tmp_path, _dining)
     assert hm.learning is not None and hm.gate is not None

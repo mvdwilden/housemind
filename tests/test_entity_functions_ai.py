@@ -1,7 +1,7 @@
 """Every entity's function, part B: the AI reads along (E3.16, E12.9, design 51.4). Where the
 rules cannot tell, an AI gets neutral facts and what the integration calls the entity – never a
 name a person gave. What it says makes HouseMind do less at once (a child lock is a setting,
-not a switch); a control only after Klopt. In the real house, without the integration's name,
+not a switch); a control only after Klopt. In a real house, without the integration's name,
 the AI called an oven's child lock "the power switch of a cooking appliance". Each test fails
 without the build; what it checks is its docstring."""
 
@@ -193,7 +193,7 @@ async def _many_relays(ha: FakeHomeAssistant, clock: SimulatedClock) -> None:
 async def test_an_answer_that_did_not_fit_is_asked_again_in_smaller_groups(
     tmp_path: Path,
 ) -> None:
-    """In the real house the answer for 40 entities was cut off and counted for nothing. Now a
+    """In a real house the answer for 40 entities was cut off and counted for nothing. Now a
     group whose answer does not fit is asked again at once, half as big – and those answers
     count."""
     hm, _clock, _ha = await _start(tmp_path, setup=_many_relays)
@@ -241,7 +241,7 @@ async def _radar(ha: FakeHomeAssistant, clock: SimulatedClock) -> None:
 
 
 async def test_an_old_guess_without_the_name_is_asked_once_more(tmp_path: Path) -> None:
-    """In the real house the AI had called a sensor's LED "a lamp", without its name. Now the
+    """In a real house the AI had called a sensor's LED "a lamp", without its name. Now the
     doubt goes again, with what the integration calls it: a status light – and not again."""
     hm, _clock, _ha = await _start(tmp_path, setup=_radar)
     old = {"yes": False, "rules": True, "why": None}
@@ -308,7 +308,7 @@ class UnsureDoubtAI(DoubtAI):
 async def test_an_old_guess_the_ai_is_no_longer_sure_of_goes_back_to_the_rules(
     tmp_path: Path,
 ) -> None:
-    """In the real house, asked again with the name "LED", the AI was not sure. Its old guess
+    """In a real house, asked again with the name "LED", the AI was not sure. Its old guess
     "a lamp" then no longer stands: the rules' own guess, a status light, does."""
     hm, _clock, _ha = await _start(tmp_path, setup=_radar)
     old = {"yes": False, "rules": True, "why": None}

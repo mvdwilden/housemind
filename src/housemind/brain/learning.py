@@ -346,6 +346,11 @@ def band(measure: str, value: float) -> str:
     return f">{edges[-1]:g}"
 
 
+def _half_degrees(value: Any) -> str:
+    """Half a degree is the same wish: a thermostat may round what it is set to (E1.11)."""
+    return f"temp:{round(value * 2) / 2:g}" if isinstance(value, int | float) else f"temp:{value}"
+
+
 def _desired(action: str, data: dict[str, Any]) -> str:
     """The state an action aims for, in plain terms."""
     service = action.split(".", 1)[1]
@@ -358,7 +363,7 @@ def _desired(action: str, data: dict[str, Any]) -> str:
     if service == "open_cover":
         return "open"
     if service == "set_temperature":
-        return f"temp:{data.get('temperature')}"
+        return _half_degrees(data.get("temperature"))
     return service
 
 
@@ -370,7 +375,7 @@ def _actual(domain: str, change: StateChange) -> str | None:
     if domain == "climate":
         value = change.new.attributes.get("temperature")
         old = change.old.attributes.get("temperature") if change.old else None
-        return f"temp:{value}" if value is not None and value != old else None
+        return _half_degrees(value) if value is not None and value != old else None
     if change.old is not None and change.old.state == change.new.state:
         return None
     return change.new.state

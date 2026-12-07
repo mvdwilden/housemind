@@ -1,4 +1,4 @@
-"""Groups have priority (E3.28), the administrator's wish from the real house: a group in the
+"""Groups have priority (E3.28), the administrator's wish from a real house: a group in the
 radio network itself (Zigbee2MQTT, ZHA, Hue, deCONZ) switches its lamps in one radio message,
 much faster than HA's own groups or lamp by lamp. And Z-Wave, which has no groups in HA, sends
 devices switched together in one multicast. Each test fails without the build."""
@@ -72,7 +72,7 @@ BATH = ["light.wash_1", "light.wash_2", "light.shower_1", "light.shower_2", "lig
 
 
 def _bathroom(ha: Any, clock: SimulatedClock) -> None:
-    """The real house's bathroom: a Zigbee2MQTT group of all five lamps, two smaller ones,
+    """A real house's bathroom: a Zigbee2MQTT group of all five lamps, two smaller ones,
     and – to compare – an HA group of the same five."""
     for lamp in BATH:
         _lamp(ha, clock, lamp, "kitchen")
@@ -184,6 +184,39 @@ async def test_zigbee2mqtt_members_come_from_its_own_list_when_ha_does_not_tell(
     assert m.groups["light.zgroup"] == ("light.z1", "light.z2")
     assert m.group_source["light.zgroup"] == "zigbee2mqtt"
     assert m.steered_by["light.z1"] == "light.zgroup"
+    await hm.stop()
+
+
+async def test_a_zigbee2mqtt_with_a_name_of_its_own(tmp_path: Path) -> None:
+    """A house may call its Zigbee2MQTT's base topic anything, and may have two of them, each
+    with its own group 21: every group finds its own lamps. Something else on MQTT that numbers
+    its lights as well is no group."""
+
+    def build(ha: Any, clock: SimulatedClock) -> None:
+        maker = {"manufacturer": "Zigbee2MQTT", "model": "Group"}
+        for i, ieee in ((1, "0xaaaa"), (2, "0xbbbb"), (3, "0xcccc"), (4, "0xdddd")):
+            ha.model.devices[f"dev{i}"] = Device(
+                f"dev{i}", f"Lamp {i}", "kitchen", identifiers=(f"mqtt:zigbee2mqtt_{ieee}",)
+            )
+            _lamp(ha, clock, f"light.z{i}", "kitchen", device_id=f"dev{i}")
+        for i, base in ((1, "zigbee2mqtt"), (2, "house/zigbee_upstairs")):
+            ha.model.devices[f"group{i}"] = Device(f"group{i}", f"Group {i}", None, **maker)
+            extra = {"platform": "mqtt", "unique_id": f"21_light_{base}"}
+            name = f"light.zgroup{i}"
+            ha.model.entities[name] = Entity(name, f"r{i}", name, device_id=f"group{i}", **extra)
+            ha.states[name] = State(name, "off", dict(DIMMABLE), clock.now())
+            lamps = ("0xaaaa", "0xbbbb") if i == 1 else ("0xcccc", "0xdddd")
+            members = [{"ieee_address": x, "endpoint": 11} for x in lamps]
+            ha.mqtt[f"{base}/bridge/groups"] = [{"id": 21, "members": members}]
+        _lamp(ha, clock, "light.other", "kitchen", platform="mqtt", unique_id="21_light_strip")
+
+    hm, _ha, _clock = await _house(tmp_path, build)
+    m = hm.model
+    assert m.groups["light.zgroup1"] == ("light.z1", "light.z2")
+    assert m.groups["light.zgroup2"] == ("light.z3", "light.z4")
+    assert m.group_source["light.zgroup2"] == "zigbee2mqtt"
+    assert m.steered_by["light.z3"] == "light.zgroup2"
+    assert "light.other" not in m.groups and "light.other" not in m.group_source
     await hm.stop()
 
 

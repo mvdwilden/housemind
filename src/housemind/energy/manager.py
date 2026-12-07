@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 from housemind.core.clock import Clock
 from housemind.core.model import WHOLE_HOUSE, Area, HouseModel, State
+from housemind.energy import money
 from housemind.energy.battery import Signs, find_batteries
 from housemind.energy.country import CountryRules
 from housemind.energy.flows import Now, read_now
@@ -28,7 +29,7 @@ from housemind.energy.ledger import Block, Ledger
 from housemind.energy.meter import Meter, Quarter, prices_for
 from housemind.energy.model import EnergySettings, Slot
 from housemind.energy.own import Ownership
-from housemind.energy.plan import Plan, Start, Step, make_plan
+from housemind.energy.plan import Boiler, Plan, Start, Step, make_plan
 from housemind.energy.prices import (
     QUARTER,
     PriceBasis,
@@ -86,13 +87,13 @@ class EnergyManager:
     plan: Plan | None = None
     since: datetime | None = None  # first measured quarter (start of the baseline)
     _plan_key: tuple[Any, ...] = ()
-    _boiler_base: float | None = None
+    _boiler_bases: dict[str, float] = field(default_factory=dict)
     # What HouseMind set itself, and what it was before (B-203): only that is ever put back –
     # never a limit a person or the law set (E8.16).
     own: Ownership | None = None
     _saved: tuple[Any, ...] = ()  # what was last written to the database
-    _heat_base: float | None = None
-    _legionella_at: datetime | None = None
+    _heat_bases: dict[str, float] = field(default_factory=dict)
+    _legionella_at: dict[str, str] = field(default_factory=dict)  # per boiler, the last time
     managers: set[str] = field(default_factory=set)
     # What price entities say about what is in their price (E8.19): from the knowledge files.
     price_words: PriceWords = field(default_factory=PriceWords)
@@ -136,10 +137,7 @@ class EnergyManager:
         self.settings = EnergySettings.from_dict(await self.db.get_setting("energy"))
         since = await self.db.get_setting("energy_since")
         self.since = datetime.fromisoformat(since) if since else None
-        legionella = await self.db.get_setting("legionella_at")
-        self._legionella_at = datetime.fromisoformat(legionella) if legionella else None
         old = await self.db.get_setting("energy_own") or {}
-        self._saved = (self._legionella_at,)
         self._day_start = await self.db.get_setting(DAY_START) or {}
         votes = await self.db.get_setting(SIGNS) or {}
         self.signs = Signs(
@@ -148,6 +146,11 @@ class EnergyManager:
             else {}
         )
         await self.refresh(model, states, words)
+        legionella = await self.db.get_setting("legionella_at")
+        if isinstance(legionella, str) and self.setup.boilers:  # from when there was only one
+            legionella = {self.setup.boilers[0]: legionella}
+        self._legionella_at = dict(legionella) if isinstance(legionella, dict) else {}
+        self._saved = (dict(self._legionella_at),)
         self.own = Ownership(self.db)
         first = None
         if isinstance(old, dict) and "items" not in old:  # written by the first energy build
@@ -207,12 +210,12 @@ class EnergyManager:
         legionella moment, so a boiler without a temperature gets no boost every day."""
         if self.own is not None:
             await self.own.save()
-        saved = (self._legionella_at,)
+        saved = (dict(self._legionella_at),)
         if saved == self._saved:
             return
         self._saved = saved
-        if self._legionella_at is not None:
-            await self.db.set_setting("legionella_at", self._legionella_at.isoformat())
+        if self._legionella_at:
+            await self.db.set_setting("legionella_at", dict(self._legionella_at))
 
     # -- what HouseMind set itself (B-203, B-204) --------------------------------------------
 
@@ -244,7 +247,7 @@ class EnergyManager:
         area_of = _whole_house(area_of)
         if self.own is None:
             return []
-        sign = CURRENCY_SIGNS.get(self.country.currency, self.country.currency)
+        sign = money.sign(self.country.currency)
         return [
             replace(request, facts={**request.facts, "currency": sign})
             for request in self.own.give_back(states, now, why, only, area_of)
@@ -338,28 +341,33 @@ class EnergyManager:
     async def _learn_heat(
         self, now: datetime, states: dict[str, State], dtype: str, index: int
     ) -> None:
-        """Each quarter: what the boiler used and heated by itself, how fast it and the house
+        """Each quarter: what each boiler used and heated by itself, how fast it and the house
         cool down (B-269, B-274)."""
         assert self.heat is not None and self.profiles is not None
-        s = self.setup
-        if s.boiler:
-            temp = _float(states.get(s.boiler), "current_temperature")
-            ours = self.own is not None and self.own.owns(s.boiler)
+        for boiler in self.setup.boilers:
+            other = self._other(boiler)
+            temp = _float(states.get(boiler), "current_temperature")
+            ours = self.own is not None and self.own.owns(boiler)
             hour = now.astimezone(self._tz).hour
-            found = self.heat.boiler_quarter(now, temp, ours, 1 <= hour < 5)
+            found = self.heat.boiler_quarter(now, temp, ours, 1 <= hour < 5, other)
             if found is not None:
                 used, heated = found
-                await self.profiles.learn("boiler_use", dtype, index, used)
-                await self.profiles.learn("boiler_heat", dtype, index, heated)
-        if s.heat_pump:
-            heat = states.get(s.heat_pump)
+                await self.profiles.learn(_named("boiler_use", other), dtype, index, used)
+                await self.profiles.learn(_named("boiler_heat", other), dtype, index, heated)
+        for heat_pump in self.setup.heat_pumps:
+            heat = states.get(heat_pump)
             self.heat.room_quarter(
                 now,
                 _float(heat, "current_temperature"),
                 self.outdoor(states),
                 _float(heat, "temperature"),
+                heat_pump,
             )
         await self.heat.save()
+
+    def _other(self, boiler: str) -> str:
+        """Empty for the first boiler – what it learned keeps its place – else the boiler."""
+        return "" if boiler in self.setup.boilers[:1] else boiler
 
     # -- the ledger: expected and measured per block (36.7, 36.8) ---------------------------
 
@@ -378,21 +386,25 @@ class EnergyManager:
             key = f"{step.device}:{step.start.isoformat()}"
             doing = False
             data: dict[str, Any] = {}
-            if step.device == "boiler" and step.why != "legionella":
-                doing = self.own is not None and self.own.owns(s.boiler or "")
+            entity: str | None = None
+            if step.device == "boiler":
+                entity = step.target or ""
+                if self._other(entity):
+                    key = f"{step.device}:{entity}:{step.start.isoformat()}"
+            if entity is not None and step.why != "legionella":
+                doing = self.own is not None and self.own.owns(entity)
                 data = {
-                    "temp": _float(states.get(s.boiler or ""), "current_temperature"),
+                    "entity": entity,
+                    "temp": _float(states.get(entity), "current_temperature"),
                     "sun": step.why == "boiler_sun",
                     "measure_at": (step.end + timedelta(hours=24)).isoformat(),
                 }
             elif step.device == "heat_pump":
-                heat = states.get(s.heat_pump or "")
-                wish = _float(heat, "temperature")
-                doing = (
-                    wish is not None
-                    and self._heat_base is not None
-                    and (wish >= self._heat_base + 0.4)
-                )
+                # The heat pump that really preheats; with none, the first is followed.
+                doing_it = [e for e in s.heat_pumps if self._preheats(e, states)]
+                doing = bool(doing_it)
+                heat_pump = next(iter(doing_it or s.heat_pumps), "")
+                heat = states.get(heat_pump)
                 peak_end = step.params.get("peak_end", step.end)
                 data = {
                     "temp": _float(heat, "current_temperature"),
@@ -403,14 +415,14 @@ class EnergyManager:
                 }
             elif step.device == "export":
                 doing = self.own is not None and self.own.owns(s.export_limit or "")
-            found = self.ledger.find(key) or self.ledger.running(step.device, now)
+            found = self.ledger.find(key) or self.ledger.running(step.device, now, entity)
             if found is None and doing:
                 found = self.ledger.open(
                     step.device, key, step.start, step.end, step.saving, **data
                 )
             if found is not None and step.device in ("boiler", "heat_pump"):
-                entity = s.boiler if step.device == "boiler" else s.heat_pump
-                temp = _float(states.get(entity or ""), "current_temperature")
+                seen = entity if step.device == "boiler" else heat_pump
+                temp = _float(states.get(seen or ""), "current_temperature")
                 if temp is not None:
                     found.data["max"] = max(float(found.data.get("max") or temp), temp)
         for block in self.ledger.due(now):
@@ -439,7 +451,8 @@ class EnergyManager:
             if first is None or top is None or paid is None or later is None:
                 return block.expected
             hours = 12.0  # on average the stored warmth is used half a day later
-            share = kept(self.heat.boiler_loss if self.heat else BOILER_LOSS, hours)
+            other = self._other(str(block.data.get("entity") or ""))
+            share = kept(self.heat.loss_of(other) if self.heat else BOILER_LOSS, hours)
             return max(0.0, float(top) - float(first)) * BOILER_KWH_PER_C * (later * share - paid)
         if block.part == "heat_pump":
             first, top = block.data.get("temp"), block.data.get("max")
@@ -472,8 +485,8 @@ class EnergyManager:
         row = next((d for d in days if d["day"] == day), None)
         if row is None or not row["planning"]:
             return
-        model = fit([d for d in days if d["day"] not in (first, day)])
-        expected = expected_for(model, row) if model is not None else None
+        model = fit([d for d in days if d["day"] not in (first, day)], self.country_code)
+        expected = expected_for(model, row, self.country_code) if model is not None else None
         if expected is None:
             return
         await self.db.execute(
@@ -728,69 +741,87 @@ class EnergyManager:
         """The boiler target is not one of HouseMind's own boosts."""
         return target < min(self.settings.boiler_max_c, 60.0) - 0.4
 
-    def _own_legionella(self, states: dict[str, State]) -> bool:
+    def _own_legionella(self, boiler: str, states: dict[str, State]) -> bool:
         """The boiler has its own legionella programme (E8.12): a mode or a control."""
-        s = self.setup
-        if s.boiler_legionella:
+        if boiler in self.setup.boiler_legionella:
             return True
-        options = (states.get(s.boiler or "") or State("", "", {}, datetime.min)).attributes.get(
+        options = (states.get(boiler) or State("", "", {}, datetime.min)).attributes.get(
             "operation_list"
         )
         return any("legion" in str(o).lower() for o in options or [])
+
+    def _preheats(self, heat_pump: str, states: dict[str, State]) -> bool:
+        """The heat pump is set warmer than people set it: the plan preheats with it."""
+        wish = _float(states.get(heat_pump), "temperature")
+        base = self._heat_bases.get(heat_pump)
+        return wish is not None and base is not None and wish >= base + 0.4
+
+    def _boiler(
+        self, entity: str, states: dict[str, State], now: datetime, slots: list[Slot]
+    ) -> Boiler | None:
+        """One boiler for the plan; none when it does not tell what it is set to."""
+        state = states.get(entity)
+        target = _float(state, "temperature")
+        if target is not None and (entity not in self._boiler_bases or self._boost_done(target)):
+            self._boiler_bases[entity] = target
+        base = self._boiler_bases.get(entity)
+        current = _float(state, "current_temperature")
+        if current is not None and current >= 60:
+            self._legionella_at[entity] = now.isoformat()
+        if base is None:
+            return None
+        other = self._other(entity)
+        use: list[float] = []
+        heated: list[float] = []
+        for slot in slots if self.profiles is not None else []:
+            assert self.profiles is not None
+            local = slot.start.astimezone(self._tz)
+            dtype = day_type(local.date(), self.country_code).value
+            index = local.hour * 4 + local.minute // 15
+            use.append(self.profiles.get(_named("boiler_use", other), dtype, index) or 0.0)
+            heated.append(self.profiles.get(_named("boiler_heat", other), dtype, index) or 0.0)
+        last = self._legionella_at.get(entity)
+        return Boiler(
+            entity,
+            base,
+            current,
+            use=tuple(use),
+            heat=tuple(heated),
+            loss=self.heat.loss_of(other) if self.heat else BOILER_LOSS,
+            max_c=_float(state, "max_temp"),
+            sensed=current is not None,
+            legionella_due=not self._own_legionella(entity, states)
+            and (last is None or now - datetime.fromisoformat(last) >= timedelta(days=7)),
+        )
 
     def start_state(
         self, states: dict[str, State], now: datetime, slots: list[Slot] | None = None
     ) -> Start:
         s = self.setup
-        boiler = states.get(s.boiler or "")
-        boiler_target = _float(boiler, "temperature")
-        if boiler_target is not None and (
-            self._boiler_base is None or self._boost_done(boiler_target)
-        ):
-            self._boiler_base = boiler_target
-        heat = states.get(s.heat_pump or "")
-        heat_target = _float(heat, "temperature")
-        if heat_target is not None and self.heat_offset(s.heat_pump or "") == 0.0:
-            self._heat_base = heat_target
-        current = _float(boiler, "current_temperature")
-        if current is not None and current >= 60:
-            self._legionella_at = now
+        for heat_pump in s.heat_pumps:
+            wish = _float(states.get(heat_pump), "temperature")
+            if wish is not None and self.heat_offset(heat_pump) == 0.0:
+                self._heat_bases[heat_pump] = wish
+        known = [self._heat_bases[e] for e in s.heat_pumps if e in self._heat_bases]
+        boilers = [self._boiler(e, states, now, slots or []) for e in s.boilers]
         ready = []
         for appliance in s.appliances:
             state = states.get(appliance.ready)
             if state is not None and state.state == "on":
                 ready.append(appliance.start)
-        use: list[float] = []
-        heated: list[float] = []
-        for slot in slots or []:
-            local = slot.start.astimezone(self._tz)
-            dtype = day_type(local.date(), self.country_code).value
-            index = local.hour * 4 + local.minute // 15
-            if self.profiles is not None:
-                use.append(self.profiles.get("boiler_use", dtype, index) or 0.0)
-                heated.append(self.profiles.get("boiler_heat", dtype, index) or 0.0)
         model = self.heat
-        own_legionella = self._own_legionella(states)
         return Start(
-            boiler_c=current,
-            boiler_base=self._boiler_base,
-            heat_base=self._heat_base,
+            boilers=tuple(b for b in boilers if b is not None),
+            heat_base=known[0] if known else None,
             appliances_ready=tuple(ready),
             month_peak_kw=self.last_quarter.import_kwh * 4 if self.last_quarter else None,
-            legionella_due=not own_legionella
-            and (self._legionella_at is None or now - self._legionella_at >= timedelta(days=7)),
-            has_boiler=bool(s.boiler),
-            has_heat_pump=bool(s.heat_pump),
+            has_heat_pump=bool(s.heat_pumps),
             has_export_limit=bool(s.export_limit),
             capacity_minimum_kw=self.country.capacity_minimum_kw,
-            boiler_use=tuple(use),
-            boiler_heat=tuple(heated),
-            boiler_loss=model.boiler_loss if model else BOILER_LOSS,
-            boiler_max_c=_float(boiler, "max_temp"),
-            boiler_sensed=current is not None,
             house_loss=model.house_loss if model else HOUSE_LOSS,
             young=model.young(now) if model else True,
             resting=self.resting(now),
+            euro=money.per_euro(self.country.currency),
         )
 
     def replan(self, states: dict[str, State], now: datetime, force: bool = False) -> Plan | None:
@@ -813,8 +844,8 @@ class EnergyManager:
         return self.plan
 
     def heat_offset(self, entity_id: str) -> float:
-        """Comfort-band shift for the heat pump while the plan preheats (E8.10)."""
-        if not entity_id or entity_id != self.setup.heat_pump or self.plan is None:
+        """Comfort-band shift for a heat pump while the plan preheats (E8.10)."""
+        if entity_id not in self.setup.heat_pumps or self.plan is None:
             return 0.0
         now = self.clock.now()
         if not self.planning(now):
@@ -834,8 +865,8 @@ class EnergyManager:
             "energy_heat_pump": "heat_pump",
             "energy_export": "export",
         }.get(skill)
-        step = self.plan.now(now).get(device) if self.plan is not None and device else None
-        return step.end if step is not None else None
+        steps = self.plan.now(now).values() if self.plan is not None and device else []
+        return max((x.end for x in steps if x.device == device), default=None)
 
     def requests(
         self, states: dict[str, State], now: datetime, area_of: Any
@@ -852,7 +883,7 @@ class EnergyManager:
         steps = self.plan.now(now)
         local = now.astimezone(self._tz)
         out: list[ActionRequest] = []
-        sign = CURRENCY_SIGNS.get(self.country.currency, self.country.currency)
+        sign = money.sign(self.country.currency)
 
         def fmt(params: dict[str, Any]) -> dict[str, Any]:
             return {
@@ -895,15 +926,15 @@ class EnergyManager:
             if entity and self.own is not None and self.own.owns(entity):
                 out.extend(self.give_back(states, now, why, {entity}, area_of))
 
-        # Boiler (E8.10): extra warm in its window, back to what it was afterwards.
-        if s.boiler:
-            step = steps.get("boiler")
+        # Boilers (E8.10): extra warm in their window, back to what they were afterwards.
+        for boiler in s.boilers:
+            step = steps.get(f"boiler:{boiler}")
             if step is not None and step.value:
                 target = float(step.value)
-                current_target = _float(states.get(s.boiler), "temperature")
+                current_target = _float(states.get(boiler), "temperature")
                 if current_target is not None and abs(current_target - target) >= 0.5:
                     request(
-                        s.boiler,
+                        boiler,
                         "water_heater.set_temperature",
                         {"temperature": target},
                         "energy_boiler",
@@ -911,7 +942,7 @@ class EnergyManager:
                         "boiler_back",
                     )
             else:
-                give_back(s.boiler, "boiler_back")
+                give_back(boiler, "boiler_back")
 
         # Appliances that allow a remote start (E3.4).
         for appliance in s.appliances:
@@ -946,7 +977,11 @@ class EnergyManager:
 
 
 BASELINE = timedelta(days=14)  # E1.9: the first two weeks HouseMind only measures
-CURRENCY_SIGNS = {"EUR": "€", "GBP": "£", "USD": "$", "CHF": "CHF", "SEK": "kr", "DKK": "kr"}
+
+
+def _named(name: str, other: str) -> str:
+    """What is learned about one boiler: the first keeps the plain name, the others their own."""
+    return f"{name}:{other}" if other else name
 
 
 def _float(state: State | None, attribute: str | None = None) -> float | None:

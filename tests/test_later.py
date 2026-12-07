@@ -1,9 +1,7 @@
-"""Straks, in Brein › Ritme, from the user's side. The administrator (14-11-2026): "Wat doet
-eigenlijk 'Wat ik nu zou doen'? Ik vind het een niet veelzeggende pagina." – it showed what
-HouseMind would do this very moment, which on a calm moment is nothing or one line it may not
-do anyway. Their choice: the page goes, and under the rhythm comes what HouseMind will do at
-the next moments of the day ("die mockup vind ik geweldig; zo kan je zien wat er
-waarschijnlijk gaat gebeuren"). Each test fails without it; what it checks is its docstring."""
+"""Straks, in Brein › Ritme, from the user's side. "Wat ik nu zou doen" showed what HouseMind would
+do this very moment, which on a calm moment is nothing or one line it may not do anyway. The page
+goes, and under the rhythm comes what HouseMind will do at the next moments of the day. Each test
+fails without it; what it checks is its docstring."""
 
 from __future__ import annotations
 

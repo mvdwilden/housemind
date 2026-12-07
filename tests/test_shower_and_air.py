@@ -178,7 +178,7 @@ def _watch(readings: list[tuple[str, float]], day: str) -> list[tuple[datetime, 
 
 
 def test_a_real_shower_is_one_shower() -> None:
-    """In the real house on 21 November the humidity climbed from 51 to 62 in seven minutes,
+    """In a real house on 21 November the humidity climbed from 51 to 62 in seven minutes,
     jumping down by a point or more on the way: one shower, from the first climb until the
     water was off – not a shower that stops and starts again."""
     real = [

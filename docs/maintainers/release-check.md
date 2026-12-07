@@ -20,7 +20,10 @@ secrets scan is not there yet.
 
 When a check passes on a new Home Assistant version, add its year.month to
 `knowledge/tested_ha.yaml` (or ship it in a knowledge update), so houses on that version leave
-their careful day behind (E13.16).
+their careful day behind (E13.16). Until then the test on GitHub stays green, with a warning.
+Before a release, look which version Home Assistant offers now
+(`https://version.home-assistant.io/stable.json`): is its month not on the list, then test it and
+add it first.
 
 ## Phase 4 run – 17 October 2026
 
@@ -63,6 +66,7 @@ the link test is skipped there.
 | 2026.4.4 | passed |
 | 2026.11.3 (stable) | passed; 2026.11 added to `knowledge/tested_ha.yaml` in 0.4.1 |
 | 2026.12.0b1 (beta) | passed; a beta is next month and may be "newer" until it is listed |
+| 2026.12.0 (stable) | passed on GitHub with 0.4.21; 2026.12 added to `knowledge/tested_ha.yaml` in 0.4.22 |
 
 Found and fixed in this run: the check after a restart was looked at before HouseMind was back,
 Home Assistant's files could not be cleaned up (owned by root), and the tested-list check ran

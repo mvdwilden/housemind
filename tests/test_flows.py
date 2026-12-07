@@ -5,11 +5,13 @@ Logboek tells saw → thought → did as a stream. Each test fails without the c
 
 from __future__ import annotations
 
+import gc
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 from housemind.brain.proposals import Answer
+from housemind.server import views
 from housemind.server.views import Viewer, snapshot
 from tests.test_mind import _house, _mind
 
@@ -82,6 +84,20 @@ async def test_carefree_sees_the_day_ring(tmp_path: Path) -> None:
     assert ring and len(ring) == len(done) and all(0 <= at <= 1 for at in ring)
     assert "dayRooms" not in await _level(hm, 1)
     await hm.stop()
+
+
+async def test_the_day_goes_with_its_house(tmp_path: Path) -> None:
+    """What was worked out of a house's day is gone when the house is: the next house (a demo
+    house, a test) never shows the day of another one."""
+    gc.collect()
+    before = len(views._DAY_FLOW)
+    hm = await _house(tmp_path)
+    await _level(hm, 1)
+    assert hm in views._DAY_FLOW
+    await hm.stop()
+    del hm
+    gc.collect()
+    assert len(views._DAY_FLOW) <= before
 
 
 async def test_informed_sees_today_per_room(tmp_path: Path) -> None:

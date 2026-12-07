@@ -6,11 +6,11 @@ const view = (over: Partial<HistoryView>): HistoryView => ({ state: "idle", prog
 
 describe("learning from the history (E4.14)", () => {
   it("says what it is doing, with the days Home Assistant keeps", () => {
-    expect(historyLine(view({ state: "reading", available: 10 }), t)).toBe('ui.history.reading {"days":10}');
-    expect(historyLine(view({ state: "failed" }), t)).toBe("ui.history.failed {}");
-    expect(historyLine(view({ state: "done", readAt: "2026-10-19T17:00:00Z", days: 0 }), t)).toBe("ui.history.none {}");
-    expect(historyLine(view({ state: "done", readAt: "2026-10-19T17:00:00Z", days: 10 }), t)).toContain('"days":10');
-    expect(historyLine(view({ state: "idle" }), t)).toBe("");
+    expect(historyLine(view({ state: "reading", available: 10 }), t, "nl")).toBe('ui.history.reading {"days":10}');
+    expect(historyLine(view({ state: "failed" }), t, "nl")).toBe("ui.history.failed {}");
+    expect(historyLine(view({ state: "done", readAt: "2026-10-19T17:00:00Z", days: 0 }), t, "nl")).toBe("ui.history.none {}");
+    expect(historyLine(view({ state: "done", readAt: "2026-10-19T17:00:00Z", days: 10 }), t, "nl")).toContain('"days":10');
+    expect(historyLine(view({ state: "idle" }), t, "nl")).toBe("");
   });
 
   it("shows the progress as a width between 0 and 100", () => {

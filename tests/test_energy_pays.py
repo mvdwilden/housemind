@@ -17,7 +17,7 @@ from housemind.demo.houses import load_demo_house
 from housemind.energy.heat import HeatModel, kept, worth
 from housemind.energy.ledger import Ledger
 from housemind.energy.model import EnergySettings, Slot
-from housemind.energy.plan import Start, make_plan
+from housemind.energy.plan import Boiler, Start, make_plan
 from housemind.runtime import HouseMind, Paths
 
 T0 = datetime(2026, 10, 19, 22, 0, tzinfo=UTC)  # midnight local
@@ -44,8 +44,13 @@ def use(per_day: float, hours: int = 36) -> tuple[float, ...]:
     return tuple(per_day / 96 for _ in range(hours * 4))
 
 
-BOILER = Start(boiler_c=50.0, boiler_base=50.0, has_boiler=True, young=False)
+BOILER = Start(boilers=(Boiler("water_heater.boiler", 50.0, 50.0),), young=False)
 NIGHT_CHEAP = [0.10] * 5 + [0.30] * 31  # cheap until 05:00, dear the rest
+
+
+def with_boiler(**more: Any) -> Start:
+    """The house with its one boiler, changed."""
+    return replace(BOILER, boilers=(replace(BOILER.boilers[0], **more),))
 
 
 def boiler_steps(prices: list[float], start: Start, **kw: Any) -> list[Any]:
@@ -69,7 +74,7 @@ def test_the_rule_counts_what_leaks_away() -> None:
 
 
 def test_the_boiler_only_when_it_pays() -> None:
-    start = replace(BOILER, boiler_heat=evening_heat(), boiler_use=use(18))
+    start = with_boiler(heat=evening_heat(), use=use(18))
     steps = boiler_steps(NIGHT_CHEAP, start)
     assert steps and steps[0].why == "boiler_cheap" and steps[0].start == T0
     assert steps[0].saving > 0 and steps[0].params["kept_pct"] < 100
@@ -86,29 +91,25 @@ def test_the_boiler_only_when_it_pays() -> None:
 
 
 def test_as_warm_as_needed_until_the_next_cheap_moment() -> None:
-    little = boiler_steps(
-        NIGHT_CHEAP, replace(BOILER, boiler_heat=evening_heat(), boiler_use=use(4))
-    )
-    much = boiler_steps(
-        NIGHT_CHEAP, replace(BOILER, boiler_heat=evening_heat(), boiler_use=use(18))
-    )
+    little = boiler_steps(NIGHT_CHEAP, with_boiler(heat=evening_heat(), use=use(4)))
+    much = boiler_steps(NIGHT_CHEAP, with_boiler(heat=evening_heat(), use=use(18)))
     assert little and much and 50 < little[0].value < much[0].value <= 60.0
     capped = boiler_steps(
         NIGHT_CHEAP,
-        replace(BOILER, boiler_heat=evening_heat(), boiler_use=use(40), boiler_max_c=55.0),
+        with_boiler(heat=evening_heat(), use=use(40), max_c=55.0),
     )
     assert capped and capped[0].value == 55.0  # never above the boiler's own limit
 
 
 def test_without_the_boilers_temperature_only_sun_or_a_negative_price() -> None:
-    blind = replace(BOILER, boiler_c=None, boiler_sensed=False)
+    blind = with_boiler(now_c=None, sensed=False)
     assert not boiler_steps(NIGHT_CHEAP, blind)
     sun = [0.0] * 11 + [4000.0] * 4 + [0.0] * 21
     assert boiler_steps([0.30] * 36, blind, solar=sun, sell=0.05)
 
 
 def test_legionella_reaches_60_whatever_pays() -> None:
-    due = replace(BOILER, legionella_due=True)
+    due = with_boiler(legionella_due=True)
     steps = boiler_steps([0.30] * 36, due)
     assert steps and steps[0].why == "legionella" and steps[0].value == 60.0
     assert steps[0].saving == 0.0  # not counted as a saving
@@ -121,11 +122,11 @@ async def test_a_boiler_with_its_own_legionella_programme(tmp_path: Path) -> Non
     await hm.start(autorun=False)
     assert hm.energy is not None and hm.world is not None
     states = hm.world.states
-    assert hm.energy.start_state(states, clock.now()).legionella_due  # never seen 60 °C
+    assert hm.energy.start_state(states, clock.now()).boilers[0].legionella_due  # never seen 60 °C
     boiler = states["water_heater.boiler"]
     attrs = {**boiler.attributes, "operation_list": ["eco", "performance", "Legionella"]}
     states["water_heater.boiler"] = State(boiler.entity_id, boiler.state, attrs, clock.now())
-    assert not hm.energy.start_state(states, clock.now()).legionella_due
+    assert not hm.energy.start_state(states, clock.now()).boilers[0].legionella_due
     await hm.stop()
 
 
@@ -210,11 +211,11 @@ async def test_a_part_that_cost_money_for_three_weeks_rests(tmp_path: Path) -> N
 
 
 async def test_resting_parts_stay_out_of_the_plan() -> None:
-    start = replace(
-        BOILER, boiler_heat=evening_heat(), boiler_use=use(18), resting=frozenset({"boiler"})
-    )
+    resting = frozenset({"boiler"})
+    start = replace(with_boiler(heat=evening_heat(), use=use(18)), resting=resting)
     assert not boiler_steps(NIGHT_CHEAP, start)
-    assert boiler_steps(NIGHT_CHEAP, replace(start, legionella_due=True))  # legionella stays
+    due = replace(with_boiler(legionella_due=True), resting=resting)
+    assert boiler_steps(NIGHT_CHEAP, due)  # legionella stays
 
 
 async def test_the_screen_shows_what_each_part_brought(tmp_path: Path) -> None:

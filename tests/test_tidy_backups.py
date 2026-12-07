@@ -51,7 +51,7 @@ def _backup(
 
 def test_the_margin_counts_in_backups_whichever_comes_first() -> None:
     size = 2.344e9
-    # The real house: 21.4 GB free, room for 9 more – fine.
+    # A real house: 21.4 GB free, room for 9 more – fine.
     real = ts.disk_tile(_disk("62.3 GB", "40.9 GB"), size)
     assert real["state"] == "ok" and real["room"] == 9
     # 75 % full, but fewer than 4 fit: information before the percentage says so.

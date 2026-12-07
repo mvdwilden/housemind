@@ -1,6 +1,4 @@
-"""One sum for Energie (E8.21, E8.22), asked for in the real house: "Ik wil ook dat de som van
-alle stromen klopt", and "wat je bouwt, moet altijd voor alle Home Assistant-installaties
-kunnen werken".
+"""One sum for Energie (E8.21, E8.22): in and out add up, in every Home Assistant.
 
 What comes in – the sun, the grid, what the batteries give – is what goes out – the house, the
 car, what the batteries take, the grid. The house is the rest: now, per quarter, per day and in
@@ -121,9 +119,9 @@ async def test_the_english_demo_house_knows_its_sun_and_battery(tmp_path: Path) 
     await hm.stop()
 
 
-# -- a house like the administrator's (29-11-2026), without its names ---------------------
+# -- a house with a battery, panels on two sides and a charge point ----------------------
 
-REAL_DEVICES = {
+FULL_DEVICES = {
     "p1": "Slimme meter",
     "meter": "Netmeter omvormer",
     "pv": "PV-omvormer",
@@ -131,7 +129,7 @@ REAL_DEVICES = {
     "battery": "Thuisbatterij",
     "charger": "Laadpaal",
 }
-REAL = [
+FULL = [
     # The grid: kWh per tariff in the energy settings, the power per phase on another meter.
     Sensor("sensor.p1_import_low", "p1", "Afname laag", "energy", "kWh", "100", "p1"),
     Sensor("sensor.p1_import_high", "p1", "Afname hoog", "energy", "kWh", "200", "p1"),
@@ -159,7 +157,7 @@ REAL = [
     ),
     Sensor("sensor.charger_status", "charger", "Status", "enum", None, "charging", "ev"),
 ]
-REAL_PREFS: dict[str, Any] = {
+FULL_PREFS: dict[str, Any] = {
     "energy_sources": [
         {
             "type": "grid",
@@ -214,7 +212,7 @@ async def test_a_house_like_the_administrators(tmp_path: Path) -> None:
     settings (+ is charging); a charge point among the devices, with kWh and power; no power
     in the energy settings at all. Everything is found, every sun counts, the sum adds up and
     Check-up misses nothing."""
-    house = await build(tmp_path, REAL_DEVICES, REAL, REAL_PREFS)
+    house = await build(tmp_path, FULL_DEVICES, FULL, FULL_PREFS)
     hm = house.hm
     assert hm.energy is not None
     s = hm.energy.setup
@@ -256,8 +254,8 @@ async def test_the_energy_systems_own_charger_is_never_the_car(tmp_path: Path) -
     charges the home battery, stood as a second car. Without a charge point in the energy
     settings, the real charge point is still found by its name, and the system's charger is
     not; with one in the settings, nothing else is looked for by name."""
-    prefs = {k: v for k, v in REAL_PREFS.items() if k != "device_consumption"}
-    house = await build(tmp_path, REAL_DEVICES, REAL, prefs)
+    prefs = {k: v for k, v in FULL_PREFS.items() if k != "device_consumption"}
+    house = await build(tmp_path, FULL_DEVICES, FULL, prefs)
     assert house.hm.energy is not None
     [charger] = house.hm.energy.setup.chargers
     assert charger.powers[0] == ("sensor.charger_evcharger_total_power",)
@@ -267,7 +265,7 @@ async def test_the_energy_systems_own_charger_is_never_the_car(tmp_path: Path) -
 async def test_a_battery_whose_power_counts_the_other_way_is_learned(tmp_path: Path) -> None:
     """Which way a battery's power counts differs per make. Laid next to the counters of
     charged and discharged kWh HouseMind finds it itself, without a setting, and keeps it."""
-    house = await build(tmp_path, REAL_DEVICES, REAL, REAL_PREFS)
+    house = await build(tmp_path, FULL_DEVICES, FULL, FULL_PREFS)
     _wire_real(house)
     house.powers["sensor.battery_power"] = lambda f: f["give"] - f["charge"]  # + is giving
     flows = {"import": 0.0, "export": 300.0, "pv": 1800.0, "dc": 1200.0}
@@ -286,9 +284,9 @@ async def test_a_battery_whose_power_counts_the_other_way_is_learned(tmp_path: P
 async def test_the_power_in_the_energy_settings_follows_home_assistant(tmp_path: Path) -> None:
     """A battery power in Home Assistant's energy settings (``stat_rate``) counts the way Home
     Assistant counts it – + is what goes to the house – from the first moment."""
-    prefs = {**REAL_PREFS, "energy_sources": [dict(s) for s in REAL_PREFS["energy_sources"]]}
+    prefs = {**FULL_PREFS, "energy_sources": [dict(s) for s in FULL_PREFS["energy_sources"]]}
     prefs["energy_sources"][2]["stat_rate"] = "sensor.battery_power"
-    house = await build(tmp_path, REAL_DEVICES, REAL, prefs)
+    house = await build(tmp_path, FULL_DEVICES, FULL, prefs)
     await house.ha.simulate("sensor.battery_power", "700")  # giving 700 W to the house
     view = await energy(house.hm, "nl", 3)
     assert view is not None and view["live"]["batteries"][0]["watts"] == -700

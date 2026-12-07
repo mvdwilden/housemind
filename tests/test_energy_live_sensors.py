@@ -1,6 +1,6 @@
 """Energy "Nu en vandaag" reads the sensors that have a value, with the right meaning.
 
-Found in the real house: the solar panels' device also has a grid, a consumption and a storage
+Found in a real house: the solar panels' device also has a grid, a consumption and a storage
 power sensor, all "unknown", and HouseMind read the first of them as the sun. The grid was only
 there per phase, and the home battery's own power sensor was offline while the system it is
 part of gave the battery's power. The screen showed no sun, no grid and no house. The home

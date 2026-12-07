@@ -16,6 +16,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
+from housemind.core.degrees import CELSIUS, shown
 from housemind.core.model import Entity, HouseModel, State
 from housemind.ha.adapter import HAStep, HATrigger
 from housemind.safety.hard_limits import PROTECTED_COVER_CLASSES
@@ -57,6 +58,8 @@ SAFE_ATTRIBUTES = {
     "hvac_action",
     "preset_mode",
 }
+
+DEGREES = frozenset({"temperature", "current_temperature"})
 
 # What may go along when an automation or script is told in plain words (E12.13, B-346): the
 # generic states and actions of Home Assistant, and plain numbers of a few kinds. Anything
@@ -317,8 +320,9 @@ def _scrub(text: str) -> str:
     return text
 
 
-def device_facts(entity_id: str, state: State) -> dict[str, Any]:
-    """Only allow-listed values of one device."""
+def device_facts(entity_id: str, state: State, house_unit: str = CELSIUS) -> dict[str, Any]:
+    """Only allow-listed values of one device; degrees in the unit of the house (``house_unit``), so
+    the answer is in it too."""
     facts: dict[str, Any] = {"state": state.state}
     if entity_id.startswith("media_player."):
         return facts  # never titles, sources or apps
@@ -327,6 +331,8 @@ def device_facts(entity_id: str, state: State) -> dict[str, Any]:
         if isinstance(value, int | float | str) and not isinstance(value, bool):
             if key == "brightness" and isinstance(value, int | float):
                 facts["brightness_pct"] = round(float(value) * 100 / 255)
+            elif key in DEGREES and isinstance(value, int | float):
+                facts[key] = round(shown(float(value), house_unit), 1)
             else:
                 facts[key] = value
     unit = state.attributes.get("unit_of_measurement")
@@ -385,6 +391,7 @@ def plain_structure(
     conditions: Iterable[HATrigger] = (),
     steps: Iterable[HAStep] = (),
     other: int = 0,
+    house_unit: str = CELSIUS,
 ) -> dict[str, Any]:
     """An automation or script as structure only (E12.13, B-346): what starts it, what must be
     true and what it does, with labels for rooms and devices. Never its name, the names in it,
@@ -431,7 +438,7 @@ def plain_structure(
         if on:
             out["on"] = on
         values = {
-            k: v
+            k: round(shown(v, house_unit), 1) if k in DEGREES else v
             for k, v in step.data.items()
             if k in GENERIC_VALUES and isinstance(v, int | float) and not isinstance(v, bool)
         }
@@ -476,7 +483,7 @@ def names_in_rooms(model: Any, languages: Any) -> list[str]:
     for area in model.areas.values():
         words = re.findall(r"[^\W\d_]+(?:['’]s)?", area.name)
         if len(words) < 2:
-            continue  # one word is the room itself ("Muziekkamer")
+            continue  # one word is the room itself ("Speelkamer")
         for word in words:
             bare = re.sub(r"['’]s$", "", word)
             low = bare.lower()

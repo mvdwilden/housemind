@@ -1,8 +1,5 @@
-"""Daylight that a light sensor cannot see (B-508). The administrator (30-11-2026): "Sommige
-millimeterwave-sensoren zitten achter een gordijn, en daarmee kan hij de lichtsterkte niet goed
-bepalen. Maar waarom springt dan het licht elke keer aan als het overdag is, waar de zon
-schijnt?" In the real house the living room's sensor said 0 lux at noon, day after day, and the
-kitchen's never more than 21 – below the 40 lux that meant "dark".
+"""Daylight that a light sensor cannot see (B-508). A presence sensor behind a curtain says 0 lux
+at noon, day after day – below the 40 lux that meant "dark".
 
 HouseMind now reads from Home Assistant's history what each light sensor saw on the last days
 while the sun was up and the room's lamps were off. A sensor that sees nothing of the day is not

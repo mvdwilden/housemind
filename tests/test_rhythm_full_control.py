@@ -1,9 +1,8 @@
-"""HouseMind has the lamps to itself (E5.22), as the administrator of the real house asked: "Ik
-wil echt zorgen dat HouseMind volledige controle heeft en niet dat allerlei anderen ook invloed
-hebben op de lampen." Two ways the integration for the day's rhythm got in between: it kept a
-room's lamps while only another light rule there was on Autonomous, and it kept changing a lamp
-while its standen were being set. From the user's side: the switch of that integration, the
-lamp, the Logboek and the Standen window. What each test checks is its docstring."""
+"""HouseMind has the lamps to itself (E5.22): nothing else steers them too. Two ways the
+integration for the day's rhythm got in between: it kept a room's lamps while only another light
+rule there was on Autonomous, and it kept changing a lamp while its standen were being set. From
+the user's side: the switch of that integration, the lamp, the Logboek and the Standen window. What
+each test checks is its docstring."""
 
 from __future__ import annotations
 

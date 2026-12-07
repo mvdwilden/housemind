@@ -15,6 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from weakref import WeakKeyDictionary
 from zoneinfo import ZoneInfo
 
 from housemind import __version__
@@ -51,10 +52,12 @@ from housemind.brain.readiness import (
     readiness,
     readiness_others,
 )
-from housemind.brain.room_temps import AFTER_HOURS, MODES, MOMENTS, START_AFTER
-from housemind.brain.rules import rule_text
+from housemind.brain.room_temps import AFTER_HOURS, MODES, MOMENTS, START_AFTER, shown_limits
+from housemind.brain.rules import RULE_HEAT, rule_text
 from housemind.brain.skills import light_off_hold
+from housemind.core import degrees
 from housemind.core.model import Entity
+from housemind.energy.money import sign as money_sign
 from housemind.energy.tips import tips
 from housemind.knowledge import updates
 from housemind.knowledge.area_roles import ROLE_ORDER
@@ -336,6 +339,7 @@ async def snapshot(hm: HouseMind, viewer: Viewer) -> dict[str, Any]:
         data["proposals"] = await proposals(hm, lang, level, asked)
         data["floors"] = floors(hm)
         data["rules"] = rules(hm, lang)
+        data["ruleDegrees"] = rule_degrees(hm)
         data["rhythm"] = rhythm(hm, lang, level)
         # What HouseMind learned per room, in its sentences or the AI's story (E12.14).
         data["rhythm"]["habits"] = hm.habits_view(data.get("readiness") or [], lang)
@@ -371,12 +375,11 @@ async def status_line(hm: HouseMind, lang: str, level: int = 2) -> str:
             parts.append(t(lang, key, time=end.strftime("%H:%M")))
     temperature = await hm.inside_temperature()
     if temperature is not None:
-        unit = hm.config.temperature_unit if hm.config else "°C"
         parts.append(
             t(
                 lang,
                 "ui.inside_temperature",
-                temperature=f"{_fmt_number(hm, temperature, lang)} {unit}",
+                temperature=hm.languages.degrees(lang, temperature, 1),
             )
         )
     home, more = hm.world.people_shown(hm.clock.now()) if hm.world is not None else (0, False)
@@ -551,7 +554,7 @@ def tablet_view(hm: HouseMind, area_id: str, lang: str) -> dict[str, Any] | None
             weather = t(
                 lang,
                 "tablet.weather",
-                temp=_fmt_number(hm, float(temp), lang, 0),
+                temp=hm.languages.degrees(lang, float(temp), 0),
                 condition=t(lang, f"weather.{state.state}"),
             )
     room = next((r for r in rooms(hm, lang, 2) if r["id"] == area_id), None)
@@ -666,7 +669,8 @@ def rooms(hm: HouseMind, lang: str, level: int) -> list[dict[str, Any]]:
         if covers_total and covers_closed == covers_total:
             parts.append(t(lang, "ui.room.covers_closed"))
         if temperature is not None:
-            parts.append(f"{_fmt_number(hm, temperature, lang)} °C")
+            parts.append(hm.languages.degrees(lang, temperature, 1))
+            temperature = round(degrees.shown(temperature, hm.languages.unit), 1)
         out.append(
             {
                 "id": area.id,
@@ -1408,6 +1412,14 @@ def rules(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
     ]
 
 
+def rule_degrees(hm: HouseMind) -> dict[str, Any]:
+    """The highest temperature a house rule can have, in the unit of the house (E1.11)."""
+    unit = hm.languages.unit
+    low, high = (degrees.shown_step(c, unit) for c in RULE_HEAT)
+    start = degrees.shown_step(21, unit)
+    return {"unit": unit, "low": low, "high": high, "step": degrees.step(unit), "start": start}
+
+
 def _rule_icon(hm: HouseMind, rule: Any) -> dict[str, Any]:
     """What a house rule is about (E11.14): a device, a room, a kind of device or the house."""
     if rule.scope_type == "entity":
@@ -1438,7 +1450,9 @@ def gate_checks(hm: HouseMind, lang: str, decision: Decision) -> list[dict[str, 
     ]
 
 
-_DAY_FLOW: dict[str, Any] = {}  # the day's flow, worked out at most once a minute
+# The day's flow per house and language, worked out at most once a minute. It goes with its
+# house: another house is never shown the day of one that is gone.
+_DAY_FLOW: WeakKeyDictionary[HouseMind, dict[str, Any]] = WeakKeyDictionary()
 
 
 FLOWS_FOR = timedelta(seconds=20)  # how long the line flows after HouseMind did something
@@ -1498,8 +1512,8 @@ async def day_flow(hm: HouseMind, lang: str) -> dict[str, Any]:
     Ontzorgd and Vandaag per room (E11.27, E11.30). Times are parts of the local day (0 =
     midnight). Worked out at most once a minute."""
     now = hm.clock.now()
-    key = f"{id(hm)}|{lang}"
-    kept = _DAY_FLOW.get(key)
+    flows = _DAY_FLOW.setdefault(hm, {})
+    kept = flows.get(lang)
     if kept is not None and now - kept["at"] < timedelta(minutes=1):
         return dict(kept["data"])
     local = _local(hm, now)
@@ -1529,7 +1543,7 @@ async def day_flow(hm: HouseMind, lang: str) -> dict[str, Any]:
         ],
         "now": part(now.isoformat()),
     }
-    _DAY_FLOW[key] = {"at": now, "data": data}
+    flows[lang] = {"at": now, "data": data}
     return dict(data)
 
 
@@ -1767,23 +1781,30 @@ def _temps_view(hm: HouseMind, lang: str, area_id: str, entity_id: str) -> dict[
             basis["heat"]["home"] = (round(float(wish) * 2) / 2, "learned")
     own = hm.skills.room_temps.get(area_id)
     values: dict[str, dict[str, dict[str, Any]]] = {}
+    bounds: dict[str, list[float]] = {}
+    unit = hm.languages.unit  # what people here read and set it in (E1.11)
     for mode in MODES:
         if not can[mode]:
             continue
         mine = getattr(own, mode) if own is not None else None
-        low, high = can["limits"][mode]
+        low, high = shown_limits(can["limits"][mode][0], can["limits"][mode][1], unit)
+        bounds[mode] = [low, high]
         values[mode] = {}
         for moment in MOMENTS:
             value, source = basis[mode][moment]
             if mine is not None:
                 value, source = getattr(mine, moment), "own"
+            value = degrees.shown_step(value, unit)
             values[mode][moment] = {"value": min(max(value, low), high), "from": source}
+    setback = float(hm.skills.params.get("setback_away", {}).get("setback_c", 3))
     return {
         "area": area_id,
         "room": area.name,
         "count": len(hm.room_thermostats(area_id)),
         "one": can["one"],
-        "limits": {mode: list(can["limits"][mode]) for mode in values},
+        "limits": bounds,
+        "step": degrees.step(unit),
+        "setback": degrees.difference(setback, unit),  # how far Weg starts from Thuis
         "values": values,
         "after": own.after_h if own is not None and own.after_h is not None else START_AFTER,
         "afterSteps": list(AFTER_HOURS),
@@ -2167,7 +2188,9 @@ async def house_settings(hm: HouseMind, lang: str) -> dict[str, Any]:
             "baseUrl": config.base_url or "",
             "modelRoutine": config.model_routine or "",
             "modelStrong": config.model_strong or "",
-            "monthlyBudget": config.monthly_budget,
+            # Not chosen yet: about five euros, in the house's own currency.
+            "monthlyBudget": config.monthly_budget * (1 if config.enabled else hm.ai.euro),
+            "maxBudget": 1000 * hm.ai.euro,
             "hasKey": hm.ai.keys.has(f"ai:{config.provider}"),
             "status": hm.ai.status(),
             "consent": bool(config.consent_at),
@@ -2337,11 +2360,13 @@ async def ai_preview(hm: HouseMind, lang: str, user_id: str | None) -> str:
 # whole calculation per quarter for Expert ---------------------------------------------------------
 
 
-def _money(hm: HouseMind, lang: str, amount: float) -> str:
-    from housemind.energy.manager import CURRENCY_SIGNS
+def _sign(hm: HouseMind) -> str:
+    """The currency Home Assistant is set to, as it is written (E8.3)."""
+    return money_sign(hm.config.currency if hm.config else "EUR")
 
-    currency = hm.energy.country.currency if hm.energy else "EUR"
-    sign = CURRENCY_SIGNS.get(currency, currency)
+
+def _money(hm: HouseMind, lang: str, amount: float) -> str:
+    sign = _sign(hm)
     text = hm.languages.number(lang, abs(amount), 2)
     return f"{sign} {text}"
 
@@ -2350,10 +2375,7 @@ def _price(hm: HouseMind, lang: str, amount: float) -> str:
     """A price per kWh as the integration gives it: with its sign, and three decimals where two
     say too little. A negative price (−€ 0,006) is no free one (€ 0,00), and € 0,175 is no
     € 0,18."""
-    from housemind.energy.manager import CURRENCY_SIGNS
-
-    currency = hm.energy.country.currency if hm.energy else "EUR"
-    sign = CURRENCY_SIGNS.get(currency, currency)
+    sign = _sign(hm)
     places = 2 if f"{abs(amount):.3f}".endswith("0") else 3
     text = hm.languages.number(lang, abs(amount), places)
     minus = "−" if round(amount, 3) < 0 else ""
@@ -2371,6 +2393,16 @@ def _block_price(hm: HouseMind, lang: str, plan: Any, start: datetime, end: date
 
 QUARTER = timedelta(minutes=15)
 ROWS = ("boiler", "heat_pump", "export", "appliance")  # the timeline (B-224, B-253)
+
+
+def _drawn(steps: list[Any]) -> list[Any]:
+    """The steps as they are drawn: more boilers in the same window are one stretch of "extra
+    warm water" that brings what they bring together."""
+    out: dict[tuple[Any, ...], Any] = {}
+    for x in steps:
+        key = (x.device, x.start, x.end, x.target if x.device != "boiler" else None)
+        out[key] = replace(x, saving=out[key].saving + x.saving) if key in out else x
+    return list(out.values())
 
 
 def _why(hm: HouseMind, lang: str, step: Any) -> str:
@@ -2401,7 +2433,8 @@ def _clock(hm: HouseMind, lang: str, plan: Any, soc: float | None) -> dict[str, 
     def doing_at(moment: datetime) -> Any:
         return next((x for x in plan.steps if x.start <= moment < x.end), None)
 
-    steps = [x for x in plan.steps if x.end > slots[0].start and x.start < slots[-1].start]
+    drawn = _drawn(plan.steps)
+    steps = [x for x in drawn if x.end > slots[0].start and x.start < slots[-1].start]
     now_step = doing_at(slots[0].start)
     doing = None
     if now_step is not None:
@@ -2487,7 +2520,7 @@ def _blocks(hm: HouseMind, lang: str, plan: Any, now: datetime, step: int) -> li
         }
 
     out = []
-    for x in plan.steps:
+    for x in _drawn(plan.steps):
         if x.end <= now or x.start >= first + n * QUARTER:
             continue
         row = x.device if x.device in ROWS else "appliance"
@@ -2515,13 +2548,15 @@ def _price_basis(hm: HouseMind, lang: str, states: dict[str, Any]) -> str:
 def _step_text(hm: HouseMind, lang: str, step: Any) -> str:
     t = hm.languages.text
     key = f"energy.step.{step.device}_{step.action}"
+    if step.device == "boiler" and hm.energy and len(hm.energy.setup.boilers) > 1:
+        key += "_which"  # more boilers: which one
     appliances = hm.energy.setup.appliances if hm.energy else []
     appliance = next((a for a in appliances if a.start == step.target), None)
     device = ""
     if appliance is not None:
         device = appliance.name
     elif step.target and step.target in hm.model.entities:
-        device = hm.model.entities[step.target].name
+        device = hm.model.device_name(step.target)
     return t(lang, key, device=device)
 
 
@@ -2557,7 +2592,6 @@ async def energy(
     in and out add up everywhere: the house is the rest (E8.21)."""
     if hm.energy is None or not hm.energy.setup.has_any or level < 2 or hm.world is None:
         return None
-    from housemind.energy.manager import CURRENCY_SIGNS
 
     e = hm.energy
     t = hm.languages.text
@@ -2631,7 +2665,7 @@ async def energy(
     if plan is not None:  # the day clock, from level 2 (E8.20, B-223)
         soc = sum(socs) / len(socs) if socs else None
         out["clock"] = _clock(hm, lang, plan, soc)
-        out["currency"] = CURRENCY_SIGNS.get(e.country.currency, e.country.currency)
+        out["currency"] = _sign(hm)
     if level < 3:
         return out
 
@@ -2720,8 +2754,8 @@ async def energy(
     if e.ledger is not None:
         resting = e.ledger.rest
         present = {
-            "boiler": bool(s.boiler),
-            "heat_pump": bool(s.heat_pump),
+            "boiler": bool(s.boilers),
+            "heat_pump": bool(s.heat_pumps),
             "appliance": bool(s.appliances),
             "export": bool(s.export_limit),
         }
@@ -2910,8 +2944,8 @@ def _after_measuring(hm: HouseMind, lang: str) -> str:
     t = hm.languages.text
     s = hm.energy.setup
     present = (
-        ("boiler", bool(s.boiler)),
-        ("heat_pump", bool(s.heat_pump)),
+        ("boiler", bool(s.boilers)),
+        ("heat_pump", bool(s.heat_pumps)),
         ("appliance", bool(s.appliances)),
         ("export", bool(s.export_limit)),
     )

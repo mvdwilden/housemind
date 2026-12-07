@@ -1,6 +1,4 @@
-"""Energie shows the home batteries and the car, and never steers them (E8.4, E8.17, E8.20,
-E8.21), asked for in the real house: "Ik snap dat de wens en eis niets hadden gezegd over de
-thuisbatterij en de auto, maar dat is iets wat ik juist wel wil zien."
+"""Energie shows the home batteries and the car, and never steers them (E8.4, E8.17, E8.20, E8.21).
 
 Nu en vandaag has a box for each battery, with how full it is, and one for the car; Vandaag
 what went into and out of them; the day clock how full the battery is; the chart them as

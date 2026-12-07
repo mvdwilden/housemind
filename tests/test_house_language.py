@@ -1,4 +1,4 @@
-"""The language of the house can change later (E10.13, wish from the real house, 21-10-2026):
+"""The language of the house can change later (E10.13, wish from a real house, 21-10-2026):
 Vesta's pipeline stood in English – the administrator's HA language when setting up – and
 did not follow. Now Huisinstellingen › Vesta has "Taal van het huis"; after a yes her own
 pipeline follows at once. Each test fails without it; what it checks is its docstring."""

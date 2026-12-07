@@ -142,7 +142,7 @@ async def test_the_message_is_in_each_administrators_own_language(tmp_path: Path
 
 async def test_home_assistant_os_supported_and_healthy_says_nothing(tmp_path: Path) -> None:
     """E13.3: on Home Assistant OS that the Supervisor calls supported and healthy, there is no
-    message – as in the real house."""
+    message – as in a real house."""
     hm, clock, _ = await start(tmp_path, HAOS)
     await a_day_later(hm, clock)
     assert await install_messages(hm) == []

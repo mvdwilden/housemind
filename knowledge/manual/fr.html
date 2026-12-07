@@ -6,7 +6,7 @@
 <!-- HouseMind-handleiding, opgemaakt, voor in de app. Gemaakt uit de online handleiding met maak_opgemaakt.py;
      werkt zonder internet. Dezelfde ids in elke taal. -->
 <title>Manuel de HouseMind</title>
-<meta name="description" content="Le manuel de HouseMind, version Test complet, après l'essai dans une vraie maison, avec des mots simples.">
+<meta name="description" content="Le manuel de HouseMind, avec des mots simples.">
 <script>
   // Het kleurenschema van de app: ?thema=licht of ?thema=donker (ook theme=light/dark).
   (function () {
@@ -1030,6 +1030,7 @@
       <ul>
         <li><strong>Après Terminé,</strong> HouseMind observe, avec tout sur Observer, et la <a href="#kennismaking-rondleiding">Visite</a> commence.</li>
         <li><strong>La langue de la maison</strong> est la langue dans laquelle Home Assistant s'affiche pour l'administrateur. Voir <a href="#vesta-taal-van-het-huis">La langue de la maison</a>.</li>
+        <li><strong>Les degrés, l'argent et le week-end</strong> suivent Home Assistant : Celsius ou Fahrenheit, votre propre monnaie et les jours libres de votre pays.</li>
         <li><strong>Une maison qui tournait déjà</strong> compte comme installée.</li>
       </ul>
       <div class="sub" id="inrichten-assist-pijplijn">
@@ -1574,7 +1575,7 @@
             <div class="naam-rij" role="listitem"><span class="nr-ha">Salon<small>un groupe de quatre lampes</small></span><span class="nr-pijl" aria-hidden="true">→</span><span class="nr-zegt">les lampes dans le salon</span></div>
           </div>
         </div>
-        <p>Ce n'est que si deux pièces se ressembleraient autrement, comme deux chambres, qu'elle dit le nom qui les distingue. Un groupe, elle le nomme d'après toutes ses lampes ; si le groupe a un endroit à lui, comme un portemanteau ou un dressing, elle nomme cet endroit. Si deux groupes se ressembleraient, elle dit le mot de leur propre nom, comme haut ou bas. Si plusieurs lampes partagent le même mot, elle en ajoute un. Une aide de Home Assistant, comme « Rideaux automatique », n'est pas un appareil : elle dit son propre nom. Les listes dans l'app gardent le nom de Home Assistant.</p>
+        <p>Ce n'est que si deux pièces se ressembleraient autrement, comme deux chambres, qu'elle dit le nom qui les distingue. Un groupe, elle le nomme d'après toutes ses lampes ; si le groupe a un endroit à lui, comme un portemanteau ou un dressing, elle nomme cet endroit. Si deux groupes se ressembleraient, elle dit le mot de leur propre nom, comme haut ou bas. Si plusieurs lampes partagent le même mot, elle en ajoute un. Une aide de Home Assistant, comme un interrupteur que tu as créé toi-même, n'est pas un appareil : elle dit son propre nom. Les listes dans l'app gardent le nom de Home Assistant.</p>
       </div>
       <div class="sub" id="vesta-met-of-zonder-ai">
         <h3>Avec ou sans IA</h3>
@@ -2596,12 +2597,12 @@
           <div class="apparaat">
             <svg class="icoon" aria-hidden="true"><use href="#i-druppel"/></svg>
             <div><h4>Eau chaude</h4>
-              <p>Plus chaude quand l'électricité est bon marché ou qu'il y a du soleil en trop. Une fois par semaine à 60 °C contre la légionellose, si le chauffe-eau ne le fait pas lui-même.</p></div>
+              <p>Plus chaude quand l'électricité est bon marché ou qu'il y a du soleil en trop. Une fois par semaine à 60 °C contre la légionellose, si le chauffe-eau ne le fait pas lui-même. Si tu as plusieurs chauffe-eau, ils participent tous.</p></div>
           </div>
           <div class="apparaat">
             <svg class="icoon" aria-hidden="true"><use href="#i-thermo"/></svg>
             <div><h4>Pompe à chaleur</h4>
-              <p>Préchauffer un peu avant que l'électricité devienne chère, si la maison garde cette chaleur.</p></div>
+              <p>Préchauffer un peu avant que l'électricité devienne chère, si la maison garde cette chaleur. Cela vaut pour chaque pompe à chaleur de la maison.</p></div>
           </div>
           <div class="apparaat">
             <svg class="icoon" aria-hidden="true"><use href="#i-was"/></svg>
@@ -3001,7 +3002,7 @@
         <p>Comme pour les niveaux d'une lampe, tu choisis toi-même sur un thermostat la chaleur d'une pièce : quand quelqu'un est à la maison, quand la maison dort et quand il n'y a personne. HouseMind utilise alors tes valeurs au lieu de ce qu'il a appris.</p>
         <ul>
           <li><strong>Où.</strong> En Expert, dans Cerveau › <span class="ui">Appareils</span> : un administrateur touche <span class="ui">Températures</span> à côté d'un thermostat. Ce qui ne chauffe aucune pièce, comme la température de l'eau d'une pompe à chaleur, n'a pas de températures.</li>
-          <li><strong>Trois curseurs :</strong> <span class="ui">À la maison</span>, <span class="ui">Sommeil</span> et <span class="ui">Absent</span>, par demi-degrés et aussi loin que le thermostat le permet. Sommeil et Absent ne sont jamais plus chauds qu'À la maison. Chaque curseur dit d'où vient sa valeur : appris, une valeur de départ ou la tienne.</li>
+          <li><strong>Trois curseurs :</strong> <span class="ui">À la maison</span>, <span class="ui">Sommeil</span> et <span class="ui">Absent</span>, par demi-degrés (par degrés entiers en Fahrenheit) et aussi loin que le thermostat le permet. Sommeil et Absent ne sont jamais plus chauds qu'À la maison. Chaque curseur dit d'où vient sa valeur : appris, une valeur de départ ou la tienne.</li>
           <li><strong>Pour toute la pièce.</strong> Les températures appartiennent à la pièce : si une pièce a plusieurs thermostats, ils reçoivent tous les mêmes.</li>
           <li><strong>Seulement après.</strong> Avec le deuxième curseur, tu choisis combien de temps personne ne doit être à la maison avant que la pièce passe à Absent : de tout de suite à un jour. Il commence à un jour. Un plancher chauffant ou une pompe à chaleur chauffent lentement ; baisser peu après ton départ n'économise alors souvent rien. En vacances, la maison passe tout de suite à Absent.</li>
           <li><strong>Refroidir.</strong> Si le thermostat refroidit aussi, tu passes en haut de <span class="ui">Chauffer</span> à <span class="ui">Refroidir</span>, avec leurs propres valeurs. S'il refroidit à ce moment-là, la fenêtre s'ouvre sur Refroidir. Pour refroidir, Absent est justement plus chaud.</li>
@@ -3326,7 +3327,7 @@
         <h3>Pour Expert</h3>
         <div class="sub" id="herstart-geteste-versies-van-home-assistant">
           <h3>Les versions testées de Home Assistant</h3>
-          <p class="zacht">Testé avec Home Assistant 2026.4, 2026.10 et 2026.11. Si Home Assistant est plus ancien que 2026.4, les administrateurs reçoivent un message Important : « Mets Home Assistant à jour. » Sur une version plus récente, HouseMind demande d'abord pendant un jour, pour les appareils où il faut être prudent.</p>
+          <p class="zacht">Testé avec Home Assistant 2026.4, 2026.10, 2026.11 et 2026.12. Si Home Assistant est plus ancien que 2026.4, les administrateurs reçoivent un message Important : « Mets Home Assistant à jour. » Sur une version plus récente, HouseMind demande d'abord pendant un jour, pour les appareils où il faut être prudent.</p>
         </div>
         <div class="sub" id="herstart-home-assistant-os-of-supervised">
           <h3>Home Assistant OS ou Supervised</h3>

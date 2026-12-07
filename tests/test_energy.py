@@ -114,7 +114,7 @@ async def test_energy_setup_is_found_without_manual_work(tmp_path: Path) -> None
     assert setup.car_soc == "sensor.car_battery"
     assert setup.car_plugged == "binary_sensor.charge_point_plug"
     assert setup.export_limit == "number.solar_export_limit"
-    assert setup.boiler == "water_heater.boiler" and setup.heat_pump == "climate.heat_pump"
+    assert setup.boilers == ["water_heater.boiler"] and setup.heat_pumps == ["climate.heat_pump"]
     assert [a.start for a in setup.appliances] == ["button.washer_start"]
     await hm.stop()
 

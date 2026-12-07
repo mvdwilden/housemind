@@ -1,6 +1,6 @@
 """A device that drops off the network and comes back is nobody's hand (E4.19).
 
-What the real house showed (13-11-2026): the curtain motors went 'unavailable' for ten seconds a
+What a real house showed (13-11-2026): the curtain motors went 'unavailable' for ten seconds a
 few times a day and came back as they were. HouseMind took each return for a hand on them and
 stayed off them for six hours – so at five in the evening it might not close any of them, all on
 Autonomous, and Test het huis said "Niet: Iemand heeft dit apparaat met de hand bediend." In the

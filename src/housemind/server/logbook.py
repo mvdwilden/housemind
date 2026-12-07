@@ -16,6 +16,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from housemind.brain.filters import part_of
+from housemind.energy.money import sign as money_sign
 from housemind.ha.integration import FOREVER
 from housemind.knowledge.catalog import Step
 from housemind.runtime import DOMAINS, HouseMind
@@ -367,6 +368,7 @@ async def logbook(
                     "received": str(row["received"]),
                     "ok": bool(row["ok"]),
                     "cost": round(float(row["cost"]), 5),
+                    "currency": money_sign(hm.config.currency if hm.config else "EUR"),
                     **_when(hm, datetime.fromisoformat(str(row["at"]))),
                 }
             )

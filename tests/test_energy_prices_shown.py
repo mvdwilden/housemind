@@ -1,4 +1,4 @@
-"""The prices in the energy plan (E8.19), asked for in the real house: "Plan voor de komende uren"
+"""The prices in the energy plan (E8.19), asked for in a real house: "Plan voor de komende uren"
 showed no prices, and whether a price is bare or with energy tax may only come from what the
 integration states – never a guess. Each test fails without it; what it checks is its
 docstring."""
@@ -17,7 +17,7 @@ WORDS = load_price_words([ROOT / "knowledge" / "energy"])
 
 
 def _his_price(hm: HouseMind, ha: Any, low: bool = True) -> None:
-    """A price entity like the one in the real house: euro per kWh, today's prices per quarter,
+    """A price entity like the one in a real house: euro per kWh, today's prices per quarter,
     "additional costs 0" and nothing in its name about what is in it."""
     old = ha.states["sensor.electricity_price"]
     attrs = {
@@ -51,7 +51,7 @@ async def test_the_plan_shows_its_prices_and_what_is_in_them(tmp_path: Path) -> 
 
 
 async def test_a_low_price_is_not_taken_for_a_bare_one(tmp_path: Path) -> None:
-    """Found in the real house: prices below € 0.15 were taken for bare market prices and got
+    """Found in a real house: prices below € 0.15 were taken for bare market prices and got
     energy tax and VAT added. Now only what the integration says counts: "no additional costs"
     is shown as it is, and HouseMind adds nothing."""
     hm, _, ha = await start(tmp_path)
@@ -98,7 +98,7 @@ def test_what_a_price_entity_says_about_itself() -> None:
 
 
 async def test_a_negative_price_keeps_its_minus(tmp_path: Path) -> None:
-    """Found in the real house: the lowest price of the day, −€ 0,006 at 12:45, was shown as
+    """Found in a real house: the lowest price of the day, −€ 0,006 at 12:45, was shown as
     "van € 0,01 (12:45)", and a block charged "omdat de stroomprijs negatief is" said
     "€ 0,00/kWh". Now a price keeps its sign, and three decimals where two say too little."""
     hm, _, ha = await start(tmp_path)

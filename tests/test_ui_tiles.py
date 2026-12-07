@@ -1,15 +1,11 @@
-"""Tiles instead of big blocks above a list (E11.7, B-368), in a real browser. The
-administrator's wish (03-11-2026): "ik vind de pagina ‘Klaar voor autonomie?’ te groot; ... als
-ik op het pijltje klik (bv: 32 ruimtes), dan filtert de vaardigheden ergens onderaan de pagina
-... het blok ‘Klaar voor autonomie?’ is zo groot dat je het niet meteen ziet." – then: "Kies
-voor ontwerp B, en kijk ook even naar andere pagina's waarbij zo'n soort filter ook bestaat".
-So: the parts are tiles in one row, only the part you tap has its text and buttons in one card
-under them, and the list is right below, in sight; the overview per kind above a long list
-(Logboek and the others) is tiles too. Then, with a screenshot of the real house on a wide
-screen: the rings lay over the steps, and the row was not full – the tiles fill the row, and
-the ring is at the bottom right, beside the rooms, never over a step; the name has the whole
-width, so a long word ("Raambekleding") is never broken in two.
-Since 0.3.28 only Check-up keeps that overview; Apparaten says how many devices are not there.
+"""Tiles instead of big blocks above a list (E11.7, B-368), in a real browser. "Klaar voor
+autonomie?" was so big that the filtered list below it went unseen. The parts are tiles in one row,
+only the part you tap has its text and buttons in one card under them, and the list is right below,
+in sight; the overview per kind above a long list (Logboek and the others) is tiles too. Then, with
+a screenshot of a real house on a wide screen: the rings lay over the steps, and the row was not
+full – the tiles fill the row, and the ring is at the bottom right, beside the rooms, never over a
+step; the name has the whole width, so a long word ("Raambekleding") is never broken in two. Since
+0.3.28 only Check-up keeps that overview; Apparaten says how many devices are not there.
 
 Runs only on request, like tests/test_ui.py: ``uv run pytest -m ui tests/test_ui_tiles.py``
 (needs a built frontend and ``uv run playwright install chromium`` once)."""
@@ -138,7 +134,7 @@ async def test_the_parts_are_tiles_and_the_list_stays_in_sight(
 
     async with playwright.async_playwright() as p:
         browser = await p.chromium.launch()
-        # A computer, a wide screen as in the real house, and a phone.
+        # A computer, a wide screen as in a real house, and a phone.
         for width, height in ((1280, 900), (1800, 1000), (390, 844)):
             context = await browser.new_context(
                 viewport={"width": width, "height": height},

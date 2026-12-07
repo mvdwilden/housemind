@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 # camera's night vision, a lamp's daylight sensor.
 LUX_NOT_ROOM = frozenset({"camera", "light", "media_player", "switch", "climate"})
 # A lamp in a bedroom that has been on this long without a break stands on day and night – a
-# cupboard's lighting, found in the real house – and is no sign that someone there is awake.
+# cupboard's lighting – and is no sign that someone there is awake.
 ALWAYS_ON = timedelta(hours=12)
 # Movement in a room where pets may be does not wake the house between its usual bedtime and
 # half an hour before it usually wakes up – the clock's 23:00 and 06:00 while those are not
@@ -358,7 +358,7 @@ class World:
     def _bedroom_awake(self, now: datetime) -> bool:
         """A lamp on in a bedroom that says someone there is awake (E3.46). Not a sensor's or a
         speaker's own LED, not a setting, and not a lamp that has been on for more than twelve
-        hours: in the real house these kept the house from ever going to sleep."""
+        hours: these kept a house from ever going to sleep."""
         awake = False
         for entity_id, state in self.states.items():
             if not entity_id.startswith("light.") or entity_id in self.model.groups:
@@ -583,8 +583,8 @@ class World:
     ) -> None:
         # Someone sitting on the sofa (a presence sensor that stays on) is activity too: the
         # house does not go to sleep while a living area is occupied. Not in a hall (E3.47):
-        # there coming in counts (on_change), staying does not – in the real house the hall's
-        # sensor said "someone" for hours on many nights, and the house never slept.
+        # there coming in counts (on_change), staying does not – a hall's sensor
+        # may say "someone" for hours on many nights, and the house would never sleep.
         if any(
             info.occupied
             and self.indoors(area_id)

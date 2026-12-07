@@ -1,7 +1,6 @@
 """The alarm on by itself (E9.11) and the alarm in Test het huis (E17.7), from the side of the
-people at home. The administrator's wish (23-11-2026): "bouw alarm zelf aanzetten op Autonoom
-… generiek voor alle HA-integraties" and "kan je het ook zo maken dat het alarm kunnen testen
-in Test het huis?". Each test fails without the change; what it checks is its docstring."""
+people at home. For every alarm Home Assistant knows. Each test fails without the change; what it
+checks is its docstring."""
 
 from __future__ import annotations
 

@@ -80,7 +80,7 @@ describe("the logbook (E11.34)", () => {
     const ai: LogItem = {
       type: "ai", id: 5, purpose: "vesta", model: "claude-haiku-5-5", instruction: "You are Vesta, the voice of a home.",
       sent: '<data>{"lamp": "lamp 3"}</data>',
-      received: '{"text": "Ik deed lamp 3 aan."}', ok: true, cost: 0.0003, ...when("2026-10-19", "08:00"),
+      received: '{"text": "Ik deed lamp 3 aan."}', ok: true, cost: 0.0003, currency: "€", ...when("2026-10-19", "08:00"),
     };
     const lines = [...items, ai];
     expect(kindOf(ai)).toBe("ai");

@@ -814,7 +814,7 @@ ui:
     when_before: "Vor einer Uhrzeit"
     when_after: "Nach einer Uhrzeit"
     time: Uhrzeit
-    max_temperature: "Höchsttemperatur (°C)"
+    max_temperature: "Höchsttemperatur ({unit})"
     category:
       "on": "einschalten (Lampen, Schalter)"
       "off": "ausschalten (Lampen, Schalter)"
@@ -970,8 +970,8 @@ ui:
       own: "deine eigene"
       learned: "gelernt"
       start: "Startwert"
-      start_away_heat: "Startwert: 3° unter Zuhause"
-      start_away_cool: "Startwert: 3° über Zuhause"
+      start_away_heat: "Startwert: {n}° unter Zuhause"
+      start_away_cool: "Startwert: {n}° über Zuhause"
     after:
       now: "sofort"
       minutes: "{n} Min."
@@ -2566,7 +2566,7 @@ rules:
   between: "zwischen {start} und {end}"
   readback_never: "Ich werde {scope} {when} nie {action}."
   readback_always: "Ich werde {scope} {when} immer {action}."
-  readback_limit: "Ich werde {scope} {when} nie wärmer als {value} °C heizen."
+  readback_limit: "Ich werde {scope} {when} nie wärmer als {value} heizen."
   days: # the days a rule holds on (E12.20)
     weekend: "am Wochenende"
     weekdays: "an Werktagen"
@@ -2598,8 +2598,8 @@ notify:
   automation_given_back:
     one: "Die Automation {names} ist wieder an. Das mache ich nicht mehr selbst; so bleibt nichts liegen."
     other: "Die Automationen {names} sind wieder an. Das mache ich nicht mehr selbst; so bleibt nichts liegen."
-  device_hot: "{name} wird heiß: {temperature} °C. Eine Steckdose oder ein Schalter, der so warm wird, kann eine Brandgefahr sein; schau, was angeschlossen ist. Sonst tue ich nichts."
-  device_very_hot: "{name} ist sehr heiß: {temperature} °C. Das kann eine Brandgefahr sein: schau jetzt nach und zieh den Stecker, wenn das sicher geht. Sonst tue ich nichts."
+  device_hot: "{name} wird heiß: {temperature}. Eine Steckdose oder ein Schalter, der so warm wird, kann eine Brandgefahr sein; schau, was angeschlossen ist. Sonst tue ich nichts."
+  device_very_hot: "{name} ist sehr heiß: {temperature}. Das kann eine Brandgefahr sein: schau jetzt nach und zieh den Stecker, wenn das sicher geht. Sonst tue ich nichts."
   outside_smoke: "Ein Sensor draußen ({area}) hat einen Rauchmelder gehört. Er kommt vielleicht von den Nachbarn; schau kurz, ob alles in Ordnung ist. Sonst tue ich nichts."
   outside_carbon_monoxide: "Ein Sensor draußen ({area}) hat einen Kohlenmonoxidmelder gehört. Er kommt vielleicht von den Nachbarn; schau kurz, ob alles in Ordnung ist. Sonst tue ich nichts."
   outside_gas: "Ein Sensor draußen ({area}) meldet Gas. Schau kurz, ob alles in Ordnung ist. Sonst tue ich nichts."
@@ -2633,7 +2633,7 @@ notify:
     offline_safety: "{device} antwortet nicht mehr. Das ist ein Sicherheitssensor: schau ihn dir bitte bald an."
     filter: "Der Filter von {device} muss bald gewechselt werden."
     lux_blind: "Der Lichtsensor {where} sieht tagsüber kein Tageslicht, vielleicht wegen eines Vorhangs. Dort folge ich jetzt der Sonne, dem Wetter und den Kameras draußen. Soll er gar nicht gelesen werden, sag unter Gehirn › Was ich weiß, dass er etwas anderes misst."  # B-508
-    boiler_cold: "{device} heizt das Wasser seit über einem Tag nicht mehr auf: Es hat noch {value}°, eingestellt sind {target}°. Schau am Gerät oder in seiner App nach, ob es eine Störung gibt oder der Strom weg ist."  # E7.7
+    boiler_cold: "{device} heizt das Wasser seit über einem Tag nicht mehr auf: Es hat noch {value}, eingestellt sind {target}. Schau am Gerät oder in seiner App nach, ob es eine Störung gibt oder der Strom weg ist."  # E7.7
     air_stuffy: "Die Luft {where} ist stickig ({value} ppm CO₂). Mach kurz ein Fenster oder die Tür auf."  # E7.6
     water_night: "Letzte Nacht lief jede Stunde Wasser weg, auch als niemand welches brauchte: zwischen 1 und 5 Uhr etwa {litres} Liter. Vielleicht tropft ein Hahn oder die Toilette läuft nach."  # E9.27
     rain_soon:  # E9.28
@@ -2711,7 +2711,7 @@ notify:
       other: " Ich habe {count} Lampen eingeschaltet."
     gas_valve: " Ich drehe das Gasventil zu."
     water_valve: " Ich drehe das Wasserventil zu."
-    frost_heat: " Die Heizung dort steht auf mindestens 8 °C."
+    frost_heat: " Die Heizung dort steht auf mindestens {temperature}."
     alarm_covers: " Ich öffne Rollläden und Vorhänge."
     fire_covers: " Ich öffne die Rollläden und Vorhänge, die ihr gewählt habt, damit ihr hinauskommt."  # E9.9
     air_off: " Ich schalte die Klimaanlage aus, damit der Rauch nicht verteilt wird."
@@ -2899,6 +2899,7 @@ energy:
     cost_today: "Heute hat Strom bisher {cost} gekostet."
   step:
     boiler_heat: "Extra warmes Wasser machen"
+    boiler_heat_which: "Extra warmes Wasser machen mit {device}"
     heat_pump_preheat: Vorheizen
     appliance_start: "{device} starten"
     export_limit: "Einspeisung begrenzen"
@@ -3638,6 +3639,7 @@ help:
     q28: "Wie stelle ich die Stufen einer Lampe ein?"  # Standen voor lampen (E5.11)
     a28: "Jede Lampe dimmt anders: 40 % ist bei der einen Lampe noch hell und bei der anderen schon Dämmerung. Darum hat jede Lampe vier Stufen: Gedimmt, Normal, Hell und Maximal. Öffne als Administrator auf Experte im Gehirn den Reiter Geräte und Entitäten und tippe bei einer Lampe auf ‘Stufen’. Schiebe jede Stufe auf den Prozentwert, der sich bei dieser Lampe richtig anfühlt, und wähle die Farbe: Sie folgt dem Tagesrhythmus, oder du legst sie fest, von warm bis weiß. Mit ‘Ausprobieren’ geht die Lampe selbst auf diese Stufe; ‘Alle vier zeigen’ geht sie nacheinander durch. Solange das Fenster offen ist, lässt HouseMind die Lampe in Ruhe. Mit ‘Fertig’ oder wenn du das Fenster schließt, ist sie wieder, wie sie war. Tippe auf ‘Speichern’: Das gilt nur für diese Lampe. Mit ‘Eine Stufe ausprobieren’ bei einem Raum siehst du, ob alle Lampen dort zusammenpassen. HouseMind spricht danach in Stufen: ‘Darf ich das Esszimmer auf Gedimmt stellen?’"
 daily_words:
+  fault_danger: "überhitz, ueberhitz, zu heiß, übertemperatur, überlast, ueberlast, überspannung, ueberspannung, überstrom, ueberstrom, überleistung"  # a device's own fault that can be dangerous (E9.29)
   camera_dark: "ist dunkel, dunkel"  # a camera's own sensor that says it is dark (30-11-2026)
   grid_meter: "bezug, netzbezug, verbrauch, stromzähler, zählerstand"  # what a grid meter is called (Check-up, B-267)
   not_grid_meter: "täglich, heizen, heizung, kühlen, wärmepumpe, kosten, preis, einspeisung, eingespeist, erzeugt, erzeugung, batterie, entladen, monat, heute, woche, jahr, wasser"  # what makes it no grid meter
@@ -3883,7 +3885,7 @@ report:
     base: "Grundverbrauch nachts: etwa {watts} W."
     thoughts: "Entscheidungen: {proposed} vorgeschlagen, {denied} vom Sicherheitstor gestoppt."
 tablet:
-  weather: "{temp} °C, {condition}"
+  weather: "{temp}, {condition}"
 integration:
   # "Besparing" in HA while HouseMind still measures (E8.7).
   measuring:

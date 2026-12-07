@@ -225,11 +225,11 @@ filter:
 
 device_hot:
   je:
-    - "{device} is getting very hot, {temperature} °C. Check what's plugged in, because it may be a fire risk."
-    - "Careful: {device} is at {temperature} °C, that's too warm. Please take a look."
-    - "{device} has become hot, {temperature} °C. Unplug it if that's safe."
-    - "{device} measures {temperature} °C, that's too warm and a look would be wise."
-    - "{device} is going up to {temperature} °C and I don't trust that. Will you take a look?"
+    - "{device} is getting very hot, {temperature}. Check what's plugged in, because it may be a fire risk."
+    - "Careful: {device} is at {temperature}, that's too warm. Please take a look."
+    - "{device} has become hot, {temperature}. Unplug it if that's safe."
+    - "{device} measures {temperature}, that's too warm and a look would be wise."
+    - "{device} is going up to {temperature} and I don't trust that. Will you take a look?"
 
 guests_unconfirmed:
   je:

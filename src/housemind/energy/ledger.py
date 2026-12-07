@@ -78,6 +78,7 @@ class Ledger:
         for block in self.blocks:  # the plan is made again each quarter: the same block
             if (
                 block.part == part
+                and _of(block, data.get("entity"))
                 and block.measured is None
                 and block.start <= start.isoformat() <= block.end
             ):
@@ -87,11 +88,13 @@ class Ledger:
         self.blocks.append(block)
         return block
 
-    def running(self, part: str, now: datetime) -> Block | None:
+    def running(self, part: str, now: datetime, entity: str | None = None) -> Block | None:
         """The block of this part that is going on now (not measured yet)."""
         moment = now.isoformat()
         for block in self.blocks:
-            if block.part == part and block.measured is None and block.start <= moment:
+            if block.part != part or not _of(block, entity):
+                continue
+            if block.measured is None and block.start <= moment:
                 if moment <= block.end:
                     return block
         return None
@@ -153,3 +156,9 @@ class Ledger:
         found = [b for b in self.blocks if b.part == part and b.start >= since]
         done = [b for b in found if b.measured is not None]
         return sum(b.measured or 0.0 for b in done), len(done)
+
+
+def _of(block: Block, entity: str | None) -> bool:
+    """The block is about this device: a house can have more than one boiler."""
+    known = block.data.get("entity")
+    return known is None or entity is None or known == entity

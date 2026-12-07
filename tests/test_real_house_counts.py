@@ -1,4 +1,4 @@
-"""Counting what really happens (E4.7, B-118), from the user's side – found in the real house:
+"""Counting what really happens (E4.7, B-118), from the user's side – found in a real house:
 light when coming in was 2% right in an open kitchen and dining room, the curtains closing in
 the evening 0%, and "goed na" of the automations about 13%. The house did nothing odd;
 HouseMind measured wrongly. Each test fails without the change; what it checks is its
@@ -368,7 +368,7 @@ async def test_curtains_closed_at_sunset_by_an_automation_count_as_right(tmp_pat
 async def test_housemind_learns_when_the_curtains_close_in_a_room(tmp_path: Path) -> None:
     """Eight evenings of an automation closing the curtains at a quarter to seven: HouseMind
     learns at which height of the sun they close in that room and counts every evening as
-    right. The curtain itself reports that it is closed, without the automation (as in the
+    right. The curtain itself reports that it is closed, without the automation (as in a
     real house): it is still the automation's doing, and it is copied."""
     close = "automation.close"
     config = {

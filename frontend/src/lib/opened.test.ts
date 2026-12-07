@@ -8,7 +8,7 @@ function summaryIn(open: boolean): Event {
   return { currentTarget: summary, preventDefault: () => undefined } as unknown as Event;
 }
 
-describe("a group opened by hand stays open (found in the real house)", () => {
+describe("a group opened by hand stays open (found in a real house)", () => {
   it("keeps what was chosen by hand over the usual state", () => {
     const opened = new Opened();
     expect(opened.is("autonomous", false)).toBe(false);

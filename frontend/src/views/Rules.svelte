@@ -1,24 +1,26 @@
 <script lang="ts">
   // House rules (E4.30, E4.31): as text ("never …") or with the builder; always read back first.
+  import { untrack } from "svelte";
   import DeviceIcon from "../components/DeviceIcon.svelte";
   import AskFirst from "../components/AskFirst.svelte";
-  import type { Room, RuleView } from "../lib/types";
+  import type { Room, RuleDegrees, RuleView } from "../lib/types";
   import type { T } from "../lib/ui";
 
   interface Props {
     rules: RuleView[];
+    heat?: RuleDegrees;
     rooms: Room[];
     t: T;
     send: (message: Record<string, unknown>) => void;
   }
-  let { rules, rooms, t, send }: Props = $props();
+  let { rules, rooms, heat = { unit: "°C", low: 5, high: 35, step: 0.5, start: 21 }, t, send }: Props = $props();
   let mode = $state<"text" | "build">("build");
   let text = $state("");
   let category = $state("on");
   let scope = $state("house");
   let when = $state("always");
   let time = $state("07:00");
-  let value = $state(21);
+  let value = $state(untrack(() => heat.start));
 
   function submitText(event: SubmitEvent): void {
     event.preventDefault();
@@ -81,8 +83,8 @@
         </select>
       </label>
       {#if category === "heat"}
-        <label>{t("ui.rules.max_temperature")}
-          <input type="number" min="5" max="35" step="0.5" bind:value />
+        <label>{t("ui.rules.max_temperature", { unit: heat.unit })}
+          <input type="number" min={heat.low} max={heat.high} step={heat.step} bind:value />
         </label>
       {:else}
         <label>{t("ui.rules.when")}

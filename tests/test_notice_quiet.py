@@ -1,5 +1,5 @@
 """Fewer messages, by the person's own choice (E9.21, E10.40) – the administrator's wish from
-the real house: 29 camera messages in three hours while nobody was home, a "Later" that only
+a real house: 29 camera messages in three hours while nobody was home, a "Later" that only
 hid one card for an hour, and no way to say "not this any more". Now the cameras are one
 message while nobody is home, "Later" asks how long, and "Niet meer tonen" switches a kind of
 message off – for the whole house since E10.42 – to switch on again in Logboek. Each test fails

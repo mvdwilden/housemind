@@ -1,9 +1,7 @@
-"""The morning briefing and the bedtime check are said aloud, also with a resident without a
-phone of their own, and what was said is in the Logboek (the administrator, 01-12-2026: "ik
-heb de laatste paar dagen niet gemerkt dat de speakers worden gebruikt om in de ochtend en
-avond rapport uit te brengen. Werkt dit nog? En wordt dit ook getoond in het logboek?").
+"""The morning briefing and the bedtime check are said aloud, also with a resident without a phone
+of their own, and what was said is in the Logboek.
 
-In the real house "Er wonen mensen zonder eigen telefoon" was on. Such a resident counts as
+In a real house "Er wonen mensen zonder eigen telefoon" was on. Such a resident counts as
 Carefree on shared speakers (E3.31), and on Carefree HouseMind says nothing by itself – so the
 briefing was never said, and the bedtime check came as a message instead. Now what someone at
 home switched on for themselves is said; everything else stays as calm as before, and guests

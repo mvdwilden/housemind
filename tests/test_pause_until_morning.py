@@ -1,4 +1,4 @@
-"""Pause 'Tot morgen' (E4.33), found in the real house: paused with 'Tot morgen', the screen said
+"""Pause 'Tot morgen' (E4.33), found in a real house: paused with 'Tot morgen', the screen said
 'tot 06:00', and after 06:00 it was still paused. A pause after midnight lasted until the next
 day's morning, and a pause that ended did not reach the screens. Each test fails without the
 fix; what it checks is its docstring."""

@@ -183,7 +183,7 @@ async def test_a_screen_update_in_a_big_house_is_quick(tmp_path: Path) -> None:
 
 async def test_the_meter_keeps_what_it_measured_over_a_restart(tmp_path: Path) -> None:
     """E16.1, L8: the meter on Expert ('trigger → actie') kept its measurements in memory only.
-    In the real house it showed '–' for a day after an update, until HouseMind next switched
+    In a real house it showed '–' for a day after an update, until HouseMind next switched
     something itself. Now the last 50 survive a restart."""
     hm, ha, clock = await _big_house(tmp_path, 1)
     motions = [e for e in ha.states if e.startswith("binary_sensor.") and "motion" in e][:3]

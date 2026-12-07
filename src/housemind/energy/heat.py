@@ -63,7 +63,14 @@ class Worth:
         }
 
 
-def worth(now: float, later: float, kept_share: float, kwh: float, young: bool = False) -> Worth:
+def worth(
+    now: float,
+    later: float,
+    kept_share: float,
+    kwh: float,
+    young: bool = False,
+    euro: float = 1.0,
+) -> Worth:
     """The rule (B-268): it pays when what comes back later beats what it costs now by the
     margin (K1). A negative price always pays."""
     back = later * kept_share
@@ -71,7 +78,7 @@ def worth(now: float, later: float, kept_share: float, kwh: float, young: bool =
     if now < 0:
         return Worth(True, gain, now, later, kept_share)
     ratio = YOUNG_RATIO if young else MIN_RATIO
-    ok = gain >= MIN_GAIN and back >= now * ratio
+    ok = gain >= MIN_GAIN * euro and back >= now * ratio
     return Worth(ok, gain, now, later, kept_share)
 
 
@@ -85,8 +92,11 @@ class HeatModel:
     house_loss: float = HOUSE_LOSS
     house_loss_n: int = 0
     first: str = ""  # when learning began
-    _boiler_last: tuple[datetime, float] | None = None
-    _room_last: tuple[datetime, float, float] | None = None  # time, inside, wish
+    # A house with more boilers: what the others lose, by entity, with how often it was seen.
+    others: dict[str, tuple[float, int]] = field(default_factory=dict)
+    _boiler_last: dict[str, tuple[datetime, float]] = field(default_factory=dict)
+    # Per heat pump: time, inside, wish.
+    _room_last: dict[str, tuple[datetime, float, float]] = field(default_factory=dict)
     _saved: str = field(default="")
 
     async def load(self) -> None:
@@ -97,12 +107,19 @@ class HeatModel:
         for key in ("boiler_loss_n", "house_loss_n"):
             if isinstance(raw.get(key), int):
                 setattr(self, key, int(raw[key]))
+        for entity_id, found in (raw.get("others") or {}).items():
+            self.others[str(entity_id)] = (float(found[0]), int(found[1]))
         self.first = str(raw.get("first") or "")
         self._saved = repr(self._dump())
 
     def _dump(self) -> dict[str, Any]:
         keys = ("boiler_loss", "boiler_loss_n", "house_loss", "house_loss_n", "first")
-        return {k: getattr(self, k) for k in keys}
+        others = {"others": {k: list(v) for k, v in self.others.items()}} if self.others else {}
+        return {k: getattr(self, k) for k in keys} | others
+
+    def loss_of(self, other: str = "") -> float:
+        """How fast a boiler loses its warmth; empty: the first boiler."""
+        return self.others.get(other, (BOILER_LOSS, 0))[0] if other else self.boiler_loss
 
     async def save(self) -> None:
         dump = self._dump()
@@ -117,40 +134,59 @@ class HeatModel:
         return now - datetime.fromisoformat(self.first) < timedelta(days=LEARN_DAYS)
 
     def boiler_quarter(
-        self, now: datetime, temp: float | None, heating_ours: bool, quiet: bool
+        self,
+        now: datetime,
+        temp: float | None,
+        heating_ours: bool,
+        quiet: bool,
+        other: str = "",
     ) -> tuple[float, float] | None:
-        """A quarter of the boiler: (degrees used, degrees it heated by itself), or None when
-        there is nothing to learn. ``quiet``: a night quarter, nobody uses water."""
+        """A quarter of a boiler: (degrees used, degrees it heated by itself), or None when
+        there is nothing to learn. ``quiet``: a night quarter, nobody uses water. ``other``: the
+        boiler, when it is not the first."""
         if temp is None:
-            self._boiler_last = None
+            self._boiler_last.pop(other, None)
             return None
         if not self.first:
             self.first = now.isoformat()
-        last, self._boiler_last = self._boiler_last, (now, temp)
+        last = self._boiler_last.get(other)
+        self._boiler_last[other] = (now, temp)
         if last is None or not timedelta(minutes=10) <= now - last[0] <= timedelta(minutes=20):
             return None
         hours = (now - last[0]).total_seconds() / 3600
         delta = temp - last[1]
-        leak = self.boiler_loss * max(0.0, last[1] - ROOM_C) * hours
+        loss, seen = self.others.get(other, (BOILER_LOSS, 0))
+        if not other:
+            loss, seen = self.boiler_loss, self.boiler_loss_n
+        leak = loss * max(0.0, last[1] - ROOM_C) * hours
         if delta > 0.2:
             return 0.0, (0.0 if heating_ours else delta + leak)
         if quiet and -1.0 < delta <= 0 and last[1] > ROOM_C + 5:
             rate = -delta / hours / (last[1] - ROOM_C)
-            self.boiler_loss += max(ALPHA, 1 / (self.boiler_loss_n + 2)) * (rate - self.boiler_loss)
-            self.boiler_loss_n += 1
+            loss += max(ALPHA, 1 / (seen + 2)) * (rate - loss)
+            if other:
+                self.others[other] = (loss, seen + 1)
+            else:
+                self.boiler_loss, self.boiler_loss_n = loss, seen + 1
         return max(0.0, -delta - leak), 0.0
 
     def room_quarter(
-        self, now: datetime, inside: float | None, outside: float | None, wish: float | None
+        self,
+        now: datetime,
+        inside: float | None,
+        outside: float | None,
+        wish: float | None,
+        heat_pump: str = "",
     ) -> None:
         """A quarter of the room with the heat pump: while it is warmer than wished, the heat
         pump rests and the house cools down – that rate is the loss of extra warmth (B-274)."""
         if inside is None or outside is None or wish is None:
-            self._room_last = None
+            self._room_last.pop(heat_pump, None)
             return
         if not self.first:
             self.first = now.isoformat()
-        last, self._room_last = self._room_last, (now, inside, wish)
+        last = self._room_last.get(heat_pump)
+        self._room_last[heat_pump] = (now, inside, wish)
         if last is None or not timedelta(minutes=10) <= now - last[0] <= timedelta(minutes=20):
             return
         hours = (now - last[0]).total_seconds() / 3600

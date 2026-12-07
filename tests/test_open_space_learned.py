@@ -1,5 +1,5 @@
 """Zones are rooms of their own; whether two rooms share their light is learned (E3.25), from
-the user's side. Found in the real house on 23 November: walking through the dining part of an
+the user's side. Found in a real house on 23 November: walking through the dining part of an
 open kitchen, HouseMind put the dining light on – and twenty seconds later, in the kitchen, the
 kitchen light stayed off, because a lamp in one room of an open space was light in the other.
 Each test fails without the change; what went wrong is in its docstring."""
@@ -90,7 +90,7 @@ async def _out_of_kitchen(hm: HouseMind, ha: Any, clock: SimulatedClock) -> None
 
 
 async def test_the_kitchen_gets_its_own_light_after_the_dining_room(tmp_path: Path) -> None:
-    """The real house: through the dining part into the kitchen in the dark – the dining light
+    """A real house: through the dining part into the kitchen in the dark – the dining light
     went on, the kitchen light stayed off."""
     hm, ha, clock = await _house(tmp_path)
     await _dining_lit(hm, ha, clock)
@@ -172,7 +172,7 @@ async def test_switching_the_kitchen_light_on_yourself_makes_it_a_room_again(
 
 
 async def test_test_the_house_knows_the_rooms_of_the_zones(tmp_path: Path) -> None:
-    """In the real house Test het huis took a room's sensors from the room Home Assistant gives
+    """In a real house Test het huis took a room's sensors from the room Home Assistant gives
     them: the dining room, whose zone is on the kitchen sensor, had no Iemand or Niemand, and
     Iemand in the kitchen switched the dining room's zone on as well."""
     hm, _ha, _clock = await _house(tmp_path)

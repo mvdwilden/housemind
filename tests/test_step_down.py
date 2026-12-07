@@ -39,7 +39,7 @@ async def _texts(hm, admin: bool = True) -> list[str]:  # type: ignore[no-untype
 async def test_a_lower_limit_switches_them_back_on_at_once_and_admins_hear_it(
     tmp_path: Path,
 ) -> None:
-    """Found in the real house: a lower step only stopped new questions; then HouseMind asked
+    """Found in a real house: a lower step only stopped new questions; then HouseMind asked
     whether to switch them back on, and until someone answered nobody did the work. Now they
     go back on at once – as "seen", so HouseMind may take them over again later – and the
     administrators read why; the Logboek says it too. Nothing to answer."""

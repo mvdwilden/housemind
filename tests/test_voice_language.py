@@ -1,4 +1,4 @@
-"""Vesta's voice speaks the language of what she says (B-124). Found in the real house: after the
+"""Vesta's voice speaks the language of what she says (B-124). Found in a real house: after the
 factory settings she spoke English – the language Home Assistant shows – in the Dutch voice of
 an Assist pipeline. Each test fails without it; what it checks is its docstring."""
 

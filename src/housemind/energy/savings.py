@@ -19,6 +19,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
+from housemind.world.calendar import is_weekend
+
 MIN_DAYS = 7
 
 
@@ -69,11 +71,11 @@ def _least_squares(xs: list[list[float]], ys: list[float]) -> list[float] | None
     return _solve(matrix, vector)
 
 
-def _weekend(day: str) -> bool:
-    return date.fromisoformat(day).weekday() >= 5
+def _weekend(day: str, country: str | None) -> bool:
+    return is_weekend(date.fromisoformat(day), country)
 
 
-def fit(days: list[dict[str, Any]]) -> BaselineModel | None:
+def fit(days: list[dict[str, Any]], country: str | None = None) -> BaselineModel | None:
     """Least squares over whole baseline days, keeping the directions physics allows."""
     rows = [d for d in days if not d.get("planning") and d.get("avg_price")]
     if len(rows) < MIN_DAYS:
@@ -82,7 +84,7 @@ def fit(days: list[dict[str, Any]]) -> BaselineModel | None:
     columns = {
         "degree_days": [float(d.get("degree_days") or 0.0) for d in rows],
         "solar": [float(d.get("solar_kwh") or 0.0) for d in rows],
-        "weekend": [1.0 if _weekend(str(d["day"])) else 0.0 for d in rows],
+        "weekend": [1.0 if _weekend(str(d["day"]), country) else 0.0 for d in rows],
     }
     names = [n for n in columns if len(set(columns[n])) > 1]  # only what varies
     coefficients: dict[str, float] = {}
@@ -124,14 +126,16 @@ def _export_value(day: dict[str, Any]) -> float:
     )
 
 
-def expected_for(model: BaselineModel, day: dict[str, Any]) -> tuple[float, float] | None:
+def expected_for(
+    model: BaselineModel, day: dict[str, Any], country: str | None = None
+) -> tuple[float, float] | None:
     """Expected kWh and cost of this day without HouseMind."""
     if not day.get("avg_price"):
         return None
     kwh = model.expected_kwh(
         day.get("degree_days"),
         day.get("solar_kwh"),
-        _weekend(str(day["day"])),
+        _weekend(str(day["day"]), country),
         float(day.get("car_kwh") or 0.0),
     )
     cost = model.expected_cost(kwh, float(day["avg_price"])) - _export_value(day)

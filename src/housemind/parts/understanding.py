@@ -706,12 +706,18 @@ class UnderstandingPart(Part):
             a = reading.automation
             if a.readable and not self._placed(a.entity_id, a.steps):
                 found[a.entity_id] = plain_structure(
-                    self.model, self.ai.labels, a.triggers, a.conditions, a.steps, a.other
+                    self.model,
+                    self.ai.labels,
+                    a.triggers,
+                    a.conditions,
+                    a.steps,
+                    a.other,
+                    self.languages.unit,
                 )
         for script in sorted(self.scripts, key=lambda s: s.entity_id):
             if script.readable and not self._placed(script.entity_id, script.steps):
                 found[script.entity_id] = plain_structure(
-                    self.model, self.ai.labels, steps=script.steps
+                    self.model, self.ai.labels, steps=script.steps, house_unit=self.languages.unit
                 )
         return {
             entity_id: structure
@@ -949,7 +955,7 @@ class UnderstandingPart(Part):
         devices, make and type, the kind of the room, and what the integration calls a device
         (E12.9) –, never a name a person gave (50.8). Its pick is offered for Klopt in place of
         the rules' guess; until a Klopt the rules hold. A pick made before the AI got the
-        integration's name (in the real house it called a sensor's LED a lamp) is asked once
+        integration's name (without it, it called a sensor's LED a lamp) is asked once
         more."""
         if self.ai.status() != "on" or self.gate is None:
             return

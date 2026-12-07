@@ -11,7 +11,7 @@ describe("an answer said aloud in the introduction (E10.20)", () => {
     expect(answerNow({ ...level, value: null }, null, null, "level")).toBeNull(); // not understood
   });
 
-  it("does not count again in a new introduction (found in the real house: step 1 was skipped)", () => {
+  it("does not count again in a new introduction (found in a real house: step 1 was skipped)", () => {
     expect(answerNow(level, null, level, "level")).toBeNull();
     const fresh: Heard = { step: "level", value: 3, heard: "niveau drie" };
     expect(answerNow(fresh, null, level, "level")).toBe(fresh);

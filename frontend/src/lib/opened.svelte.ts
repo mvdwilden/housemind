@@ -1,4 +1,4 @@
-// Which groups someone opened or closed themselves (found in the real house: in Brein a group
+// Which groups someone opened or closed themselves (found in a real house: in Brein a group
 // of devices opened and closed again within a second). A <details open={…}> is set again every
 // time its list is drawn anew – and in a busy house that is all the time – so what was chosen
 // by hand is kept here and wins over the usual state. A new search starts over.

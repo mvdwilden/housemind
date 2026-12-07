@@ -8,9 +8,11 @@ documentation). So such a group goes first.
 How each shows in HA (from the HA, Zigbee2MQTT and ZHA documentation and source):
 
 - Zigbee2MQTT: a light/switch/cover/lock entity of the MQTT integration, unique id
-  "<group id>_<type>_zigbee2mqtt" (a device's is "0x…_…"), its device made by "Zigbee2MQTT",
-  model "Group". Members in ``group_entities`` (HA 2026.4+ with Zigbee2MQTT 2.10+); older:
-  the retained MQTT topic "zigbee2mqtt/bridge/groups" (members by ieee address).
+  "<group id>_<type>_<base topic>" (a device's is "0x…_…"), its device made by "Zigbee2MQTT",
+  model "Group". The base topic is "zigbee2mqtt" unless the house chose another, such as one
+  per Zigbee2MQTT when there are two. Members in ``group_entities`` (HA 2026.4+ with
+  Zigbee2MQTT 2.10+); older: the retained MQTT topic "<base topic>/bridge/groups" (members by
+  ieee address).
 - ZHA: unique id "<platform>_zha_group_0x…", members in ``group_entities``.
 - Hue room or zone: ``is_hue_group``, members in ``entity_id`` (off by default in HA).
 - deCONZ: ``is_deconz_group``; HA does not tell its members.
@@ -26,7 +28,19 @@ from typing import Any
 from housemind.core.model import Device, Entity, HouseModel
 
 RADIO = ("zigbee2mqtt", "zha", "hue", "deconz")  # one message in the radio network
-_Z2M_GROUP = re.compile(r"^\d+_[a-z_]+_zigbee2mqtt$")  # a device's starts with 0x
+Z2M = "zigbee2mqtt"  # its base topic, unless the house chose another
+_Z2M_GROUP = re.compile(r"^(\d+)_[a-z]+_(.+)$")  # a device's starts with 0x
+
+
+def z2m_group(entity: Entity, device: Device | None) -> tuple[str, str] | None:
+    """The base topic and the number of a Zigbee2MQTT group; None for anything else. Another
+    base topic than the usual one only counts on a device Zigbee2MQTT made: other things on
+    MQTT number theirs as well."""
+    found = _Z2M_GROUP.match(entity.unique_id or "") if entity.platform == "mqtt" else None
+    made_by_z2m = device is not None and (device.manufacturer or "").lower() == Z2M
+    if found is None or not (found[2] == Z2M or made_by_z2m):
+        return None
+    return found[2], found[1]
 
 
 def source_of(entity: Entity | None, device: Device | None, attributes: dict[str, Any]) -> str:
@@ -39,10 +53,12 @@ def source_of(entity: Entity | None, device: Device | None, attributes: dict[str
     unique_id = (entity.unique_id or "") if entity else ""
     if platform == "zha" and "_zha_group_" in unique_id:
         return "zha"
-    made_by_z2m = device is not None and (device.manufacturer or "").lower() == "zigbee2mqtt"
+    made_by_z2m = device is not None and (device.manufacturer or "").lower() == Z2M
     group_model = device is not None and (device.model or "").lower() == "group"
-    if platform == "mqtt" and (_Z2M_GROUP.match(unique_id) or (made_by_z2m and group_model)):
-        return "zigbee2mqtt"
+    if entity is not None and (
+        z2m_group(entity, device) or (platform == "mqtt" and made_by_z2m and group_model)
+    ):
+        return Z2M
     return "ha"
 
 
@@ -63,8 +79,8 @@ def is_group(attributes: dict[str, Any]) -> bool:
     )
 
 
-def z2m_members(groups: Any, model: HouseModel) -> dict[str, list[str]]:
-    """From Zigbee2MQTT's own list of groups (the retained topic "<base>/bridge/groups"):
+def z2m_members(groups: Any, model: HouseModel, base: str = Z2M) -> dict[str, list[str]]:
+    """From one Zigbee2MQTT's own list of groups (the retained topic "<base>/bridge/groups"):
     each group entity in HA → the entities of its member devices in the same domain. Used
     when HA does not list the members (older HA or Zigbee2MQTT)."""
     if not isinstance(groups, list):
@@ -77,9 +93,9 @@ def z2m_members(groups: Any, model: HouseModel) -> dict[str, list[str]]:
                 by_ieee.setdefault(identifier.removeprefix("mqtt:zigbee2mqtt_"), []).append(entity)
     group_entities: dict[str, list[Entity]] = {}
     for entity in model.entities.values():
-        unique_id = entity.unique_id or ""
-        if entity.platform == "mqtt" and _Z2M_GROUP.match(unique_id):
-            group_entities.setdefault(unique_id.split("_", 1)[0], []).append(entity)
+        found = z2m_group(entity, model.devices.get(entity.device_id or ""))
+        if found is not None and found[0] == base:
+            group_entities.setdefault(found[1], []).append(entity)
     out: dict[str, list[str]] = {}
     for group in groups:
         if not isinstance(group, dict):

@@ -1,10 +1,7 @@
-"""The day's rhythm of the light (E5.9, E5.20, E5.21, E5.23, E5.26, E5.27,
-design 68). The administrator's wish: "Mijn huis
-is gewend om warmere kleuren te gebruiken in de avond en wat wittere, lichtere kleuren overdag …
-ik wil dat je het gedrag van Adaptive Lighting overneemt, dus dat je ziet hoe Adaptive Lighting
-is geconfigureerd." From the user's side: what a lamp does in a demo house, with the group's
-settings as Home Assistant gives them. Each test fails without the change; what it checks is its
-docstring."""
+"""The day's rhythm of the light (E5.9, E5.20, E5.21, E5.23, E5.26, E5.27, design 68). Warmer light
+in the evening and whiter light by day, taken over from how Adaptive Lighting is set up in the
+house. From the user's side: what a lamp does in a demo house, with the group's settings as Home
+Assistant gives them. Each test fails without the change; what it checks is its docstring."""
 
 from __future__ import annotations
 
@@ -227,7 +224,7 @@ async def test_the_form_of_a_group_is_read_and_closed_again() -> None:
         "min_brightness": 5,
         "max_color_temp": 3500,
         "initial_transition": 1,
-        "brightness_mode": "linear",  # in the folded part of the form, as in the real house
+        "brightness_mode": "linear",  # in the folded part of the form, as in a real house
         "brightness_mode_time_dark": 900,
     }
 
@@ -617,7 +614,7 @@ async def test_without_it_expert_sees_that_it_follows_the_day(tmp_path: Path) ->
 
 
 async def test_an_evening_is_no_average_of_the_white_hours(tmp_path: Path) -> None:
-    """Found in the real house: a half hour it knew little of got the whole day's average. Now
+    """Found in a real house: a half hour it knew little of got the whole day's average. Now
     this part of the day comes before the whole day, also from what the history taught."""
     db = Database(tmp_path / "t.db")
     await db.open()
@@ -673,7 +670,7 @@ async def test_the_card_says_what_really_happens(tmp_path: Path) -> None:
 
 
 async def test_check_up_says_a_group_names_a_lamp_that_is_not_there(tmp_path: Path) -> None:
-    """Found in the real house: two groups named lamps that no longer exist, so they did nothing.
+    """Found in a real house: two groups named lamps that no longer exist, so they did nothing.
     Check-up says so, like an automation that points to something that is gone."""
     gone = replace(RHYTHM, title="Eettafel - Adaptive Lighting", lights=("light.gone_long_ago",))
     hm, clock, ha = await _house(tmp_path, rhythm=gone)

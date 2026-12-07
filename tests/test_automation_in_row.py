@@ -1,4 +1,4 @@
-"""The automation that steers a row, right at the step (E4.25, wish from the real house,
+"""The automation that steers a row, right at the step (E4.25, wish from a real house,
 21-10-2026): "if I set it to Autonomous, HouseMind and the automation both do it by
 themselves". In 'Klaar voor autonomie?' each row says which automation steers it. Since
 01-11-2026 ("zodra er iets op autonoom wordt gezet, dan dat het desbetreffende automatisering

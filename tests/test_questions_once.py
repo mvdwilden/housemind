@@ -1,8 +1,6 @@
-"""A question is answered once (E10.32), as the administrator of the real house asked: "Elke
-vraag die wordt gesteld ... moet eenmalig beantwoord worden door een beheerder of door iemand
-anders. Als die vraag al beantwoord is, wil ik niet dat die nog een keer zichtbaar is." From
-the user's side: the phones it reached, a second answer on a screen, and the questions that
-came back although they were answered. What each test checks is its docstring."""
+"""A question is answered once (E10.32), by whoever answers it first, and does not come back. From
+the user's side: the phones it reached, a second answer on a screen, and the questions that came
+back although they were answered. What each test checks is its docstring."""
 
 from __future__ import annotations
 

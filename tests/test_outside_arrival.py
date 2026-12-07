@@ -34,7 +34,7 @@ SEEN = "binary_sensor.driveway_person"
 # 1 November in Amsterdam (CET): 23:30 UTC is half past midnight there – dark, and the evening
 # light outside is long out.
 NIGHT = datetime(2026, 11, 1, 23, 30, tzinfo=UTC)
-# The automation in the real house, as Home Assistant gives it: a zone trigger for coming
+# The automation in a real house, as Home Assistant gives it: a zone trigger for coming
 # home and one for leaving, and a choose with the sun as condition.
 ON_ARRIVAL: dict[str, Any] = {
     "id": "1724960401487",

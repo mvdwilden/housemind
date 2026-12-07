@@ -255,6 +255,8 @@ export interface RuleView extends IconLook {
   text: string;
 }
 
+/** The temperature of a house rule: its unit in this house and how far it goes (E1.11). */
+export interface RuleDegrees { unit: string; low: number; high: number; step: number; start: number }
 
 /** The house in motion (E11.31): the newest thing done or asked, from its room to the device. */
 export interface LivePath {
@@ -460,6 +462,7 @@ export interface Snapshot {
   proposals?: ProposalView[];
   floors?: Floor[];
   rules?: RuleView[];
+  ruleDegrees?: RuleDegrees; // the unit and limits of a rule's temperature (E1.11)
   readiness?: ReadyPart[];
   readinessOther?: ReadyAutomation[]; // automations no part lists, in the same list (E11.45)
   knowledgeWaiting?: number; // what waits in Wat ik weet, an administrator from Involved (E11.48)
@@ -783,6 +786,7 @@ export interface HouseSettings {
     modelRoutine: string;
     modelStrong: string;
     monthlyBudget: number;
+    maxBudget?: number; // in the house's own currency
     hasKey: boolean;
     status: string;
     consent: boolean;
@@ -1037,6 +1041,8 @@ export interface TempsView {
   values: Partial<Record<"heat" | "cool", Record<"home" | "sleep" | "away", TempValue>>>;
   after: number; // hours before Weg
   afterSteps: number[];
+  step: number; // half degrees, or whole ones in Fahrenheit (E1.11)
+  setback: number; // how far Weg starts from Thuis
   own: boolean;
   now: "heat" | "cool"; // what the room's thermostats do now: the window opens there
 }

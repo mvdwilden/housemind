@@ -126,13 +126,16 @@ from housemind.brain.voice import (
     Phrases,
 )
 from housemind.brain.water import WaterWatch, flow_sensors, meters
+from housemind.core import degrees
 from housemind.core.clock import Clock
 from housemind.core.model import Entity, HouseModel
 from housemind.energy.country import load_country
 from housemind.energy.integrations import load_integrations
-from housemind.energy.manager import CURRENCY_SIGNS, EnergyManager
+from housemind.energy.manager import EnergyManager
 from housemind.energy.meter import power
 from housemind.energy.model import EnergySettings
+from housemind.energy.money import per_euro
+from housemind.energy.money import sign as money_sign
 from housemind.energy.prices import load_price_words
 from housemind.energy.setup import energy_words, load_managers
 from housemind.energy.tips import cheapest_block
@@ -175,7 +178,7 @@ from housemind.parts.words import WordsPart
 from housemind.safety.emergency import ALARMS, Emergency, EmergencyReactions
 from housemind.safety.gate import ActionRequest, Decision, GateState, Layer, Outcome, SafetyGate
 from housemind.support import diagnostics
-from housemind.world.calendar import DayType, day_type, time_bucket
+from housemind.world.calendar import DayType, day_type, time_bucket, weekend
 from housemind.world.climate import Temperatures
 from housemind.world.daylight_sense import DaylightSense
 from housemind.world.daylight_sense import seed as daylight_from_history
@@ -553,6 +556,7 @@ class HouseMind(
         self.library = Library.build(self.languages, self.paths.knowledge, self.vesta_name("nl"))
         self.news = news.load(self.paths.knowledge)
         self.config = await self.ha.connect()
+        self._use_config(self.config)
         self.model = await self.ha.load_model()
         self.names = Names(self.model, load_lexicons(self.paths.knowledge))
         self.settings_catalog = load_settings(list(self.paths.knowledge))
@@ -571,7 +575,11 @@ class HouseMind(
         self.world.load_states(await self.ha.get_states())
         await self._read_z2m_groups()
         self._index_groups()
-        country = load_country([p / "countries" for p in self.paths.knowledge], self.config.country)
+        country = load_country(
+            [p / "countries" for p in self.paths.knowledge],
+            self.config.country,
+            self.config.currency,
+        )
         self.energy = EnergyManager(
             self.db, self.ha, self.clock, country, self.config.time_zone, self.config.country
         )
@@ -805,6 +813,16 @@ class HouseMind(
         world.daylight.changed = False
 
     # -- learning from the history (E4.14) ---------------------------------------------------
+
+    def _use_config(self, config: HAConfig) -> None:
+        """What Home Assistant says of the house itself; its unit of temperature is the one
+        people read and type (E1.11)."""
+        self.config = config
+        self.languages.unit = config.temperature_unit
+        self.languages.weekend = weekend(config.country, self.clock.now().year)
+        self.ai.weekend = self.languages.weekend
+        self.ai.unit = config.temperature_unit
+        self.ai.euro = per_euro(config.currency)
 
     def place(self) -> tuple[float, float] | None:
         """Where the house is, for the height of the sun (E4.7) – it stays in the house."""
@@ -1311,7 +1329,7 @@ class HouseMind(
             }
             for i in data.get("learned", [])
         ]
-        sign = CURRENCY_SIGNS.get(self.config.currency if self.config else "EUR", "€")
+        sign = money_sign(self.config.currency if self.config else "EUR")
 
         def money(amount: float) -> str:
             return f"{sign} {self.languages.number(lang, amount, 2)}"
@@ -1503,7 +1521,9 @@ class HouseMind(
             batteries(self.model, states, skip)
             + silent
             + filters(self.model, states, daily_words(self.languages, "filter"))
-            + problems(self.model, states, snapshot.now)  # a device's own fault (E9.29)
+            + problems(
+                self.model, states, snapshot.now, daily_words(self.languages, "fault_danger")
+            )  # a device's own fault (E9.29)
         )
         current = {f.topic for f in found}
         day = snapshot.local.date().isoformat()
@@ -1534,7 +1554,6 @@ class HouseMind(
             self.model,
             states,
             snapshot.now,
-            fahrenheit=bool(self.config and "F" in self.config.temperature_unit),
             away=snapshot.mode is HouseMode.VACATION,
         )
         if self._boilers.changed:
@@ -1547,7 +1566,11 @@ class HouseMind(
                     Kind.IMPORTANT,
                     finding.topic,
                     "notify.maintenance.boiler_cold",
-                    {"device": finding.device, "value": finding.value, "target": finding.target},
+                    {
+                        "device": finding.device,
+                        "value": {"degrees": float(finding.value), "digits": 0},
+                        "target": {"degrees": float(finding.target), "digits": 0},
+                    },
                     snapshot,
                 )
         # Even luchten (E7.6): stale air where someone is gets one word per room per day; at
@@ -2099,9 +2122,7 @@ class HouseMind(
     def _levels_home(self, asked: bool = False) -> list[int]:
         """The levels of who is home, for a shared screen or speaker (E2.7). ``asked``: the
         morning briefing and the bedtime check, which someone at home switched on for
-        themselves – a resident without a phone does not keep those quiet (the administrator,
-        01-12-2026: "niet gemerkt dat de speakers worden gebruikt om in de ochtend en avond
-        rapport uit te brengen"); guests still do."""
+        themselves – a resident without a phone does not keep those quiet; guests still do."""
         levels = [p.level for p in self._people if p.home]
         mode = self.world.modes.mode if self.world is not None else HouseMode.HOME
         if self._phoneless and not asked and mode not in (HouseMode.AWAY, HouseMode.VACATION):
@@ -4033,7 +4054,8 @@ class HouseMind(
             }
             warm = self.temperatures.of_room(area_id, self.world.states)  # E7.4
             if warm is not None:
-                rooms[label]["climate"] = {"temperature": warm}
+                shown = degrees.shown(warm, self.languages.unit)
+                rooms[label]["climate"] = {"temperature": round(shown, 1)}
         climate: dict[str, dict[str, list[float]]] = {}
         for entity_id, entity in self.model.entities.items():
             state = self.world.states.get(entity_id)
@@ -4067,7 +4089,7 @@ class HouseMind(
                 continue  # off, closed or idle: only where the question asks about
             devices = rooms[room].setdefault("devices", {})
             if len(devices) < MAX_DEVICES_PER_ROOM:
-                seen = device_facts(entity_id, state)
+                seen = device_facts(entity_id, state, self.languages.unit)
                 function = self.world.functions.get(entity_id) if self.world else None
                 if function and function != "unknown":
                     seen["function"] = function  # what it is (E3.17): a setting is no switch
@@ -4273,7 +4295,7 @@ class HouseMind(
         found = await self.energy.insights(self.clock.now(), self.world.states)
         if found["baseW"] is None or found["baseW"] < 100:
             return
-        sign = CURRENCY_SIGNS.get(self.energy.country.currency, self.energy.country.currency)
+        sign = money_sign(self.energy.country.currency)
         cost = found["baseYearCost"]
         await self._raise(
             Kind.INFO,

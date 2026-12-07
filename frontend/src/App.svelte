@@ -294,7 +294,7 @@
     }
   });
   // A short confirmation ("Bewaard") is plain text in the header, next to the buttons (E11.25,
-  // wish from the real house): 2 seconds on Normaal, 4 on Langer, until tapped on Lang. Its time
+  // wish from a real house): 2 seconds on Normaal, 4 on Langer, until tapped on Lang. Its time
   // starts once it can be seen – it waits for Vesta's window, the introduction or the tour like
   // every short message (E11.3); with a sheet open it is in the sheet's head.
   let header = $state<HTMLElement | null>(null);
@@ -508,7 +508,7 @@
         {/if}
         {#if demo}
           <!-- Only in a demo house, next to the name (E17.3, B-187; the administrator's wish):
-               'Demohuis', its own time, and whether it stands still or runs slower or faster. The
+               'Demohuis', its own time, and whether it stands still or runs slower or faster. A
                real house shows only the name. Under Vesta's status on levels 2–4, and on a phone
                in a row of its own. -->
           <div class="demo">
@@ -754,7 +754,7 @@
   .count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--on-accent); font-size: calc(11px * var(--text-scale)); font-weight: 700; line-height: 18px; text-align: center; }
   /* The app and its scroll area are the frame for what is placed absolutely inside them
      (the hidden screen-reader words): otherwise those count against the whole page, which
-     then becomes taller than the screen and slides up into black (found in the real house). */
+     then becomes taller than the screen and slides up into black (found in a real house). */
   .app { position: relative; height: 100vh; height: 100dvh; display: flex; overflow: hidden; }
   .column { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

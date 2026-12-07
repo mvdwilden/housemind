@@ -1,6 +1,6 @@
 """A room that stayed dark once does not teach itself to stay dark (the administrator,
 01-12-2026: why do the lights in two bedrooms and the upstairs hall not go on by themselves
-when someone walks in?). In the real house the hall upstairs was on Autonomous,
+when someone walks in?). In a real house the hall upstairs was on Autonomous,
 the presence sensor saw someone dozens of times an evening, and the light never went on – only
 the night light at night. HouseMind learns per room when it is dark enough for light (E4.7):
 a coming in where no lamp went on taught "no light wanted", HouseMind's own light taught nothing.

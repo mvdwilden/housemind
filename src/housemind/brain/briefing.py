@@ -13,6 +13,8 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
+from housemind.core import degrees
+from housemind.core.degrees import CELSIUS
 from housemind.core.model import HouseModel, State
 from housemind.knowledge.area_roles import SLEEPING_ROLES
 
@@ -31,8 +33,18 @@ def _number(value: Any) -> int | None:
     return round(float(value)) if isinstance(value, int | float) else None
 
 
+def _shown(value: Any, unit: str) -> int | None:
+    """Whole degrees, in the unit of the house (E1.11)."""
+    return round(degrees.shown(float(value), unit)) if isinstance(value, int | float) else None
+
+
 def weather_line(
-    t: Text, lang: str, forecast: list[dict[str, Any]], current: State | None, local: datetime
+    t: Text,
+    lang: str,
+    forecast: list[dict[str, Any]],
+    current: State | None,
+    local: datetime,
+    unit: str = CELSIUS,
 ) -> str | None:
     today = next(
         (day for day in forecast if str(day.get("datetime", ""))[:10] == local.date().isoformat()),
@@ -42,12 +54,12 @@ def weather_line(
     if not condition or condition in ("unknown", "unavailable"):
         return None
     name = t(lang, f"weather.{condition}")
-    high = _number((today or {}).get("temperature"))
-    low = _number((today or {}).get("templow"))
+    high = _shown((today or {}).get("temperature"), unit)
+    low = _shown((today or {}).get("templow"), unit)
     if high is not None and low is not None:
         line = t(lang, "briefing.weather", condition=name, low=low, high=high)
     else:
-        now = _number(current.attributes.get("temperature")) if current else None
+        now = _shown(current.attributes.get("temperature"), unit) if current else None
         if now is None:
             return None
         line = t(lang, "briefing.weather_now", condition=name, temp=now)

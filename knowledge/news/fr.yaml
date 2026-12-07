@@ -1,5 +1,15 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.22":
+  one: "HouseMind s'adapte mieux à chaque maison : les degrés, l'argent, le week-end et plus d'un chauffe-eau."
+  list:
+    - "Si Home Assistant est en Fahrenheit, HouseMind calcule et parle maintenant aussi en Fahrenheit."
+    - "Les montants sont partout dans la monnaie de Home Assistant, aussi ce que coûte l'IA."
+    - "Le week-end est celui de votre pays. Dans certains pays, c'est le vendredi et le samedi."
+    - "Si tu as plusieurs chauffe-eau ou pompes à chaleur, ils participent tous au plan d'énergie. Avant, HouseMind ne regardait que le premier."
+    - "Quand un appareil signale une panne dangereuse, comme une surchauffe, HouseMind le voit maintenant aussi en allemand et en français."
+    - "Testé avec Home Assistant 2026.12. Sur cette version, HouseMind n'a plus besoin d'être particulièrement prudent."
+    - "Si vous utilisez Celsius et l'euro et avez un seul chauffe-eau, rien ne change."
 "0.4.21":
   one: "Une lampe qui clignote pour avertir s’éteint ensuite de nouveau toute seule, comme d’habitude."
   list:

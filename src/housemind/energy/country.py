@@ -38,17 +38,20 @@ def _amount(raw: Any) -> float:
     return float(raw) if isinstance(raw, int | float) else 0.0
 
 
-def load_country(directories: list[Path], code: str | None) -> CountryRules:
-    """The rules for an HA country code; later directories override earlier ones."""
+def load_country(
+    directories: list[Path], code: str | None, currency: str | None = None
+) -> CountryRules:
+    """The rules for an HA country code; later directories override earlier ones. The currency
+    is Home Assistant's own: most countries have no file here."""
     if not code:
-        return CountryRules()
+        return CountryRules(currency=currency or "EUR")
     found: dict[str, Any] | None = None
     for directory in directories:
         path = directory / f"{code.lower()}.yaml"
         if path.exists():
             found = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     if not found:
-        return CountryRules(country=code.upper())
+        return CountryRules(country=code.upper(), currency=currency or "EUR")
     energy = found.get("energy") or {}
     metering = energy.get("net_metering") or {}
     capacity = energy.get("capacity_tariff") or {}
@@ -56,7 +59,7 @@ def load_country(directories: list[Path], code: str | None) -> CountryRules:
     until = metering.get("until") if isinstance(metering, dict) else None
     return CountryRules(
         country=str(found.get("country", code)).upper(),
-        currency=str(found.get("currency", "EUR")),
+        currency=currency or str(found.get("currency", "EUR")),
         vat=float(energy.get("vat") or 0.0),
         energy_tax_per_kwh=_amount(energy.get("energy_tax_per_kwh")),
         net_metering_until=date.fromisoformat(str(until)) if until else None,

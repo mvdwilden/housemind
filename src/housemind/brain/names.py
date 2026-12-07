@@ -39,7 +39,7 @@ _MAIN = (
     "binary_sensor",
     "sensor",
 )
-# Helpers made in HA (B-507): a setting, never a thing in a room – "Gordijnen automatisch" is
+# Helpers made in HA (B-507): a setting, never a thing in a room – "Gordijnen op tijd" is
 # not one curtain more. Vesta says them by their own name.
 _HELPERS = frozenset(
     {
@@ -625,8 +625,8 @@ class Names:
 
     def _named_room(self, name: str, area_id: str) -> str | None:
         """Another room whose whole name is in this name, while its own room's is not (B-507):
-        "TERRAS zonwering" in the meter cupboard is the terrace's awning; "Muziekkamer" without
-        a room is in the music room. Only one room: the one with the most words."""
+        "Terras zonnescherm" in the meter cupboard is the terrace's awning; "Speelkamer" without
+        a room is in the playroom. Only one room: the one with the most words."""
         said = _words(name)
         own = self.model.areas.get(area_id)
         if own is not None and _words(own.name) <= said:
@@ -734,8 +734,8 @@ class Names:
         return self._join(parts + loose, lexicon)
 
     def _group_twins(self, language: str) -> set[str]:
-        """The groups that would sound the same as another group (30-11-2026: "Buiten boven"
-        and "Buiten beneden" were both the lamps on the terrace and in the garden)."""
+        """The groups that would sound the same as another group (such as two that both are
+        the lamps on the terrace and in the garden)."""
         found = self._twins.get(language)
         if found is None:
             said: dict[str, list[str]] = {}

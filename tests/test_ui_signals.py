@@ -1,7 +1,6 @@
-"""What holds a room, in a real browser (E3.52, B-376). The administrator's yes (06-11-2026) to:
-"Zal ik ook bouwen dat die automatiseringen ruimtes niet meer tegenhouden?" So on screen: a room
-with only the alarm's colour on it asks its own question, an automation with only lamps is named
-in the question of its rules, and a lamp that stays with an automation says so in the row.
+"""What holds a room, in a real browser (E3.52, B-376). A signal holds no room back. On screen: a
+room with only the alarm's colour on it asks its own question, an automation with only lamps is
+named in the question of its rules, and a lamp that stays with an automation says so in the row.
 
 Runs only on request, like tests/test_ui.py: ``uv run pytest -m ui tests/test_ui_signals.py``
 (needs a built frontend and ``uv run playwright install chromium`` once)."""

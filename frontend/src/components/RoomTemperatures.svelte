@@ -1,6 +1,6 @@
 <script lang="ts">
   // Temperaturen per ruimte (E7.2): Thuis, Slapen and Weg for heating and, where the room's
-  // thermostats cool too, for cooling; in half degrees, as far as they can. "Pas na" says how
+  // thermostats cool too, for cooling; in half degrees (whole ones in Fahrenheit), as far as they can. "Pas na" says how
   // long nobody is home before Weg. Nothing changes until Bewaren: one button for everything
   // in the window. "Terug naar wat ik leer" gives the room back to what HouseMind learns.
   import { untrack } from "svelte";
@@ -39,7 +39,7 @@
 
   function fromText(moment: Moment): string {
     const from = values[mode]?.[moment].from ?? "start";
-    return from === "start_away" ? t(`ui.temps.from.start_away_${mode}`) : t(`ui.temps.from.${from}`);
+    return from === "start_away" ? t(`ui.temps.from.start_away_${mode}`, { n: temps.setback.toLocaleString(lang) }) : t(`ui.temps.from.${from}`);
   }
 
 
@@ -72,12 +72,12 @@
   {/if}
 
   {#if values[mode]}
-    {@const [low, high] = temps.limits[mode] ?? [5, 30]}
+    {@const [low, high] = temps.limits[mode] ?? [0, 100]}
     {#each MOMENTS as moment (moment)}
       {@const v = values[mode]![moment]}
       <label class="line">
         <span class="label">{t(`ui.temps.${moment}`)}<small>{t(`ui.temps.${moment}_sub`)}</small></span>
-        <input type="range" min={low} max={high} step="0.5" value={v.value}
+        <input type="range" min={low} max={high} step={temps.step} value={v.value}
           oninput={(e) => set(moment, Number(e.currentTarget.value))}
           aria-label={t(`ui.temps.${moment}`)} aria-valuetext={degrees(v.value, lang)} />
         <span class="value" class:own={v.from === "own"}>{degrees(v.value, lang)}</span>

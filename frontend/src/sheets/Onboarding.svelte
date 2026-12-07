@@ -99,7 +99,7 @@
   });
 
   // An answer said aloud: the same as the button for it – never one from an earlier
-  // introduction (found in the real house: it skipped the first step).
+  // introduction (found in a real house: it skipped the first step).
   let used: unknown = null;
   const atStart = untrack(() => heard);
   $effect(() => {

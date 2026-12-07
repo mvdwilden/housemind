@@ -1,9 +1,8 @@
-"""The light at night (B-508). The administrator (30-11-2026): "vannacht zag ik weer dat de hal
-beneden volle bak aanging, verlichting op 100%, terwijl ik juist wil dat 's nachts, als er
-beweging is, dat hij op gedimd staat". While the house sleeps a lamp HouseMind puts on is never
-brighter than its own Gedimd; in the night while people are up, its light is what was learned of
-the night – never the average of the day; and coming into a hall it is never so dim that you
-cannot see. Each test fails without the change; what it checks is its docstring."""
+"""The light at night (B-508). A hall went on at 100% in the middle of the night. While the house
+sleeps a lamp HouseMind puts on is never brighter than its own Gedimd; in the night while people
+are up, its light is what was learned of the night – never the average of the day; and coming into
+a hall it is never so dim that you cannot see. Each test fails without the change; what it checks
+is its docstring."""
 
 from __future__ import annotations
 

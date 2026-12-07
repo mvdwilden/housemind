@@ -1,10 +1,8 @@
 """Brein › Apparaten stays live (E11.49), from the user's side over the screen's connection.
 
-The administrator's wish (11-11-2026): "Ik zie ook geen wijzigingen als ik in de brein kijk. Bv
-ik zet een bewegingssensor aan, en dan zie ik geen verandering in apparaten lijst". The list was
-fetched once, when its tab opened. Now a screen that has the list gets only what changed – a
-device's new state – by itself, in a demo house and in a real one. Each test fails without it:
-no ``device_states`` ever came."""
+A sensor that went on did not change in the list: it was fetched once, when its tab opened. Now a
+screen that has the list gets only what changed – a device's new state – by itself, in a demo house
+and in a real one. Each test fails without it: no ``device_states`` ever came."""
 
 from __future__ import annotations
 

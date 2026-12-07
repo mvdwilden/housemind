@@ -273,7 +273,7 @@ def test_a_single_one_keeps_its_own_card() -> None:
 
 
 def test_a_scene_an_automation_makes_itself_is_not_missing() -> None:
-    """Found in the real house: an automation saves the lights with scene.create (scene_id
+    """Found in a real house: an automation saves the lights with scene.create (scene_id
     "huidig") and turns scene.huidig on later. Before its first run that scene does not exist,
     and that is no fault."""
     config = {

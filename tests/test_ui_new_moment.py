@@ -1,6 +1,5 @@
-"""People go first while they are there, in a real browser (E4.18, B-377). The administrator's
-yes (06-11-2026) to: "Zal ik bouwen dat ‘mensen gaan voor’ stopt zodra iemand de ruimte heeft
-verlaten?" So on screen: put the lamp out by hand, leave, come back – the Logbook says HouseMind
+"""People go first while they are there, in a real browser (E4.18, B-377). It ends once someone
+left the room. On screen: put the lamp out by hand, leave, come back – the Logbook says HouseMind
 put it on. And a room without a sensor says why HouseMind does not put its light out.
 
 Runs only on request, like tests/test_ui.py: ``uv run pytest -m ui tests/test_ui_new_moment.py``

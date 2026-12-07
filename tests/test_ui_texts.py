@@ -1,4 +1,4 @@
-"""Every fixed text key the app asks for exists as a text in every language (found in the real
+"""Every fixed text key the app asks for exists as a text in every language (found in a real
 house: the tour's last button showed "ui.tour.done", because that key was also a tour step
 with a title and a text, and YAML kept the last one)."""
 

@@ -6,7 +6,7 @@
 <!-- HouseMind-handleiding, opgemaakt, voor in de app. Gemaakt uit de online handleiding met maak_opgemaakt.py;
      werkt zonder internet. Dezelfde ids in elke taal. -->
 <title>HouseMind Handleiding</title>
-<meta name="description" content="Handleiding van HouseMind, versie Volledige test, na de proef in een echt huis, in eenvoudige taal.">
+<meta name="description" content="Handleiding van HouseMind, in eenvoudige taal.">
 <script>
   // Het kleurenschema van de app: ?thema=licht of ?thema=donker (ook theme=light/dark).
   (function () {
@@ -1030,6 +1030,7 @@
       <ul>
         <li><strong>Na Klaar</strong> kijkt HouseMind mee, met alles op Observeren, en volgt de <a href="#kennismaking-rondleiding">Rondleiding</a>.</li>
         <li><strong>De taal van het huis</strong> is de taal die Home Assistant de beheerder laat zien. Zie <a href="#vesta-taal-van-het-huis">De taal van het huis</a>.</li>
+        <li><strong>Graden, geld en het weekend</strong> neemt HouseMind over van Home Assistant: Celsius of Fahrenheit, jullie eigen munt, en de vrije dagen van jullie land.</li>
         <li><strong>Een huis dat al draaide,</strong> telt als ingericht.</li>
       </ul>
       <div class="sub" id="inrichten-assist-pijplijn">
@@ -1575,7 +1576,7 @@
             <div class="naam-rij" role="listitem"><span class="nr-ha">Eettafel - Lamp 3<small>een van drie lampen boven de eettafel</small></span><span class="nr-pijl" aria-hidden="true">→</span><span class="nr-zegt">een van de lampen boven de eettafel</span></div>
           </div>
         </div>
-        <p>Alleen als twee ruimtes anders hetzelfde klinken, zoals twee slaapkamers, noemt ze de naam die ze uit elkaar houdt. Een groep noemt ze naar al zijn lampen; heeft de groep een eigen plek, zoals een kapstok of een inloopkast, dan noemt ze die plek. Klinken twee groepen hetzelfde, dan zegt ze het woord uit hun eigen naam, zoals boven of beneden. Delen meer lampen hetzelfde woord, dan neemt ze er een woord bij, of zegt ze ‘een van de lampen …’. Een hulpje uit Home Assistant, zoals ‘Gordijnen automatisch’, is geen apparaat: dat noemt ze bij zijn eigen naam. Lijsten in de app houden de naam uit Home Assistant.</p>
+        <p>Alleen als twee ruimtes anders hetzelfde klinken, zoals twee slaapkamers, noemt ze de naam die ze uit elkaar houdt. Een groep noemt ze naar al zijn lampen; heeft de groep een eigen plek, zoals een kapstok of een inloopkast, dan noemt ze die plek. Klinken twee groepen hetzelfde, dan zegt ze het woord uit hun eigen naam, zoals boven of beneden. Delen meer lampen hetzelfde woord, dan neemt ze er een woord bij, of zegt ze ‘een van de lampen …’. Een hulpje uit Home Assistant, zoals een schakelaar die je zelf hebt gemaakt, is geen apparaat: dat noemt ze bij zijn eigen naam. Lijsten in de app houden de naam uit Home Assistant.</p>
       </div>
       <div class="sub" id="vesta-met-of-zonder-ai">
         <h3>Met of zonder AI</h3>
@@ -2597,12 +2598,12 @@
           <div class="apparaat">
             <svg class="icoon" aria-hidden="true"><use href="#i-druppel"/></svg>
             <div><h4>Warm water</h4>
-              <p>Extra warm als stroom goedkoop is of de zon over is. Eén keer per week 60 °C tegen legionella, als de boiler dat niet zelf doet.</p></div>
+              <p>Extra warm als stroom goedkoop is of de zon over is. Eén keer per week 60 °C tegen legionella, als de boiler dat niet zelf doet. Heb je meer boilers, dan doen ze allemaal mee.</p></div>
           </div>
           <div class="apparaat">
             <svg class="icoon" aria-hidden="true"><use href="#i-thermo"/></svg>
             <div><h4>Warmtepomp</h4>
-              <p>Iets voorverwarmen voordat stroom duur wordt, als het huis die warmte vasthoudt.</p></div>
+              <p>Iets voorverwarmen voordat stroom duur wordt, als het huis die warmte vasthoudt. Dat geldt voor elke warmtepomp in huis.</p></div>
           </div>
           <div class="apparaat">
             <svg class="icoon" aria-hidden="true"><use href="#i-was"/></svg>
@@ -3002,7 +3003,7 @@
         <p>Net als bij de standen van een lamp kies je bij een thermostaat zelf hoe warm een ruimte moet zijn: als er iemand thuis is, als het huis slaapt en als er niemand is. HouseMind gebruikt dan jouw getallen in plaats van wat het leerde.</p>
         <ul>
           <li><strong>Waar.</strong> Op Expert, in Brein › <span class="ui">Apparaten</span>: een beheerder tikt bij een thermostaat op <span class="ui">Temperaturen</span>. Wat geen ruimte verwarmt, zoals de watertemperatuur van een warmtepomp, heeft geen temperaturen.</li>
-          <li><strong>Drie schuiven:</strong> <span class="ui">Thuis</span>, <span class="ui">Slapen</span> en <span class="ui">Weg</span>, in halve graden en zo ver als de thermostaat kan. Slapen en Weg zijn nooit warmer dan Thuis. Bij elke schuif staat waar het getal vandaan komt: geleerd, een startwaarde of jouw eigen.</li>
+          <li><strong>Drie schuiven:</strong> <span class="ui">Thuis</span>, <span class="ui">Slapen</span> en <span class="ui">Weg</span>, in halve graden (bij Fahrenheit in hele) en zo ver als de thermostaat kan. Slapen en Weg zijn nooit warmer dan Thuis. Bij elke schuif staat waar het getal vandaan komt: geleerd, een startwaarde of jouw eigen.</li>
           <li><strong>Voor de hele ruimte.</strong> De temperaturen horen bij de ruimte: heeft een ruimte meer thermostaten, dan krijgen ze allemaal dezelfde.</li>
           <li><strong>Pas na.</strong> Met de tweede schuif kies je hoe lang er niemand thuis moet zijn voordat de ruimte naar Weg gaat: van meteen tot een dag. Hij begint op een dag. Vloerverwarming en een warmtepomp warmen langzaam op; kort na weggaan lager zetten is dan vaak niet zuinig. Op vakantie gaat het huis meteen naar Weg.</li>
           <li><strong>Koelen.</strong> Koelt de thermostaat ook, dan wissel je bovenaan tussen <span class="ui">Verwarmen</span> en <span class="ui">Koelen</span>, met eigen getallen. Koelt hij op dat moment, dan opent het venster op Koelen. Bij koelen is Weg juist warmer.</li>
@@ -3327,7 +3328,7 @@
         <h3>Voor Expert</h3>
         <div class="sub" id="herstart-geteste-versies-van-home-assistant">
           <h3>Geteste versies van Home Assistant</h3>
-          <p class="zacht">Getest met Home Assistant 2026.4, 2026.10 en 2026.11. Is Home Assistant ouder dan 2026.4, dan krijgen de beheerders een melding Belangrijk: "Werk Home Assistant bij." Op een nieuwere versie vraagt HouseMind een dag lang eerst, bij apparaten waar voorzichtigheid bij hoort.</p>
+          <p class="zacht">Getest met Home Assistant 2026.4, 2026.10, 2026.11 en 2026.12. Is Home Assistant ouder dan 2026.4, dan krijgen de beheerders een melding Belangrijk: "Werk Home Assistant bij." Op een nieuwere versie vraagt HouseMind een dag lang eerst, bij apparaten waar voorzichtigheid bij hoort.</p>
         </div>
         <div class="sub" id="herstart-home-assistant-os-of-supervised">
           <h3>Home Assistant OS of Supervised</h3>

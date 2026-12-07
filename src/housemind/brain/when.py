@@ -167,8 +167,7 @@ class When:
         return self.t("when.n.seconds", count=round(seconds))
 
     def _temp(self, value: float) -> str:
-        shown = self.hm.languages.number(self.lang, round(value * 2) / 2)
-        return f"{shown} °C"
+        return self.hm.languages.degrees(self.lang, round(value * 2) / 2)
 
     def where(self, area_id: str) -> str:
         """ "in de gang", kept until the house changes; the card's own names use it too."""

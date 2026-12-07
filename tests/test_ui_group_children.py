@@ -1,7 +1,5 @@
-"""The lamps in a group stand indented under the group, in a real browser. The administrator's
-wish (01-11-2026): "ik wil dat de apparaten dat een 'child' is van een parent, een beetje
-inspringen naar binnen, zodat je ziet dat het om children gaat van de parent". The group's own
-row stays at the top; its lamps sit further in, along a line, on a computer and on a phone.
+"""The lamps in a group stand indented under the group, in a real browser. The group's own row
+stays at the top; its lamps sit further in, along a line, on a computer and on a phone.
 
 Runs only on request, like tests/test_ui.py: ``uv run pytest -m ui tests/test_ui_group_children.py``
 (needs a built frontend and ``uv run playwright install chromium`` once)."""

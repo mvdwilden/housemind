@@ -248,7 +248,7 @@ def test_home_assistants_own_trigger_words_are_daily_life() -> None:
 
 
 async def test_a_signal_holds_no_room_and_stays_on(tmp_path: Path) -> None:
-    """The real house: the alarm's colours and the doorbell held rooms that were proven."""
+    """A real house: the alarm's colours and the doorbell held rooms that were proven."""
     hm, clock, ha = await start(tmp_path, {ALARM: ALARM_CONFIG, ALARM_STAYS: ALARM_STAYS_CONFIG})
     await _people(hm)
     await hm._sync_automations()
@@ -441,7 +441,7 @@ async def test_a_message_in_it_means_it_does_not_go_along(tmp_path: Path) -> Non
 
 
 async def test_what_cannot_go_keeps_its_lamp_not_the_room(tmp_path: Path) -> None:
-    """The real house: a lamp that follows an amplifier held a whole living room. It stays on,
+    """A real house: a lamp that follows an amplifier held a whole living room. It stays on,
     its lamp stays with it, and the rest of the room goes on as usual."""
     other_lamp = {
         **AMPLIFIER_CONFIG,

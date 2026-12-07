@@ -72,7 +72,7 @@
           </label>
           <label class="field">{t("ui.settings.ai_model_routine")}<input bind:value={ai.modelRoutine} placeholder={ai.provider === "anthropic" ? "claude-haiku-5-5" : ai.provider === "gemini" ? "gemini-flash-lite-latest" : ""} /></label>
           <label class="field">{t("ui.settings.ai_model_strong")}<input bind:value={ai.modelStrong} placeholder={ai.provider === "anthropic" ? "claude-sonnet-5-5" : ai.provider === "gemini" ? "gemini-flash-latest" : ""} /></label>
-          <label class="field">{t("ui.settings.ai_budget")} ({settings.currency})<input type="number" min="0" max="1000" step="0.5" bind:value={ai.monthlyBudget} /></label>
+          <label class="field">{t("ui.settings.ai_budget")} ({settings.currency})<input type="number" min="0" max={settings.ai.maxBudget ?? 1000} step="0.5" bind:value={ai.monthlyBudget} /></label>
           {#if !settings.ai.local}<p class="muted">{t("ui.settings.ai_spent", { spent: settings.ai.spent.toFixed(2), budget: settings.ai.budget.toFixed(2) })}</p>{/if}
         {/if}
         {#if level >= 4 && ai.provider !== "home_assistant"}

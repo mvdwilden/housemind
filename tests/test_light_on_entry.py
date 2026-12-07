@@ -1,4 +1,4 @@
-"""Light when coming in counts what really happened (found in the real house, B-116), from the
+"""Light when coming in counts what really happened (found in a real house, B-116), from the
 user's side: one situation each time someone comes into a dark place or it gets dark while
 they are there – not one per lamp, and not every five minutes while they sit there. What
 HouseMind learned about a room survives a restart. Each test fails without it; what it
@@ -55,7 +55,7 @@ async def test_one_lamp_on_when_coming_in_is_one_good_situation(tmp_path: Path) 
 async def test_sitting_in_the_dark_is_one_situation_until_someone_comes_in_again(
     tmp_path: Path,
 ) -> None:
-    """Found in the real house: someone sitting an evening in the dark counted as "not like
+    """Found in a real house: someone sitting an evening in the dark counted as "not like
     that" every five minutes, per lamp – a thousand a day. Now it is one situation; leaving
     (for more than two minutes, E4.7) and coming back is the next one."""
     hm, clock, ha = await _home(tmp_path)
@@ -84,7 +84,7 @@ async def test_coming_into_a_lit_room_is_no_situation(tmp_path: Path) -> None:
 
 
 async def test_days_and_usual_lamps_survive_a_restart(tmp_path: Path) -> None:
-    """Found in the real house: after every start the days of experience began again ("sinds
+    """Found in a real house: after every start the days of experience began again ("sinds
     –" on the card), and HouseMind forgot which lamps people use in a room."""
     hm, clock, ha = await _home(tmp_path)
     assert hm.learning is not None

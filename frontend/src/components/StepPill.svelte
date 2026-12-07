@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A step as a small coloured label, the same everywhere in the app (wish from the real
+  // A step as a small coloured label, the same everywhere in the app (wish from a real
   // house): Observeren calm, Voorstellen the learning colour, Autonoom the accent – filled like
   // the 'Vraag Vesta' button, only smaller. The colours are --step-* in app.css, so a colour
   // scheme changes them all at once. Alleen meten and Met rust gelaten are no step: an outline.

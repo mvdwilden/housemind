@@ -1,8 +1,7 @@
-"""What a switch drives, in Wat ik weet (E3.19), as the administrator of the real house asked:
-"mijn badkamer-smart switch ... is een schakelaar voor een lamp, maar ik heb geen keuze om te
-zeggen dat het een ander apparaat is." A lamp from a label someone said yes to never showed in
-Wat ik weet, so it could not be changed. From the user's side: the page, the websocket the
-screen uses, and what the rules then treat as a lamp. What each test checks is its docstring."""
+"""What a switch drives, in Wat ik weet (E3.19): a switch can be said to drive another device. A
+lamp from a label someone said yes to never showed in Wat ik weet, so it could not be changed. From
+the user's side: the page, the websocket the screen uses, and what the rules then treat as a lamp.
+What each test checks is its docstring."""
 
 from __future__ import annotations
 

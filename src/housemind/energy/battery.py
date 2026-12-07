@@ -204,11 +204,11 @@ def _entry(usable: dict[str, Entity], battery: Battery) -> str | None:
 
 
 def empty(battery: Battery, states: dict[str, State]) -> bool:
-    """No battery, only an integration's storage sensors: not in the energy settings, and its
-    level and power never had a value ("unknown" – one that is offline says "unavailable"). In
-    the real house the solar panels' integration made "Opslagniveau" for a site without a
-    battery. Asked now, not when the house is read: a real battery that is still "unknown" just
-    after Home Assistant restarts shows as soon as it has a value."""
+    """No battery, only an integration's storage sensors: not in the energy settings, and its level
+    and power never had a value ("unknown" – one that is offline says "unavailable"). An
+    integration for solar panels may make "Opslagniveau" for a site without a battery. Asked now,
+    not when the house is read: a real battery that is still "unknown" just after Home Assistant
+    restarts shows as soon as it has a value."""
     if battery.named:
         return False
     readings = [e for e in (battery.soc, battery.power) if e]

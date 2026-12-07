@@ -6,7 +6,7 @@ export interface Heard {
   heard: string | null;
 }
 
-/** Only a new answer, said at this step. Found in the real house: the introduction again (and
+/** Only a new answer, said at this step. Found in a real house: the introduction again (and
  * the one after the factory settings) skipped its first step, because the answer said aloud in
  * the earlier introduction ("niveau twee") was still there and counted once more. */
 export function answerNow(heard: Heard | null, used: unknown, atStart: Heard | null, step: string): Heard | null {

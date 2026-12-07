@@ -551,8 +551,8 @@ _JOINS = " -–—:·|/_"
 
 def short_name(name: str, room: str) -> str:
     """A device's name without its room, for a list that is already split per room: in
-    Huisinstellingen "Badkamer - Douche Lamp 1" in the room Badkamer is "Douche Lamp 1", and
-    "Gordijnen - Muziekkamer" in the Muziekkamer is "Gordijnen". Only the room's own name from
+    Huisinstellingen "Badkamer - Lamp 1" in the room Badkamer is "Lamp 1", and
+    "Gordijnen - Slaapkamer" in the Slaapkamer is "Gordijnen". Only the room's own name from
     Home Assistant is taken off, at the start or the end; what is left keeps its words. When
     nothing would be left, the name stays as it is."""
     text, lower, room_l = name.strip(), name.strip().casefold(), room.strip().casefold()
@@ -713,7 +713,7 @@ async def _camera_bundle(
     "9 keer een voertuig bij Tuin, het laatst om 08:48. 5 keer iemand bij Oprit, …" – with
     the image of the camera that saw something last. Another detection updates it quietly;
     after half an hour without one, a new message. Before, each camera had its own message
-    every ten minutes: 29 in three hours in the real house."""
+    every ten minutes: a stream of them."""
     assert hm.router is not None
     w = hm.security
     now = detection.at

@@ -1,10 +1,8 @@
 # ruff: noqa: E501 – the checks in the page are small JavaScript functions
-"""What you do, you see at once (E11.49, E17.3), in a real browser, from the user's side. The
-administrator's wishes (11-11-2026): "als ik de demo laat lopen, dan kan ik niet op de knoppen
-drukken" and "ik zet een bewegingssensor aan, en dan zie ik geen verandering in apparaten
-lijst". In the demo house's panel the buttons under 'Zelf spelen' work while the house plays,
-and Brein › Apparaten follows what changes without opening the tab again – in the column
-Status, which is off until you choose it under Kolommen (QA 3, schermen 21).
+"""What you do, you see at once (E11.49, E17.3), in a real browser, from the user's side. In the
+demo house's panel the buttons under 'Zelf spelen' work while the house plays, and Brein ›
+Apparaten follows what changes without opening the tab again – in the column Status, which is off
+until you choose it under Kolommen (QA 3, schermen 21).
 
 Runs with the screens: ``pytest -m ui tests/test_ui_live_devices.py`` (a built frontend and
 Playwright's Chromium). Each test fails without the change: the buttons were off while the

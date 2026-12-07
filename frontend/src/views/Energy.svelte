@@ -95,7 +95,7 @@
 {#if level >= 2 && energy.clock}
   <section class="block">
     <h2>{t("ui.energy.clock.title")}</h2>
-    <EnergyClock clock={energy.clock} currency={energy.currency ?? "€"} {t} />
+    <EnergyClock clock={energy.clock} currency={energy.currency ?? ""} {t} />
   </section>
 {/if}
 
@@ -107,7 +107,7 @@
       blocks={energy.blocks ?? []}
       measuring={energy.savings?.measuring ?? false}
       expert={level >= 4}
-      currency={energy.currency ?? "€"}
+      currency={energy.currency ?? ""}
       without={energy.without}
       {t}
     />

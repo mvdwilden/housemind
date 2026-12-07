@@ -107,7 +107,7 @@ async def test_the_cold_boiler_waits_on_top_of_logboek(
             waiting = await page.evaluate(WAITING, name)
             boiler = [w for w in waiting if "warmt het water al meer dan een dag niet op" in w]
             assert len(boiler) == 1, waiting
-            assert "nog 36°" in boiler[0] and "op 52°" in boiler[0], boiler
+            assert "nog 36 °C" in boiler[0] and "op 52 °C" in boiler[0], boiler
             assert "storing" in boiler[0], boiler
             await context.close()
 

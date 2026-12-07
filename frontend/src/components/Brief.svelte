@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A short confirmation such as "Bewaard" (E11.25, wish from the real house): plain text in the
+  // A short confirmation such as "Bewaard" (E11.25, wish from a real house): plain text in the
   // header, next to the round buttons – no box, no Oké, no bar. It goes by itself after its time;
   // on "Lang" (E11.26) it stays until it is tapped away, so then it is a button. A screen reader
   // hears it through the one status line in the app.

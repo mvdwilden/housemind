@@ -41,14 +41,14 @@ class PriceSlot:
 
 
 def unit_factor(unit: str | None) -> float:
-    """Factor from the entity's unit to currency per kWh (ct/kWh, €/MWh …)."""
+    """Factor from the entity's unit to currency per kWh (ct/kWh, öre/kWh, €/MWh …)."""
     u = (unit or "").lower().replace(" ", "")
     factor = 1.0
     if "mwh" in u:
         factor = 1 / 1000
     elif "kwh" not in u and u.endswith("/wh"):
         factor = 1000.0
-    if u.startswith(("ct", "c/", "cent", "¢", "p/")):
+    if u.startswith(("ct", "c/", "cent", "¢", "p/", "öre", "øre", "ore/", "snt", "rp", "gr/")):
         factor /= 100
     return factor
 

@@ -103,7 +103,7 @@ async def test_energy_settings_over_the_websocket(tmp_path: Path) -> None:
 
 
 async def test_while_measuring_the_sentence_says_what_comes_after(tmp_path: Path) -> None:
-    """Asked in the real house: "wat bedoel je met 'slim plannen'?" (E8.6). The sentence names
+    """Asked in a real house: "wat bedoel je met 'slim plannen'?" (E8.6). The sentence names
     what HouseMind steers in this house, only when it pays – or that it steers nothing – and
     Lees meer opens the part of the manual that explains it."""
     hm, _, _ = await start(tmp_path)
@@ -119,7 +119,7 @@ async def test_while_measuring_the_sentence_says_what_comes_after(tmp_path: Path
     assert f'id="{energy["more"]}"' in manual
     # A house where HouseMind steers nothing says so honestly.
     s = hm.energy.setup
-    s.boiler = s.heat_pump = s.export_limit = None
+    s.boilers, s.heat_pumps, s.export_limit = [], [], None
     s.appliances = []
     nothing = (await _snap(hm, 2))["energy"]["sentence"]
     assert "Sturen doe ik in dit huis niets: ik laat zien wat het gebruikt en kost." in nothing

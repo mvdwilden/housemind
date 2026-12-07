@@ -1,8 +1,6 @@
 # ruff: noqa: E501 – the checks in the page are small JavaScript functions
 """A group is one dot for its devices in the network (E11.32), in a real browser, from the user's
-side. The administrator's wish (14-11-2026): "als er een groep is, zoals gedefinieerd in
-apparaten, dan wil ik dat je maar één apparaat laat zien … Ik wil ook dat je, als je met de muis
-eroverheen gaat, ziet om welk apparaat het gaat."
+side. With the mouse on a dot you see which device it is.
 
 In the extended demo house the living room has a Hue room over its ceiling lamp and mood lamp:
 the network shows the room's lamps as one dot, not the two lamps beside it. Every dot names its

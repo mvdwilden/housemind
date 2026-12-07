@@ -45,7 +45,7 @@ export function introAnswered(
 }
 
 /** On the last page (E13.5, E13.10): Vesta's own Assist pipeline is not there yet while the link
- * works – the question with its button, once more. Found in the real house: Home Assistant was
+ * works – the question with its button, once more. Found in a real house: Home Assistant was
  * still restarting at Naam en stem, so the button was not there yet, and it was passed. */
 export function pipelineStillOpen(info: { contact?: string; pipeline?: { state: string } } | undefined): boolean {
   if (!info || info.contact !== "ok" || !info.pipeline) return false;

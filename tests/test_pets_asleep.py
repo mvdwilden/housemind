@@ -1,4 +1,4 @@
-"""Pets while the house sleeps (E3.36). Found in the real house: an administrator put pets
+"""Pets while the house sleeps (E3.36). Found in a real house: an administrator put pets
 in the hall downstairs, but its presence sensor sees the dog as well as a person. At night the
 hall's lamp went on for the dog – once for three and a half hours – and one morning the house
 'woke up' at 05:19 the second that sensor saw the dog. Now, in a room where pets may be, while
@@ -274,7 +274,7 @@ async def _walk(rig: Rig, sensor: str) -> None:
 
 
 async def test_the_dog_does_not_wake_the_house_but_a_person_does(catalog: Catalog) -> None:
-    """At 05:15 – as in the real house, where the house 'woke up' at 05:19 – the dog walks
+    """At 05:15 – as in a real house, where the house 'woke up' at 05:19 – the dog walks
     through the hall: the house sleeps on, so no morning starts. A person the camera sees there
     wakes it."""
     rig = Rig(catalog, datetime(2026, 11, 20, 4, 15, tzinfo=UTC))  # 05:15 in Amsterdam

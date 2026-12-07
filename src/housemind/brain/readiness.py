@@ -835,8 +835,8 @@ class Readiness:
             skill
             for skill, there in (
                 ("energy_export", bool(s.export_limit)),
-                ("energy_boiler", bool(s.boiler)),
-                ("energy_heat_pump", bool(s.heat_pump)),
+                ("energy_boiler", bool(s.boilers)),
+                ("energy_heat_pump", bool(s.heat_pumps)),
                 ("energy_appliance", bool(s.appliances)),
             )
             if there and skill in hm.skill_params

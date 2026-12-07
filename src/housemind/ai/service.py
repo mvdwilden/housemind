@@ -52,8 +52,9 @@ from housemind.ai.providers import (
 )
 from housemind.brain.filters import PARTS
 from housemind.brain.functions import FUNCTIONS, UNKNOWN
-from housemind.brain.rules import CATEGORIES, HouseRule
+from housemind.brain.rules import CATEGORIES, RULE_HEAT, HouseRule
 from housemind.core.clock import Clock
+from housemind.core.degrees import CELSIUS, typed
 from housemind.knowledge.area_roles import ROLE_ORDER
 from housemind.memory.database import Database
 from housemind.safety.gate import ActionRequest, Layer
@@ -118,7 +119,8 @@ MIN_INTERVAL = {
     "automations": timedelta(hours=24),
     "doubts": timedelta(hours=24),
 }
-# Estimated prices per million tokens (input, output); the administrator can override them.
+# Estimated prices per million tokens (input, output), in euros or dollars; the administrator
+# can override them, in the house's own currency.
 DEFAULT_PRICES: dict[str, tuple[float, float]] = {
     "claude-haiku-5-5": (0.10, 0.50),
     "claude-sonnet-5-5": (2.0, 10.0),
@@ -152,7 +154,7 @@ RULE_FIELDS: dict[str, Any] = {
     "scope": {"type": "string", "maxLength": 64},
     "effect": {"enum": ["never", "limit"]},
     "category": {"enum": sorted(CATEGORIES)},
-    "value": {"type": ["number", "null"], "minimum": 5, "maximum": 35},
+    "value": {"type": ["number", "null"], "minimum": 5, "maximum": 95},
     "time_from": {"type": ["string", "null"], "pattern": "^[0-2]?[0-9]:[0-5][0-9]$"},
     "time_to": {"type": ["string", "null"], "pattern": "^[0-2]?[0-9]:[0-5][0-9]$"},
     "days": {"type": ["array", "null"], "maxItems": 7, "items": {"enum": list(DAYS)}},
@@ -463,6 +465,9 @@ class AIService:
     ha: Any = None  # Home Assistant, for its own AI task (E12.4)
     # Where an AI task of Home Assistant works: "local", "cloud" or "unknown" (E12.4).
     place: Callable[[str], str] = field(default=lambda entity_id: "unknown")
+    unit: str = CELSIUS  # the unit of temperature the house reads and types (E1.11)
+    euro: float = 1.0  # about how many of the house's currency make one euro
+    weekend: frozenset[int] = frozenset({5, 6})  # the free days of the country, Monday 0
     _last_call: dict[str, datetime] = field(default_factory=dict)
     # Questions (purpose, model) whose form the service did not take: without it (E12.10).
     _formless: set[tuple[str, str]] = field(default_factory=set)
@@ -537,7 +542,8 @@ class AIService:
             return 0.0, 0.0
         if self.config.price_in is not None and self.config.price_out is not None:
             return self.config.price_in, self.config.price_out
-        return DEFAULT_PRICES.get(model, UNKNOWN_PRICE)
+        price_in, price_out = DEFAULT_PRICES.get(model, UNKNOWN_PRICE)
+        return price_in * self.euro, price_out * self.euro
 
     def images_possible(self) -> bool:
         """Describing camera images can only be done by Home Assistant's AI task in the house
@@ -877,7 +883,7 @@ class AIService:
         }
         instruction = (
             "You turn one house rule, written by a resident, into a structured rule. "
-            f"Fields: understood (bool); {RULE_WORDS} "
+            f"Fields: understood (bool); {self._rule_words()} "
             "If the text is not a rule about these rooms and devices, reply "
             '{"understood": false}.'
         )
@@ -892,6 +898,11 @@ class AIService:
             return None, "not_understood"
         rule = self._rule(parsed, text)
         return (rule, None) if rule is not None else (None, "not_understood")
+
+    def _rule_words(self) -> str:
+        """What a rule can say; the weekend is the one of the house's country."""
+        weekend = " and ".join(DAYS[d] for d in sorted(self.weekend))
+        return f"{RULE_WORDS} The weekend here is {weekend}."
 
     def _rule(self, fields: dict[str, Any], text: str) -> HouseRule | None:
         """A structured rule from an AI, its labels back to the rooms and devices of this
@@ -911,13 +922,19 @@ class AIService:
         effect = fields["effect"]
         if effect == "limit" and (fields["category"] != "heat" or fields.get("value") is None):
             return None
+        value = fields.get("value")
+        if value is not None:
+            # In the unit the people of the house say it in (E1.11); HouseMind keeps Celsius.
+            value = round(typed(float(value), self.unit), 2)
+            if not RULE_HEAT[0] <= value <= RULE_HEAT[1]:
+                return None
         days = tuple(sorted({DAYS.index(d) for d in fields.get("days") or ()}))
         return HouseRule(
             scope_type=scope_type,
             scope_id=scope_id,
             effect=effect,
             category=fields["category"],
-            value=float(fields["value"]) if fields.get("value") is not None else None,
+            value=value,
             time_from=_time(fields.get("time_from")),
             time_to=_time(fields.get("time_to")),
             source_text=text,
@@ -1037,9 +1054,9 @@ class AIService:
             "switched off or put off. "
             'If the person asks to change one of the "house_rules", put in "rule_change" its '
             '"number" (1 for the first) and the whole changed "rule" with these fields: '
-            f'{RULE_WORDS} Set "keep_other_days" to true when the old rule stays as it was on '
-            "the days the new one does not hold on. The home reads it back and asks the person, "
-            "so do not ask it in your answer. "
+            f'{self._rule_words()} Set "keep_other_days" to true when the old rule stays as it '
+            "was on the days the new one does not hold on. The home reads it back and asks the "
+            "person, so do not ask it in your answer. "
             'Reply as {"answer": "...", "about_house": true, "section": "", "reply": "none", '
             '"choices": [], "suggestions": [...]}.'
         )
@@ -1312,7 +1329,7 @@ class AIService:
             "already are, and what the residents refused before. Suggest at most three new "
             "house rules that fit what was learned and that the residents would likely want – "
             "never one that is already a house rule, goes against one, or was refused before. "
-            f"Each as a structured rule: {RULE_WORDS} Add 'why': one short sentence in the "
+            f"Each as a structured rule: {self._rule_words()} Add 'why': one short sentence in the "
             f"language with code '{language}' saying what in the learned facts it comes from. "
             "Use only times and numbers that are in the data, and keep the labels as they are. "
             'Reply as {"suggestions": [...]}, or {"suggestions": []} when nothing fits well.'

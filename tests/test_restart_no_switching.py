@@ -3,7 +3,7 @@ bed heating on it that HouseMind listed among the lamps of his bedroom: "'Bedver
 gekoppeld aan een smartswitch stopcontact … in mijn HA is het inderdaad bedverwarming en geen
 lamp/licht."
 
-In the real house that plug never went on in ten days. Each time Home Assistant or the radio
+In a real house that plug never went on in ten days. Each time Home Assistant or the radio
 restarted, it came back from unavailable to off – and so did a lamp in the same room, at the
 same moment. HouseMind counted that as "went on and off together with a lamp, 14 of 15 times",
 and so did it for two firmware switches of meters and a sensor's relay. Each test fails without

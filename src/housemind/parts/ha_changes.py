@@ -128,6 +128,7 @@ class HAChangesPart(Part):
         model: HouseModel
         openings: set[str]
 
+        def _use_config(self, config: HAConfig) -> None: ...
         def place(self) -> tuple[float, float] | None: ...
 
         rules: RuleBook
@@ -181,7 +182,7 @@ class HAChangesPart(Part):
         HouseMind stays careful and the next tick tries again (M-29)."""
         try:
             async with asyncio.timeout(RECOVER_S):
-                self.config = await self.ha.ha_config()
+                self._use_config(await self.ha.ha_config())
                 if self.world is not None:
                     self.world.location = self.place()
                 await self._refresh_model()
@@ -261,8 +262,13 @@ class HAChangesPart(Part):
         if not missing:
             self._z2m_members = {}
             return
-        raw = await self.ha.mqtt_retained("zigbee2mqtt/bridge/groups")
-        self._z2m_members = groups.z2m_members(raw, self.model)
+        found = [groups.z2m_group(e, self.model.devices.get(e.device_id or "")) for e in missing]
+        members: dict[str, list[str]] = {}
+        # Every Zigbee2MQTT in the house, by the base topic it has (E3.28).
+        for base in sorted({x[0] for x in found if x is not None} or {groups.Z2M}):
+            raw = await self.ha.mqtt_retained(f"{base}/bridge/groups")
+            members |= groups.z2m_members(raw, self.model, base)
+        self._z2m_members = members
 
     def _index_groups(self) -> None:
         """Groups made in HA or in the radio network itself (E3.28). A group has priority over

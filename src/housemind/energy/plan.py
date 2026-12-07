@@ -36,35 +36,42 @@ BOILER_W = 2000.0
 PREHEAT_W = 600.0
 APPLIANCE_W = 600.0
 WINDOW = 8  # two hours of quarters
-SPREAD = 0.10  # per kWh: the price difference from which shifting is worth it
+SPREAD = 0.10  # euro per kWh: the price difference from which shifting is worth it
+
+
+@dataclass(frozen=True, slots=True)
+class Boiler:
+    """One boiler of the house: what it is at, and what was learned about it (design 36)."""
+
+    entity: str
+    base: float  # what people set it to
+    now_c: float | None = None
+    # Per quarter of the slots: the degrees expected to be used, and heated by itself.
+    use: tuple[float, ...] = ()
+    heat: tuple[float, ...] = ()
+    loss: float = 0.25 / 30  # how fast extra warmth leaks away, share per hour
+    max_c: float | None = None  # its own limit
+    sensed: bool = True  # its temperature is known
+    legionella_due: bool = False
 
 
 @dataclass(frozen=True, slots=True)
 class Start:
     """Where the plan starts from."""
 
-    boiler_c: float | None = None
-    boiler_base: float | None = None
+    boilers: tuple[Boiler, ...] = ()
     heat_base: float | None = None
     appliances_ready: tuple[str, ...] = ()
     month_peak_kw: float | None = None
-    legionella_due: bool = False
-    has_boiler: bool = False
     has_heat_pump: bool = False
     has_export_limit: bool = False
     capacity_minimum_kw: float | None = None
-    # Storing warmth (design 36): per quarter of the slots, the degrees the boiler is expected
-    # to use and to heat by itself; how fast extra warmth leaks away (share per hour); the
-    # boiler's own limit; whether its temperature is known; whether learning is still young;
-    # and the parts that rest because they did not pay (E8.15).
-    boiler_use: tuple[float, ...] = ()
-    boiler_heat: tuple[float, ...] = ()
-    boiler_loss: float = 0.25 / 30
-    boiler_max_c: float | None = None
-    boiler_sensed: bool = True
+    # Storing warmth (design 36): how fast the house loses it (share per hour); whether learning
+    # is still young; and the parts that rest because they did not pay (E8.15).
     house_loss: float = 0.05
     young: bool = True
     resting: frozenset[str] = frozenset()
+    euro: float = 1.0  # about how many of the house's currency make one euro
 
 
 @dataclass(slots=True)
@@ -76,7 +83,7 @@ class Step:
     why: str
     params: dict[str, Any] = field(default_factory=dict)
     value: float | None = None
-    target: str | None = None  # entity for appliances
+    target: str | None = None  # the appliance or the boiler
     saving: float = 0.0
 
 
@@ -96,7 +103,8 @@ class Plan:
         found: dict[str, Step] = {}
         for step in self.steps:
             if step.start <= moment < step.end:
-                key = step.device if step.device != "appliance" else f"appliance:{step.target}"
+                several = step.device in ("appliance", "boiler")
+                key = f"{step.device}:{step.target}" if several else step.device
                 found.setdefault(key, step)
         return found
 
@@ -125,12 +133,15 @@ SUN_W = 500.0  # surplus sun from which a quarter counts as "own power"
 NO_SUN_WEIGHT = 1.0
 
 
-def _goal_cost(goal: str, buy: list[float], sell: list[float], surplus: list[float]) -> list[float]:
+def _goal_cost(
+    goal: str, buy: list[float], sell: list[float], surplus: list[float], euro: float = 1.0
+) -> list[float]:
     """The weight of using a kWh in each quarter, by the goal (E8.2). Lowest cost: what it costs.
     Own power and least CO₂: own sun first, then the cheapest grid quarters. Mix: sun at half."""
     effective = _effective(buy, sell, surplus)
     if goal in ("own_power", "co2"):
-        return [0.0 if surplus[i] > SUN_W else buy[i] + NO_SUN_WEIGHT for i in range(len(buy))]
+        extra = NO_SUN_WEIGHT * euro
+        return [0.0 if surplus[i] > SUN_W else buy[i] + extra for i in range(len(buy))]
     if goal == "mix":
         return [effective[i] * (0.5 if surplus[i] > SUN_W else 1.0) for i in range(len(buy))]
     return effective
@@ -163,19 +174,21 @@ def make_plan(slots: list[Slot], start: Start, settings: EnergySettings, made: d
     house = [s.house_w for s in slots]
     solar = [s.solar_w for s in slots]
     surplus = [max(0.0, solar[i] - house[i]) for i in range(n)]
-    cost = _goal_cost(settings.goal, buy, sell, surplus)
+    cost = _goal_cost(settings.goal, buy, sell, surplus, start.euro)
     steps: list[Step] = []
     boiler_w = [0.0] * n
     extra_w = [0.0] * n
-    spread = SPREAD
+    spread = SPREAD * start.euro
     horizon_24 = min(n, 96)
 
     def at(i: int) -> datetime:
         return times[min(i, n - 1)] if i < n else times[-1] + QUARTER
 
-    # -- boiler (E8.10, E8.11, E8.12) ------------------------------------------------------
-    if start.has_boiler and start.boiler_base is not None:
-        _boiler(steps, boiler_w, start, settings, buy, sell, surplus, cost, horizon_24, at)
+    # -- boilers (E8.10, E8.11, E8.12): all in the same window, each as warm as it needs; the
+    # sun one boiler uses is no longer there for the next -------------------------------------
+    for boiler in start.boilers:
+        spare = [max(0.0, surplus[i] - boiler_w[i]) for i in range(n)]
+        _boiler(steps, boiler_w, boiler, start, settings, buy, sell, spare, cost, horizon_24, at)
 
     # -- expensive peaks (for the heat pump) -------------------------------------------------
     ranked = sorted(buy[:horizon_24]) or [0.0]
@@ -199,6 +212,7 @@ def make_plan(slots: list[Slot], start: Start, settings: EnergySettings, made: d
                 kept(start.house_loss, hours),
                 settings.comfort_band_c * HOUSE_KWH_PER_C,
                 start.young,
+                start.euro,
             )
             if pays.ok:
                 for i in range(first, a):
@@ -281,6 +295,7 @@ def make_plan(slots: list[Slot], start: Start, settings: EnergySettings, made: d
 def _boiler(
     steps: list[Step],
     boiler_w: list[float],
+    boiler: Boiler,
     start: Start,
     settings: EnergySettings,
     buy: list[float],
@@ -295,7 +310,7 @@ def _boiler(
     boiler's temperature nothing can be learned: then only sun to spare or a negative price
     (B-279)."""
     n = len(buy)
-    base = float(start.boiler_base or 0.0)
+    base = boiler.base
     window = _cheapest_window(cost, 0, horizon, WINDOW)
     if window is None:
         return
@@ -309,28 +324,28 @@ def _boiler(
         now_price /= 2
     # When the warmth would otherwise have been bought: the boiler's own heating, else its use.
     ahead = range(end, min(n, end + 96))
-    weights = [_at(start.boiler_heat, i) for i in ahead]
+    weights = [_at(boiler.heat, i) for i in ahead]
     if sum(weights) < 0.5:
-        weights = [_at(start.boiler_use, i) for i in ahead]
+        weights = [_at(boiler.use, i) for i in ahead]
     if sum(weights) < 0.5:
         weights = [1.0 for _ in ahead]
     total = sum(weights) or 1.0
     later = sum(w * buy[i] for w, i in zip(weights, ahead, strict=True)) / total
     middle = (window + end) / 2
     hours = sum(w * (i - middle) / 4 for w, i in zip(weights, ahead, strict=True)) / total
-    share = kept(start.boiler_loss, hours)
+    share = kept(boiler.loss, hours)
     cap = settings.boiler_max_c
-    if start.boiler_max_c is not None:
-        cap = min(cap, start.boiler_max_c)
-    need = sum(_at(start.boiler_use, i) for i in ahead) or 10.0  # K4: a day's use, roughly
-    extra = max(0.0, min(cap, base + need * (1 + start.boiler_loss * hours)) - base)
+    if boiler.max_c is not None:
+        cap = min(cap, boiler.max_c)
+    need = sum(_at(boiler.use, i) for i in ahead) or 10.0  # K4: a day's use, roughly
+    extra = max(0.0, min(cap, base + need * (1 + boiler.loss * hours)) - base)
     if negative:
         extra = max(0.0, cap - base)
-    pays = worth(now_price, later, share, extra * BOILER_KWH_PER_C, start.young)
+    pays = worth(now_price, later, share, extra * BOILER_KWH_PER_C, start.young, start.euro)
     allowed = pays.ok and extra >= 1.0 and "boiler" not in start.resting
-    if not start.boiler_sensed:
+    if not boiler.sensed:
         allowed = (sun or negative) and "boiler" not in start.resting
-    if start.legionella_due:  # always reaches 60 °C, whatever pays (E8.12)
+    if boiler.legionella_due:  # always reaches 60 °C, whatever pays (E8.12)
         hot, why = max(60.0, base + extra if allowed else base), "legionella"
         hot = min(hot, max(cap, 60.0))
     elif allowed:
@@ -339,10 +354,10 @@ def _boiler(
     else:
         return
     hot = round(hot * 2) / 2
-    rise = max(0.0, hot - (start.boiler_c or base))
+    rise = max(0.0, hot - (boiler.now_c or base))
     quarters = max(1, min(WINDOW, int(rise * BOILER_KWH_PER_C / (BOILER_W * Q_H / 1000) + 0.999)))
     for i in range(window, min(n, window + quarters)):
-        boiler_w[i] = BOILER_W
+        boiler_w[i] += BOILER_W
     params: dict[str, Any] = {"start": at(window), "end": at(end), "temperature": hot}
     if why != "legionella":
         params |= pays.params()
@@ -355,6 +370,7 @@ def _boiler(
             why,
             params,
             value=hot,
+            target=boiler.entity,
             saving=pays.gain if why != "legionella" else 0.0,
         )
     )

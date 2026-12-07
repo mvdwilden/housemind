@@ -6,7 +6,7 @@
 <!-- HouseMind-handleiding, opgemaakt, voor in de app. Gemaakt uit de online handleiding met maak_opgemaakt.py;
      werkt zonder internet. Dezelfde ids in elke taal. -->
 <title>HouseMind Manual</title>
-<meta name="description" content="The HouseMind manual, version Full test, after the trial in a real house, in plain words.">
+<meta name="description" content="The HouseMind manual, in plain words.">
 <script>
   // Het kleurenschema van de app: ?thema=licht of ?thema=donker (ook theme=light/dark).
   (function () {
@@ -1030,6 +1030,7 @@
       <ul>
         <li><strong>After Done</strong> HouseMind watches, with everything on Observe, and the <a href="#kennismaking-rondleiding">Tour</a> follows.</li>
         <li><strong>The language of the house</strong> is the language Home Assistant shows the administrator. See <a href="#vesta-taal-van-het-huis">The language of the house</a>.</li>
+        <li><strong>Degrees, money and the weekend</strong> follow Home Assistant: Celsius or Fahrenheit, your own currency, and the days off in your country.</li>
         <li><strong>A house that was already running</strong> counts as set up.</li>
       </ul>
       <div class="sub" id="inrichten-assist-pijplijn">
@@ -1575,7 +1576,7 @@
             <div class="naam-rij" role="listitem"><span class="nr-ha">Dining table - Lamp 3<small>one of three above the table</small></span><span class="nr-pijl" aria-hidden="true">→</span><span class="nr-zegt">one of the table lamps in the living room</span></div>
           </div>
         </div>
-        <p>Only if two rooms would otherwise sound the same, such as two bedrooms, does she say the name that tells them apart. A group she names after all its lamps; if the group has a spot of its own, such as a coat rack or a walk-in closet, she names that spot. If two groups would sound the same, she says the word from their own name, such as top or bottom. If more lamps share the same word, she adds a word, or says ‘one of the lamps …’. A helper from Home Assistant, such as ‘Curtains automatic’, is not a device: she says its own name. Lists in the app keep the name from Home Assistant.</p>
+        <p>Only if two rooms would otherwise sound the same, such as two bedrooms, does she say the name that tells them apart. A group she names after all its lamps; if the group has a spot of its own, such as a coat rack or a walk-in closet, she names that spot. If two groups would sound the same, she says the word from their own name, such as top or bottom. If more lamps share the same word, she adds a word, or says ‘one of the lamps …’. A helper from Home Assistant, such as a switch you made yourself, is not a device: she says its own name. Lists in the app keep the name from Home Assistant.</p>
       </div>
       <div class="sub" id="vesta-met-of-zonder-ai">
         <h3>With or without AI</h3>
@@ -2597,12 +2598,12 @@
           <div class="apparaat">
             <svg class="icoon" aria-hidden="true"><use href="#i-druppel"/></svg>
             <div><h4>Hot water</h4>
-              <p>Extra hot when electricity is cheap or there is spare sun. Once a week 60 °C against legionella, if the boiler does not do that itself.</p></div>
+              <p>Extra hot when electricity is cheap or there is spare sun. Once a week 60 °C against legionella, if the boiler does not do that itself. If you have more boilers, they all take part.</p></div>
           </div>
           <div class="apparaat">
             <svg class="icoon" aria-hidden="true"><use href="#i-thermo"/></svg>
             <div><h4>Heat pump</h4>
-              <p>Preheating a little before electricity gets expensive, if the house holds that warmth.</p></div>
+              <p>Preheating a little before electricity gets expensive, if the house holds that warmth. That goes for every heat pump in the house.</p></div>
           </div>
           <div class="apparaat">
             <svg class="icoon" aria-hidden="true"><use href="#i-was"/></svg>
@@ -3002,7 +3003,7 @@
         <p>Just like the levels of a lamp, you choose at a thermostat how warm a room should be: when someone is home, when the house is asleep and when nobody is there. HouseMind then uses your numbers instead of what it learned.</p>
         <ul>
           <li><strong>Where.</strong> On Expert, in Brain › <span class="ui">Devices</span>: an administrator taps <span class="ui">Temperatures</span> at a thermostat. What heats no room, such as the water temperature of a heat pump, has no temperatures.</li>
-          <li><strong>Three sliders:</strong> <span class="ui">Home</span>, <span class="ui">Sleep</span> and <span class="ui">Away</span>, in half degrees and as far as the thermostat can go. Sleep and Away are never warmer than Home. Each slider says where its number comes from: learned, a start value or your own.</li>
+          <li><strong>Three sliders:</strong> <span class="ui">Home</span>, <span class="ui">Sleep</span> and <span class="ui">Away</span>, in half degrees (whole ones in Fahrenheit) and as far as the thermostat can go. Sleep and Away are never warmer than Home. Each slider says where its number comes from: learned, a start value or your own.</li>
           <li><strong>For the whole room.</strong> The temperatures belong to the room: if a room has more thermostats, they all get the same.</li>
           <li><strong>Only after.</strong> With the second slider you choose how long nobody must be home before the room goes to Away: from at once to a day. It starts at a day. Floor heating and a heat pump warm up slowly; turning them down soon after you leave often saves nothing. On vacation the house goes to Away at once.</li>
           <li><strong>Cooling.</strong> If the thermostat also cools, you switch at the top between <span class="ui">Heating</span> and <span class="ui">Cooling</span>, with their own numbers. If it is cooling at that moment, the window opens on Cooling. For cooling, Away is warmer.</li>
@@ -3327,7 +3328,7 @@
         <h3>For Expert</h3>
         <div class="sub" id="herstart-geteste-versies-van-home-assistant">
           <h3>Tested versions of Home Assistant</h3>
-          <p class="zacht">Tested with Home Assistant 2026.4, 2026.10 and 2026.11. If Home Assistant is older than 2026.4, the administrators get an Important message: "Please update Home Assistant." On a newer version, HouseMind asks first for a day, for devices where care is needed.</p>
+          <p class="zacht">Tested with Home Assistant 2026.4, 2026.10, 2026.11 and 2026.12. If Home Assistant is older than 2026.4, the administrators get an Important message: "Please update Home Assistant." On a newer version, HouseMind asks first for a day, for devices where care is needed.</p>
         </div>
         <div class="sub" id="herstart-home-assistant-os-of-supervised">
           <h3>Home Assistant OS or Supervised</h3>

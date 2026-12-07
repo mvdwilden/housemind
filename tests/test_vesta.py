@@ -150,7 +150,7 @@ def test_her_own_words_in_every_language_and_form() -> None:
 
 
 def test_she_speaks_in_whole_flowing_sentences() -> None:
-    """In the real house she often answered in one, two or three words ("Rustig."). Every
+    """In a real house she often answered in one, two or three words ("Rustig."). Every
     line is now at least one whole sentence, and the first sentence – all she says on level
     1 – is never curt."""
     filled = {
@@ -686,7 +686,7 @@ async def test_stop_throws_it_away_and_a_failing_microphone_stops_the_invitation
 
 
 async def test_a_tap_first_asks_what_she_can_do_like_a_butler(tmp_path: Path) -> None:
-    """In the real house a tap first told how the house was, before asking if you wanted
+    """In a real house a tap first told how the house was, before asking if you wanted
     anything. Now, where she can listen, she first asks what she can do; only something that
     asks for you now comes before it, once; without a microphone she says what matters."""
     hm, _ha, _clock = await _house(tmp_path)
@@ -733,7 +733,7 @@ async def test_she_keeps_listening_after_her_answer_until_silence(tmp_path: Path
 
 
 async def test_she_knows_her_own_name_in_every_language(tmp_path: Path) -> None:
-    """Asked "Hoe heet je?" in the real house, she did not know. Now she says who she is, in
+    """Asked "Hoe heet je?" in a real house, she did not know. Now she says who she is, in
     her own words and in every language, in the app and through Assist – with the name the
     administrator gave her."""
     hm, _ha, _clock = await _house(tmp_path)

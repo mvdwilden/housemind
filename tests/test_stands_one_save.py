@@ -1,8 +1,6 @@
-"""One Bewaren for the whole Standen window (E5.18), as the administrator of the real house
-asked: "waarom worden de wachttijden wel meteen bewaard, terwijl je de stand instellingen wel
-met Bewaren moet bewaren. Ik wil 1 knop met Bewaren voor alle instellingen op deze pagina."
-From the user's side, over the websocket the window uses: what the screen sends at Bewaren, and
-what is kept and said. What each test checks is its docstring."""
+"""One Bewaren for the whole Standen window (E5.18): the waiting times were kept at once and the
+standen only at Bewaren. From the user's side, over the websocket the window uses: what the screen
+sends at Bewaren, and what is kept and said. What each test checks is its docstring."""
 
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
 <script lang="ts">
   // While HouseMind reads the history (E4.14): Vesta's sentence and a bar with how far she is.
   // The house goes on meanwhile; with less motion the bar does not slide.
-  import { historyLine, progressWidth, type HistoryView } from "../lib/history";
+  import { progressWidth, type HistoryView } from "../lib/history";
   import type { T } from "../lib/ui";
 
   interface Props {
@@ -13,7 +13,7 @@
 
 {#if view?.state === "reading"}
   <div class="reading" role="status">
-    <p>{historyLine(view, t)}</p>
+    <p>{t("ui.history.reading", { days: view.available ?? view.days })}</p>
     <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={progressWidth(view)} aria-label={t("ui.history.title")}>
       <i style:width="{progressWidth(view)}%"></i>
     </div>

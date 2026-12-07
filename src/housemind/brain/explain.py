@@ -61,8 +61,7 @@ class Explainer:
         return self.model.areas[chosen].name
 
     def _degrees(self, lang: str, value: Any) -> str:
-        shown = self.languages.number(lang, value) if isinstance(value, float) else value
-        return f"{shown} °C"
+        return self.languages.degrees(lang, float(value))
 
     def _key(self, decision: Decision) -> str:
         r = decision.request

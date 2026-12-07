@@ -1,8 +1,6 @@
-"""The lamps outside in the evening (E5.6). The administrator's wish (01-11-2026): "Het
-belangrijkste is dat HM de controle overneemt bij autonoom; dus je mag leren van de
-automatiseringen, en als ze uit staan, mag je best de beste instelling kiezen. Als voorbeeld
-mogen de buitenverlichting best aan na zonsondergang en als er niemand thuis; dit vanwege de
-veiligheid (om inbrekers op afstand te houden)." Each test fails without the change; what it
+"""The lamps outside in the evening (E5.6). On Autonomous HouseMind takes over: it learns from the
+automations, and where they are off it chooses the best itself – lamps outside on after sunset,
+also while nobody is home, to keep burglars away. Each test fails without the change; what it
 checks is its docstring."""
 
 from __future__ import annotations

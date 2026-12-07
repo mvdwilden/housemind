@@ -31,10 +31,11 @@ from housemind.brain.later import later
 from housemind.brain.notify import ALL_CAMERAS, kind_key, later_until
 from housemind.brain.proposals import Answer
 from housemind.brain.readiness import readiness
-from housemind.brain.rules import HouseRule, read_back
+from housemind.brain.rules import RULE_HEAT, HouseRule, read_back
 from housemind.brain.security import answer as answer_alarm
 from housemind.brain.talk import normalise
 from housemind.brain.voice import Moment
+from housemind.core.degrees import typed
 from housemind.demo.play import Busy, Locked, Play
 from housemind.runtime import DOMAINS, HouseMind
 from housemind.safety.gate import Decision, Layer
@@ -1643,7 +1644,9 @@ class Session:
                 "base_url": (str(raw.get("baseUrl") or "")[:200] or None),
                 "model_routine": (str(raw.get("modelRoutine") or "")[:80] or None),
                 "model_strong": (str(raw.get("modelStrong") or "")[:80] or None),
-                "monthly_budget": max(0.0, min(1000.0, float(raw.get("monthlyBudget") or 0))),
+                "monthly_budget": max(
+                    0.0, min(1000.0 * self.hm.ai.euro, float(raw.get("monthlyBudget") or 0))
+                ),
                 # Expert: a model per task (E12.5); only the known tasks, short names.
                 "task_models": {
                     str(k): str(v)[:80]
@@ -1988,7 +1991,7 @@ class Session:
             await self.hm.ai.give_consent(self.user_id, yes=data.get("yes", True) is not False)
 
     async def on_play(self, data: dict[str, Any]) -> None:
-        """'Speel het huis' (E17.3): only in a demo house, never on a wall tablet. In the real
+        """'Speel het huis' (E17.3): only in a demo house, never on a wall tablet. In a real
         house there is no Play, so nothing here can touch it (B-187)."""
         if self.play is None or self.tablet is not None:
             return
@@ -2302,9 +2305,12 @@ def build_rule(hm: HouseMind, data: dict[str, Any]) -> HouseRule | None:
         return None
     if category == "heat":
         value = data.get("value")
-        if not isinstance(value, int | float) or not 5 <= value <= 35:
+        if not isinstance(value, int | float):
             return None
-        return HouseRule(scope_type, scope_id, "limit", "heat", float(value))
+        value = round(typed(float(value), hm.languages.unit), 2)  # typed as people read it
+        if not RULE_HEAT[0] <= value <= RULE_HEAT[1]:
+            return None
+        return HouseRule(scope_type, scope_id, "limit", "heat", value)
     if category not in ("on", "off", "open", "close"):
         return None
 

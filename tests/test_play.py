@@ -459,9 +459,8 @@ async def test_the_free_controls_change_what_the_house_has(tmp_path: Path) -> No
 
 
 async def test_while_it_plays_you_play_along_and_stories_wait(tmp_path: Path) -> None:
-    """The administrator's wish (11-11-2026): "als ik de demo laat lopen, dan kan ik niet op de
-    knoppen drukken". While the house plays, what you set yourself happens at once and the
-    time goes on; only a story or a jump waits for Stop (E17.3, B-188)."""
+    """While the house plays, what you set yourself happens at once and the time goes on; only a
+    story or a jump waits for Stop (E17.3, B-188)."""
     async with _demo("simple", tmp_path, running=True) as demo:
         for change in ({"do": "story", "key": "smoke"}, {"do": "jump", "to": "week"}):
             with pytest.raises(Locked):

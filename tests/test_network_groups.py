@@ -1,8 +1,7 @@
 """A group is one dot for its devices in the network (E11.32), from the server's side: each room
-gives its groups with their members, as Apparaten en entiteiten knows them (E3.28), so the
-screen can show the group and leave its devices out. The administrator's wish (14-11-2026):
-"als er een groep is, zoals gedefinieerd in apparaten, dan wil ik dat je maar één apparaat laat
-zien." Fails without the change: the rooms had no members."""
+gives its groups with their members, as Apparaten en entiteiten knows them (E3.28), so the screen
+can show the group and leave its devices out. Fails without the change: the rooms had no
+members."""
 
 from __future__ import annotations
 

@@ -226,7 +226,7 @@
     <div class="line ai" class:failed={!item.ok}>
       <Cells columns={own} {item} />
       <p class="text">
-        <span class="badge">{t("ui.logbook.ai")}</span> {t(`ui.logbook.ai_purpose.${item.purpose}`)} · <span class="mono">{item.model}</span>{item.cost > 0 ? ` · € ${item.cost.toLocaleString(lang, { minimumFractionDigits: 2, maximumFractionDigits: 5 })}` : ""}
+        <span class="badge">{t("ui.logbook.ai")}</span> {t(`ui.logbook.ai_purpose.${item.purpose}`)} · <span class="mono">{item.model}</span>{item.cost > 0 ? ` · ${item.currency} ${item.cost.toLocaleString(lang, { minimumFractionDigits: 2, maximumFractionDigits: 5 })}` : ""}
       </p>
       <details class="io">
         <summary>{t("ui.logbook.ai_show")}</summary>

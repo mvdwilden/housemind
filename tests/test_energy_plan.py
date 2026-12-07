@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 from housemind.energy.model import EnergySettings, Slot
-from housemind.energy.plan import Start, make_plan
+from housemind.energy.plan import Boiler, Start, make_plan
 
 T0 = datetime(2026, 10, 19, 22, 0, tzinfo=UTC)  # midnight local
 Q = timedelta(minutes=15)
@@ -41,15 +42,19 @@ def test_giving_back_is_limited_at_a_negative_price() -> None:
     assert {s.device for s in plan.steps} <= {"boiler", "heat_pump", "appliance", "export"}
 
 
+def boiler_at_50(**more: Any) -> Boiler:
+    return Boiler("water_heater.boiler", 50.0, 50.0, **more)
+
+
 def test_boiler_heats_in_the_cheapest_window_and_legionella_stays() -> None:
-    start = Start(boiler_c=50.0, boiler_base=50.0, has_boiler=True)
+    start = Start(boilers=(boiler_at_50(),))
     prices = [0.30] * 14 + [0.10] * 2 + [0.30] * 20
     plan = make_plan(slots(prices), start, EnergySettings(), T0)
     boiler = [s for s in plan.steps if s.device == "boiler"]
     assert boiler and boiler[0].start == T0 + timedelta(hours=14) and boiler[0].value == 60.0
     due = make_plan(
         slots([0.30] * 36),
-        Start(boiler_c=50.0, boiler_base=50.0, has_boiler=True, legionella_due=True),
+        Start(boilers=(boiler_at_50(legionella_due=True),)),
         EnergySettings(),
         T0,
     )
@@ -81,13 +86,7 @@ def test_appliance_starts_in_the_cheapest_two_hours() -> None:
 
 
 def test_peak_limit_holds_the_boiler_back() -> None:
-    start = Start(
-        boiler_c=50.0,
-        boiler_base=50.0,
-        has_boiler=True,
-        legionella_due=True,
-        capacity_minimum_kw=2.5,
-    )
+    start = Start(boilers=(boiler_at_50(legionella_due=True),), capacity_minimum_kw=2.5)
     plan = make_plan(slots([0.30] * 36, house=800.0), start, EnergySettings(), T0)
     assert max(plan.grid_w) <= 2500.0 + 1
     assert max(plan.boiler_w) <= 2500.0 - 800.0 + 1
@@ -160,7 +159,7 @@ def test_the_goal_decides_between_the_cheap_night_and_own_sun() -> None:
     """E8.2: the administrator's energy goal (found by the manual: the choice did nothing)."""
 
     def boiler(goal: str) -> list[int]:
-        start = Start(boiler_c=50.0, boiler_base=50.0, has_boiler=True)
+        start = Start(boilers=(boiler_at_50(),))
         settings = EnergySettings(goal=goal)
         rows = slots(NET_METERING, solar=SUNNY_DAY)
         rows = [Slot(r.start, r.buy, r.buy, r.solar_w, r.house_w) for r in rows]  # 1:1 back

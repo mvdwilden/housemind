@@ -78,7 +78,7 @@ async def test_observe_says_what_is_still_needed(tmp_path: Path) -> None:
 
 
 async def test_counters_say_seen_and_needed_not_a_fraction(tmp_path: Path) -> None:
-    """The administrator's question from the real house: "situaties 96/20" read like a
+    """The administrator's question from a real house: "situaties 96/20" read like a
     fraction. Now each counter says what is there and what is needed, with a check when it is
     enough – "96 situaties gezien · 10 nodig" ✓ – in every language, and the corrections that
     count against say when a step back comes."""
@@ -136,7 +136,7 @@ async def test_the_device_list_says_the_same_step_as_the_card(tmp_path: Path) ->
 
 
 async def test_each_row_has_its_skill_and_room_apart_for_the_filters(tmp_path: Path) -> None:
-    """The administrator's wish from the real house: filter and group the card per part and
+    """The administrator's wish from a real house: filter and group the card per part and
     per room, like Apparaten en entiteiten. Each row carries the skill and the room apart, and
     each automation the rooms it teaches, so the list can filter on them."""
     hm, _clock, _ha = await start(tmp_path)

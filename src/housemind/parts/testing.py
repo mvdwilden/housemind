@@ -316,7 +316,7 @@ class TestingPart(Part):
             bits.append(f"{lux:.0f} lux")
         temperature = self.temperatures.of_room(area_id, self.world.states)
         if temperature is not None:
-            bits.append(f"{self.languages.number(lang, temperature, 1)} °C")
+            bits.append(self.languages.degrees(lang, temperature, 1))
         for entity_id in room.humidity:
             state = self.world.states.get(entity_id)
             try:

@@ -147,7 +147,7 @@ async def test_r2_the_energy_plan_makes_the_same_weeks_cheaper(
     def nothing_steered(slots: Any, start: Any, settings: Any, made: Any) -> Any:
         bare = replace(
             start,
-            has_boiler=False,
+            boilers=(),
             has_heat_pump=False,
             appliances_ready=(),
             has_export_limit=False,

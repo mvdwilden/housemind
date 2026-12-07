@@ -8,10 +8,12 @@ from functools import lru_cache
 
 import holidays
 
+SATURDAY_SUNDAY = frozenset({5, 6})
+
 
 class DayType(StrEnum):
     WORKDAY = "workday"
-    FREE = "free"  # weekend
+    FREE = "free"  # the weekend of the country
     HOLIDAY = "holiday"
     DEVIANT = "deviant"  # e.g. working from home or ill: not learned as the normal pattern
 
@@ -24,10 +26,21 @@ def _holidays(country: str, year: int) -> holidays.HolidayBase:
         return holidays.HolidayBase()
 
 
+def weekend(country: str | None, year: int) -> frozenset[int]:
+    """The free days of the week, Monday 0: Saturday and Sunday, or the country's own – Friday
+    and Saturday in a good part of the world."""
+    found = getattr(_holidays(country.upper(), year), "weekend", None) if country else None
+    return frozenset(found) if found else SATURDAY_SUNDAY
+
+
+def is_weekend(day: date, country: str | None) -> bool:
+    return day.weekday() in weekend(country, day.year)
+
+
 def day_type(day: date, country: str | None) -> DayType:
     if country and day in _holidays(country.upper(), day.year):
         return DayType.HOLIDAY
-    return DayType.FREE if day.weekday() >= 5 else DayType.WORKDAY
+    return DayType.FREE if is_weekend(day, country) else DayType.WORKDAY
 
 
 def time_bucket(moment: datetime, minutes: int = 30) -> str:

@@ -26,6 +26,7 @@ from housemind.ai.providers import Tool
 from housemind.ai.service import DAYS, Lookup
 from housemind.brain.later import later
 from housemind.brain.rules import rule_text
+from housemind.core.degrees import shown
 from housemind.energy.tips import cheapest_block
 
 if TYPE_CHECKING:
@@ -255,11 +256,11 @@ class HouseLookups:
                 )
                 number = _number(value)
                 if number is not None:
-                    item.setdefault("_values", []).append(number)
+                    item.setdefault("_values", []).append(self._shown(entity_id, number))
             if domain == "climate":
                 setpoint = _number(change.attributes.get("temperature"))
                 if setpoint is not None:
-                    item.setdefault("_set", []).append(setpoint)
+                    item.setdefault("_set", []).append(self._shown(entity_id, setpoint))
             if domain == "sensor":
                 continue
             active = change.state in ACTIVE
@@ -286,6 +287,13 @@ class HouseLookups:
                 item["hours_on"] = round(item["hours_on"], 1)
             out.append(item)
         return out
+
+    def _shown(self, entity_id: str, value: float) -> float:
+        """Degrees in the unit of the house, so the answer is in it too (E1.11)."""
+        entity = self.hm.model.entities.get(entity_id)
+        if entity is None or (entity.domain != "climate" and entity.device_class != "temperature"):
+            return value
+        return shown(value, self.hm.languages.unit)
 
     def _hours(
         self, days: dict[int, dict[str, Any]], at: datetime, until: datetime, today: date

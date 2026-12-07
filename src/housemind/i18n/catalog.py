@@ -15,6 +15,9 @@ from typing import Any
 
 import yaml
 
+from housemind.core import degrees
+from housemind.core.degrees import CELSIUS
+
 BASE_LANGUAGE = "en"
 
 
@@ -46,6 +49,8 @@ class Languages:
     _complete: dict[str, dict[str, str]] = field(default_factory=dict)
     # The word lists of every language per key (daily_words), made once (code QA 3, punt 4).
     daily: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    unit: str = CELSIUS  # the unit of temperature Home Assistant is set to (E1.11)
+    weekend: frozenset[int] = frozenset({5, 6})  # the free days of the country, Monday 0
 
     def add(self, code: str, texts: dict[str, str]) -> None:
         self.languages.setdefault(code, {}).update(texts)
@@ -71,6 +76,14 @@ class Languages:
         text = f"{value:.{digits}f}" if digits is not None else f"{value:g}"
         return text.replace(".", self.text(language, "format.decimal"))
 
+    def degrees(self, language: str | None, celsius: float, digits: int | None = None) -> str:
+        """A temperature as this house and this language write it: "20,5 °C" or "69 °F" – a
+        whole number in Fahrenheit, unless ``digits`` says how many after the sign."""
+        value = degrees.shown(celsius, self.unit)
+        if digits is None and degrees.is_fahrenheit(self.unit):
+            digits = 0
+        return f"{self.number(language, value, digits)} {self.unit}"
+
     def resolve(self, language: str | None) -> str:
         """Pick the best available language for an HA language code like ``nl-BE``."""
         if language:
@@ -86,8 +99,11 @@ class Languages:
         not of the house, so no sentence mixes two languages. ``{"t": key, "p": {...}}`` is
         one text; ``{"join": [...], "sep": ""}`` puts pieces after each other;
         ``{"list": [...]}`` makes "a, b and c"; ``{"lang": {code: text}}`` is a text already
-        written in each language. Anything else stays as it is."""
+        written in each language; ``{"degrees": 20.5}`` is a temperature in Celsius. Anything
+        else stays as it is."""
         if isinstance(value, Mapping):
+            if "degrees" in value:
+                return self.degrees(language, float(value["degrees"]), value.get("digits"))
             if "lang" in value and isinstance(value["lang"], Mapping):
                 written = value["lang"]
                 found = written.get(self.resolve(language)) or written.get(BASE_LANGUAGE)
@@ -139,7 +155,9 @@ class Languages:
 
 # Words that protect (QA 2, B-168): a later directory (an own file, a knowledge update) may add
 # to these lists, never shorten them – a garage door stays a garage door.
-PROTECTIVE_WORDS = frozenset({"daily_words.garage_door", "daily_words.cooking"})
+PROTECTIVE_WORDS = frozenset(
+    {"daily_words.garage_door", "daily_words.cooking", "daily_words.fault_danger"}
+)
 # Words that switch an emergency off for a sensor (rain is no leak, a freezer is no frost): only
 # the shipped language files decide these, in every language.
 EXEMPTING_WORDS = frozenset({"daily_words.not_leak", "daily_words.fridge"})

@@ -15,7 +15,13 @@ from housemind.brain.notify import (
 from housemind.core.clock import Clock
 from housemind.core.model import HouseModel, Source, StateChange
 from housemind.parts import Part
-from housemind.safety.emergency import ALARMS, SEVERITY, Emergency, EmergencyReactions
+from housemind.safety.emergency import (
+    ALARMS,
+    FROST_MIN_C,
+    SEVERITY,
+    Emergency,
+    EmergencyReactions,
+)
 from housemind.safety.gate import Decision, Outcome, SafetyGate
 from housemind.world.world import World, WorldState
 
@@ -96,7 +102,7 @@ class EmergenciesPart(Part):
             kind,
             topic,
             key,
-            {"name": name, "temperature": round(value)},
+            {"name": name, "temperature": {"degrees": value, "digits": 0}},
             self.world.snapshot(self.clock.now()),
             concerns="admins",
         )
@@ -145,7 +151,8 @@ class EmergenciesPart(Part):
             key = "notify.done.water_valve" if "valve" in done else "notify.todo.water_valve"
             parts.append({"t": key})
         if emergency is Emergency.FROST and "climate" in done:
-            parts.append({"t": "notify.done.frost_heat"})
+            least = {"degrees": FROST_MIN_C, "digits": 0}
+            parts.append({"t": "notify.done.frost_heat", "p": {"temperature": least}})
         return {"join": parts, "sep": ""}
 
     async def _emergencies_now(self) -> None:

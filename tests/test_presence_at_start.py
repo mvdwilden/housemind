@@ -1,4 +1,4 @@
-"""Who is where from the very start, and learning that counts only what happened (found in the
+"""Who is where from the very start, and learning that counts only what happened (found in a
 real house), from the user's side. Each test fails without it; what it checks is its
 docstring."""
 
@@ -42,7 +42,7 @@ def _misses(hm: HouseMind, clock: SimulatedClock) -> float:
 
 
 async def test_someone_already_in_a_room_at_the_start_is_there(tmp_path: Path) -> None:
-    """Found in the real house: after a start (an update, a restart) a room where someone sat
+    """Found in a real house: after a start (an update, a restart) a room where someone sat
     counted as empty until a sensor changed – and the lamp on there counted against "light off
     when leaving". Now what the sensors see at the start counts at once."""
     hm, clock, _ha = await _house(

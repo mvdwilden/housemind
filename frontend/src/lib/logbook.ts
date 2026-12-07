@@ -76,7 +76,8 @@ export interface LogAi extends When {
   sent: string;
   received: string; // the answer, or the error when there was none
   ok: boolean;
-  cost: number; // in euro
+  cost: number; // in the currency of Home Assistant
+  currency: string; // its sign
 }
 export type LogItem = LogDone | LogNotice | LogTalk | LogBriefing | LogSaid | LogReport | LogAi | LogPart | LogAlarm;
 export interface Logbook {

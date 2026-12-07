@@ -378,17 +378,17 @@ filter:
 
 device_hot:
   je:
-    - "{device} wird sehr warm, {temperature} °C. Schau, was daran hängt, denn es kann Brandgefahr geben."
-    - "Achtung: {device} hat {temperature} °C, das ist zu warm. Schau bitte kurz nach."
-    - "{device} ist heiß geworden, {temperature} °C. Zieh den Stecker, wenn das sicher geht."
-    - "{device} misst {temperature} °C, das ist zu warm, und kurz nachschauen ist klug."
-    - "{device} steigt auf {temperature} °C, und das gefällt mir nicht. Schaust du kurz?"
+    - "{device} wird sehr warm, {temperature}. Schau, was daran hängt, denn es kann Brandgefahr geben."
+    - "Achtung: {device} hat {temperature}, das ist zu warm. Schau bitte kurz nach."
+    - "{device} ist heiß geworden, {temperature}. Zieh den Stecker, wenn das sicher geht."
+    - "{device} misst {temperature}, das ist zu warm, und kurz nachschauen ist klug."
+    - "{device} steigt auf {temperature}, und das gefällt mir nicht. Schaust du kurz?"
   u:
-    - "{device} wird sehr warm, {temperature} °C. Schauen Sie, was daran hängt, denn es kann Brandgefahr geben."
-    - "Achtung: {device} hat {temperature} °C, das ist zu warm. Schauen Sie bitte kurz nach."
-    - "{device} ist heiß geworden, {temperature} °C. Ziehen Sie den Stecker, wenn das sicher geht."
-    - "{device} misst {temperature} °C, das ist zu warm, und kurz nachschauen ist klug."
-    - "{device} steigt auf {temperature} °C, und das gefällt mir nicht. Schauen Sie kurz?"
+    - "{device} wird sehr warm, {temperature}. Schauen Sie, was daran hängt, denn es kann Brandgefahr geben."
+    - "Achtung: {device} hat {temperature}, das ist zu warm. Schauen Sie bitte kurz nach."
+    - "{device} ist heiß geworden, {temperature}. Ziehen Sie den Stecker, wenn das sicher geht."
+    - "{device} misst {temperature}, das ist zu warm, und kurz nachschauen ist klug."
+    - "{device} steigt auf {temperature}, und das gefällt mir nicht. Schauen Sie kurz?"
 
 guests_unconfirmed:
   je:

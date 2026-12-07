@@ -534,7 +534,7 @@ def summary(hm: HouseMind, result: HistoryResult) -> dict[str, Any]:
     """Two or three of Vesta's sentences: how many days, what she knows well, what not yet –
     each written in every language, so whoever reads the message reads it in their own. They
     were written in the house's language: "Ik heb 4 dagen … Light when entering in the badkamer
-    I already know well …" (found in the real house)."""
+    I already know well …"."""
     t = hm.languages.text
     learning, now = result.learning, result.end
     best: tuple[float, str, str] | None = None

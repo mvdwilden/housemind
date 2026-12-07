@@ -1,9 +1,7 @@
-"""Light at once, and out as this house does it (E5.1, E5.2). The administrator's wishes:
-"Als je een ruimte binnenkomt, dan wil je juist dat het licht binnen 2 milliseconden aangaat,
-ipv 2 minuten" – and for light off: "ruimtes waar men continue doorlopen dat je het licht pas na
-een tijdje uitzet, maar ruimtes zoals WC's, badkamers, kelders, kastruimtes juist wel sneller
-uit … belangrijk is dat je nog steeds leert van het huis, en dat als uitgangspunt ook neemt."
-Each test fails without the change; what it checks is its docstring."""
+"""Light at once, and out as this house does it (E5.1, E5.2). Light the moment someone comes in.
+Light off after a while where people keep walking through, and sooner in a toilet, a bathroom, a
+cellar or a cupboard – and always as the house shows it. Each test fails without the change; what
+it checks is its docstring."""
 
 from __future__ import annotations
 

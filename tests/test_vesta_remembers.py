@@ -1,6 +1,6 @@
 """Vesta remembers your answer (E10.32, E10.41, E10.42, E12.17, chapter 37),
 from the user's side. Found in a test
-of the real house's version: a notice she mentioned (a camera that stopped answering) had no
+of a real house's version: a notice she mentioned (a camera that stopped answering) had no
 buttons of its own, "negeer maar" was no choice, "Niet meer tonen" did not count for her, a
 closed notice came back at the next round. Each test fails without the build.
 

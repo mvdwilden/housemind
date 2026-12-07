@@ -28,7 +28,7 @@ const PARTS: ReadyPart[] = [
   },
 ];
 
-describe("Klaar voor autonomie? as one list with filters (wish from the real house)", () => {
+describe("Klaar voor autonomie? as one list with filters (wish from a real house)", () => {
   it("puts every skill × room of all parts in one list, each with its part", () => {
     const rows = readyRows(PARTS);
     expect(rows.map((r) => `${r.partName}: ${r.what}`)).toEqual([

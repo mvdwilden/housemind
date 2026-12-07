@@ -378,17 +378,17 @@ filter:
 
 device_hot:
   je:
-    - "{device} chauffe beaucoup, {temperature} °C. Regarde ce qui est branché, car il y a un risque d'incendie."
-    - "Attention : {device} est à {temperature} °C, c'est trop chaud. Jette un œil."
-    - "{device} est devenu chaud, {temperature} °C. Débranche-le si c'est sans danger."
-    - "{device} mesure {temperature} °C, c'est trop chaud et un coup d'œil serait sage."
-    - "{device} monte jusqu'à {temperature} °C et je n'aime pas ça. Tu peux vérifier ?"
+    - "{device} chauffe beaucoup, {temperature}. Regarde ce qui est branché, car il y a un risque d'incendie."
+    - "Attention : {device} est à {temperature}, c'est trop chaud. Jette un œil."
+    - "{device} est devenu chaud, {temperature}. Débranche-le si c'est sans danger."
+    - "{device} mesure {temperature}, c'est trop chaud et un coup d'œil serait sage."
+    - "{device} monte jusqu'à {temperature} et je n'aime pas ça. Tu peux vérifier ?"
   u:
-    - "{device} chauffe beaucoup, {temperature} °C. Regardez ce qui est branché, car il y a un risque d'incendie."
-    - "Attention : {device} est à {temperature} °C, c'est trop chaud. Jetez un œil."
-    - "{device} est devenu chaud, {temperature} °C. Débranchez-le si c'est sans danger."
-    - "{device} mesure {temperature} °C, c'est trop chaud et un coup d'œil serait sage."
-    - "{device} monte jusqu'à {temperature} °C et je n'aime pas ça. Pouvez-vous vérifier ?"
+    - "{device} chauffe beaucoup, {temperature}. Regardez ce qui est branché, car il y a un risque d'incendie."
+    - "Attention : {device} est à {temperature}, c'est trop chaud. Jetez un œil."
+    - "{device} est devenu chaud, {temperature}. Débranchez-le si c'est sans danger."
+    - "{device} mesure {temperature}, c'est trop chaud et un coup d'œil serait sage."
+    - "{device} monte jusqu'à {temperature} et je n'aime pas ça. Pouvez-vous vérifier ?"
 
 guests_unconfirmed:
   je:

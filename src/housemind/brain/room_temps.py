@@ -9,8 +9,12 @@ import math
 from dataclasses import dataclass
 from typing import Any
 
+from housemind.core import degrees
+from housemind.core.degrees import CELSIUS
+
 SETTING = "room_temperatures"
-STEP = 0.5  # every slider goes in halves: 16.0, 16.5, 17.0 (the administrator's wish)
+# Every slider goes in halves – 16.0, 16.5, 17.0 (the administrator's wish) – or in whole degrees
+# Fahrenheit, in a house that reads those (E1.11). HouseMind keeps Celsius.
 # "Pas na": how long nobody is home before Weg, in hours. A day is what HouseMind did before,
 # so it is where the slider starts; on vacation Weg comes at once (E7.1).
 AFTER_HOURS = (0.0, 0.5, 1.0, 2.0, 4.0, 8.0, 12.0, 24.0)
@@ -61,18 +65,43 @@ def _number(raw: Any) -> float | None:
     return value if math.isfinite(value) else None
 
 
-def temps_from(raw: Any, mode: str, low: float, high: float) -> Temps | None:
-    """Three temperatures as the window sends them, or None when one is missing, not on a half
-    degree, outside the room's limits, or out of order: Slapen and Weg are never warmer than
-    Thuis for heating, never colder for cooling."""
+def shown_limits(low: float, high: float, unit: str) -> tuple[float, float]:
+    """The same limits as the sliders show them, on whole steps inside them."""
+    step = degrees.step(unit)
+    low = math.ceil(degrees.shown(low, unit) / step) * step
+    high = math.floor(degrees.shown(high, unit) / step) * step
+    return (low, high) if low <= high else (high, high)
+
+
+def temps_from(raw: Any, mode: str, low: float, high: float, unit: str = CELSIUS) -> Temps | None:
+    """Three temperatures as the window sends them, in the unit of the house, or None when one
+    is missing, not on a step of the slider, outside the room's limits, or out of order: Slapen
+    and Weg are never warmer than Thuis for heating, never colder for cooling."""
+    step = degrees.step(unit)
+    low, high = shown_limits(low, high, unit)
+    values = _three(raw)
+    if values is None or any(v % step or not low <= v <= high for v in values):
+        return None
+    return _ordered([round(degrees.typed(v, unit), 2) for v in values], mode)
+
+
+def _three(raw: Any) -> list[float] | None:
     if not isinstance(raw, dict):
         return None
     found = [_number(raw.get(moment)) for moment in MOMENTS]
     values = [v for v in found if v is not None]
-    if len(values) != len(MOMENTS):
+    return values if len(values) == len(MOMENTS) else None
+
+
+def _kept(raw: Any, mode: str, low: float, high: float) -> Temps | None:
+    """Three temperatures as they were saved, in Celsius."""
+    values = _three(raw)
+    if values is None or any(not low - 0.01 <= v <= high + 0.01 for v in values):
         return None
-    if any(half(v) != v or not low <= v <= high for v in values):
-        return None
+    return _ordered(values, mode)
+
+
+def _ordered(values: list[float], mode: str) -> Temps | None:
     home, sleep, away = values
     if mode == "heat" and (sleep > home or away > home):
         return None
@@ -95,8 +124,8 @@ def parse(raw: Any) -> dict[str, RoomTemps]:
     for area_id, own in raw.items():
         if not isinstance(own, dict):
             continue
-        heat = temps_from(own.get("heat"), "heat", *HEAT_LIMITS)
-        cool = temps_from(own.get("cool"), "cool", *COOL_LIMITS)
+        heat = _kept(own.get("heat"), "heat", *HEAT_LIMITS)
+        cool = _kept(own.get("cool"), "cool", *COOL_LIMITS)
         after = after_from(own.get("after_h"))
         if heat is not None or cool is not None or after is not None:
             rooms[str(area_id)] = RoomTemps(heat, cool, after)

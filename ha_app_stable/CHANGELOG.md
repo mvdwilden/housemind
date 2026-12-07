@@ -13,6 +13,18 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.22 – 07-12-2026
+
+HouseMind adapts better to every house: degrees, money, the weekend and more than one boiler.
+
+- If Home Assistant uses Fahrenheit, HouseMind now thinks and talks in Fahrenheit too.
+- Amounts are in Home Assistant's currency everywhere, also what AI costs.
+- The weekend is the one of your country. In some countries that is Friday and Saturday.
+- If you have more boilers or heat pumps, they all take part in the energy plan. Before, HouseMind only looked at the first one.
+- When a device reports a dangerous fault, such as overheating, HouseMind now sees that in German and French too.
+- Tested with Home Assistant 2026.12. On that version, HouseMind no longer needs to be extra careful.
+- If you use Celsius and euros and have one boiler, nothing changes.
+
 ## 0.4.21 – 07-12-2026
 
 A lamp that blinks as a warning goes off by itself again afterwards, as usual.

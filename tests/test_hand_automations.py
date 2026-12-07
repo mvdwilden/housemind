@@ -1,4 +1,4 @@
-"""Buttons and switches are the residents' own hand (E4.20, design 58; wish from the real
+"""Buttons and switches are the residents' own hand (E4.20, design 58; wish from a real
 house, 01-11-2026: on Autonomous HouseMind takes over – but a wall switch or a button in the
 app that only passes on "lamp on" kept the lamp 'alleen kijken' forever). An automation that
 only starts when a person presses or flips something, and only switches or dims lamps and
@@ -32,7 +32,7 @@ from tests.test_history import _evenings
 LAMP = "light.kitchen"
 WALL = "switch.kitchen_wall"
 WALL_SWITCH = "automation.kitchen_wall_switch"
-WALL_CONFIG: dict[str, Any] = {  # as 'Keuken - Smart Switch Toggle' in the real house
+WALL_CONFIG: dict[str, Any] = {  # a wall switch that toggles a lamp
     "id": "2001",
     "alias": "Keuken - schakelaar",
     "triggers": [
@@ -332,7 +332,7 @@ async def test_never_asked_to_go_off_and_the_list_says_why(tmp_path: Path) -> No
 
 async def test_housemind_never_flips_the_switch_itself(tmp_path: Path) -> None:
     """The wall switch is the residents' own: HouseMind never switches it, and says why; a
-    person's own "Do it" may. Also when HouseMind took it for a lamp (in the real house: a
+    person's own "Do it" may. Also when HouseMind took it for a lamp (in a real house: a
     switch that goes with a lamp, B-358), the lighting of the room leaves it out – so no
     "niet gedaan" in the Logbook either."""
     hm, clock, ha = await _start(tmp_path, {WALL_SWITCH: WALL_CONFIG})

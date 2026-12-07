@@ -1,13 +1,12 @@
 """Someone in the shower (E3.37, design 92).
 
-Behind a shower curtain or glass, in the steam, a motion or presence sensor often loses the
-person: the bathroom looks empty and its light goes out in the middle of a shower. The air says
-it: in a bathroom where someone just was, humidity that climbs fast is a shower. From then on
-someone is there – until the humidity has stopped climbing for five minutes and fell back a
-little (the water is off), no new reading comes for a while, or after an hour at most. Then
-the room's own sensors say it again. In the real house (21 and 23 November 2026) a shower
-raised the bathroom's humidity by 4 to 11 points in a few minutes, jumping up and down by a
-point on the way; washing hands or a quick wash, by 2 to 3.
+Behind a shower curtain or glass, in the steam, a motion or presence sensor often loses the person:
+the bathroom looks empty and its light goes out in the middle of a shower. The air says it: in a
+bathroom where someone just was, humidity that climbs fast is a shower. From then on someone is
+there – until the humidity has stopped climbing for five minutes and fell back a little (the water
+is off), no new reading comes for a while, or after an hour at most. Then the room's own sensors
+say it again. A shower raises a bathroom's humidity by 4 to 11 points in a few minutes, jumping up
+and down by a point on the way; washing hands or a quick wash, by 2 to 3.
 
 Generic, no brand or model: every room whose role is a bathroom, with a humidity sensor that
 measures the room's air – not one inside a humidifier, an airco or a boiler, and not one an

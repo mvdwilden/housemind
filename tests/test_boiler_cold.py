@@ -1,11 +1,8 @@
 """A boiler that does not heat (E7.7, B-450), from the side of the people at home.
 
-Found in the house (16-11-2026): the administrator asked whether HouseMind had turned the hot
-water down, "because the water was not warm at all any more". It had not – the boiler stayed
-at 52 °C – but the heat pump itself stopped heating on Sunday morning, after it heated at
-04:46, and nobody knew until the shower was cold on Monday. Its tank went 52 → 44 → 39 → 37 →
-36. Now HouseMind tells everyone once, when a boiler has not heated for more than a day and is
-far below its own setting, and the message goes away by itself once it heats again."""
+A heat pump that stops heating while its boiler stays at its setting goes unnoticed until the
+shower is cold. HouseMind tells everyone once, when a boiler has not heated for more than a day and
+is far below its own setting, and the message goes away by itself once it heats again."""
 
 from __future__ import annotations
 
@@ -80,7 +77,7 @@ async def test_a_boiler_that_stopped_heating_gets_one_important_word(tmp_path: P
     said = await texts(hm)
     assert len(said) == 1  # once, not every quarter
     assert "al meer dan een dag niet op" in said[0]
-    assert "nog 36°" in said[0] and "op 52°" in said[0]
+    assert "nog 36 °C" in said[0] and "op 52 °C" in said[0]
     assert "storing" in said[0]
     row = await hm.db.fetchone("SELECT kind FROM notifications WHERE topic = ?", (TOPIC,))
     assert row["kind"] == "important"  # straight away, not in the evening bundle

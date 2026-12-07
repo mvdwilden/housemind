@@ -1,5 +1,15 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.22":
+  one: "HouseMind passt sich jedem Haus besser an: Grad, Geld, das Wochenende und mehr als ein Boiler."
+  list:
+    - "Steht Home Assistant auf Fahrenheit, rechnet und spricht HouseMind jetzt auch in Fahrenheit."
+    - "Beträge stehen überall in der Währung von Home Assistant, auch was KI kostet."
+    - "Das Wochenende ist das eures Landes. In manchen Ländern sind das Freitag und Samstag."
+    - "Hast du mehrere Boiler oder Wärmepumpen, machen alle im Energieplan mit. Vorher schaute HouseMind nur auf das erste Gerät."
+    - "Meldet ein Gerät eine gefährliche Störung, etwa Überhitzung, erkennt HouseMind das jetzt auch auf Deutsch und Französisch."
+    - "Getestet mit Home Assistant 2026.12. Auf dieser Version muss HouseMind nicht mehr besonders vorsichtig sein."
+    - "Nutzt ihr Celsius und Euro und habt einen Boiler, ändert sich nichts."
 "0.4.21":
   one: "Eine Lampe, die als Warnung blinkt, geht danach wieder wie gewohnt von selbst aus."
   list:
@@ -58,7 +68,7 @@
     - "Eine Lampe in einer Gruppe folgt den Stufen ihrer Gruppe, und in ihrer Zeile steht der Name dieser Gruppe."
     - "Vesta nennt eine Gruppe nach all ihren Lampen: ‚die Lampen im Schlafzimmer‘."
     - "Teilen mehrere Lampen dasselbe Wort, nimmt Vesta ein Wort dazu. Ein Ort, der auch ein Raum ist, bekommt den Raum dazu."
-    - "Ein Helfer aus Home Assistant zählt nicht mehr als Gerät: Ein Vorhang neben ‚Vorhänge automatisch‘ ist einfach ‚der Vorhang in der Küche‘."
+    - "Ein Helfer aus Home Assistant zählt nicht mehr als Gerät: Ein Vorhang mit einem Helfer daneben ist einfach ‚der Vorhang in der Küche‘."
 "0.4.12":
   one: "Energie zeigt kein zweites Auto mehr."
   list:

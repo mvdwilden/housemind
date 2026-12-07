@@ -1,5 +1,5 @@
 """Lamps in a group, and each lamp its own standen (B-507). The administrator's question
-(29-11-2026), with a screenshot from the real house: "Waar komt deze logica vandaan? Ik snap hem
+(29-11-2026), with a screenshot from a real house: "Waar komt deze logica vandaan? Ik snap hem
 niet." The four lamps of a bedroom, in one Zigbee2MQTT group, each said "Volgt de standen van de
 groep WC - Lamp 1" – a lamp in another room, of the same make. The group itself took its standen
 "van hetzelfde type als Badkamer": every Zigbee2MQTT group has the same make and model in Home
@@ -51,7 +51,7 @@ def _thing(
 
 
 def _real_house(ha: Any, clock: SimulatedClock) -> None:
-    """The real house: four downlights of one make in a Zigbee2MQTT group in one room; the
+    """A real house: four downlights of one make in a Zigbee2MQTT group in one room; the
     WC's lamp of that same make, with standen of its own; the bathroom's group of other
     lamps, with standen of its own too."""
     downlight, group = ("Make", "Downlight"), ("Zigbee2MQTT", "Group")

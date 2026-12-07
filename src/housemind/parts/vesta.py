@@ -252,7 +252,7 @@ class VestaPart(Part):
         if "weather" in parts:
             weather = weather_entity(self.model, self.world.states)
             current = self.world.states.get(weather) if weather else None
-            line = weather_line(t, lang, forecast, current, snapshot.local)
+            line = weather_line(t, lang, forecast, current, snapshot.local, self.languages.unit)
             if line:
                 lines.append(line)
         if "agenda" in parts:

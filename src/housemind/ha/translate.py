@@ -598,7 +598,7 @@ def parse_script(state: State, config: dict[str, Any] | None) -> HAScript:
 
 def form_values(fields: Any) -> dict[str, Any]:
     """The values in a form of Home Assistant by field name, also those in a folded section
-    (found in the real house: half a group's settings are under "advanced")."""
+    (half a group's settings are under "advanced")."""
     values: dict[str, Any] = {}
     for field in fields if isinstance(fields, list) else []:
         if not isinstance(field, dict):

@@ -10,14 +10,15 @@ export interface HistoryView {
   stalled?: boolean; // the reading stands still: Klaar can after all (E13.7)
 }
 
-/** The line under "Leren uit de historie": reading, read, nothing yet, failed – or nothing. */
-export function historyLine(view: HistoryView | undefined, t: T, locale = "nl"): string {
+/** The line under "Leren uit de historie", in the reader's language: reading, read, nothing yet,
+ * failed – or nothing. */
+export function historyLine(view: HistoryView | undefined, t: T, lang: string): string {
   if (!view) return "";
   if (view.state === "reading") return t("ui.history.reading", { days: view.available ?? view.days });
   if (view.state === "failed") return t("ui.history.failed");
   if (view.state === "done" && view.readAt) {
     if (!view.days) return t("ui.history.none");
-    const when = new Date(view.readAt).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+    const when = new Date(view.readAt).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" });
     return t("ui.history.read", { when, days: view.days });
   }
   return "";

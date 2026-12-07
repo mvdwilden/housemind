@@ -194,7 +194,7 @@ def test_vesta_never_says_ids_numbers_or_technical_words() -> None:
 
 
 def test_rooms_named_after_people_like_in_the_real_house() -> None:
-    """In the real house: "Slaapkamer Anna", "Slaapkamer Bram" and "Slaapkamer Lotte";
+    """In a real house: "Slaapkamer Anna", "Slaapkamer Bram" and "Slaapkamer Lotte";
     an account "Slaapkamer tablet" made "slaapkamer" a name, and Vesta said "in de lotte".
     A room word is never a name; a name stays out unless rooms would then sound the same."""
     model = _house(
@@ -220,7 +220,7 @@ def test_rooms_named_after_people_like_in_the_real_house() -> None:
 
 
 def test_a_lamp_named_after_the_tv_is_a_lamp() -> None:
-    """Found in the real house: "TV - Lamp 2" became "one of the TVs". Two things in one name:
+    """Found in a real house: "TV - Lamp 2" became "one of the TVs". Two things in one name:
     the one the device is wins (a light is a lamp); the other says which."""
     model = _house(
         ("light.tv_lamp_1", "TV - Lamp 1", "Woonkamer", "d1", None),

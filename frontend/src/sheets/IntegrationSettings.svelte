@@ -17,7 +17,7 @@
   let confirmRestart = $state(false);
   let confirmReplace = $state(false);
   const act = (message: Record<string, unknown>) => send({ type: "integration", ...message });
-  // "Gekoppeld" only when HA really reaches HouseMind with the right key (20.23): in the real
+  // "Gekoppeld" only when HA really reaches HouseMind with the right key (20.23): in a real
   // house, after the factory settings, the old link still looked loaded while HA was refused.
   // "Koppelen" is one yes: HouseMind places the link, restarts HA if needed and finishes it in
   // HA itself; only when that fails does the screen show the two clicks in HA.

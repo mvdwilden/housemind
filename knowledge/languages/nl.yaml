@@ -813,7 +813,7 @@ ui:
     when_before: Voor een tijd
     when_after: Na een tijd
     time: Tijd
-    max_temperature: Hoogste temperatuur (°C)
+    max_temperature: Hoogste temperatuur ({unit})
     category:
       "on": aanzetten (lampen, schakelaars)
       "off": uitzetten (lampen, schakelaars)
@@ -969,8 +969,8 @@ ui:
       own: "jouw eigen"
       learned: "geleerd"
       start: "startwaarde"
-      start_away_heat: "startwaarde: 3° onder Thuis"
-      start_away_cool: "startwaarde: 3° boven Thuis"
+      start_away_heat: "startwaarde: {n}° onder Thuis"
+      start_away_cool: "startwaarde: {n}° boven Thuis"
     after:
       now: "meteen"
       minutes: "{n} min"
@@ -2561,7 +2561,7 @@ rules:
   between: "tussen {start} en {end}"
   readback_never: "Ik zal {scope} {when} nooit {action}."
   readback_always: "Ik zal {scope} {when} altijd {action}."
-  readback_limit: "Ik verwarm {scope} {when} nooit warmer dan {value} °C."
+  readback_limit: "Ik verwarm {scope} {when} nooit warmer dan {value}."
   days: # the days a rule holds on (E12.20)
     weekend: "in het weekend"
     weekdays: "op werkdagen"
@@ -2593,8 +2593,8 @@ notify:
   automation_given_back:
     one: "De automatisering {names} staat weer aan. Dit doe ik niet meer zelf; zo blijft er niets liggen."
     other: "De automatiseringen {names} staan weer aan. Dit doe ik niet meer zelf; zo blijft er niets liggen."
-  device_hot: "{name} wordt heet: {temperature} °C. Een stopcontact of schakelaar die zo warm wordt, kan brandgevaar geven; kijk wat erin zit. Verder doe ik niets."
-  device_very_hot: "{name} is erg heet: {temperature} °C. Dit kan brandgevaar geven: kijk er nu naar, en haal de stekker eruit als dat veilig kan. Verder doe ik niets."
+  device_hot: "{name} wordt heet: {temperature}. Een stopcontact of schakelaar die zo warm wordt, kan brandgevaar geven; kijk wat erin zit. Verder doe ik niets."
+  device_very_hot: "{name} is erg heet: {temperature}. Dit kan brandgevaar geven: kijk er nu naar, en haal de stekker eruit als dat veilig kan. Verder doe ik niets."
   outside_smoke: "Een sensor buiten ({area}) hoorde een rookalarm. Het komt misschien van de buren; kijk even of alles goed is. Verder doe ik niets."
   outside_carbon_monoxide: "Een sensor buiten ({area}) hoorde een koolmonoxidealarm. Het komt misschien van de buren; kijk even of alles goed is. Verder doe ik niets."
   outside_gas: "Een sensor buiten ({area}) meldt gas. Kijk even of alles goed is. Verder doe ik niets."
@@ -2629,7 +2629,7 @@ notify:
     filter: "Het filter van {device} moet bijna vervangen worden."
     filter: "Het filter van {device} moet bijna vervangen worden."
     lux_blind: "De lichtsensor {where} ziet overdag geen daglicht, misschien door een gordijn. Daar volg ik voortaan de zon, het weer en de camera's buiten. Lees je hem zelf liever niet, zet dan bij Brein › Wat ik weet dat hij iets anders meet."  # B-508
-    boiler_cold: "{device} warmt het water al meer dan een dag niet op: het is nog {value}°, en hij staat op {target}°. Kijk op het toestel of in zijn app of er een storing is, of dat de stroom eraf is."  # E7.7
+    boiler_cold: "{device} warmt het water al meer dan een dag niet op: het is nog {value}, en hij staat op {target}. Kijk op het toestel of in zijn app of er een storing is, of dat de stroom eraf is."  # E7.7
     air_stuffy: "De lucht {where} is bedompt ({value} ppm CO₂). Zet even een raam of de deur open."  # E7.6
     water_night: "Vannacht liep er elk uur water weg, ook toen niemand iets gebruikte: tussen 1 en 5 uur zo'n {litres} liter. Misschien lekt er een kraan of loopt de wc door."  # E9.27
     rain_soon:  # E9.28
@@ -2707,7 +2707,7 @@ notify:
       other: " Ik heb {count} lampen aangedaan."
     gas_valve: " Ik draai de gaskraan dicht."
     water_valve: " Ik draai de hoofdkraan dicht."
-    frost_heat: " De verwarming daar staat op minstens 8 °C."
+    frost_heat: " De verwarming daar staat op minstens {temperature}."
     alarm_covers: " Ik doe de raambekleding open."
     fire_covers: " Ik doe de rolluiken en gordijnen open die jullie kozen, zodat je naar buiten kunt."  # E9.9
     air_off: " Ik zet de airco uit, zodat de rook niet rondgeblazen wordt."
@@ -2895,6 +2895,7 @@ energy:
     cost_today: "Vandaag kostte stroom tot nu {cost}."
   step:
     boiler_heat: extra warm water maken
+    boiler_heat_which: "extra warm water maken met {device}"
     heat_pump_preheat: voorverwarmen
     appliance_start: "{device} starten"
     export_limit: teruglevering beperken
@@ -3634,6 +3635,7 @@ help:
     q28: "Hoe stel ik de standen van een lamp in?"  # Standen voor lampen (E5.11)
     a28: "Elke lamp dimt anders: 40% is bij de ene lamp nog fel en bij de andere al schemer. Daarom heeft elke lamp vier standen: Gedimd, Normaal, Helder en Maximaal. Kies als beheerder op Expert in Brein het tabje Apparaten en entiteiten, en tik bij een lamp op ‘Standen’. Schuif per stand naar het percentage dat bij die lamp goed voelt, en kies de kleur: die volgt het dagritme, of je zet hem vast van warm tot wit. Met ‘Proef’ gaat de lamp zelf naar die stand; ‘Laat alle vier zien’ loopt ze af. Zolang het venster open is, blijft HouseMind van de lamp af. Met ‘Klaar’ of als je het venster sluit, staat hij weer zoals hij was. Tik op ‘Bewaren’: dat geldt alleen voor deze lamp. Met ‘Proef een stand’ bij een ruimte zie je of alle lampen daar bij elkaar passen. HouseMind praat daarna in standen: ‘Mag ik de eetkamer op Gedimd zetten?’"
 daily_words:
+  fault_danger: "oververhit, te heet, overbelast, overspanning, overstroom, te hoge stroom"  # a device's own fault that can be dangerous (E9.29)
   camera_dark: "is donker, donker"  # a camera's own sensor that says it is dark (30-11-2026)
   grid_meter: "afname, afgenomen, levering, geleverd, verbruik, verbruikt, elektriciteitsmeter, slimme meter, stroommeter"  # what a grid meter is called (Check-up, B-267)
   not_grid_meter: "dagelijks, verwarm, koel, warmtepomp, kosten, kost, prijs, teruggeleverd, teruglevering, opgewekt, opbrengst, zon, batterij, ontladen, maand, vandaag, week, jaar, gas, water, auto"  # what makes it no grid meter
@@ -3879,7 +3881,7 @@ report:
     base: "Sluipverbruik 's nachts: ongeveer {watts} W."
     thoughts: "Besluiten: {proposed} voorgesteld, {denied} tegengehouden door de veiligheidspoort."
 tablet:
-  weather: "{temp} °C, {condition}"
+  weather: "{temp}, {condition}"
 integration:
   # "Besparing" in HA while HouseMind still measures (E8.7).
   measuring:

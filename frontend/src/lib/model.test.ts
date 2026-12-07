@@ -45,7 +45,7 @@ describe("orb", () => {
     // An emergency and "attention" never wait.
     expect(holdOrb(shown, "emergency", 10_100).shown.state).toBe("emergency");
     expect(holdOrb({ state: "learning", since: 0 }, "attention", 50).shown.state).toBe("attention");
-    // A pause someone just chose shows at once too (found in the real house).
+    // A pause someone just chose shows at once too (found in a real house).
     expect(holdOrb({ state: "attention", since: 0 }, "paused", 50).shown.state).toBe("paused");
   });
 });

@@ -1,9 +1,7 @@
-"""Temperaturen per ruimte (E7.2), as the administrator of the real house asked: "Net als
-Standen en 'Uit als er niemand meer is', zou ik dat ook voor 'Klimaat' willen voor apparaten
-waarbij je de temperatuur kan instellen ... welke temperatuur als men thuis is, en welk
-temperatuur als men weg is, en welk temperatuur als je gaat slapen", with sliders in half
-degrees. From the user's side: what the thermostat gets in each moment of the house, and the
-window in Brein › Apparaten with its one Bewaren. What each test checks is its docstring."""
+"""Temperaturen per ruimte (E7.2): per room what it should be while people are home, asleep or
+away, with sliders in half degrees. From the user's side: what the thermostat gets in each moment
+of the house, and the window in Brein › Apparaten with its one Bewaren. What each test checks is
+its docstring."""
 
 from __future__ import annotations
 
@@ -245,7 +243,7 @@ def _card(hm: HouseMind, skill: str) -> dict[str, str]:
 
 
 async def test_the_card_says_your_own_temperatures(tmp_path: Path) -> None:
-    """The administrator of the real house saw "op 17,5 °C" on the card while the Temperaturen
+    """The administrator of a real house saw "op 17,5 °C" on the card while the Temperaturen
     window said 20,5° (jouw eigen): the card took a bedroom's start value. With temperatures of
     its own the cards say those – Thuis, Slapen, Weg and 'Pas na' – as the heating does, and
     no longer that HouseMind is still learning which temperature you like."""

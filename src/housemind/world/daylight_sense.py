@@ -1,10 +1,7 @@
 """What each light sensor sees of the day, and the light outside (B-508).
 
-The administrator (30-11-2026): "Sommige millimeterwave-sensoren zitten achter een gordijn, en
-daarmee kan hij de lichtsterkte niet goed bepalen. Maar waarom springt dan het licht elke keer
-aan als het overdag is, waar de zon schijnt?" In the real house a presence sensor's light sensor
-said 0 lux at noon, day after day, and another never more than 21: below the 40 lux that means
-"dark", so the lamps went on in broad daylight.
+A presence sensor behind a curtain says 0 lux at noon, day after day, and another never more than
+20: below the 40 lux that means "dark", so the lamps went on in broad daylight.
 
 Now HouseMind keeps, per light sensor, the most it saw on each of the last days while the sun
 was up and no lamp in its room was on:

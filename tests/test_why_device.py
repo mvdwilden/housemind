@@ -1,4 +1,4 @@
-"""'Waarom niet?' under a device says what HouseMind last did itself. Found in the real house
+"""'Waarom niet?' under a device says what HouseMind last did itself. Found in a real house
 (27-10-2026): HouseMind switched the upstairs hall lights on and off, and 'Waarom niet?' under
 those lamps said "Ik heb hier nog niets mee gedaan" – it only looked at what it left, and not
 at the group the lamps are in. Each test fails without the fix."""

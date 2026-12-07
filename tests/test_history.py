@@ -204,14 +204,14 @@ async def test_switched_off_it_reads_nothing_and_the_screens_say_so(tmp_path: Pa
 
 
 async def test_the_message_is_in_the_readers_language_only(tmp_path: Path) -> None:
-    """Found in the real house: Home Assistant speaks English, the app Dutch, and the message
+    """Found in a real house: Home Assistant speaks English, the app Dutch, and the message
     said "Ik heb 4 dagen uit de historie … Light when entering in the badkamer I already know
     well …": two sentences were written in the house's language beforehand. Now each reader
     gets every sentence in their own language."""
     hm, _clock, _ha = await _house(tmp_path, lambda ha: _evenings(ha, 10))
     assert hm.learning is not None
     hm.learning.start_knowledge.discard("light_on_entry")
-    await hm.set_house_language("en")  # Home Assistant in English, as in the real house
+    await hm.set_house_language("en")  # Home Assistant in English, as in a real house
     await _consent(hm)
     dutch = next(
         n["text"]

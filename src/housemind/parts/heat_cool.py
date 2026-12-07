@@ -8,9 +8,12 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from housemind.brain import room_temps
+from housemind.brain.learning import Learning
 from housemind.brain.room_temps import RoomTemps, after_from, limits, temps_from
 from housemind.brain.skills import SkillEngine, one_setpoint
+from housemind.core.degrees import is_fahrenheit, to_celsius
 from housemind.core.model import Entity, HouseModel, Source, State, StateChange
+from housemind.i18n.catalog import Languages
 from housemind.memory.database import Database
 from housemind.parts import Part
 from housemind.safety.gate import Decision, SafetyGate
@@ -20,6 +23,7 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
+ROOM_MAX_C = 40.0
 HEAT_COOL_ECHO = timedelta(minutes=15)
 
 
@@ -35,6 +39,8 @@ class HeatCoolPart(Part):
         model: HouseModel
         world: World | None
         gate: SafetyGate | None
+        languages: Languages
+        learning: Learning | None
 
     # -- Temperaturen per ruimte (E7.2) ----------------------------------------------------
 
@@ -114,7 +120,8 @@ class HeatCoolPart(Part):
             for mode in room_temps.MODES:
                 if not can[mode]:
                     continue
-                temps = temps_from(raw.get(mode), mode, *can["limits"][mode])
+                low, high = can["limits"][mode]
+                temps = temps_from(raw.get(mode), mode, low, high, self.languages.unit)
                 if temps is None:
                     return False
                 got[mode] = temps
@@ -133,9 +140,22 @@ class HeatCoolPart(Part):
             "wish": {str(k): float(v) for k, v in (kept.get("wish") or {}).items()},
             "away": {str(k): str(v) for k, v in (kept.get("away") or {}).items()},
         }
+        self._known_fahrenheit()
         assert self.skills is not None
         self.skills.hc_wish = self._hc_wish
         self.skills.hc_before = lambda entity_id: self._heat_cool["away"].get(entity_id)
+
+    def _known_fahrenheit(self) -> None:
+        """A house in Fahrenheit that had HouseMind before it knew that unit: what it learned
+        then is in Fahrenheit. No one wants a room above 40 °C, so it is clear which (E1.11)."""
+        if not is_fahrenheit(self.languages.unit):
+            return
+        wishes = self._heat_cool["wish"]
+        wishes.update({e: to_celsius(v) for e, v in wishes.items() if v > ROOM_MAX_C})
+        values = self.learning.values if self.learning is not None else {}
+        for key, (mean, weight, at) in list(values.items()):
+            if key[3] == "temperature" and mean > ROOM_MAX_C:
+                values[key] = (to_celsius(mean), weight, at)
 
     async def _save_heat_cool(self) -> None:
         self._heat_cool_dirty = False
@@ -159,7 +179,8 @@ class HeatCoolPart(Part):
         if sent is None or sent[0] != what or now - sent[2] > HEAT_COOL_ECHO:
             return False
         if isinstance(value, int | float) and isinstance(sent[1], int | float):
-            return abs(float(value) - float(sent[1])) < 0.05
+            # A thermostat in Fahrenheit takes the nearest whole degree: at most 0.28 °C off.
+            return abs(float(value) - float(sent[1])) < 0.3
         return bool(value == sent[1])
 
     async def _heat_cool_change(self, change: StateChange, now: datetime) -> None:

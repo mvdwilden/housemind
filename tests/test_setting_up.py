@@ -1,5 +1,5 @@
 """Setting HouseMind up (E13.4, E13.5, E13.7, E13.9, E13.10),
-asked for by the administrator of the real house: after a
+asked for by the administrator of a real house: after a
 new installation and after the factory settings there is only a start screen until the
 administrator sets HouseMind up – the introduction, the link, Vesta and her own Assist pipeline
 in the language HA shows the administrator (Dutch, English, German or French, else English),
@@ -196,7 +196,7 @@ async def _integration(ws: Any) -> dict[str, Any]:
 async def test_the_link_counts_only_when_ha_really_reaches_housemind(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """In the real house the link step looked done after the factory settings, while Home
+    """In a real house the link step looked done after the factory settings, while Home
     Assistant asked with the old key and was refused. Now the step says "Gekoppeld" only when
     HA reaches HouseMind with the right key; an old key is told, and HA gets the new one
     through discovery – not more than once in ten minutes."""
@@ -436,7 +436,7 @@ async def test_when_finishing_fails_the_screen_shows_the_two_clicks_in_ha(
 
 
 async def test_the_link_status_comes_also_while_ha_restarts(tmp_path: Path) -> None:
-    """Found in the real house: right after "Koppelen" HA went away for its restart, and the
+    """Found in a real house: right after "Koppelen" HA went away for its restart, and the
     screen got no status at all ("Message integration failed"). Now it gets one."""
     hm, _clock, ha = await start(tmp_path)
     ha.restarting = True
@@ -448,7 +448,7 @@ async def test_the_link_status_comes_also_while_ha_restarts(tmp_path: Path) -> N
 async def test_a_screen_that_opens_while_ha_restarts_still_gets_its_hello(
     tmp_path: Path,
 ) -> None:
-    """Found in the real house: the page opened while HA restarted, and its hello failed
+    """Found in a real house: the page opened while HA restarted, and its hello failed
     ("Message hello failed"), so it showed nothing. Now the people stay as they were."""
     hm, _clock, ha = await start(tmp_path)
     known = list(hm._people)
@@ -466,7 +466,7 @@ async def test_a_screen_that_opens_while_ha_restarts_still_gets_its_hello(
 async def test_an_old_announcement_never_stays_behind(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Found in the real house: after the factory settings HA still offered HouseMind under
+    """Found in a real house: after the factory settings HA still offered HouseMind under
     "Ontdekt" with the key from before, and confirming it was refused. Now HouseMind takes
     back its earlier announcement before a new one, and all of them at the factory settings;
     and the integration takes the current key from the App's own file next to it."""

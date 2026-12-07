@@ -103,7 +103,7 @@
       <div data-tour="readiness"><Readiness parts={snap.readiness ?? []} others={snap.readinessOther ?? []} lang={snap.language} {t} {onlimit} {send} onmore={onmore ? () => onmore("leren-klaar-voor-autonomie") : undefined} roomIcons={roomIcons(snap.rooms)} /></div>
     {:else if current === "rules"}
       <!-- House rules (E4.30): part of Brein from level 3 (redesign step 3). -->
-      <div data-tour="rules"><Rules rules={snap.rules ?? []} rooms={snap.rooms ?? []} {t} {send} /></div>
+      <div data-tour="rules"><Rules rules={snap.rules ?? []} heat={snap.ruleDegrees} rooms={snap.rooms ?? []} {t} {send} /></div>
     {:else if current === "rhythm" && snap.rhythm}
       <RhythmCard rhythm={snap.rhythm} lang={snap.language} {t}>
         <LaterCard {later} {t} {ontest} />

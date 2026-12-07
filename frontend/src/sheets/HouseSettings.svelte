@@ -149,7 +149,7 @@
           </label>
           {#if settings.history?.available}<p class="muted">{t("ui.history.keeps", { days: settings.history.available })}</p>{/if}
           <HistoryProgress view={settings.history} {t} />
-          {#if settings.history?.state !== "reading" && historyLine(settings.history, t)}<p class="muted">{historyLine(settings.history, t)}</p>{/if}
+          {#if settings.history?.state !== "reading" && historyLine(settings.history, t, lang)}<p class="muted">{historyLine(settings.history, t, lang)}</p>{/if}
           {#if settings.consentLearning && settings.historyLearning !== false && settings.history?.state !== "reading"}
             <button onclick={() => { send({ type: "history_again" }); setTimeout(() => get("settings"), 500); }}>{t("ui.history.again")}</button>
           {/if}

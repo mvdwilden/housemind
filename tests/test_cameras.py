@@ -358,7 +358,7 @@ async def test_a_detection_is_kept_as_a_kind_a_room_and_a_time_for_30_days(
 
 
 def test_names_as_a_real_house_gives_them() -> None:
-    """Found in the real house (20-10-2026): Dutch sensor names such as "Rookalarm
+    """Found in a real house (20-10-2026): Dutch sensor names such as "Rookalarm
     gedetecteerd" without a class, event entities whose type only says "detected" (the kind is
     in their own name), NFC and fingerprint events, and "Spreken gedetecteerd"."""
 
@@ -404,7 +404,7 @@ def test_names_as_a_real_house_gives_them() -> None:
 
 
 async def test_a_ring_reported_twice_is_one_ring(tmp_path: Path) -> None:
-    """Found in the real house: the doorbell is an event entity and a binary sensor; one
+    """Found in a real house: the doorbell is an event entity and a binary sensor; one
     ring is one ring, not "2 keer aangebeld"."""
     hm, clock, ha = await start(tmp_path)
     assert hm.cameras is not None

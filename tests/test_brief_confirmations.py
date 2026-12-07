@@ -1,4 +1,4 @@
-"""Short confirmations in the header (E11.25, wish from the real house, 21-10-2026): "Bewaard"
+"""Short confirmations in the header (E11.25, wish from a real house, 21-10-2026): "Bewaard"
 and "Gedaan" came as a notice with an Oké button. Now the server says which ones are short –
 those are plain text in the header for 2 seconds – and a longer message, such as an error or
 an explanation, stays a notice. Each test fails without it; what it checks is its docstring."""

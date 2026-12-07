@@ -1,10 +1,7 @@
 """Home Assistant netjes is a page of its own in the menu, only for an administrator on Expert
-(E14.1, B-363), in a real browser. The administrator's wish (02-11-2026): "Kan je ‘Home
-Assistant netjes’ verplaatsen naar het menu links, en enkel zichtbaar voor de expert? Dan is
-deze pagina duidelijker te lezen; nu staat het in een pop-up venster en het maakt alles zo
-klein." So: on a computer in the menu on the left, on a phone a fifth tab, with the width of
-the page; no longer a group in House settings. Below Expert, ‘Bekijken’ on one of its messages
-still shows it, in a window of its own.
+(E14.1, B-363), in a real browser. It was a small window. On a computer in the menu on the left, on
+a phone a fifth tab, with the width of the page; no longer a group in House settings. Below Expert,
+‘Bekijken’ on one of its messages still shows it, in a window of its own.
 
 Runs only on request, like tests/test_ui.py: ``uv run pytest -m ui tests/test_ui_tidy_page.py``
 (needs a built frontend and ``uv run playwright install chromium`` once)."""

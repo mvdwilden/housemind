@@ -1,5 +1,5 @@
 """The alarm in the Logboek (E9.12) and the house back after it is switched off (E9.15), from
-the side of the people at home. Found in the real house on 20 November: the alarm was switched
+the side of the people at home. Found in a real house on 20 November: the alarm was switched
 on at 19:52, went off at 19:53 and was switched off 30 seconds later. The Logboek showed no
 switching on or off, and under the emergency message 117 lines "Ik heb … aangedaan, omdat het
 past bij wat ik in huis zag"; afterwards every lamp stayed on. Each test fails without the

@@ -1,4 +1,4 @@
-// "Klaar voor autonomie?" with one list under the overview (wish from the real house): every
+// "Klaar voor autonomie?" with one list under the overview (wish from a real house): every
 // skill × room of all parts together, to search, filter (part, room, step, ready) and group
 // (part, room, step), the same way as Apparaten en entiteiten. Before, each part had its own
 // fold-out list "Per kamer", and a house with 35 rows in 14 rooms got very long.

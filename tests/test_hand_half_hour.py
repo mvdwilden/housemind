@@ -1,9 +1,7 @@
-"""A change by hand holds half an hour at most (E4.17), as the administrator of the real house
-asked: "zodra ik handmatig de verlichting aanpas ... laat HouseMind dit voor een lange periode
-met rust, maar ik wil dat je het maximaal een half uur met rust laat en daarna weer overneemt."
-Before, a lamp someone switched by hand or in the app was left alone for up to four hours while
-someone was there. From the user's side: the lamp itself, and whether HouseMind may act on it.
-What each test checks is its docstring."""
+"""A change by hand holds half an hour at most (E4.17); then HouseMind takes over again. Before, a
+lamp someone switched by hand or in the app was left alone for up to four hours while someone was
+there. From the user's side: the lamp itself, and whether HouseMind may act on it. What each test
+checks is its docstring."""
 
 from __future__ import annotations
 

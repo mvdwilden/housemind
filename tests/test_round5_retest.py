@@ -92,7 +92,7 @@ async def test_the_orb_per_viewer_and_what_a_tap_says(tmp_path: Path) -> None:
 
 
 async def test_a_chosen_pause_shows_grey_also_while_a_message_waits(tmp_path: Path) -> None:
-    """In the real house Vesta stayed orange ("Let op") after a pause, because a message was
+    """In a real house Vesta stayed orange ("Let op") after a pause, because a message was
     waiting. A pause someone chose now shows grey and a tap says so; danger still wins."""
     hm, _ha, clock = await _start(tmp_path)
     assert hm.world is not None

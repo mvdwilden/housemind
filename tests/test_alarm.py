@@ -189,7 +189,7 @@ async def test_with_two_alarms_and_none_in_use_an_administrator_chooses_once(
 
 
 async def test_the_alarm_in_use_is_taken_by_itself(tmp_path: Path) -> None:
-    """E9.10, a wish from the real house: two alarms, only one was switched on in the last
+    """E9.10, a wish from a real house: two alarms, only one was switched on in the last
     days (Home Assistant's history). HouseMind takes that one by itself – no question – and
     House settings says so. An administrator's choice always wins over it."""
     hm, clock, ha = await start(tmp_path)

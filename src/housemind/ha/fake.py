@@ -35,6 +35,7 @@ from housemind.ha.adapter import (
 )
 from housemind.ha.source import SourceTracker
 from housemind.ha.translate import _as_list, _walk, parse_automation, parse_script, parse_trigger
+from housemind.ha.units import Units
 
 OWN_USER_ID = "housemind-app-user"
 PERSON_USER_ID = "demo-person"
@@ -216,6 +217,9 @@ class FakeHomeAssistant:
         self.model = model
         self.states = dict(states)
         self.config = config or HAConfig(version="2026.10.0", language="en", country="NL")
+        # A house in Fahrenheit: ``states`` is what Home Assistant itself says, in its own
+        # units; HouseMind gets its own (E1.11).
+        self.units = Units(self.config.temperature_unit)
         self.energy = energy or {}
         self.solar_forecast_wh: dict[datetime, float] = {}  # hour start -> Wh (demo)
         self.calls: list[tuple[str, str, dict[str, Any]]] = []
@@ -322,7 +326,7 @@ class FakeHomeAssistant:
             await listener(True)
 
     async def load_model(self) -> HouseModel:
-        return HouseModel(
+        model = HouseModel(
             floors=dict(self.model.floors),
             areas=dict(self.model.areas),
             devices=dict(self.model.devices),
@@ -330,14 +334,18 @@ class FakeHomeAssistant:
             labels=dict(self.model.labels),
             categories=dict(self.model.categories),
         )
+        return self.units.model(model)
 
     async def get_states(self) -> dict[str, State]:
-        return dict(self.states)
+        return {e: self.units.state(state) or state for e, state in self.states.items()}
+
+    def in_ha_units(self, action: str, entity_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        return self.units.action(action, entity_id, data)
 
     async def call_action(
         self, action: str, entity_id: str, data: dict[str, Any] | None = None
     ) -> ActionResult:
-        data = dict(data or {})
+        data = self.units.action(action, entity_id, dict(data or {}))
         if self.down:
             return ActionResult(ok=False, error="not connected")
         self.calls.append((action, entity_id, data))
@@ -377,7 +385,7 @@ class FakeHomeAssistant:
 
     async def automations(self) -> list[HAAutomation]:
         return [
-            parse_automation(self.states[entity_id], config)
+            self.units.automation(parse_automation(self.states[entity_id], config))
             for entity_id, config in self.automation_configs.items()
             if entity_id in self.states
         ]
@@ -394,7 +402,7 @@ class FakeHomeAssistant:
             if last is not None:
                 out.append(replace(last, at=start))
         out += [c for c in kept if start < c.at < end]
-        return out
+        return self.units.history(out)
 
     async def history_start(self) -> datetime | None:
         return min((c.at for c in self.recorded), default=None)
@@ -413,7 +421,7 @@ class FakeHomeAssistant:
 
     async def scripts(self) -> list[HAScript]:
         return [
-            parse_script(self.states[entity_id], config)
+            self.units.script(parse_script(self.states[entity_id], config))
             for entity_id, config in self.script_configs.items()
             if entity_id in self.states
         ]
@@ -462,10 +470,10 @@ class FakeHomeAssistant:
         return ActionResult(ok=True)
 
     async def daily_forecast(self, entity_id: str) -> list[dict[str, Any]]:
-        return list(self.forecasts.get(entity_id, []))
+        return self.units.forecast(entity_id, self.forecasts.get(entity_id, []))
 
     async def hourly_forecast(self, entity_id: str) -> list[dict[str, Any]]:
-        return list(self.hourly.get(entity_id, []))
+        return self.units.forecast(entity_id, self.hourly.get(entity_id, []))
 
     async def calendar_events(
         self, entity_id: str, start: datetime, end: datetime
@@ -688,8 +696,8 @@ class FakeHomeAssistant:
         self.states[entity_id] = new
         change = StateChange(
             entity_id,
-            old,
-            new,
+            self.units.state(old),
+            self.units.state(new),
             self.tracker.classify(entity_id, context),
             self.tracker.run_of(context),
         )

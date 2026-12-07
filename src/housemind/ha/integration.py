@@ -305,7 +305,12 @@ class IntegrationLink:
             return []
         gate = self.gate
         never = (gate.state.openers | gate.state.protected_entities) if gate else set()
-        return [item for item in self.energy.fallback() if item.get("entity_id") not in never]
+        # The watchdog calls Home Assistant itself, so in its units (E1.11).
+        return [
+            {**item, "data": self.ha.in_ha_units(item["action"], item["entity_id"], item["data"])}
+            for item in self.energy.fallback()
+            if item["entity_id"] not in never
+        ]
 
     def watchdog_done(self) -> None:
         """The integration's watchdog gave everything back while HouseMind was silent."""

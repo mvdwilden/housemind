@@ -266,7 +266,8 @@ class EmergencyReactions:
                     )
                 )
                 target = None  # its own number counts no more: it was off
-            if isinstance(target, int | float) and target >= FROST_MIN_C:
+            # A thermostat in Fahrenheit takes the nearest whole degree.
+            if isinstance(target, int | float) and target > FROST_MIN_C - 0.3:
                 continue
             out.append(
                 ActionRequest(

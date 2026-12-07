@@ -3,7 +3,7 @@ administrator, 04-12-2026: "leer van wat er gebeurt met afstandsbedieningen die 
 het licht, media, gordijnen, beveiliging of iets anders aan gaan zetten, uit gaan zetten of
 dimmen" – for every Home Assistant installation, not only theirs).
 
-In the real house a lamp in a bedroom was never switched again: an automation that only switched
+In a real house a lamp in a bedroom was never switched again: an automation that only switched
 its own switch to where it already was made HouseMind take that lamp for the residents' own
 switch, and leave it alone for good. Before, a button was only the hand when it switched lamps;
 a remote for the curtains, the music or a scene kept its devices 'alleen kijken'. Now an
@@ -78,7 +78,7 @@ EVENING_CONFIG: dict[str, Any] = {  # a button for the evening: hall lamp, the t
     ],
 }
 SELF = "automation.kitchen_switch_itself"
-SELF_CONFIG: dict[str, Any] = {  # as 'Zolder - Smart Switch Toggle' in the real house
+SELF_CONFIG: dict[str, Any] = {  # a wall switch that toggles itself
     "id": "4003",
     "alias": "Keuken - schakelaar zichzelf",
     "triggers": [
@@ -148,7 +148,7 @@ async def test_a_button_with_music_a_scene_and_a_message_is_the_hand(tmp_path: P
 
 
 async def test_a_switch_that_starts_itself_stays_a_lamp(tmp_path: Path) -> None:
-    """An automation that switches its own switch to where it already is – as in the real
+    """An automation that switches its own switch to where it already is – as in a real
     house – does not make that switch the residents' own: it stays a lamp of the room, and on
     Autonomous HouseMind switches it."""
     hm, clock, ha = await _start(tmp_path, {SELF: SELF_CONFIG})

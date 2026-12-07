@@ -814,7 +814,7 @@ ui:
     when_before: Before a time
     when_after: After a time
     time: Time
-    max_temperature: Maximum temperature (°C)
+    max_temperature: Maximum temperature ({unit})
     category:
       "on": turn on (lights, switches)
       "off": turn off (lights, switches)
@@ -970,8 +970,8 @@ ui:
       own: "your own"
       learned: "learned"
       start: "start value"
-      start_away_heat: "start value: 3° below Home"
-      start_away_cool: "start value: 3° above Home"
+      start_away_heat: "start value: {n}° below Home"
+      start_away_cool: "start value: {n}° above Home"
     after:
       now: "at once"
       minutes: "{n} min"
@@ -2565,7 +2565,7 @@ rules:
   between: "between {start} and {end}"
   readback_never: "I will never {action} {scope} {when}."
   readback_always: "I will always {action} {scope} {when}."
-  readback_limit: "I will never heat warmer than {value} °C {scope} {when}."
+  readback_limit: "I will never heat warmer than {value} {scope} {when}."
   days: # the days a rule holds on (E12.20)
     weekend: "at the weekend"
     weekdays: "on weekdays"
@@ -2597,8 +2597,8 @@ notify:
   automation_given_back:
     one: "The automation {names} is on again. I no longer do this myself, so nothing is left undone."
     other: "The automations {names} are on again. I no longer do this myself, so nothing is left undone."
-  device_hot: "{name} is getting hot: {temperature} °C. A socket or switch that gets this hot can be a fire risk; check what is plugged in. I do nothing else."
-  device_very_hot: "{name} is very hot: {temperature} °C. This can be a fire risk: check it now, and pull the plug if it is safe to do so. I do nothing else."
+  device_hot: "{name} is getting hot: {temperature}. A socket or switch that gets this hot can be a fire risk; check what is plugged in. I do nothing else."
+  device_very_hot: "{name} is very hot: {temperature}. This can be a fire risk: check it now, and pull the plug if it is safe to do so. I do nothing else."
   outside_smoke: "A sensor outside ({area}) heard a smoke alarm. It may come from the neighbours; please check that all is well. I do nothing else."
   outside_carbon_monoxide: "A sensor outside ({area}) heard a carbon monoxide alarm. It may come from the neighbours; please check that all is well. I do nothing else."
   outside_gas: "A sensor outside ({area}) reports gas. Please check that all is well. I do nothing else."
@@ -2632,7 +2632,7 @@ notify:
     offline_safety: "{device} no longer answers. It is a safety sensor: please look at it soon."
     filter: "The filter of {device} needs replacing soon."
     lux_blind: "The light sensor {where} sees no daylight by day, perhaps because of a curtain. There I now follow the sun, the weather and the cameras outside. If you would rather it were not read at all, say at Brain › What I know that it measures something else."  # B-508
-    boiler_cold: "{device} has not heated the water for more than a day: it is {value}°, while it is set to {target}°. Check the device or its app for a fault, or whether the power is off."  # E7.7
+    boiler_cold: "{device} has not heated the water for more than a day: it is {value}, while it is set to {target}. Check the device or its app for a fault, or whether the power is off."  # E7.7
     air_stuffy: "The air {where} is stuffy ({value} ppm CO₂). Open a window or the door for a while."  # E7.6
     water_night: "Last night water ran away every hour, also when nobody used any: about {litres} litres between 1 and 5 o'clock. Perhaps a tap is dripping or the toilet keeps running."  # E9.27
     rain_soon:  # E9.28
@@ -2710,7 +2710,7 @@ notify:
       other: " I turned on {count} lights."
     gas_valve: " I am closing the gas valve."
     water_valve: " I am closing the water valve."
-    frost_heat: " The heating there is set to at least 8 °C."
+    frost_heat: " The heating there is set to at least {temperature}."
     alarm_covers: " I am opening the window coverings."
     fire_covers: " I am opening the shutters and curtains you chose, so you can get out."  # E9.9
     air_off: " I am switching the air conditioning off, so the smoke is not blown around."
@@ -2898,6 +2898,7 @@ energy:
     cost_today: "Electricity cost {cost} so far today."
   step:
     boiler_heat: making extra hot water
+    boiler_heat_which: "making extra hot water with {device}"
     heat_pump_preheat: preheating
     appliance_start: "starting {device}"
     export_limit: limiting what is given back
@@ -3491,7 +3492,7 @@ help:
     q29: "Does HouseMind switch the alarm on or off?"
     a29: "{name} only asks: ‘Shall I set the alarm to away?’ when everyone has left, and ‘to night’ when the house goes to sleep. HouseMind never switches it off. Which alarm it is, you choose in House settings › House › Security."
     q30: "How does HouseMind handle the heating?"
-    a30: "Calmly. When nobody has been home for more than a day, the heating goes 3 degrees lower, not below 15 °C. If a room stays too cold, HouseMind sets the thermostat a little higher. What you set yourself, it remembers as your wish."
+    a30: "Calmly. When nobody has been home for more than a day, the heating goes 3 °C (5 °F) lower, not below 15 °C (59 °F). If a room stays too cold, HouseMind sets the thermostat a little higher. What you set yourself, it remembers as your wish."
     q31: "I get too many messages. What can I do?"
     a31: "Every message has ‘I'll look into it’ and ‘Later’. ‘Later’ puts it away for a while. An administrator also has ‘Don't show again’: it switches that kind off for everyone at home, except emergencies. Logbook still has them as ‘not shown’. An administrator brings them back with ‘Show again’, in Logbook or in House settings › House."
     q32: "Why does a room still say someone is there?"
@@ -3637,6 +3638,7 @@ help:
     q28: "How do I set the levels of a lamp?"  # Standen voor lampen (E5.11)
     a28: "Every lamp dims differently: 40% is still bright on one lamp and dusk on another. That is why every lamp has four levels: Dimmed, Normal, Bright and Full. As an administrator on Expert, open the Devices and entities tab in Brain, and tap ‘Levels’ at a lamp. Move each level to the percentage that feels right on that lamp, and choose its colour: it follows the day's rhythm, or you fix it from warm to white. With ‘Try’ the lamp itself goes to that level; ‘Show all four’ goes through them. While the window is open, HouseMind leaves the lamp alone. With ‘Done’ or when you close the window, it is back as it was. Tap ‘Save’: that is only for this lamp. With ‘Try a level’ at a room you see whether all lamps there match. HouseMind then speaks in levels: ‘Shall I set the dining room to Dimmed?’"
 daily_words:
+  fault_danger: "overheat, overtemperature, over temperature, overcurrent, over current, overpower, over power, overvoltage, over voltage, overload"  # a device's own fault that can be dangerous (E9.29)
   camera_dark: "is dark, dark"  # a camera's own sensor that says it is dark (30-11-2026)
   grid_meter: "import, imported, delivered, consumption, consumed, electricity meter, energy meter, smart meter, grid"  # what a grid meter is called (Check-up, B-267)
   not_grid_meter: "daily, heating, cooling, heat pump, cost, price, returned, export, exported, produced, production, solar, battery, discharge, month, today, week, year, gas, water"  # what makes it no grid meter
@@ -3882,7 +3884,7 @@ report:
     base: "Base load at night: about {watts} W."
     thoughts: "Decisions: {proposed} proposed, {denied} stopped by the safety gate."
 tablet:
-  weather: "{temp} °C, {condition}"
+  weather: "{temp}, {condition}"
 integration:
   # "Besparing" in HA while HouseMind still measures (E8.7).
   measuring:

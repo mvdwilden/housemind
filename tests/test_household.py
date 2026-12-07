@@ -147,7 +147,7 @@ async def test_a_tv_nobody_watches_is_only_ever_a_proposal(tmp_path: Path) -> No
 
 
 async def test_only_a_tv_is_switched_off_not_a_doorbell_or_a_speaker(tmp_path: Path) -> None:
-    """E3.5, from the real house: a doorbell, a camera, a speaker and an amplifier are media
+    """E3.5, from a real house: a doorbell, a camera, a speaker and an amplifier are media
     players too, and HouseMind asked whether it might switch off the doorbell. Now only a TV –
     Home Assistant's type, or no type and a TV word in its name. A room where it once saw
     something else keeps no line for it on 'Klaar voor autonomie?'."""

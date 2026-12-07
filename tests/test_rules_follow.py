@@ -245,7 +245,7 @@ async def test_a_question_only_for_who_sees_the_list(tmp_path: Path) -> None:
 
 
 async def test_a_lamp_housemind_leaves_alone_keeps_its_rule(tmp_path: Path) -> None:
-    """Found in the real house: a bedroom whose light is the residents' own switch, worked with
+    """Found in a real house: a bedroom whose light is the residents' own switch, worked with
     a button. HouseMind leaves that switch alone (E4.20), so no new rule comes for it – but a
     rule an administrator set there is no rule whose device went: it stays, and nothing of it
     is forgotten."""

@@ -1,15 +1,13 @@
-"""How Vesta names things, checked against the real house (B-507). The administrator's wish
-(29-11-2026): "Kan je alle apparaten nakijken in apparaten en kijk voornamelijk naar de
-benamingen en of ze wel overeenkomen … Kijk even of anderen ook verkeerd staan en fix het
-maar." In Brein › Apparaten, "Hoe Vesta het zegt" had, for the real house:
+"""How Vesta names things in a house with many of them (B-507). "Hoe Vesta het zegt" in Brein ›
+Apparaten had:
 
-- five curtains "een van de gordijnen", as the helper "Gordijnen automatisch" counted as a
+- five curtains "een van de gordijnen", as the helper "Gordijnen op tijd" counted as a
   second curtain in each room;
 - eight lamps that were all "de lamp boven de eettafel", and two terrace lamps both "de lamp
   links op het terras" (left above, left below);
 - "de lamp in de kast" in two bedrooms, and the bathroom's "de lamp op de wc" next to the WC;
 - a person as "van der": what was left of a resident's full name;
-- "TERRAS zonwering" in the meter cupboard as "de zonwering in de meterkast";
+- "TERRAS zonnescherm" in the meter cupboard as "het zonnescherm in de meterkast";
 - a gong button and HouseMind's own choice as "de sensor" / "een van de sensoren";
 - a Zigbee group's scene as "een van de lampen".
 
@@ -43,7 +41,7 @@ def _entity(
 
 
 def _rooms(ha: Any, clock: SimulatedClock) -> None:
-    """The real house's rooms and things, in the demo house's rooms where they fit."""
+    """The demo house with more rooms and things in them, whose names are easily mixed up."""
     for area_id, name in (
         ("wc", "WC"),
         ("terrace", "Terras"),
@@ -57,7 +55,7 @@ def _rooms(ha: Any, clock: SimulatedClock) -> None:
         ha,
         clock,
         "input_boolean.kitchen_curtains_auto",
-        "Keuken - Gordijnen automatisch",
+        "Keuken - Gordijnen op tijd",
         "kitchen",
     )
     # Eight lamps above the dining table, one more lamp in that room.
@@ -75,7 +73,7 @@ def _rooms(ha: Any, clock: SimulatedClock) -> None:
     _thing(ha, clock, "light.bath_wc", "Badkamer - WC Lamp 1", "bathroom", ("M", "Bulb"))
     _thing(ha, clock, "light.wc_lamp", "WC - Lamp 1", "wc", ("M", "Bulb"))
     # A relay in the meter cupboard for the terrace's awning.
-    _entity(ha, clock, "switch.terrace_awning", "TERRAS zonwering", "meter")
+    _entity(ha, clock, "switch.terrace_awning", "TERRAS zonnescherm", "meter")
     # A media player without a room, named after the music room.
     _entity(ha, clock, "media_player.music", "Muziekkamer", None, state="idle")
     # A gong button on a device that only measures.
@@ -99,7 +97,7 @@ async def test_a_helper_is_not_one_curtain_more(tmp_path: Path) -> None:
     hm, rows = await _names(tmp_path)
     assert rows["cover.kitchen_curtains"] == "het gordijn in de keuken"
     assert hm.names.device("input_boolean.kitchen_curtains_auto", "nl") == (
-        "Keuken Gordijnen automatisch"
+        "Keuken Gordijnen op tijd"
     )
     await hm.stop()
 
@@ -126,10 +124,10 @@ async def test_a_spot_another_room_has_too_names_its_room(tmp_path: Path) -> Non
 
 
 async def test_a_room_in_the_name_is_where_it_is(tmp_path: Path) -> None:
-    """The awning's relay in the meter cupboard is "de zonwering op het terras"; a player
+    """The awning's relay in the meter cupboard is "het zonnescherm op het terras"; a player
     without a room, named after the music room, is in the music room."""
     hm, rows = await _names(tmp_path)
-    assert rows["switch.terrace_awning"] == "de zonwering op het terras"
+    assert rows["switch.terrace_awning"] == "het zonnescherm op het terras"
     assert hm.names.device("media_player.music", "nl").endswith("in de muziekkamer")
     await hm.stop()
 
@@ -168,7 +166,7 @@ async def test_a_groups_scene_is_its_lamps(tmp_path: Path) -> None:
 
 
 def _spots(ha: Any, clock: SimulatedClock) -> None:
-    """The real house's groups with a spot of their own (30-11-2026): the coat rack in the hall,
+    """A real house's groups with a spot of their own (30-11-2026): the coat rack in the hall,
     the kitchen island, a walk-in closet in a bedroom, and a lamp in the cupboards."""
     group = ("Zigbee2MQTT", "Group")
     bulb = ("M", "Bulb")

@@ -241,8 +241,8 @@ def test_energy_findings_keep_the_time_they_were_first_seen() -> None:
     assert card.since.isoformat() == earlier and card.heavy  # HouseMind uses the grid meter
 
 
-def test_the_grid_meter_found_in_the_real_house() -> None:
-    """Found in the real house: the smart meter's readings are called "Verbruik laag tarief" and
+def test_the_grid_meter_among_other_meters() -> None:
+    """The smart meter's readings are called "Verbruik laag tarief" and
     "Verbruik hoog tarief" ("tarief" is no price: a price is no energy meter), and a heat pump's
     daily consumption for heating is no grid meter."""
     from pathlib import Path
@@ -256,8 +256,8 @@ def test_the_grid_meter_found_in_the_real_house() -> None:
         "sensor.dsmr_reading_electricity_delivered_1": "Verbruik laag tarief",
         "sensor.dsmr_reading_electricity_delivered_2": "Verbruik hoog tarief",
         "sensor.dsmr_reading_electricity_returned_1": "Teruggeleverd laag tarief",
-        "sensor.altherma_climatecontrol_heating_daily_electrical_consumption": (
-            "Altherma ClimateControl Dagelijks elektriciteitsverbruik verwarmen"
+        "sensor.heat_pump_heating_daily_electrical_consumption": (
+            "Warmtepomp Dagelijks elektriciteitsverbruik verwarmen"
         ),
     }
     model = HouseModel()
