@@ -6,6 +6,9 @@ In this order: the icon a person chose for the room in Home Assistant, when it s
 the special rooms ("mdi:piano"); the name of the room, with the words of every loaded language
 ("Muziekkamer"); its role; the icon once more, for a room whose name says nothing ("mdi:bed").
 What is left gets ``other``: a friendly room without a purpose.
+
+From the same words: what stands around the house in the living house (E11.54) – a garage, a
+terrace, a garden.
 """
 
 from __future__ import annotations
@@ -80,6 +83,13 @@ ICON_ROLES = {
 }  # fmt: skip
 
 
+# Around the house (E11.54): the words of ``house_outdoors.*``, which count at the start and at
+# the end of a word ("Achtertuin").
+OUTDOOR_PARTS = ("garage", "terrace", "garden")
+OUTDOOR_WORDS = (*OUTDOOR_PARTS, "high")  # high: a balcony, a roof terrace – not on the ground
+GARDEN_ICONS = re.compile(r"mdi:(flower|tree|pine-tree|grass|sprout|leaf|tulip|mower|robot-mower)")
+
+
 def from_icon(icon: str | None) -> str | None:
     """The special room an icon of Home Assistant speaks of, or ``None``."""
     name = icon.split(":", 1)[1].lower() if icon and ":" in icon else ""
@@ -90,6 +100,16 @@ def from_icon(icon: str | None) -> str | None:
     return None
 
 
+def _words(languages: Languages, key: str) -> list[str]:
+    """The words of every loaded language under one key."""
+    found: set[str] = set()
+    for texts in languages.languages.values():
+        raw = texts.get(key)
+        if isinstance(raw, str):
+            found |= {w.strip().lower().replace("-", " ") for w in raw.split(",") if w.strip()}
+    return sorted(found)
+
+
 class RoomDrawings:
     """Chooses the drawing of a room; the words come from the language files
     (``room_drawings.*``), compiled once. Kept per room until what it depends on changes."""
@@ -97,16 +117,17 @@ class RoomDrawings:
     def __init__(self, languages: Languages) -> None:
         self.words: dict[str, re.Pattern[str]] = {}
         for kind in SPECIAL:
-            found: set[str] = set()
-            for texts in languages.languages.values():
-                raw = texts.get(f"room_drawings.{kind}")
-                if isinstance(raw, str):
-                    found |= {
-                        w.strip().lower().replace("-", " ") for w in raw.split(",") if w.strip()
-                    }
+            found = _words(languages, f"room_drawings.{kind}")
             if found:
-                self.words[kind] = re.compile("|".join(_pattern(w) for w in sorted(found)))
+                self.words[kind] = re.compile("|".join(_pattern(w) for w in found))
+        self.outside: dict[str, re.Pattern[str]] = {}
+        for part in OUTDOOR_WORDS:
+            found = _words(languages, f"house_outdoors.{part}")
+            if found:
+                parts = (rf"\b{re.escape(w)}|{re.escape(w)}\b" for w in found)
+                self.outside[part] = re.compile("|".join(parts))
         self._kept: dict[tuple[object, ...], str] = {}
+        self._parts: dict[tuple[object, ...], tuple[str, ...]] = {}
 
     def of(self, area: Area, role: str | None) -> str:
         key = (area.id, area.name, area.aliases, area.icon, role)
@@ -131,3 +152,41 @@ class RoomDrawings:
         if role != "other":
             return role
         return ICON_ROLES.get(from_ha(area.icon) or "", "other")
+
+    def outdoors(self, area: Area, role: str | None) -> tuple[str, ...]:
+        """Which part of the living house this room is: ``garage``, ``terrace`` or ``garden`` –
+        two for "Tuin en terras", none for a room indoors, a balcony or the driveway."""
+        key = (area.id, area.name, area.aliases, area.icon, role)
+        kept = self._parts.get(key)
+        if kept is None:
+            if len(self._parts) > 1000:
+                self._parts.clear()
+            kept = self._parts[key] = self._around(area, role or "other")
+        return kept
+
+    def _around(self, area: Area, role: str) -> tuple[str, ...]:
+        if role not in OUTDOORS:
+            return ()
+        name = " ".join((area.name, *area.aliases)).replace("_", " ").replace("-", " ").lower()
+
+        def says(part: str) -> bool:
+            pattern = self.outside.get(part)
+            return pattern is not None and pattern.search(name) is not None
+
+        # A shed ("Schuur", "Tuinhuis") and a carport are no garage, a "Tuinkamer" is no garden –
+        # but a "Garage met werkplaats" is a garage.
+        kind = self.of(area, role)
+        if says("garage") or (role == "garage" and kind not in ("workshop", "driveway")):
+            return ("garage",)
+        icon = area.icon or ""
+        if role == "garage" or kind in ("workshop", "conservatory"):
+            return ()
+        if says("high"):
+            return ()
+        # The name goes before the icon: Home Assistant has no icon of a terrace, so a room called
+        # that often has the one of a balcony.
+        terrace = says("terrace") or (kind == "terrace" and not icon.startswith("mdi:balcony"))
+        garden = says("garden") or (
+            role == "outside" and not terrace and GARDEN_ICONS.match(icon) is not None
+        )
+        return tuple(p for p, found in (("terrace", terrace), ("garden", garden)) if found)

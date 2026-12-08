@@ -8,6 +8,7 @@ Playwright's Chromium)."""
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import functools
 import http.server
 import json
@@ -148,12 +149,67 @@ async def test_huis_looks_like_its_design(tmp_path: Path) -> None:
         await browser.close()
 
 
+async def test_the_whole_house_is_in_sight_on_every_screen(tmp_path: Path) -> None:
+    """A house with everything – a garage, a garden, a terrace, a battery and a car – is never cut
+    off by the edge, and no card or button lies over the car: not on a computer either."""
+    async with _served(tmp_path) as (url, demo), playwright.async_playwright() as p:
+        areas = demo.hm.model.areas
+        areas["driveway"] = dataclasses.replace(areas["driveway"], name="Terras")
+        browser = await p.chromium.launch()
+        cards, phone = "main > .news, main .stack > *, main .mind", ".hero .status"
+        footer, buttons = ".tablet footer", ".ask-vesta"
+        for level, size, over in (
+            *((2, size, cards) for size in ((1920, 1080), (1570, 860), (1024, 768), (820, 1180))),
+            *((2, size, phone) for size in ((390, 844), (360, 740))),
+            *((2, size, footer) for size in ((1280, 800), (1024, 768), (1024, 600), (800, 1280))),
+            *((1, size, buttons) for size in ((1440, 900), (820, 1180))),
+        ):
+            wall = {"housemind.tablet": "living"} if over == footer else {}
+            page = await _page(browser, url, level, size, **wall)
+            scene = page.locator("[data-scene]")
+            await scene.locator("[data-part='garden']").wait_for(state="attached")
+            if wall:
+                await page.mouse.click(size[0] / 2, size[1] / 2)  # a touch wakes it
+            await page.locator(over).first.wait_for()
+            parts = set(await page.evaluate(PARTS))
+            assert {"garage", "terrace", "garden", "car", "battery", "solar"} <= parts, size
+            place = await scene.bounding_box()
+            tops = [await o.bounding_box() for o in await page.locator(over).all()]
+            edge = min(float(b["y"]) for b in tops if b)  # what lies over the picture first
+            for part in ("car", "battery", "garage", "terrace", "solar"):
+                box = await scene.locator(f"[data-part='{part}']").first.bounding_box()
+                where = (level, size, part, box, edge)
+                assert box["y"] >= place["y"] and box["x"] >= place["x"], where
+                assert box["x"] + box["width"] <= place["x"] + place["width"], where
+                assert box["y"] + box["height"] <= edge + 4, where
+            await page.context.close()
+        await browser.close()
+
+
+async def test_the_garage_and_the_garden_have_light_when_a_lamp_there_is_on(tmp_path: Path) -> None:
+    async with _served(tmp_path) as (url, demo), playwright.async_playwright() as p:
+        browser = await p.chromium.launch()
+        page = await _page(browser, url, 2, (1440, 900))
+        await page.wait_for_selector(".picture [data-part='garage']", state="attached")
+        for lamp, name in (("light.garage", "garage"), ("light.garden", "garden")):
+            await demo.house.ha.simulate(lamp, "on")
+            await page.wait_for_function(f"() => ({LIGHT})('{name}') !== '0'", timeout=4000)
+            await demo.house.ha.simulate(lamp, "off")
+            await page.wait_for_function(f"() => ({LIGHT})('{name}') === '0'", timeout=4000)
+        # The door of the garage, as it is.
+        assert await page.locator(".picture [data-open='garage']").count() == 0
+        await demo.house.ha.simulate("cover.garage_door", "open")
+        await page.wait_for_selector(".picture [data-open='garage']", state="attached")
+        await browser.close()
+
+
 async def test_a_house_without_panels_does_not_get_them(tmp_path: Path) -> None:
     async with _served(tmp_path, "simple") as (url, _), playwright.async_playwright() as p:
         browser = await p.chromium.launch()
         page = await _page(browser, url, 2, (390, 844))
         await page.wait_for_selector(".picture [data-window='living']", state="attached")
-        assert not {"solar", "battery", "charger", "car"} & set(await page.evaluate(PARTS))
+        none = {"solar", "battery", "charger", "car", "garage", "terrace", "garden"}
+        assert not none & set(await page.evaluate(PARTS))
         await browser.close()
 
 
@@ -207,9 +263,10 @@ async def test_the_example_in_the_demo_house(tmp_path: Path) -> None:
 
             await press("show.sky.snowy")
             await tablet.locator("[data-part='snowman']").wait_for(state="attached")
-            assert await tablet.locator("[data-part='solar']").count() > 0
-            await press("show.part.solar")
-            assert await tablet.locator("[data-part='solar']").count() == 0
+            for part in ("solar", "garage", "terrace", "garden"):
+                assert await tablet.locator(f"[data-part='{part}']").count() > 0, part
+                await press(f"show.part.{part}")
+                assert await tablet.locator(f"[data-part='{part}']").count() == 0, part
 
             # Vesta asks, and does it after a yes.
             await time.fill("900")

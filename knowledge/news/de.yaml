@@ -1,5 +1,13 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.32":
+  one: "Das Haus auf deinem Bildschirm hat jetzt eine Garage, eine Terrasse und einen Garten, wenn ihr sie habt."
+  list:
+    - "Heißt ein Raum in Home Assistant Garage, Terrasse oder Garten? Dann steht er jetzt auch beim Haus auf deinem Bildschirm."
+    - "Brennt dort eine Lampe, siehst du das: in der Garage, über der Terrasse und im Garten."
+    - "Ist das Garagentor offen, siehst du das auch, wenn Home Assistant es weiß."
+    - "Auf einem Computer siehst du jetzt das ganze Auto. Vorher lagen die Karten darüber."
+    - "Nach dem Update musst du nichts neu einstellen."
 "0.4.31":
   one: "Der Bildschirm Zuhause ist schöner und ruhiger, und das Licht geht in mehr Räumen von selbst an."
   list:

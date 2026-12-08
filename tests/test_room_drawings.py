@@ -7,7 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from housemind.brain.room_drawings import HA_ICONS, ICON_ROLES, KINDS, SPECIAL, RoomDrawings
+from housemind.brain.room_drawings import (
+    HA_ICONS,
+    ICON_ROLES,
+    KINDS,
+    OUTDOOR_WORDS,
+    SPECIAL,
+    RoomDrawings,
+)
 from housemind.core.model import Area
 from housemind.i18n.catalog import Languages, load_languages
 from housemind.knowledge.area_roles import ROLE_ORDER, area_role, role_words
@@ -129,3 +136,70 @@ def test_every_kind_has_words_in_every_language_and_a_drawing(languages: Languag
     assert special and plain
     drawn = set(re.findall(r"\b([a-z_]+)\b(?=\s*[,:])", special[1] + plain[1]))
     assert set(KINDS) <= drawn, set(KINDS) - drawn
+
+
+@pytest.mark.parametrize(
+    ("name", "parts"),
+    [
+        ("Garage", ("garage",)),
+        ("Dubbele garage", ("garage",)),
+        ("Garage met werkplaats", ("garage",)),
+        ("Terras", ("terrace",)),
+        ("Veranda", ("terrace",)),
+        ("Patio", ("terrace",)),
+        ("Terrasse", ("terrace",)),
+        ("Tuin", ("garden",)),
+        ("Voortuin", ("garden",)),
+        ("Achtertuin", ("garden",)),
+        ("Backyard", ("garden",)),
+        ("Vorgarten", ("garden",)),
+        ("Jardin", ("garden",)),
+        ("Pelouse", ("garden",)),
+        ("Tuin en terras", ("terrace", "garden")),
+        # Something else: not drawn around the house.
+        ("Oprit", ()),
+        ("Buiten", ()),
+        ("Carport", ()),
+        ("Schuur", ()),
+        ("Tuinhuis", ()),
+        ("Tuinkamer", ()),
+        ("Wintertuin", ()),
+        ("Gartenhaus", ()),
+        ("Garden room", ()),
+        ("Balkon", ()),
+        ("Dakterras", ()),
+        ("Roof terrace", ()),
+        ("Slaapkamer tuinkant", ()),
+        ("Slaapkamer boven de garage", ()),
+        ("Woonkamer", ()),
+        ("Kamer 3", ()),
+    ],
+)
+def test_a_garage_a_terrace_and_a_garden_stand_around_the_house(
+    languages: Languages, name: str, parts: tuple[str, ...]
+) -> None:
+    area = Area("a", name)
+    role = area_role(area, role_words(languages))
+    assert RoomDrawings(languages).outdoors(area, role) == parts
+
+
+def test_what_a_person_chose_counts_for_the_garage_and_the_garden_too(languages: Languages) -> None:
+    drawings = RoomDrawings(languages)
+    assert drawings.outdoors(Area("a", "Box 12"), "garage") == ("garage",)  # the role, by a person
+    assert drawings.outdoors(Area("a", "Buiten", icon="mdi:flower"), "outside") == ("garden",)
+    assert drawings.outdoors(Area("a", "Buiten", icon="mdi:grill"), "outside") == ("terrace",)
+    assert drawings.outdoors(Area("a", "Buiten", icon="mdi:balcony"), "outside") == ()
+    # The name goes before the icon: a balcony is the nearest Home Assistant has to a terrace.
+    for role in ("outside", "other"):
+        terrace = Area("a", "Terras", icon="mdi:balcony")
+        assert drawings.outdoors(terrace, role) == ("terrace",)
+        assert drawings.outdoors(Area("a", "Tuin", icon="mdi:balcony"), role) == ("garden",)
+        assert drawings.outdoors(Area("a", "Dakterras", icon="mdi:balcony"), role) == ()
+    assert drawings.outdoors(Area("a", "Buiten", aliases=("Tuin",)), "outside") == ("garden",)
+    assert drawings.outdoors(Area("a", "Boven", icon="mdi:flower"), "bedroom") == ()
+
+
+def test_the_words_around_the_house_are_there_in_every_language(languages: Languages) -> None:
+    for code, texts in languages.languages.items():
+        for part in OUTDOOR_WORDS:
+            assert texts.get(f"house_outdoors.{part}"), (code, part)

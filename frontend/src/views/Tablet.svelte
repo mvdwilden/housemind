@@ -124,7 +124,7 @@
   style:--words={scene.words} style:--veil={scene.veil} style:--ground={scene.ground} onpointerdown={touch} onkeydown={touch}>
   {#if !black}
     <div class="scene" data-scene>
-      <LivingHouse {scene} box="0 96 1280 800" tall={framed ? "540 -200 760 1140" : "540 -120 760 1140"} vesta={look.color} language={snap.language} numbers={awake ? 1 : 0}
+      <LivingHouse {scene} fit={upright ? { top: framed ? -200 : -120, bottom: framed ? 940 : 1020 } : { top: 96, bottom: 896, wide: 1280, at: 0.715 }} vesta={look.color} language={snap.language} numbers={awake ? 1 : 0}
         did={snap.livingHouse?.did} from={orbAt} />
     </div>
     <div class="veil"></div>

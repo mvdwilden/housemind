@@ -13,6 +13,16 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.32 – 07-12-2026
+
+The house on your screen now has a garage, a terrace and a garden, if you have them.
+
+- Is a room in Home Assistant called garage, terrace or garden? Then it is now beside the house on your screen too.
+- If a lamp is on there, you see it: in the garage, above the terrace and in the garden.
+- You also see when the garage door is open, if Home Assistant knows.
+- On a computer you now see the whole car. Before, the cards lay over it.
+- After the update you do not have to set anything up again.
+
 ## 0.4.31 – 07-12-2026
 
 The Home screen is nicer and calmer, and the light goes on by itself in more rooms.

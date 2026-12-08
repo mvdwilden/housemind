@@ -3,17 +3,16 @@
   // moon, the weather, lit windows, and the energy it has. Only to look at: the words beside it
   // say the same, so a screen reader gets one short sentence or nothing.
   import {
-    CLOUD, CLOUDS, cloudStrength, Falling, flowsOf, frontSvg, GABLE, GROUND, houseSvg, LEFT, mix, moonPath, numbersOf, SIZE, STARS, windowAt, type Scene,
+    CLOUD, CLOUDS, cloudStrength, extentOf, Falling, flowsOf, frontSvg, GABLE, GROUND, houseSvg, LEFT, mix, moonPath, numbersOf, SIZE, STARS, windowAt, type Scene,
   } from "../lib/livinghouse";
 
   interface Props {
     scene: Scene;
-    box?: string; // the part of the scene that shows, as an SVG viewBox
-    tall?: string; // the same on a screen that stands upright
-    // Or from this height of the scene to that, as wide as the place is: the house right of the
-    // middle, or in the middle.
-    fit?: { top: number; bottom: number; middle?: boolean };
-    align?: string; // where it holds on to when the screen has another shape
+    // The part of the scene that shows: from this height to that, as wide as the place is, and
+    // always with the whole house and everything it has. `at`: how far to the right the middle of
+    // the house is, beside words; without it, it is in the middle. `covered`: how much of the
+    // place, at the bottom, something lies over. `wide` and `least`: at most and at least so wide.
+    fit: { top: number; bottom: number; at?: number; covered?: number; wide?: number; least?: number };
     vesta: string; // her colour now, in the round window
     language?: string;
     numbers?: number; // how large the small numbers are; 0: none
@@ -22,7 +21,7 @@
     did?: { window: string; at: string } | null; // what Vesta just switched: her light goes there
     from?: HTMLElement | null; // where Vesta is on the screen; else her window in the house
   }
-  let { scene, box = "0 96 1280 800", tall, fit, align = "xMidYMid slice", vesta, language = "en", numbers = 0, label, moving = true, did = null, from = null }: Props = $props();
+  let { scene, fit, vesta, language = "en", numbers = 0, label, moving = true, did = null, from = null }: Props = $props();
 
   const uid = $props.id();
   const id = `${uid}-`;
@@ -31,7 +30,7 @@
   const snow = $derived(scene.weather.snow > 0);
   const snowy = (colour: string, much: number) => (snow ? mix(colour, mix("#32426f", "#f3f8fd", l), much) : colour);
   const house = $derived(houseSvg(scene, id));
-  const front = $derived(frontSvg(scene));
+  const front = $derived(frontSvg(scene, id));
   const flows = $derived(flowsOf(scene));
   const pills = $derived(numbers ? numbersOf(scene, language) : []);
   const gold = $derived(mix("#ffd65c", "#f0a51c", l * 0.8));
@@ -43,15 +42,23 @@
   let width = $state(0);
   let height = $state(0);
   let seen = $state(true);
-  const HOUSE = 915; // the middle of the house in the scene
-  const lower = $derived(Math.max(0, (fit?.top ?? 0) - 80)); // the clouds, where little sky shows above the house
+  const HOUSE = 915; // the middle of the house in the scene, and the top of its roof
+  const ROOF = 295;
+  const lower = $derived(Math.max(0, fit.top - 100)); // the clouds, where little sky shows above the house
   const view = $derived.by(() => {
-    if (!fit) return tall && height > width ? tall : box;
-    const h = fit.bottom - fit.top;
-    const w = height ? Math.round((h * width) / height) : 800;
-    // Beside words the middle of the house is at two thirds, with what stands right of it in view.
-    const left = fit.middle ? HOUSE - w / 2 : Math.max(1325 - w, HOUSE - w * 0.66);
-    return `${Math.round(left)} ${fit.top} ${w} ${h}`;
+    const [first, last] = extentOf(scene);
+    const [across, high, covered] = [width || 1280, height || 800, fit.covered ?? 0];
+    // How much of the scene goes in one pixel. Beside words the house has a little over half.
+    const enough = (fit.bottom - fit.top) / Math.max(1, high - covered);
+    const least = Math.max(fit.least ?? 0, fit.at ? (last + 30 - first) / 0.54 : last - first + 40);
+    const scale = Math.max(Math.min(enough, (fit.wide ?? Infinity) / across), least / across);
+    const [w, h, low] = [across * scale, high * scale, fit.bottom + covered * scale];
+    const left = fit.at ? Math.max(last + 30 - w, HOUSE - w * fit.at) : (first + last - w) / 2;
+    let top = h < low - fit.top ? (fit.top + low - h) / 2 : low - h;
+    // A house that takes more room than the screen is wide: smaller, its roof where it was, so the
+    // words above it and the buttons below it stay clear of it.
+    if (scale > enough && !fit.at && !covered) top = ROOF - ((ROOF - fit.top) / (fit.bottom - fit.top)) * h;
+    return [left, top, w, h].map((v) => Math.round(v)).join(" ");
   });
 
   $effect(() => {
@@ -127,12 +134,12 @@
 
 <div class="world" class:moving bind:this={el} bind:clientWidth={width} bind:clientHeight={height} style:--vesta={vesta}
   role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : "true"}>
-  <svg viewBox={view} preserveAspectRatio={align} aria-hidden="true">
+  <svg viewBox={view} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
       <linearGradient id="{id}sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="640"><stop stop-color={scene.sky[0]} /><stop offset=".52" stop-color={scene.sky[1]} /><stop offset="1" stop-color={scene.sky[2]} /></linearGradient>
       <radialGradient id="{id}sun"><stop stop-color="#fff6d8" stop-opacity=".95" /><stop offset=".3" stop-color="#ffd98a" stop-opacity=".45" /><stop offset="1" stop-color="#ffb066" stop-opacity="0" /></radialGradient>
     </defs>
-    <rect x="-3000" y="-900" width="8000" height="2200" fill="url(#{id}sky)" />
+    <rect x="-3000" y="-1500" width="8000" height="2800" fill="url(#{id}sky)" />
     <g fill="#e6edff" opacity={scene.height < -3 ? Math.min(1, (-3 - scene.height) / 9) * (1 - scene.weather.cloud) : 0}>
       {#each STARS as [x, y, r, o], i (i)}<circle cx={x} cy={y} {r} opacity={o} />{/each}
     </g>
@@ -146,13 +153,13 @@
     {/if}
   </svg>
   {#each [0, 1] as layer (layer)}
-    <svg class="clouds" class:slow={layer} viewBox={view} preserveAspectRatio={align} fill={scene.cloudColour} aria-hidden="true">
+    <svg class="clouds" class:slow={layer} viewBox={view} preserveAspectRatio="xMidYMid slice" fill={scene.cloudColour} aria-hidden="true">
       {#each CLOUDS as [x, y, k, at], i (i)}
         {#if i % 2 === layer}<path d={CLOUD} transform="translate({x} {y + lower}) scale({k})" opacity={cloudStrength(scene, at)} />{/if}
       {/each}
     </svg>
   {/each}
-  <svg bind:this={top} viewBox={view} preserveAspectRatio={align} aria-hidden="true">
+  <svg bind:this={top} viewBox={view} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
       <linearGradient id="{id}lit" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe9b8" /><stop offset="1" stop-color="#ffc163" /></linearGradient>
       <linearGradient id="{id}soft" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d99a5a" /><stop offset="1" stop-color="#b8733f" /></linearGradient>
@@ -162,7 +169,7 @@
     <path d="M-3000 560H-900C-600 600 -500 600 -300 548S250 516 520 560S950 612 1250 606S1700 560 2000 570H5000V1300H-3000z" fill={snowy(mix(pal.field, scene.sky[2], 0.58), 0.6)} />
     <path d="M-3000 610H-600C0 566 400 606 800 624S1400 618 2000 596H5000V1300H-3000z" fill={snowy(mix(pal.field, scene.sky[2], 0.26), 0.8)} />
     <path d="M-3000 650H-400q440 -26 900 -12t760 -4t740 6H5000V1300H-3000z" fill={snowy(pal.grass, 0.96)} />
-    {#if scene.energy.charger}<path d="M1000 640H1126L1300 1100H900z" fill={snowy(mix(pal.path, pal.roof2, 0.22), 0.72)} />{/if}
+    {#if scene.windows.garage || scene.energy.charger}<path d={scene.windows.garage ? "M1122 640H1244L1450 1100H930z" : "M1000 640H1126L1300 1100H900z"} fill={snowy(mix(pal.path, pal.roof2, 0.22), 0.72)} />{/if}
     <path d="M906 640h39q-2 60 -60 110t-96 130l-70 220h-130l76 -220q30 -90 120 -140t121 -100z" fill={snowy(pal.path, 0.55)} />
     <polygon points={scene.shadow.points} opacity={scene.shadow.strength} />
     {#if scene.weather.rain > 0}
@@ -190,7 +197,7 @@
       <circle cx={spark.x} cy={spark.y} r="24" fill={vesta} opacity=".35" /><circle data-spark cx={spark.x} cy={spark.y} r="10" fill="#fff" />
     {/if}
     {#if scene.weather.storm}
-      <g class="storm"><path d="M1120 130l-46 130h40l-34 120 92 -152h-44l40 -98z" fill="#fff8dc" /><rect x="-3000" y="-900" width="8000" height="2200" fill="#eef3ff" opacity=".28" /></g>
+      <g class="storm"><path d="M1120 130l-46 130h40l-34 120 92 -152h-44l40 -98z" fill="#fff8dc" /><rect x="-3000" y="-1500" width="8000" height="2800" fill="#eef3ff" opacity=".28" /></g>
     {/if}
   </svg>
   <canvas bind:this={canvas}></canvas>

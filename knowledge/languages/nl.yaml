@@ -2510,6 +2510,11 @@ room_drawings:
   pantry: "voorraadkast, voorraadkamer, voorraad, provisiekast, berging, bergruimte, opslag, kast"
   attic: "zolder, vliering"
   cellar: "kelder, souterrain"
+house_outdoors:
+  garage: "garage"
+  terrace: "terras, veranda, patio, vlonder, overkapping"
+  garden: "tuin, gazon, grasveld, boomgaard"
+  high: "balkon, loggia, dakterras, daktuin"
 energy_words:
   home_battery: "thuisbatterij, thuisaccu, accu, batterijopslag"
   car: "auto, wagen, elektrische auto"
@@ -4232,6 +4237,9 @@ show:
     solar: "Zonnepanelen"
     battery: "Thuisbatterij"
     charger: "Laadpaal en auto"
+    garage: "Garage"
+    terrace: "Terras"
+    garden: "Tuin"
   vesta: "Wat doet {name}?"
   ask: "Vraag haar iets"
   lamp: "Ze doet een lamp"

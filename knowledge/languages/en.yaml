@@ -2514,6 +2514,11 @@ room_drawings:
   cellar: "basement, cellar"
 # Words that reveal an energy device's role (H10, E8.1). Comma separated; matched at the start
 # of a word in entity and device names; every language file may add words.
+house_outdoors:
+  garage: "garage"
+  terrace: "terrace, patio, veranda, porch, deck"
+  garden: "garden, yard, lawn, orchard"
+  high: "balcony, loggia, roof terrace, rooftop, roof garden"
 energy_words:
   home_battery: "home battery, battery storage, storage, house battery"
   car: "car, vehicle, ev"
@@ -4235,6 +4240,9 @@ show:
     solar: "Solar panels"
     battery: "Home battery"
     charger: "Charge point and car"
+    garage: "Garage"
+    terrace: "Terrace"
+    garden: "Garden"
   vesta: "What does {name} do?"
   ask: "Ask her something"
   lamp: "She does a lamp"

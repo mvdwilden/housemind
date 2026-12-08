@@ -8,7 +8,7 @@ import type { T } from "./ui";
 /** The skies to choose from, in Home Assistant's own words. */
 export const SKIES = ["sunny", "cloudy", "rainy", "lightning-rainy", "snowy", "fog"] as const;
 export type Sky = (typeof SKIES)[number];
-export const HAS = ["solar", "battery", "charger"] as const;
+export const HAS = ["solar", "battery", "charger", "garage", "terrace", "garden"] as const;
 export type Part = (typeof HAS)[number];
 
 export interface ShowHouse {
@@ -19,7 +19,7 @@ export interface ShowHouse {
   curtains: boolean | null; // closed or open by an answer; null: as the hour has it
 }
 
-export const START: ShowHouse = { minutes: 19 * 60 + 15, sky: "sunny", has: { solar: true, battery: true, charger: true }, lamps: {}, curtains: null };
+export const START: ShowHouse = { minutes: 19 * 60 + 15, sky: "sunny", has: { solar: true, battery: true, charger: true, garage: true, terrace: true, garden: true }, lamps: {}, curtains: null };
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const smooth = (a: number, b: number, v: number) => {
@@ -83,6 +83,11 @@ export function livingHouseAt(house: ShowHouse, t: T): LivingHouseView {
     upstairs: window("upstairs", !night && dark && between(960, 1230) ? 2 : 0, night || (height < -2 && now > 1200)),
     outside: window("outside", height < 0 && (between(720, 1395) || between(390, 800)) ? 1 : 0, null),
     door: window("door", 0, null),
+    // Around the house, what it has: the garage is open for who comes home, and the terrace and the
+    // garden have light on a dry evening.
+    ...(house.has.garage ? { garage: window("garage", between(1070, 1100) || (dark && between(1100, 1170)) ? 2 : 0, !between(1070, 1100)) } : {}),
+    ...(house.has.terrace ? { terrace: window("terrace", dark && POWER[house.sky] > 0.3 && between(1140, 1350) ? 2 : 0, null) } : {}),
+    ...(house.has.garden ? { garden: window("garden", dark && between(1020, 1395) ? 1 : 0, null) } : {}),
   };
   const sunny = height > 0 ? Math.sin((Math.min(1, height / 40) * Math.PI) / 2) * POWER[house.sky] : 0;
   const watts = Math.round((4400 * sunny) / 10) * 10;
@@ -105,9 +110,14 @@ export function livingHouseAt(house: ShowHouse, t: T): LivingHouseView {
   };
 }
 
-// The rooms behind the windows, by the names they have elsewhere in the app.
-const ROOMS: Record<string, string> = { living: "living", kitchen: "kitchen", bedroom: "bedroom", bathroom: "bathroom", upstairs: "child_bedroom", outside: "outside" };
-export const roomName = (window: string, t: T) => t(`ui.knowledge.room.${ROOMS[window]}`);
+// The rooms behind the windows and around the house, by the names they have elsewhere in the app.
+const ROOMS: Record<string, string> = {
+  ...Object.fromEntries(["living", "kitchen", "bedroom", "bathroom", "garage", "outside"].map((room) => [room, `ui.knowledge.room.${room}`])),
+  upstairs: "ui.knowledge.room.child_bedroom", terrace: "show.part.terrace", garden: "show.part.garden",
+};
+export const roomName = (window: string, t: T) => t(ROOMS[window]);
+/** The icon of what the house has, where it has another name than the icon. */
+export const HAS_ICONS: Partial<Record<Part, string>> = { garage: "garage_door", garden: "outside" };
 
 /** What she answers to "which lamps are still on": what you see in the picture. */
 export function lampsSentence(view: LivingHouseView, t: T): string {

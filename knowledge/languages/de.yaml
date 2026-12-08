@@ -2514,6 +2514,11 @@ room_drawings:
   cellar: "keller, untergeschoss"
 # Wörter, an denen HouseMind Energiegeräte erkennt. Durch Kommas getrennt; sie passen am
 # Wortanfang in Namen von Entitäten und Geräten.
+house_outdoors:
+  garage: "garage"
+  terrace: "terrasse, veranda, pergola"
+  garden: "garten, rasen, wiese"
+  high: "balkon, loggia, dachterrasse, dachgarten"
 energy_words:
   home_battery: "hausbatterie, heimbatterie, hausspeicher, heimspeicher, batteriespeicher, stromspeicher, solarspeicher, hausakku"
   car: "auto, e-auto, elektroauto, fahrzeug, pkw, wagen"
@@ -4236,6 +4241,9 @@ show:
     solar: "Solarmodule"
     battery: "Hausbatterie"
     charger: "Ladestation und Auto"
+    garage: "Garage"
+    terrace: "Terrasse"
+    garden: "Garten"
   vesta: "Was tut {name}?"
   ask: "Frag sie etwas"
   lamp: "Sie schaltet eine Lampe"

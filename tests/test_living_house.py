@@ -3,6 +3,7 @@ the real house in the drawing – and what this house does not have, left out.""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -113,6 +114,64 @@ async def test_the_windows_follow_the_lamps_and_the_curtains(tmp_path: Path) -> 
     await hm.stop()
 
 
+async def test_a_garage_a_terrace_and_a_garden_are_there_only_if_the_house_has_them(
+    tmp_path: Path,
+) -> None:
+    """By the names of the rooms; a lamp there is on there, and not at the front door."""
+    hm, clock = await house(tmp_path, datetime(2026, 12, 7, 20, 0, tzinfo=TZ), "extended")
+    assert hm.world is not None
+    states = hm.world.states
+
+    def lamps(*on: str) -> None:
+        for entity_id in [e for e in states if e.startswith("light.")]:
+            state = "on" if entity_id in on else "off"
+            states[entity_id] = State(entity_id, state, {}, clock.now())
+
+    def lit() -> set[str]:
+        return {name for name, window in lh.windows(hm).items() if window["light"]}
+
+    lamps()
+    found = lh.windows(hm)
+    assert {"garage", "garden"} <= set(found) and "terrace" not in found
+    lamps("light.garage")
+    assert lit() == {"garage"}
+    lamps("light.garden")
+    assert lit() == {"garden"}
+    lamps("light.driveway")
+    assert lit() == {"outside"}
+    # The room gets another name in Home Assistant: it is a terrace now.
+    hm.model.areas["driveway"] = replace(hm.model.areas["driveway"], name="Terras")
+    assert lit() == {"terrace"}
+    hm.model.areas["garden"] = replace(hm.model.areas["garden"], name="Tuin en terras")
+    lamps("light.garden")
+    assert lit() == {"garden", "terrace"}
+    await hm.stop()
+
+
+async def test_the_garage_door_is_open_or_shut_as_home_assistant_says(tmp_path: Path) -> None:
+    hm, clock = await house(tmp_path, datetime(2026, 12, 7, 20, 0, tzinfo=TZ), "extended")
+    assert hm.world is not None
+    door = "cover.garage_door"
+    for state, closed in (("closed", True), ("open", False), ("opening", False)):
+        hm.world.states[door] = State(door, state, {}, clock.now())
+        assert lh.windows(hm)["garage"]["closed"] is closed
+    hm.world.states[door] = State(door, "unavailable", {}, clock.now())
+    assert lh.windows(hm)["garage"]["closed"] is None
+    # A house whose garage is not a room of its own: no garage, and no error.
+    hm.model.areas["garage"] = replace(hm.model.areas["garage"], name="Berging")
+    hm.area_roles["garage"] = "utility"
+    hm.world.states[door] = State(door, "open", {}, clock.now())
+    found = lh.windows(hm)
+    assert "garage" not in found and found["bathroom"]["closed"] is not False
+    await hm.stop()
+
+
+async def test_a_house_without_a_garage_or_a_garden_gets_none(tmp_path: Path) -> None:
+    hm, _ = await house(tmp_path, datetime(2026, 12, 7, 20, 0, tzinfo=TZ), "simple")
+    assert not {"garage", "terrace", "garden"} & set(lh.windows(hm))
+    await hm.stop()
+
+
 async def test_a_status_light_lights_no_window(tmp_path: Path) -> None:
     hm, clock = await house(tmp_path, datetime(2026, 12, 7, 20, 0, tzinfo=TZ))
     assert hm.world is not None
@@ -194,6 +253,10 @@ async def test_what_housemind_just_did_is_a_small_light_to_its_window(tmp_path: 
     decided(Outcome.DENIED, 1)  # not done: nothing to show
     found = lh.just_did(hm)
     assert found is not None and found["window"] == "kitchen"
+    hm.model.areas["kitchen"] = replace(hm.model.areas["kitchen"], name="Garage")
+    hm.area_roles["kitchen"] = "garage"
+    found = lh.just_did(hm)
+    assert found is not None and found["window"] == "garage"
     await hm.stop()
 
 

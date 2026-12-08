@@ -1,5 +1,13 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.32":
+  one: "Het huis op je scherm heeft nu een garage, een terras en een tuin, als jullie die hebben."
+  list:
+    - "Heet een ruimte in Home Assistant garage, terras of tuin? Dan staat die nu ook bij het huis op je scherm."
+    - "Brandt daar een lamp, dan zie je dat: in de garage, boven het terras en in de tuin."
+    - "Staat de garagedeur open, dan zie je dat ook, als Home Assistant het weet."
+    - "Op een computer is de auto nu helemaal te zien. Eerder lagen de kaarten eroverheen."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.31":
   one: "Het scherm Huis is mooier en rustiger, en het licht gaat in meer ruimtes vanzelf aan."
   list:

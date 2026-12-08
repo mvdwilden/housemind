@@ -167,6 +167,7 @@ export function sceneOf(view: LivingHouseView | null | undefined, hour: number):
   const x = 540 + 700 * at.way;
   const shade = clamp((x - 900) / 370, -1.1, 1.1);
   const long = 722 - 30 * smooth(4, 36, height);
+  const wall = view?.windows.garage ? Math.round(LEFT + GARAGE_WALL * SIZE) : 1122; // where the house ends
   // The veil has the colour of the sky itself: warm when the sun comes up or goes down.
   const words = luminance(mix(sky[0], sky[1], 0.5)) > 0.12 ? DARK_WORDS : LIGHT_WORDS;
   const veil = words === DARK_WORDS ? mix("#ffffff", sky[2], 0.55) : "#070c1c";
@@ -190,7 +191,7 @@ export function sceneOf(view: LivingHouseView | null | undefined, hour: number):
       strength: at.day ? 0 : (1 - weather.cloud * 0.92) * smooth(0, -5, height), phase: at.moon,
     },
     shadow: {
-      points: `694,641 1122,641 ${(1122 - shade * 330).toFixed(0)},${long.toFixed(0)} ${(694 - shade * 330).toFixed(0)},${long.toFixed(0)}`,
+      points: `694,641 ${wall},641 ${(wall - shade * 330).toFixed(0)},${long.toFixed(0)} ${(694 - shade * 330).toFixed(0)},${long.toFixed(0)}`,
       strength: at.day && height > 0 ? clamp(height / 7) * clear * 0.14 : 0,
     },
     cloudColour: mix(
@@ -242,11 +243,23 @@ export const LEFT = 600;
 export const GROUND = 640;
 const n = (v: number) => String(Math.round(v * 10) / 10);
 
-// The five windows and the door in the drawing: x, y, width, height.
+// The five windows and the door in the drawing: x, y, width, height; and what stands around it.
 export const WINDOWS: Record<string, [number, number, number, number]> = {
   bedroom: [90, 116, 48, 36], living: [78, 180, 72, 44], bathroom: [196, 132, 32, 30], upstairs: [262, 132, 32, 30],
   kitchen: [240, 184, 62, 32], door: [195, 187, 12, 16], outside: [220, 182, 13, 18],
+  garage: [329, 190, 58, 50], terrace: [68, 226, 84, 34], garden: [14, 160, 48, 48],
 };
+// With a garage, the charge point and the battery are beside it, this much further to the right.
+const ASIDE = 86;
+const GARAGE_WALL = 408; // where the garage ends
+const aside = (s: Scene) => (s.windows.garage ? ASIDE : 0);
+
+/** From where to where the house stands in the scene with everything it has: what every screen
+ *  has to show. */
+export function extentOf(s: Scene): [number, number] {
+  const right = s.windows.garage ? LEFT + SIZE * (s.energy.battery ? 354 + ASIDE : GARAGE_WALL) : 1200;
+  return [s.windows.terrace ? 600 : 630, Math.round(right)];
+}
 /** The middle of a window in the scene: where the light goes to when Vesta switches something. */
 export function windowAt(name: string): [number, number] {
   const [x, y, w, h] = WINDOWS[name] ?? WINDOWS.living;
@@ -297,7 +310,8 @@ export function houseSvg(s: Scene, id: string): string {
   const snow = weather.snow > 0;
   const dark = 1 - l;
   const white = mix("#42527f", "#ffffff", l);
-  let out = tree(358, 238, 0.56, s) + tree(38, 240, 0.74, s);
+  const right = aside(s);
+  let out = (right ? tree(378, 238, 1, s) + garage(s, id) : tree(358, 238, 0.56, s)) + tree(38, 240, 0.74, s);
   out += `<rect x="272" y="30" width="20" height="40" fill="${p.roof2}"/><rect x="269" y="27" width="26" height="6" rx="1" fill="${p.roof}"/><rect x="118" y="112" width="204" height="128" fill="${p.wall}"/><polygon points="104,120 138,48 306,48 338,120" fill="${p.roof}"/>`;
   const roof = (u: number, v: number): [number, number] => { const a = 138 - 34 * v; return [a + (306 + 32 * v - a) * u, 48 + 72 * v]; };
   const point = (q: [number, number]) => `${n(q[0])} ${n(q[1])}`;
@@ -324,7 +338,8 @@ export function houseSvg(s: Scene, id: string): string {
   out += `<rect x="186" y="178" width="30" height="62" rx="2" fill="${p.trim}"/><rect x="189" y="181" width="24" height="59" fill="${p.door}"/><rect x="195" y="187" width="12" height="16" rx="1" fill="${hall ? `url(#${id}lit)` : p.glass}"/><circle cx="209" cy="214" r="1.8" fill="${p.trim}"/><rect x="223" y="186" width="7" height="11" rx="2" fill="${lamp ? "#fff1cc" : p.trim}"/>`;
   if (lamp) out += `<circle data-part="outside-lamp" cx="226.5" cy="192" r="24" fill="url(#${id}warm)" opacity="${n(0.5 + 0.5 * dark)}"/>`;
   const hedge = (x: number, w: number) => `<rect x="${x}" y="226" width="${w}" height="17" rx="8" fill="${p.hedge}"/>` + (snow ? `<rect x="${x}" y="223" width="${w}" height="10" rx="5" fill="${white}"/>` : "");
-  out += hedge(40, 140) + hedge(232, energy.charger ? 68 : 98);
+  out += hedge(40, 140) + hedge(232, right ? 84 : energy.charger ? 68 : 98);
+  if (right && (energy.battery || energy.charger)) out += `<g transform="translate(${right} 0)">`;
   if (energy.battery) {
     const bars = energy.battery.pct === null ? 0 : Math.ceil(energy.battery.pct / 25);
     out += `<rect data-part="battery" x="329" y="194" width="25" height="47" rx="4" fill="${mix("#55628c", "#f4f7fb", l)}" stroke="${mix("#6b79a6", "#c8d3e2", l)}"/><rect x="334" y="200" width="15" height="28" rx="2.5" fill="${mix("#1a2445", "#dde6f0", l)}"/>`;
@@ -332,23 +347,149 @@ export function houseSvg(s: Scene, id: string): string {
     out += `<path d="M343 230.5l-4 5h3l-1 4 4.4 -5.4h-3z" fill="${mix("#ffd65c", "#e09b14", l)}"/>`;
   }
   if (energy.charger) out += `<rect data-part="charger" x="306" y="190" width="12" height="20" rx="3.5" fill="${mix("#66739c", "#ffffff", l)}" stroke="${mix("#7a87b2", "#c2cfdf", l)}" stroke-width=".8"/><circle cx="312" cy="198" r="3.2" fill="none" stroke="#19b8a3" stroke-width="1.7"/>`;
+  if (right && (energy.battery || energy.charger)) out += "</g>";
   return out;
 }
 
-/** What stands before the house: the car at the charge point, the bushes, a snowman in the snow. */
-export function frontSvg(s: Scene): string {
+/** The garage against the house: its door with small windows, a lamp above it, and an open door
+ *  when it is open. */
+function garage(s: Scene, id: string): string {
+  const p = s.palette;
+  const l = s.daylight;
+  const dark = 1 - l;
+  const { light, closed } = s.windows.garage;
+  const white = mix("#42527f", "#ffffff", l);
+  const open = closed === false;
+  const lit = light === 2 ? `url(#${id}lit)` : light ? `url(#${id}soft)` : p.glass;
+  let out = `<g data-part="garage"><rect x="318" y="168" width="${GARAGE_WALL - 318}" height="72" fill="${mix(p.wall, p.roof, 0.07)}"/><polygon points="300,174 318,150 396,150 ${GARAGE_WALL + 8},174" fill="${p.roof}"/><path d="M318 158h94.500M312 166h105" stroke="${p.roof2}" stroke-width="1.4" opacity=".7"/>`;
+  if (s.weather.snow) out += `<path d="M300 175L318 150q40 -8 78 0l${GARAGE_WALL + 9 - 396} 25q-12 4 -22 0t-24 1t-26 -1t-28 1z" fill="${white}"/>`;
+  if (light) out += `<ellipse cx="358" cy="208" rx="62" ry="52" fill="url(#${id}warm)" opacity="${n(0.3 + 0.5 * dark)}"/>`;
+  out += `<g transform="translate(-7 0)"><rect x="333" y="187" width="64" height="53" rx="1.5" fill="${p.trim}"/>`;
+  const door = mix(p.trim, p.roof2, 0.2);
+  if (open) {
+    const inside = light ? lit : mix(p.roof, "#0a1024", 0.45);
+    const thing = light ? "#7a4a2c" : mix(p.roof, "#0a1024", 0.7);
+    out += `<rect data-window="garage" data-light="${light}" data-open="garage" x="336" y="190" width="58" height="50" fill="${inside}"/>` +
+      `<path d="M340 206h20M340 220h20M341 200h6v6h-6zM350 202h8v4h-8zM342 213h9v7h-9z" stroke="${thing}" stroke-width="1.6" fill="${thing}" opacity=".7"/>` +
+      `<g fill="none" stroke="${thing}" stroke-width="1.8" opacity=".75"><circle cx="370" cy="233" r="6.2"/><circle cx="386" cy="233" r="6.2"/><path d="M370 233l5 -9h8l3 9M375 224l5 9M373 221h4M383 224l1.5 -5h3"/></g>` +
+      `<rect x="336" y="190" width="58" height="6" fill="${door}"/><path d="M336 196h58" stroke="${mix(door, "#000000", 0.18)}" stroke-width="1"/>`;
+  } else {
+    out += `<rect x="336" y="190" width="58" height="50" fill="${door}"/><rect data-window="garage" data-light="${light}" x="339" y="194" width="52" height="8" fill="${lit}"/><path d="M352 193v10M365 193v10M378 193v10" stroke="${door}" stroke-width="3"/><path d="M336 206h62M336 217.500h62M336 229h62" stroke="${mix(door, "#0a1024", 0.16 + 0.1 * dark)}" stroke-width="1.2"/><rect x="361" y="232.5" width="8" height="2" rx="1" fill="${mix(door, "#0a1024", 0.4)}"/>`;
+  }
+  out += `</g><path d="M352 187v-5h12v5z" fill="${light ? "#fff1cc" : p.trim}"/>`;
+  if (light) out += `<circle data-part="garage-lamp" cx="358" cy="184" r="24" fill="url(#${id}warm)" opacity="${n(0.45 + 0.5 * dark)}"/>`;
+  return out + "</g>";
+}
+
+/** The terrace before the living room: a deck with a table, two chairs and a parasol, and a string
+ *  of lights above it that is on when a lamp on the terrace is. */
+function terrace(s: Scene, id: string): string {
+  if (!s.windows.terrace) return "";
+  const { daylight: l, weather } = s;
+  const on = s.windows.terrace.light;
+  const snow = weather.snow > 0;
+  const white = mix("#42527f", "#ffffff", l);
+  const deck = snow ? mix(mix("#3d3350", "#c79d72", l), white, 0.7) : mix("#3d3350", "#c79d72", l);
+  const wood = mix("#241d33", "#8a5f3f", l);
+  const soft = mix("#2b5a66", "#4fb3a6", l);
+  let out = `<g data-part="terrace"><path d="M668 645H868L838 703H604z" fill="${deck}"/><path d="M604 703H838v7H604z" fill="${mix(deck, "#1a1020", 0.35)}"/><path d="M653 654.500H863.500M638 666H857.500M622 679H851M606 692H844" stroke="${mix(deck, "#1a1020", 0.22)}" stroke-width="1.6"/>`;
+  if (on) out += `<ellipse cx="734" cy="676" rx="160" ry="46" fill="url(#${id}warm)" opacity="${n((on === 2 ? 0.55 : 0.35) * (0.35 + 0.65 * (1 - l)))}"/>`;
+  const chair = (x: number, k: number) => `<g transform="translate(${x} 694) scale(${k} 1)"><path d="M-2 0L2 -22M26 0L24 -20M0 -20L-12 -50" stroke="${wood}" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M-14 -50q-3 -4 2 -5q5 0 7 6l9 26h22q4 0 4 4t-4 4h-25q-4 0 -5 -4z" fill="${soft}"/></g>`;
+  out += chair(698, 1) + chair(800, -1) + `<path d="M728 664h42M749 664v28M734 693h30" stroke="${wood}" stroke-width="4.5" stroke-linecap="round"/>`;
+  if (snow) out += `<path d="M726 664q4 -8 22 -8t24 8z" fill="${white}"/>`;
+  // The lantern on the table.
+  out += `<rect x="743" y="646" width="12" height="16" rx="3" fill="${on ? "#ffe6ad" : mix("#1c2547", "#e9eef5", l)}" stroke="${wood}" stroke-width="1.5"/>`;
+  if (on) out += `<circle data-part="terrace-lamp" cx="749" cy="654" r="34" fill="url(#${id}warm)" opacity="${n(0.4 + 0.5 * (1 - l))}"/>`;
+  // The string of lights, from the parasol to a post; by day the parasol is open over its start.
+  const [from, to, y, sag] = [662, 832, 586, 26];
+  out += `<path d="M${from} 688V572M${to} 704V${y - 4}" stroke="${wood}" stroke-width="4" stroke-linecap="round"/><ellipse cx="${from}" cy="689" rx="15" ry="4.5" fill="${mix(wood, "#000000", 0.25)}"/><path d="M${from} ${y}Q${(from + to) / 2} ${y + sag * 2} ${to} ${y}" fill="none" stroke="${mix("#0b1124", "#4a4458", l)}" stroke-width="2"/>`;
+  for (let i = 1; i < 9; i++) {
+    const f = i / 9;
+    const bx = from + (to - from) * f;
+    const by = y + 4 * sag * f * (1 - f) + 5;
+    if (on) out += `<circle cx="${n(bx)}" cy="${n(by)}" r="13" fill="url(#${id}warm)" opacity="${n(0.5 + 0.5 * (1 - l))}"/>`;
+    out += `<circle data-window="terrace" data-light="${on}" cx="${n(bx)}" cy="${n(by)}" r="4" fill="${on ? "#ffe9b0" : mix("#39456e", "#f7f3e6", l)}" stroke="${mix("#1a2244", "#c9bfae", l)}" stroke-width=".8"/>`;
+  }
+  // The parasol is open when the sun is out, and closed when it rains, snows or is dark.
+  const shade = l > 0.4 && !weather.rain && !snow && !weather.storm && !weather.fog;
+  const [first, second] = [mix("#3a4a6e", "#f08a6a", l), mix("#4a5a82", "#fff1e2", l)];
+  out += shade
+    ? `<path d="M${from - 58} 604q12 -40 58 -42q46 2 58 42z" fill="${first}"/><path d="M${from - 38} 604q8 -34 38 -42q-13 16 -16 42zM${from + 16} 604q-3 -26 -16 -42q30 8 38 42z" fill="${second}"/>`
+    : `<path d="M${from} 564q8 34 5 66h-10q-3 -32 5 -66z" fill="${first}"/><path d="M${from} 564q1 34 1.5 66h-3q0 -32 1.5 -66z" fill="${second}"/>`;
+  return out + "</g>";
+}
+
+/** The fence, whose colour is behind words on a wall tablet. */
+export const fenceColour = (s: Scene) => mix(s.palette.trim, s.palette.wall, 0.4);
+
+/** The garden: flowers, a low fence, and small lamps on the lawn and in the tree that are on when a
+ *  lamp in the garden is. */
+function garden(s: Scene, id: string): string {
+  if (!s.windows.garden) return "";
+  const { daylight: l, palette: p, weather } = s;
+  const on = s.windows.garden.light;
+  const snow = weather.snow > 0;
+  const white = mix("#42527f", "#ffffff", l);
+  const wood = fenceColour(s);
+  let out = '<g data-part="garden">';
+  const fence = (from: number, to: number) => {
+    let f = `<path d="M${from} 620H${to}M${from} 634H${to}" stroke="${mix(wood, p.roof, 0.18)}" stroke-width="4"/>`;
+    for (let x = from + 4; x < to - 4; x += 15) f += `<path d="M${x} 644V612l4.5 -6 4.5 6V644z" fill="${wood}"/>` + (snow ? `<path d="M${x - 1} 613l5.5 -7 5.5 7z" fill="${white}"/>` : "");
+    return f;
+  };
+  const right = Math.round(extentOf(s)[1] + 18);
+  out += fence(470, 636) + fence(right, right + 240);
+  const bed = (x: number, y: number, r: number) => {
+    let b = `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${n(r * 0.2)}" fill="${snow ? white : mix(p.trunk, p.grass, 0.35)}"/>`;
+    const colours = ["#ff8fa0", "#ffd65c", "#c79bff", "#ffffff", "#ff9d6e"];
+    if (!snow) for (let i = 0; i < 9; i++) {
+      const fx = x - r * 0.82 + (r * 1.64 * i) / 8;
+      const h = 13 + ((i * 7) % 5) * 3;
+      const fy = y + ((i % 3) - 1) * r * 0.07;
+      b += `<path d="M${n(fx)} ${n(fy)}v-${h}" stroke="${p.leaves}" stroke-width="3"/><circle cx="${n(fx)}" cy="${n(fy - h)}" r="5.5" fill="${mix(p.leaves, colours[i % 5], 0.25 + 0.75 * l)}"/><circle cx="${n(fx)}" cy="${n(fy - h)}" r="1.9" fill="${mix(p.leaves, "#fff3c4", 0.3 + 0.7 * l)}"/>`;
+    }
+    return b;
+  };
+  if (!s.windows.terrace) out += bed(770, 672, 76);
+  if (s.windows.garage || !s.energy.charger) out += bed(1034, 672, 52);
+  out += bed(s.windows.terrace ? 510 : 560, 686, 46);
+  const lamp = (x: number, y: number) =>
+    (on ? `<ellipse cx="${x}" cy="${y}" rx="52" ry="15" fill="url(#${id}warm)" opacity="${n(0.35 + 0.6 * (1 - l))}"/>` : "") +
+    `<rect x="${x - 3.5}" y="${y - 30}" width="7" height="30" rx="2" fill="${mix("#0d142b", "#56607c", l)}"/><rect data-window="garden" data-light="${on}" x="${x - 6}" y="${y - 41}" width="12" height="12" rx="3" fill="${on ? "#fff0c4" : mix("#2c3862", "#e8edf4", l)}"/><path d="M${x - 8} ${y - 41}h16l-4 -5h-8z" fill="${mix("#0d142b", "#56607c", l)}"/>` +
+    (on ? `<circle cx="${x}" cy="${y - 35}" r="30" fill="url(#${id}warm)" opacity="${n(0.45 + 0.55 * (1 - l))}"/>` : "");
+  out += lamp(964, 682) + lamp(s.windows.terrace ? 574 : 848, s.windows.terrace ? 716 : 706) + lamp(right + 60, 690);
+  // Lights in the tree beside the house.
+  const [tx, ty] = [LEFT + 38 * SIZE, GROUND - 82 * 0.74 * SIZE];
+  for (const [dx, dy] of [[-30, 14], [-14, -10], [8, 24], [18, -20], [-4, -32], [-46, 28], [4, 2], [-18, 38], [-34, -12], [24, 4]]) {
+    if (on) out += `<circle cx="${n(tx + dx)}" cy="${n(ty + dy)}" r="11" fill="url(#${id}warm)" opacity="${n(0.4 + 0.6 * (1 - l))}"/><circle cx="${n(tx + dx)}" cy="${n(ty + dy)}" r="3" fill="#fff0c4"/>`;
+  }
+  return out + "</g>";
+}
+
+/** How far the car stands to the right – before the garage, if there is one – and its cable. */
+function cable(s: Scene): [number, string] {
+  const point = n(1106 + aside(s) * SIZE);
+  const far = aside(s) ? 78 : 0;
+  return [far, aside(s) ? `M${point} 609C${point} 662 ${1200 + far} 640 ${1178 + far} 681` : "M1106 609C1108 668 1196 636 1178 681"];
+}
+
+/** What stands before the house: the terrace and the garden, the car at the charge point, the
+ *  bushes, a snowman in the snow. */
+export function frontSvg(s: Scene, id: string): string {
   const { daylight: l, palette: p } = s;
   const snow = s.weather.snow > 0;
   const white = mix("#42527f", "#ffffff", l);
-  let out = "";
+  const bushAt = aside(s) ? 1356 : 1216;
+  let out = garden(s, id) + terrace(s, id);
   if (s.energy.charger?.car) {
+    const [far, end] = cable(s);
     const [c, low, glass] = [mix("#33518f", "#4f7fd0", l), mix("#263d70", "#3c66b0", l), mix("#0d1736", "#d3e8f7", l)];
-    out += `<g data-part="car"><ellipse cx="1084" cy="716" rx="106" ry="9" fill="#000" opacity=".2"/><path d="M1106 609C1108 668 1196 636 1178 681" stroke="${mix("#0a1024", "#2b3550", l)}" stroke-width="4" fill="none"/><g transform="translate(986 712)"><path d="M2 -18q-2 -18 16 -22l36 -6q24 -28 56 -28h26q30 0 46 30l8 4q10 4 9 22q0 12 -10 12h-176q-9 0 -11 -12z" fill="${c}"/><path d="M2 -18h197q0 12 -10 12h-176q-9 0 -11 -12z" fill="${low}"/><path d="M62 -46q18 -20 44 -20h3v20zM115 -66h22q22 0 34 20h-56z" fill="${glass}"/><circle cx="46" cy="-8" r="19" fill="#131a2c"/><circle cx="46" cy="-8" r="9" fill="#aebbd0"/><circle cx="154" cy="-8" r="19" fill="#131a2c"/><circle cx="154" cy="-8" r="9" fill="#aebbd0"/><path d="M2 -24h10q4 0 4 5h-14z" fill="#ffe9a8"/><path d="M199 -30h-8q-3 5 0 9h8z" fill="#ff5468"/><circle cx="187" cy="-34" r="5" fill="${low}"/><circle cx="187" cy="-34" r="2.6" fill="#5ed4c4"/>${snow ? `<path d="M104 -72q20 -9 42 -2q16 4 22 14q-30 -8 -74 -4q4 -7 10 -8z" fill="${white}"/>` : ""}</g></g>`;
+    out += `<g data-part="car"><ellipse cx="${1084 + far}" cy="716" rx="106" ry="9" fill="#000" opacity=".2"/><path d="${end}" stroke="${mix("#0a1024", "#2b3550", l)}" stroke-width="4" fill="none"/><g transform="translate(${986 + far} 712)"><path d="M2 -18q-2 -18 16 -22l36 -6q24 -28 56 -28h26q30 0 46 30l8 4q10 4 9 22q0 12 -10 12h-176q-9 0 -11 -12z" fill="${c}"/><path d="M2 -18h197q0 12 -10 12h-176q-9 0 -11 -12z" fill="${low}"/><path d="M62 -46q18 -20 44 -20h3v20zM115 -66h22q22 0 34 20h-56z" fill="${glass}"/><circle cx="46" cy="-8" r="19" fill="#131a2c"/><circle cx="46" cy="-8" r="9" fill="#aebbd0"/><circle cx="154" cy="-8" r="19" fill="#131a2c"/><circle cx="154" cy="-8" r="9" fill="#aebbd0"/><path d="M2 -24h10q4 0 4 5h-14z" fill="#ffe9a8"/><path d="M199 -30h-8q-3 5 0 9h8z" fill="#ff5468"/><circle cx="187" cy="-34" r="5" fill="${low}"/><circle cx="187" cy="-34" r="2.6" fill="#5ed4c4"/>${snow ? `<path d="M104 -72q20 -9 42 -2q16 4 22 14q-30 -8 -74 -4q4 -7 10 -8z" fill="${white}"/>` : ""}</g></g>`;
   }
-  if (snow) out += `<g data-part="snowman" transform="translate(716 736)"><ellipse cx="0" cy="2" rx="40" ry="7" fill="#1a2a55" opacity=".16"/><circle cx="0" cy="-26" r="29" fill="${white}"/><circle cx="0" cy="-66" r="21" fill="${white}"/><circle cx="0" cy="-97" r="15" fill="${white}"/><path d="M-16 -82q16 8 32 0v6q-16 8 -32 0zM9 -78l6 20 -8 2 -4 -20z" fill="#0b7a70"/><path d="M2 -97l20 4 -20 4z" fill="#ff9150"/><g fill="#131a2c"><circle cx="-5" cy="-101" r="2"/><circle cx="6" cy="-101" r="2"/><circle cx="0" cy="-62" r="2"/><circle cx="0" cy="-52" r="2"/></g><path d="M-13 -107h26M-9 -108v-15h18v15z" stroke="#25304f" stroke-width="3" fill="#25304f"/><path d="M-20 -70l-22 -14M20 -70l22 -12" stroke="#6a4a36" stroke-width="3.4" stroke-linecap="round"/></g>`;
+  if (snow) out += `<g data-part="snowman" transform="translate(${s.windows.terrace ? "640 764) scale(.9" : "716 736"})"><ellipse cx="0" cy="2" rx="40" ry="7" fill="#1a2a55" opacity=".16"/><circle cx="0" cy="-26" r="29" fill="${white}"/><circle cx="0" cy="-66" r="21" fill="${white}"/><circle cx="0" cy="-97" r="15" fill="${white}"/><path d="M-16 -82q16 8 32 0v6q-16 8 -32 0zM9 -78l6 20 -8 2 -4 -20z" fill="#0b7a70"/><path d="M2 -97l20 4 -20 4z" fill="#ff9150"/><g fill="#131a2c"><circle cx="-5" cy="-101" r="2"/><circle cx="6" cy="-101" r="2"/><circle cx="0" cy="-62" r="2"/><circle cx="0" cy="-52" r="2"/></g><path d="M-13 -107h26M-9 -108v-15h18v15z" stroke="#25304f" stroke-width="3" fill="#25304f"/><path d="M-20 -70l-22 -14M20 -70l22 -12" stroke="#6a4a36" stroke-width="3.4" stroke-linecap="round"/></g>`;
   const bush = snow ? white : p.hedge;
-  out += `<ellipse cx="628" cy="742" rx="54" ry="26" fill="${bush}"/><ellipse cx="600" cy="756" rx="44" ry="22" fill="${snow ? white : p.leaves}"/><ellipse cx="1216" cy="752" rx="58" ry="26" fill="${bush}"/>`;
-  if (!snow && l > 0.2) for (const [x, y, c] of [[612, 734, "#ffb784"], [636, 728, "#ffe48a"], [652, 740, "#ff8fa0"], [1200, 742, "#ffe48a"], [1228, 738, "#ffb784"]] as [number, number, string][]) out += `<circle cx="${x}" cy="${y}" r="5" fill="${mix(p.leaves, c, l)}"/>`;
+  out += `<ellipse cx="628" cy="742" rx="54" ry="26" fill="${bush}"/><ellipse cx="600" cy="756" rx="44" ry="22" fill="${snow ? white : p.leaves}"/><ellipse cx="${bushAt}" cy="752" rx="58" ry="26" fill="${bush}"/>`;
+  if (!snow && l > 0.2) for (const [x, y, c] of [[612, 734, "#ffb784"], [636, 728, "#ffe48a"], [652, 740, "#ff8fa0"], [bushAt - 16, 742, "#ffe48a"], [bushAt + 12, 738, "#ffb784"]] as [number, number, string][]) out += `<circle cx="${x}" cy="${y}" r="5" fill="${mix(p.leaves, c, l)}"/>`;
   return out;
 }
 
@@ -361,10 +502,11 @@ export function flowsOf(s: Scene): { path: string; from: "sun" | "battery" }[] {
   const { solar, battery, charger } = s.energy;
   const sun = (solar?.watts ?? 0) >= FLOWS;
   const out: { path: string; from: "sun" | "battery" }[] = [];
+  const right = Math.round(aside(s) * SIZE);
   if (sun) out.push({ path: "M1034 396L1113 452V545", from: "sun" });
-  if ((battery?.watts ?? 0) >= FLOWS) out.push({ path: "M1113 545H1153V566", from: sun ? "sun" : "battery" });
-  if ((battery?.watts ?? 0) <= -FLOWS) out.push({ path: "M1153 566V545H1113V500", from: "battery" });
-  if (charger?.car && charger.watts >= FLOWS) out.push({ path: "M1113 545V566M1106 608C1108 668 1196 636 1178 681", from: sun ? "sun" : "battery" });
+  if ((battery?.watts ?? 0) >= FLOWS) out.push({ path: `M1113 545H${1153 + right}V566`, from: sun ? "sun" : "battery" });
+  if ((battery?.watts ?? 0) <= -FLOWS) out.push({ path: `M${1153 + right} 566V545H1113V500`, from: "battery" });
+  if (charger?.car && charger.watts >= FLOWS) out.push({ path: `M1113 545${right ? `H${1106 + right}` : ""}V566${cable(s)[1]}`, from: sun ? "sun" : "battery" });
   return out;
 }
 
@@ -373,10 +515,11 @@ export function numbersOf(s: Scene, language: string): { x: number; y: number; t
   const kw = (watts: number) => `${(watts / 1000).toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kW`;
   const { solar, battery, charger } = s.energy;
   const out: { x: number; y: number; text: string }[] = [];
+  const car = 938 + cable(s)[0];
   if ((solar?.watts ?? 0) >= FLOWS) out.push({ x: 1010, y: 268, text: kw(solar!.watts!) });
-  if (battery && battery.pct !== null) out.push({ x: 1153, y: 516, text: `${battery.pct}%` });
-  if (charger?.car && charger.pct !== null) out.push({ x: 938, y: 688, text: `${charger.pct}%` });
-  else if (charger?.car && charger.watts >= FLOWS) out.push({ x: 938, y: 688, text: kw(charger.watts) });
+  if (battery && battery.pct !== null) out.push({ x: 1153 + Math.round(aside(s) * SIZE), y: 516, text: `${battery.pct}%` });
+  if (charger?.car && charger.pct !== null) out.push({ x: car, y: 688, text: `${charger.pct}%` });
+  else if (charger?.car && charger.watts >= FLOWS) out.push({ x: car, y: 688, text: kw(charger.watts) });
   return out;
 }
 

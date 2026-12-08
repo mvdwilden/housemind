@@ -83,11 +83,14 @@
   const roomy = $derived(across >= 700);
   const hero = $derived(Boolean(house) && level >= 2 && activeTab === "home" && high >= 560);
   const calmHouse = $derived(Boolean(house) && level === 1 && high >= 560);
-  // With room, the house fills the picture; only a sun or moon high in the sky, or a page that is
-  // not wide enough for the words beside it, makes more sky show.
+  // With room, the house fills the picture, down to the car before it: the cards lie over what is
+  // below that. Only a sun or moon high in the sky, or a page that is not wide enough for the words
+  // beside it, makes more sky show.
   const highest = $derived(Math.min(scene.sun.on ? scene.sun.y : 999, scene.moon.strength > 0.2 ? scene.moon.y : 999));
-  const heroHigh = $derived(Math.min(430, Math.max(320, high * 0.46))); // as high as the picture is, as in the style
-  const heroFit = $derived(roomy ? { top: Math.round(Math.min(165, highest - 60, 715 - (1300 * heroHigh) / across)), bottom: 715 } : { top: 160, bottom: snap?.demo ? 1200 : 968 });
+  const over = $derived(hero && roomy && Boolean(snap?.mind || snap?.news)); // the first cards over the picture
+  const heroFit = $derived(
+    roomy ? { top: Math.min(225, highest - 60), bottom: 742, covered: over ? 44 : 0, at: 0.66, least: 1300 } : { top: 160, bottom: 750, covered: snap?.demo ? 173 : 84 },
+  );
   const skyAccent = $derived(scene.bright ? look.deep : look.color);
   const tabs = $derived(tabsFor(level, snap?.features.energy ?? false, snap?.user.isAdmin ?? false));
   const view = $derived(chosenView ?? defaultView(level));
@@ -518,7 +521,7 @@
 
     <div class="column" class:roomy class:calm-house={calmHouse} bind:clientWidth={across} style:--sky-words={scene.words} style:--sky-veil={scene.veil} style:--sky-ground={scene.ground} style:--sky-accent={skyAccent}>
       {#if calmHouse}
-        <div class="backdrop" class:whole={demoBelow && high < 800} data-scene><LivingHouse {scene} fit={{ top: demoBelow && high < 1000 ? -860 : -589, bottom: 840, middle: true }} vesta={look.color} did={house?.did} /><div class="veil"></div></div>
+        <div class="backdrop" class:whole={demoBelow && high < 800} data-scene><LivingHouse {scene} fit={{ top: demoBelow && high < 1000 ? -860 : -589, bottom: 840 }} vesta={look.color} did={house?.did} /><div class="veil"></div></div>
       {/if}
       <!-- The page scrolls in its own area above Vraag Vesta and the tabs: nothing ever lies
            half under them (redesign step 3; WCAG 2.5.8 and 2.4.11). -->
@@ -625,7 +628,7 @@
           </div>
         </main>
       {:else}
-        <main class="levelled" class:over={hero && roomy && Boolean(snap.mind || snap.news)}>
+        <main class="levelled" class:over>
           {#if snap.news}
             <WhatsNew news={snap.news} {t} onread={() => conn.send({ type: "set_pref", key: "seen_version", value: snap?.version })} />
           {/if}
@@ -832,7 +835,7 @@
   .hero .demo, .hero .testing { grid-column: 1 / -1; margin: 0 -16px; padding: 4px 16px; background: var(--ink); }
   /* With room: one picture over the whole width, and the first cards over its lower edge. */
   .roomy header { padding: 16px 24px 6px; }
-  .roomy .hero header { min-height: clamp(320px, 46vh, 430px); padding-bottom: 56px; }
+  .roomy .hero header { min-height: clamp(340px, 49vh, 470px); padding-bottom: 56px; }
   .roomy .hero .status { grid-row: 2; align-self: center; background: none; margin: 0; padding: 0; max-width: 47%; border-radius: 0; }
   .roomy .hero .status :global(.orb) { margin: -20px 6px -20px -18px; }
   .roomy .hero .status h1 { font-size: calc(32px * var(--text-scale)); }

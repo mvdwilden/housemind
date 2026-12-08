@@ -2514,6 +2514,11 @@ room_drawings:
   cellar: "cave, sous sol"
 # Mots qui révèlent le rôle d'un appareil d'énergie (H10, E8.1). Séparés par des virgules ; reconnus
 # au début d'un mot dans les noms d'entités et d'appareils ; chaque fichier de langue peut en ajouter.
+house_outdoors:
+  garage: "garage"
+  terrace: "terrasse, patio, pergola"
+  garden: "jardin, pelouse, potager, verger"
+  high: "balcon, loggia, toit terrasse, toit"
 energy_words:
   home_battery: "batterie domestique, batterie de stockage, stockage, batterie maison, batterie résidentielle"
   car: "voiture, véhicule"
@@ -4235,6 +4240,9 @@ show:
     solar: "Panneaux solaires"
     battery: "Batterie domestique"
     charger: "Borne et voiture"
+    garage: "Garage"
+    terrace: "Terrasse"
+    garden: "Jardin"
   vesta: "Que fait {name} ?"
   ask: "Demande-lui quelque chose"
   lamp: "Elle allume ou éteint"

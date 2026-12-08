@@ -2,7 +2,8 @@
 
 The drawing on the wall tablet and on Huis shows the real weather and where the sun is, the
 lamps that are on behind the windows, the curtains that are closed, and the solar panels, the
-home battery and the charge point – each only if this house has them. Everything comes from
+home battery, the charge point, the garage, the terrace and the garden – each only if this house
+has them. Everything comes from
 what Home Assistant already knows; what is not known is simply left out of the drawing. It
 only looks: nothing here switches anything.
 """
@@ -13,7 +14,8 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from housemind.brain.functions import UNKNOWN
-from housemind.core.model import State
+from housemind.brain.room_drawings import OUTDOOR_PARTS
+from housemind.core.model import Area, State
 from housemind.runtime import HouseMind
 from housemind.safety.gate import Outcome
 from housemind.world.sun import elevation, horizon_and_noon
@@ -33,10 +35,11 @@ WINDOWS = {
     "office": "upstairs",
     "kitchen": "kitchen",
     "hall": "door",
-    "garage": "outside",
+    "garage": "outside",  # the lamp at the front door, for what is not drawn as a place of its own
     "outside": "outside",
 }
 NOT_CURTAINS = frozenset({"garage", "gate", "door", "awning", "damper", "window"})
+GARAGE_DOOR = {"cover": ("garage",), "binary_sensor": ("garage_door",)}
 DIMMED = 45.0  # % – at most this: a window with a soft glow
 NOTHING = ("unknown", "unavailable", "")
 HIGH = 45.0  # degrees – from here the sun stands high
@@ -154,9 +157,16 @@ def sun_view(hm: HouseMind, lang: str) -> dict[str, Any]:
     }
 
 
+def places(hm: HouseMind, area: Area) -> tuple[str, ...]:
+    """Where a room is in the drawing: the garage, the terrace, the garden, or a window."""
+    role = hm.area_roles.get(area.id, "other")
+    return hm.room_drawings.outdoors(area, role) or (WINDOWS.get(role, "living"),)
+
+
 def windows(hm: HouseMind) -> dict[str, dict[str, Any]]:
     """Per window of the drawing: ``light`` 0 (off), 1 (soft) or 2 (on), ``closed`` True or
-    False (None: no curtains there), and whether someone is there."""
+    False (None: no curtains there), and whether someone is there. The garage, the terrace and
+    the garden are among them only in a house that has them; of a garage ``closed`` is its door."""
     assert hm.world is not None
     snap = hm.world.look(hm.clock.now())  # a screen only looks
     leds = hm.world.status_led_ids
@@ -164,17 +174,26 @@ def windows(hm: HouseMind) -> dict[str, dict[str, Any]]:
     states = hm.world.states
     out: dict[str, dict[str, Any]] = {
         name: {"light": 0, "closed": None, "someone": False}
-        for name in dict.fromkeys(WINDOWS.values())
+        for name in dict.fromkeys(
+            (*WINDOWS.values(), *(n for area in hm.model.areas.values() for n in places(hm, area)))
+        )
     }
     curtains: dict[str, list[bool]] = {}
     for entity in hm.model.entities.values():
+        state = states.get(entity.entity_id)
+        if state is None:
+            continue
+        if entity.device_class in GARAGE_DOOR.get(entity.domain, ()):
+            if state.state not in NOTHING:  # wherever Home Assistant has it: at the garage or not
+                shut = state.state in ("closed", "closing", "off")
+                curtains.setdefault("garage", []).append(shut)
+            continue
         if entity.domain not in ("light", "cover"):
             continue
         area = hm.model.area_of(entity.entity_id)
-        state = states.get(entity.entity_id)
-        if area is None or state is None:
+        if area is None:
             continue
-        name = WINDOWS.get(hm.area_roles.get(area.id, "other"), "living")
+        names = places(hm, area)
         if entity.domain == "light":
             if state.state != "on" or entity.entity_id in leds:
                 continue
@@ -182,14 +201,19 @@ def windows(hm: HouseMind) -> dict[str, dict[str, Any]]:
                 continue
             level = state.attributes.get("brightness")
             pct = float(level) * 100 / 255 if isinstance(level, int | float) else 100.0
-            out[name]["light"] = max(out[name]["light"], 1 if pct <= DIMMED else 2)
+            for name in names:
+                out[name]["light"] = max(out[name]["light"], 1 if pct <= DIMMED else 2)
         elif entity.device_class not in NOT_CURTAINS and state.state not in NOTHING:
-            curtains.setdefault(name, []).append(state.state in ("closed", "closing"))
+            for name in names:
+                if name not in OUTDOOR_PARTS:
+                    curtains.setdefault(name, []).append(state.state in ("closed", "closing"))
     for name, closed in curtains.items():
-        out[name]["closed"] = all(closed)
-    for area_id, role in hm.area_roles.items():
-        if snap.occupied(area_id):
-            out[WINDOWS.get(role, "living")]["someone"] = True
+        if name in out:  # a garage door, in a house without a garage in the drawing
+            out[name]["closed"] = all(closed)
+    for area in hm.model.areas.values():
+        if snap.occupied(area.id):
+            for name in places(hm, area):
+                out[name]["someone"] = True
     return out
 
 
@@ -207,8 +231,7 @@ def just_did(hm: HouseMind) -> dict[str, Any] | None:
             continue
         area = hm.model.area_of(entity_id)
         if area is not None:
-            role = hm.area_roles.get(area.id, "other")
-            return {"window": WINDOWS.get(role, "living"), "at": decision.at.isoformat()}
+            return {"window": places(hm, area)[0], "at": decision.at.isoformat()}
     return None
 
 

@@ -1,5 +1,13 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.32":
+  one: "La maison sur ton écran a maintenant un garage, une terrasse et un jardin, si vous en avez."
+  list:
+    - "Une pièce de Home Assistant s'appelle garage, terrasse ou jardin ? Elle est maintenant aussi près de la maison sur ton écran."
+    - "Si une lampe y est allumée, tu le vois : dans le garage, au-dessus de la terrasse et dans le jardin."
+    - "Tu vois aussi que la porte du garage est ouverte, si Home Assistant le sait."
+    - "Sur un ordinateur, tu vois maintenant toute la voiture. Avant, les cartes étaient par-dessus."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.31":
   one: "L'écran Maison est plus beau et plus calme, et la lumière s'allume d'elle-même dans plus de pièces."
   list:

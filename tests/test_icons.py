@@ -87,6 +87,8 @@ def test_a_room_gets_the_icon_of_its_role_or_its_own() -> None:
     assert area_icon(Area("living", "Woonkamer"), "living") == "sofa"
     assert area_icon(Area("attic", "Zolder"), "other") == "room"
     assert area_icon(Area("den", "Hol", icon="mdi:bed"), "other") == "bed"
+    terrace = Area("deck", "Terras", icon="mdi:umbrella-beach-outline")
+    assert area_icon(terrace, "outside") == "terrace"
 
 
 def test_the_icon_shows_the_state() -> None:

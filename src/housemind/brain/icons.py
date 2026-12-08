@@ -31,7 +31,7 @@ ICONS = frozenset(
         "presence", "phone", "door", "door_open", "window", "curtains", "curtains_closed",
         "shutter", "garage_door", "tv", "speaker", "radio", "sun", "moon", "sunrise", "away",
         "alarm_clock", "home", "bed", "child", "bath", "toilet", "kitchen", "dining", "sofa",
-        "hall", "office", "utility", "garage", "outside", "room", "sensor", "device",
+        "hall", "office", "utility", "garage", "outside", "terrace", "room", "sensor", "device",
     }
 )  # fmt: skip
 
@@ -63,7 +63,8 @@ HA_ICONS = {
     "radio": "radio", "weather-sunny": "sun", "sofa": "sofa", "bed": "bed", "shower": "bath",
     "bathtub": "bath", "toilet": "toilet", "silverware-fork-knife": "dining", "chef-hat": "kitchen",
     "pot-steam": "kitchen", "desk": "office", "laptop": "office", "tree": "outside",
-    "flower": "outside", "home": "home", "coat-rack": "hall", "hanger": "hall",
+    "flower": "outside", "umbrella-beach": "terrace", "home": "home", "coat-rack": "hall",
+    "hanger": "hall",
 }  # fmt: skip
 
 # Step 2: what the device does (E3.11), as an icon; the class makes it finer where it can.

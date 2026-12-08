@@ -36,6 +36,11 @@ describe("the example of the wall tablet (E11.56)", () => {
     expect(lit(at(17, { sky: "lightning-rainy" }))).toBeGreaterThan(lit(at(17)));
     expect(livingHouseAt(at(21), t).windows.living.closed).toBe(true);
     expect(livingHouseAt(at(13), t).windows.living.closed).toBe(false);
+    // Around the house: a string of lights on a dry evening, and the garage open for who comes home.
+    const evening = livingHouseAt(at(20.5), t).windows;
+    expect([evening.terrace.light, evening.garden.light, evening.garage.closed]).toEqual([2, 1, true]);
+    expect(livingHouseAt(at(20.5, { sky: "rainy" }), t).windows.terrace.light).toBe(0);
+    expect(livingHouseAt(at(18), t).windows.garage).toMatchObject({ light: 2, closed: false });
     expect(asleep(3 * 60)).toBe(true);
     expect(asleep(13 * 60)).toBe(false);
   });
@@ -46,8 +51,11 @@ describe("the example of the wall tablet (E11.56)", () => {
   });
 
   it("draws only what the house has, and solar power follows the clouds", () => {
-    const none = livingHouseAt(at(13, { has: { solar: false, battery: false, charger: false } }), t);
+    const none = livingHouseAt(at(13, { has: { solar: false, battery: false, charger: false, garage: false, terrace: false, garden: false } }), t);
     expect(none.energy).toEqual({});
+    const around = (windows: object) => Object.keys(windows).filter((name) => ["garage", "terrace", "garden"].includes(name));
+    expect(around(none.windows)).toEqual([]);
+    expect(around(livingHouseAt(at(13), t).windows)).toEqual(["garage", "terrace", "garden"]);
     const sun = (sky: ShowHouse["sky"]) => livingHouseAt(at(13, { sky }), t).energy.solar!.watts!;
     expect(sun("sunny")).toBeGreaterThan(sun("cloudy"));
     expect(sun("cloudy")).toBeGreaterThan(sun("rainy"));
@@ -67,6 +75,7 @@ describe("the example of the wall tablet (E11.56)", () => {
     expect(snapshotAt(at(2), t, "en")).toMatchObject({ orb: "sleeping", line: "show.night" });
     expect(lampsSentence(livingHouseAt(at(13), t), t)).toBe("show.lamps_none");
     expect(lampsSentence(livingHouseAt(at(13, { lamps: { kitchen: 2 } }), t), t)).toBe("show.lamps ui.knowledge.room.kitchen");
+    expect(lampsSentence(livingHouseAt(at(13, { lamps: { garage: 2, garden: 1 } }), t), t)).toBe("show.lamps ui.knowledge.room.garage, show.part.garden");
     expect(questionOf(livingHouseAt(at(13), t), t).question).toBe("show.close_curtains");
     expect(questionOf(livingHouseAt(at(22), t), t).question).toBe("show.open_curtains");
   });

@@ -5,7 +5,7 @@
   import { untrack } from "svelte";
   import DeviceIcon from "./DeviceIcon.svelte";
   import Tablet from "../views/Tablet.svelte";
-  import { dateOf, dayColours, HAS, lampsSentence, livingHouseAt, questionOf, roomName, SKIES, SKY_ICONS, snapshotAt, START, type ShowHouse } from "../lib/show";
+  import { dateOf, dayColours, HAS, HAS_ICONS, lampsSentence, livingHouseAt, questionOf, roomName, SKIES, SKY_ICONS, snapshotAt, START, type ShowHouse } from "../lib/show";
   import type { LivingHouseView } from "../lib/types";
   import type { T } from "../lib/ui";
 
@@ -161,7 +161,7 @@
       <h3 id="show-has">{t("show.has")}</h3>
       <div class="chips">
         {#each HAS as part (part)}
-          <button class="chip" aria-pressed={house.has[part]} onclick={() => (house.has[part] = !house.has[part])}><DeviceIcon name={part} /> {t(`show.part.${part}`)}</button>
+          <button class="chip" aria-pressed={house.has[part]} onclick={() => (house.has[part] = !house.has[part])}><DeviceIcon name={HAS_ICONS[part] ?? part} /> {t(`show.part.${part}`)}</button>
         {/each}
       </div>
     </div>

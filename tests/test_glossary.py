@@ -20,6 +20,7 @@ SAID = (
     "energy_words.",
     "area_roles.",
     "room_drawings.",
+    "house_outdoors.",
 )
 
 # Per language: the words that mix with a word of the glossary, and which word that is.
