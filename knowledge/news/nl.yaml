@@ -1,5 +1,11 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.33":
+  one: "Open je Huis, dan zie je de ruimtes nu altijd eerst als kaarten."
+  list:
+    - "Op Huis staan de ruimtes nu voor iedereen eerst als kaarten, met een tekening van hoe het er is. Eerder begon Betrokken met de plattegrond en Expert met het netwerk."
+    - "Liever de plattegrond of het netwerk? Kies die bij Ruimtes. Je keuze blijft staan tot je HouseMind opnieuw opent."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.32":
   one: "Het huis op je scherm heeft nu een garage, een terras en een tuin, als jullie die hebben."
   list:

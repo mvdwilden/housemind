@@ -27,8 +27,3 @@ export function tabsFor(level: number, energy: boolean, admin = false): string[]
 export function menuTabs(tabs: string[], testAside: boolean): string[] {
   return testAside ? tabs.filter((tab) => tab !== "test") : tabs;
 }
-
-/** The default house view per level (E11.29); every view can be chosen on every level. */
-export function defaultView(level: number): "cards" | "plan" | "network" {
-  return level >= 4 ? "network" : level === 3 ? "plan" : "cards";
-}

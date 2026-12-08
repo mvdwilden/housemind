@@ -1,5 +1,11 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.33":
+  one: "Wenn du Zuhause öffnest, siehst du die Räume jetzt immer zuerst als Karten."
+  list:
+    - "Unter Zuhause sehen jetzt alle die Räume zuerst als Karten, mit einer Zeichnung, wie es dort ist. Vorher begann Beteiligt mit dem Grundriss und Experte mit dem Netzwerk."
+    - "Lieber der Grundriss oder das Netzwerk? Wähle es unter Räume. Deine Wahl bleibt, bis du HouseMind neu öffnest."
+    - "Nach dem Update musst du nichts neu einstellen."
 "0.4.32":
   one: "Das Haus auf deinem Bildschirm hat jetzt eine Garage, eine Terrasse und einen Garten, wenn ihr sie habt."
   list:

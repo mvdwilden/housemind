@@ -1,5 +1,11 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.33":
+  one: "Quand tu ouvres Maison, tu vois maintenant toujours les pièces d'abord en cartes."
+  list:
+    - "Sur Maison, tout le monde voit maintenant les pièces d'abord en cartes, avec un dessin de ce qui s'y passe. Avant, Impliqué commençait par le plan et Expert par le réseau."
+    - "Tu préfères le plan ou le réseau ? Choisis-le sous Pièces. Ton choix reste jusqu'à ce que tu rouvres HouseMind."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.32":
   one: "La maison sur ton écran a maintenant un garage, une terrasse et un jardin, si vous en avez."
   list:

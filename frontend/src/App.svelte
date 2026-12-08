@@ -44,7 +44,7 @@
   import { sceneOf, weatherIcon } from "./lib/livinghouse";
   import { orbLook, shownOrb } from "./lib/orb";
   import { HeldOrb } from "./lib/orbhold.svelte";
-  import { defaultView, menuTabs, tabsFor, translator } from "./lib/ui";
+  import { menuTabs, tabsFor, translator } from "./lib/ui";
   import { demoNow, demoTime, percent } from "./lib/play";
   import { detectBrowser } from "./lib/michelp";
   import { othersWaiting, type Logbook as LogbookData } from "./lib/logbook";
@@ -59,7 +59,7 @@
   let sheet = $state<SheetName>("none");
   let room = $state<Room | null>(null);
   let activeTab = $state("home");
-  let chosenView = $state<"cards" | "plan" | "network" | null>(null);
+  let view = $state<"cards" | "plan" | "network">("cards"); // Huis opens with the cards, on every level (E11.29)
 
   const snap = $derived(conn.snapshot);
   const level = $derived(snap?.level ?? 1);
@@ -93,7 +93,6 @@
   );
   const skyAccent = $derived(scene.bright ? look.deep : look.color);
   const tabs = $derived(tabsFor(level, snap?.features.energy ?? false, snap?.user.isAdmin ?? false));
-  const view = $derived(chosenView ?? defaultView(level));
   const openNotices = $derived(snap?.notifications?.length ?? 0);
   const liveRoom = $derived(room ? (snap?.rooms?.find((r) => r.id === room?.id) ?? room) : null);
 
@@ -633,7 +632,7 @@
             <WhatsNew news={snap.news} {t} onread={() => conn.send({ type: "set_pref", key: "seen_version", value: snap?.version })} />
           {/if}
           {#if activeTab === "home"}
-            <Home {snap} {t} {view} onview={(v) => (chosenView = v)} onroom={(r) => { room = r; open("room"); }} onanswer={answer}
+            <Home {snap} {t} {view} onview={(v) => (view = v)} onroom={(r) => { room = r; open("room"); }} onanswer={answer}
               onnotice={noticeAction} onlogbook={() => (activeTab = "logbook")} {orb} />
           {:else if activeTab === "logbook"}
             <Logbook {snap} log={conn.data.logbook as LogbookData | undefined} {t} send={(m) => conn.send(m)}

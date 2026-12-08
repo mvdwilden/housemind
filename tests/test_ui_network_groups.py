@@ -35,7 +35,7 @@ pytestmark = [
     pytest.mark.skipif(not AXE.exists() or not DIST.exists(), reason="frontend not built"),
 ]
 ROOT = Path(__file__).resolve().parents[1]
-EXPERT = "user-4"  # Expert: Huis opens with the network
+EXPERT = "user-4"
 GROUP = "light.living_room"
 MEMBERS = ("light.living_ceiling", "light.living_mood")
 
@@ -69,10 +69,12 @@ async def _network(browser: Any, url: str) -> Any:
     )
     page = await ctx.new_page()
     await page.goto(url)
-    await page.wait_for_selector(".net .spot", timeout=10000)
+    await page.wait_for_selector(".house ul.cards", timeout=10000)
     close = page.locator(".window[role=dialog] button[aria-label='Sluiten']")
     if await close.count():
         await close.first.click()
+    await page.get_by_role("button", name="Netwerk", exact=True).click()  # Huis opens with Kaarten
+    await page.wait_for_selector(".net .spot", timeout=10000)
     return page
 
 

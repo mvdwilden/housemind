@@ -1,10 +1,11 @@
 """The pictures in the manual, made again from a demo house in a real browser.
 
 The manual (``knowledge/manual/<lang>.html``) carries its pictures inside it, one per language,
-600 px wide: a phone 400 px wide at one and a half times the pixels, in the dark colour scheme.
-When a screen changes, its picture should follow. This opens the demo house "extended", set up
-and running, for its administrator – on Involved, or Expert where the picture shows Expert –,
-takes each named picture in each language, makes it WebP (``cwebp``) and puts it
+600 px wide: a phone 400 px wide at one and a half times the pixels, in the dark colour scheme,
+or the light one where it shows the house. When a screen changes, its picture should follow. This
+opens a demo house ("extended", or another for a picture that says so), set up and running, for
+its administrator – on Involved, or Expert where the picture shows Expert –, takes each named
+picture in each language, makes it WebP (``cwebp``) and puts it
 in the ``<img data-foto="…">`` of that manual, with its new height. The alt text is the manual's
 own and stays.
 
@@ -28,14 +29,14 @@ import tempfile
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, NamedTuple
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from aiohttp import web  # noqa: E402
-from playwright.async_api import Page, async_playwright  # noqa: E402
+from playwright.async_api import Browser, Page, async_playwright  # noqa: E402
 
 from housemind import __version__  # noqa: E402
 from housemind.brain import start_over  # noqa: E402
@@ -56,6 +57,7 @@ WIDTH = 400  # CSS pixels; the picture is one and a half times that, 600 px
 SCALE = 1.5
 ADMIN = "demo-user-1"  # the demo house's administrator
 AT = datetime(2026, 11, 25, 13, 45, tzinfo=ZoneInfo("Europe/Amsterdam"))
+EVENING = datetime(2026, 11, 25, 15, 55, tzinfo=ZoneInfo("Europe/Amsterdam"))  # the sun sets
 SETTLE = """() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))"""
 
 
@@ -74,6 +76,14 @@ async def _clip(page: Page, selector: str, height: int, above: int = 12) -> byte
     assert box is not None, selector
     top = max(0.0, box["y"] - above)
     return await page.screenshot(clip={"x": 0, "y": top, "width": WIDTH, "height": height})
+
+
+async def _live(entity_id: str, state: str, attributes: dict[str, Any] | None = None) -> None:
+    """Something happens in the demo house of this round."""
+    hm, ha = _HOUSE["hm"], _HOUSE["ha"]
+    await ha.simulate(entity_id, state, attributes)
+    await hm.tick()
+    await hm.settled()
 
 
 async def logboek(page: Page) -> bytes:
@@ -107,18 +117,20 @@ async def voorkeuren(page: Page) -> bytes:
     return await _clip(page, '[role="dialog"]', 653, above=0)
 
 
-async def huis_expert(page: Page) -> bytes:
+async def huis_betrokken(page: Page) -> bytes:
+    """Huis from the top at sunset, someone in the kitchen with the light on; without the bar at
+    the bottom."""
+    await _live("binary_sensor.kitchen_motion", "on")
+    await _live("light.kitchen", "on", {"brightness": 200})
     await _tab(page, "home")
-    await page.set_viewport_size({"width": WIDTH, "height": 691})
-    await page.evaluate(
-        """() => {
-          const mind = document.querySelector('[data-tour="mind"]');
-          mind.scrollIntoView({block: "start"});
-          let box = mind.parentElement;
-          while (box && box.scrollHeight <= box.clientHeight) box = box.parentElement;
-          (box || document.scrollingElement).scrollTop -= 12;
-        }"""
-    )
+    return await page.screenshot(clip={"x": 0, "y": 0, "width": WIDTH, "height": 1114})
+
+
+async def huis_expert(page: Page) -> bytes:
+    """Huis from the top on a sunny day, with the bar and the tabs at the bottom."""
+    await _live("weather.home", "sunny", {"temperature": 14})
+    await _tab(page, "home")
+    await page.set_viewport_size({"width": WIDTH, "height": 1152})
     await page.wait_for_timeout(500)
     return await page.screenshot()
 
@@ -150,15 +162,28 @@ async def energie_meten(page: Page) -> bytes:
 
 _SAY: dict[str, str] = {}  # the words on the screen in the language of this round
 _HOUSE: dict[str, Any] = {}  # the house of this round, for a picture that moves it
-# Each picture and the level it is taken on: Involved, as most people use it, or Expert.
-SHOTS: dict[str, tuple[Callable[[Page], Awaitable[bytes]], int]] = {
-    "logboek": (logboek, 3),
-    "brein-klaar": (brein_klaar, 3),
-    "checkup-top": (checkup_top, 4),
-    "ruimte": (ruimte, 3),
-    "voorkeuren": (voorkeuren, 3),
-    "huis-expert": (huis_expert, 4),
-    "energie-meten": (energie_meten, 3),  # last: it moves the demo house's energy
+
+
+class Shot(NamedTuple):
+    """A picture: how it is taken, and on which level – Involved, as most people use it, or
+    Expert –, in which colours, in which demo house and when."""
+
+    take: Callable[[Page], Awaitable[bytes]]
+    level: int = 3
+    scheme: Literal["dark", "light"] = "dark"
+    house: str = "extended"
+    at: datetime = AT
+
+
+SHOTS: dict[str, Shot] = {
+    "logboek": Shot(logboek),
+    "brein-klaar": Shot(brein_klaar),
+    "checkup-top": Shot(checkup_top, 4),
+    "ruimte": Shot(ruimte),
+    "voorkeuren": Shot(voorkeuren),
+    "huis-expert": Shot(huis_expert, 4, "light"),
+    "huis-betrokken": Shot(huis_betrokken, 3, "light", "family_home", EVENING),
+    "energie-meten": Shot(energie_meten),  # last: it moves the demo house's energy
 }
 
 
@@ -196,10 +221,12 @@ def _put(lang: str, name: str, webp: bytes, width: int, height: int) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-async def _house(data: Path, lang: str) -> tuple[HouseMind, web.AppRunner, str]:
+async def _house(
+    data: Path, lang: str, house: str, at: datetime
+) -> tuple[HouseMind, web.AppRunner, str]:
     """The demo house in this language: its rooms and devices have names in it."""
-    clock = SimulatedClock(AT.astimezone(UTC))
-    demo = load_demo_house("extended", clock, lang)
+    clock = SimulatedClock(at.astimezone(UTC))
+    demo = load_demo_house(house, clock, lang)
     hm = HouseMind(clock, demo.ha, Paths([ROOT / "knowledge"], data), set(demo.pet_areas))
     await hm.start(autorun=False)
     await hm.db.set_setting("setup", "done")  # set up and running, as a house that lives with it
@@ -227,6 +254,39 @@ async def _house(data: Path, lang: str) -> tuple[HouseMind, web.AppRunner, str]:
     return hm, runner, f"http://127.0.0.1:{runner.addresses[0][1]}/"
 
 
+async def _shoot(
+    browser: Browser, hm: HouseMind, url: str, lang: str, shot: Shot
+) -> tuple[bytes, int, int]:
+    _SAY["room"] = hm.model.areas["kitchen"].name
+    _SAY["about_me"] = hm.languages.text(lang, "ui.prefs.group.about_me")
+    prefs: dict[str, Any] = {
+        "onboarded": True,
+        "tour": [1, 2, 3, 4],
+        "seen_version": __version__,
+        "language": lang,
+    }
+    await hm.db.execute(
+        "INSERT OR REPLACE INTO people(user_id, display_name, level, "
+        "preferences, created) VALUES(?,?,?,?,?)",
+        (ADMIN, "Admin", shot.level, json.dumps(prefs), "2026-10-01"),
+    )
+    await hm._refresh_people()
+    context = await browser.new_context(
+        viewport={"width": WIDTH, "height": 1400},
+        device_scale_factor=SCALE,
+        color_scheme=shot.scheme,
+        locale=lang,
+        extra_http_headers={"X-Remote-User-Id": ADMIN},
+    )
+    page = await context.new_page()
+    await page.goto(url)
+    await page.wait_for_selector(".orb", timeout=15000)
+    await page.wait_for_timeout(800)
+    picture = _webp(await shot.take(page))
+    await context.close()
+    return picture
+
+
 async def main(names: list[str]) -> None:
     if not (DIST / "index.html").exists():
         raise SystemExit("Build the frontend first: cd frontend && npm run build")
@@ -234,43 +294,18 @@ async def main(names: list[str]) -> None:
     async with async_playwright() as p:
         browser = await p.chromium.launch()
         for lang in LANGUAGES:
-            with tempfile.TemporaryDirectory() as data:
-                hm, runner, url = await _house(Path(data), lang)
-                try:
-                    _SAY["room"] = hm.model.areas["kitchen"].name
-                    _SAY["about_me"] = hm.languages.text(lang, "ui.prefs.group.about_me")
-                    prefs: dict[str, Any] = {
-                        "onboarded": True,
-                        "tour": [1, 2, 3, 4],
-                        "seen_version": __version__,
-                        "language": lang,
-                    }
-                    for name in wanted:
-                        shoot, level = SHOTS[name]
-                        await hm.db.execute(
-                            "INSERT OR REPLACE INTO people(user_id, display_name, level, "
-                            "preferences, created) VALUES(?,?,?,?,?)",
-                            (ADMIN, "Admin", level, json.dumps(prefs), "2026-10-01"),
-                        )
-                        await hm._refresh_people()
-                        context = await browser.new_context(
-                            viewport={"width": WIDTH, "height": 1400},
-                            device_scale_factor=SCALE,
-                            color_scheme="dark",
-                            locale=lang,
-                            extra_http_headers={"X-Remote-User-Id": ADMIN},
-                        )
-                        page = await context.new_page()
-                        await page.goto(url)
-                        await page.wait_for_selector(".orb", timeout=15000)
-                        await page.wait_for_timeout(800)
-                        webp, width, height = _webp(await shoot(page))
-                        _put(lang, name, webp, width, height)
-                        print(f"{lang} {name}: {width}×{height}, {len(webp) // 1024} KB")
-                        await context.close()
-                finally:
-                    await runner.cleanup()
-                    await hm.stop()
+            for house, at in dict.fromkeys((SHOTS[n].house, SHOTS[n].at) for n in wanted):
+                here = [n for n in wanted if (SHOTS[n].house, SHOTS[n].at) == (house, at)]
+                with tempfile.TemporaryDirectory() as data:
+                    hm, runner, url = await _house(Path(data), lang, house, at)
+                    try:
+                        for name in here:
+                            webp, width, height = await _shoot(browser, hm, url, lang, SHOTS[name])
+                            _put(lang, name, webp, width, height)
+                            print(f"{lang} {name}: {width}×{height}, {len(webp) // 1024} KB")
+                    finally:
+                        await runner.cleanup()
+                        await hm.stop()
         await browser.close()
 
 

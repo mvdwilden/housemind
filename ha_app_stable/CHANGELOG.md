@@ -13,6 +13,14 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.33 – 08-12-2026
+
+When you open Home, you now always see the rooms as cards first.
+
+- On Home, everyone now sees the rooms as cards first, with a drawing of how it is there. Before, Involved started with the floor plan and Expert with the network.
+- Prefer the floor plan or the network? Choose it under Rooms. Your choice stays until you open HouseMind again.
+- After the update you do not have to set anything up again.
+
 ## 0.4.32 – 07-12-2026
 
 The house on your screen now has a garage, a terrace and a garden, if you have them.

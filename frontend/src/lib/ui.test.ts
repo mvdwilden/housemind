@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { haLanguage, shownLanguage, type Around } from "./connection.svelte";
-import { defaultView, menuTabs, tabsFor, translator } from "./ui";
+import { menuTabs, tabsFor, translator } from "./ui";
 import type { Snapshot } from "./types";
 
 describe("screens per level", () => {
@@ -31,10 +31,6 @@ describe("screens per level", () => {
     expect(menuTabs(all, true)).toEqual(["home", "logbook", "energy", "brain", "tidy"]);
     expect(menuTabs(all, false)).toEqual(all);
     expect(menuTabs(tabsFor(3, true, true), true)).toEqual(tabsFor(3, true, true));
-  });
-
-  it("chooses the house view per level", () => {
-    expect([1, 2, 3, 4].map(defaultView)).toEqual(["cards", "cards", "plan", "network"]);
   });
 });
 
