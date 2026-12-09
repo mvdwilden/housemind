@@ -132,6 +132,7 @@ def main(argv: list[str] | None = None) -> None:
                     # integration shows the demo house then); it never touches the house.
                     supervisor_token=token,
                     app_data=Path("/data") if in_app else None,
+                    demo=demo is not None,  # set up and on at once, no start screen (E17.1)
                 ),
                 pets,
             ),

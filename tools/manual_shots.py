@@ -135,6 +135,16 @@ async def huis_expert(page: Page) -> bytes:
     return await page.screenshot()
 
 
+async def ruimtes(page: Page) -> bytes:
+    """The cards of Huis per floor (E11.29): someone at work by the desk lamp, a night light on
+    in the children's room."""
+    await _live("binary_sensor.office_presence", "on")
+    await _live("light.office", "on", {"brightness": 150})
+    await _live("light.bedroom_child", "on", {"brightness": 40})
+    await _tab(page, "home")
+    return await _clip(page, ".house .floors", 725)
+
+
 async def energie_meten(page: Page) -> bytes:
     """Energie in the first days: the sentence, the days measured and Nu en vandaag, with the
     demo house's sun, battery, car and use of a minute – down to the sum under the flow."""
@@ -183,6 +193,7 @@ SHOTS: dict[str, Shot] = {
     "voorkeuren": Shot(voorkeuren),
     "huis-expert": Shot(huis_expert, 4, "light"),
     "huis-betrokken": Shot(huis_betrokken, 3, "light", "family_home", EVENING),
+    "ruimtes": Shot(ruimtes, 3, "light"),  # after huis-expert: it turns lamps on
     "energie-meten": Shot(energie_meten),  # last: it moves the demo house's energy
 }
 

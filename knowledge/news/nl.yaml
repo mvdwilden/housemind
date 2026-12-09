@@ -1,5 +1,19 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.35":
+  one: "Een demohuis begint nu meteen ingericht."
+  list:
+    - "Zet je de demomodus aan, dan opent HouseMind meteen het demohuis, zonder inrichtscherm."
+    - "Een demohuis dat nog op het inrichtscherm stond, gaat na de update vanzelf aan en houdt wat het had."
+    - "Na de fabrieksinstellingen van een demohuis is het ook meteen weer ingericht."
+    - "Zolang de demomodus aan staat, regelt HouseMind je echte huis niet. Dat staat nu ook in de handleiding."
+"0.4.34":
+  one: "Op Huis staan de kaarten nu per verdieping, en je ziet welke lampen branden."
+  list:
+    - "De kaarten op Huis staan nu per verdieping, zoals in Home Assistant. Een ruimte zonder verdieping staat onderaan bij Overige ruimtes."
+    - "Op elke kaart zie je per lamp die brandt hoe fel, en een heldere rand als er iemand is."
+    - "De plattegrond is weg: wat die liet zien, staat nu op de kaarten. Bij Ruimtes kies je Kaarten of Netwerk."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.33":
   one: "Open je Huis, dan zie je de ruimtes nu altijd eerst als kaarten."
   list:

@@ -273,6 +273,9 @@ class Paths:
     # The App's own folder (/data): what belongs to the App and not to one house's memory –
     # the demo house and the real house share it.
     app_data: Path | None = None
+    # A demo house (E17.1): there to be shown, so it starts set up and on – never the start
+    # screen of a new installation (E13.4), also not after its factory settings.
+    demo: bool = False
 
 
 @dataclass(slots=True)
@@ -613,6 +616,10 @@ class HouseMind(
         if installed is None:
             installed = self.clock.now().isoformat()
             await self.db.set_setting("installed_at", installed)
+        if self.paths.demo and await self.db.get_setting("setup") != "done":
+            # A demo house is set up already (E17.1) – also its memory from before this was so.
+            await self.db.set_setting("setup", "done")
+            await self.db.set_setting("activated", True)
         activated = await self.db.get_setting("activated")
         if activated is None:  # a new installation, or after the factory settings (E13.4)
             activated = not self.FRESH_INACTIVE

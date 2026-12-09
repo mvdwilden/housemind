@@ -1,7 +1,7 @@
 configuration:
   demo_mode:
     name: Demo mode
-    description: Try HouseMind with an invented house. Your real house and its memory are never touched.
+    description: Try HouseMind with an invented house, set up at once. Your real house and its memory are never touched. While this is on, HouseMind does not run your real house.
   demo_home:
     name: Demo house
     description: "Which invented house to show: simple (twelve devices), average (almost forty) or extended (every kind of device HouseMind knows)."

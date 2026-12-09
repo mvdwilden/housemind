@@ -544,6 +544,7 @@ ui:
   house_settings: Huisinstellingen
   today: Vandaag
   rooms: Ruimtes
+  rooms_other: "Overige ruimtes"  # the cards of rooms on no floor (E11.29)
   other_view: Ander beeld
   paused: gepauzeerd
   pause_what: Wat pauzeren
@@ -551,7 +552,6 @@ ui:
   and: en
   view:
     cards: Kaarten
-    plan: Plattegrond
     network: Netwerk
   network: # Huis › Ruimtes › Netwerk: het huis in beweging (E11.31)
     legend: "Wat de lijnen betekenen"
@@ -610,6 +610,7 @@ ui:
     light: "licht {pct}%"
     covers_closed: gordijnen dicht
     lights_on: Licht aan
+    more_lamps: "Nog {n} lampen aan"
     no_devices: Hier zijn geen apparaten die HouseMind bedient.
   function:  # what an entity is, in a word (E3.11, design 51)
     lamp: "lamp"
@@ -3678,8 +3679,8 @@ help:
     a2: "Elke vaardigheid gaat per ruimte van Observeren naar Voorstellen naar Autonoom. Voorstellen komt snel. Naar Autonoom gaat het als het vaak genoeg goed ging, minstens een week lang: dan vraagt HouseMind het één keer, en één ja is genoeg. Hoe ver het per onderdeel mag, kiest een beheerder bij Huisinstellingen › Leren en stappen › Onderdelen."
     q3: Wat zijn huisregels?
     a3: "Regels die altijd gelden, zoals ‘nooit de gordijnen in de slaapkamer open voor 7:00’. Typ ze of kies ze; HouseMind leest een regel eerst voor. Met een AI pas je een regel ook aan in je eigen woorden, zoals ‘maak die regel in het weekend een uur later’; HouseMind leest de nieuwe regel voor en wacht op je ja. Je vindt ze in Brein, bij het tabje Huisregels. Weghalen vraagt eerst ja of nee."
-    q4: Wat laat de plattegrond zien?
-    a4: Elke ruimte per verdieping. Een heldere rand betekent dat er iemand is. Een warme gloed betekent dat er licht aan is.
+    q4: "Wat laten de kaarten van de ruimtes zien?"
+    a4: "Elke ruimte per verdieping, met een tekening van hoe het er nu is. Naast de naam staat per lamp die brandt hoe fel. Een heldere rand betekent dat er iemand is. Een ruimte zonder verdieping staat onderaan bij ‘Overige ruimtes’."
     q5: Hoe pauzeer ik één onderdeel?
     a5: "Tik onderin op ‘Pauze’, of houd {name} vast, en kies Verlichting, Raambekleding of Klimaat."
     q6: Wat doet HouseMind nooit?

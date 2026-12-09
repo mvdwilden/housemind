@@ -1,7 +1,7 @@
 configuration:
   demo_mode:
     name: Mode démo
-    description: Essaie HouseMind avec une maison inventée. Ta vraie maison et sa mémoire ne sont jamais touchées.
+    description: Essaie HouseMind avec une maison inventée, tout de suite installée. Ta vraie maison et sa mémoire ne sont jamais touchées. Tant que c'est activé, HouseMind ne gère pas ta vraie maison.
   demo_home:
     name: Maison de démo
     description: "Quelle maison inventée tu veux voir : simple – simple (douze appareils), average – moyenne (près de quarante) ou extended – complète (chaque sorte d'appareil que HouseMind connaît)."

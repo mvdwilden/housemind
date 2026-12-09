@@ -1,17 +1,16 @@
 <script lang="ts">
-  import FloorPlan from "./FloorPlan.svelte";
   import Network from "./Network.svelte";
   import RoomCards from "./RoomCards.svelte";
   import type { Floor, LivePath, ProposalView, Room } from "../lib/types";
   import type { T } from "../lib/ui";
 
   interface Props {
-    view: "cards" | "plan" | "network";
+    view: "cards" | "network";
     rooms: Room[];
     floors: Floor[];
     t: T;
     onopen: (room: Room) => void;
-    onview: (view: "cards" | "plan" | "network") => void;
+    onview: (view: "cards" | "network") => void;
     live?: LivePath | null; // the newest decision as a path in the network (E11.31)
     waiting?: ProposalView | null; // the question still open, as a dotted path with its answers
     orb?: string; // the state Vesta shows now: the network has her in the middle
@@ -21,7 +20,7 @@
     onanswer?: (proposal: number, answer: string) => void; // the waiting question's answers
   }
   let { view, rooms, floors, t, onopen, onview, live = null, waiting = null, orb = "calm", level = 4, day = true, ai = false, onanswer }: Props = $props();
-  const VIEWS = ["cards", "plan", "network"] as const;
+  const VIEWS = ["cards", "network"] as const; // the floor plan went into the cards (139)
 </script>
 
 <section class="house">
@@ -33,12 +32,10 @@
       {/each}
     </div>
   </div>
-  {#if view === "plan"}
-    <FloorPlan {floors} {rooms} {t} {onopen} />
-  {:else if view === "network"}
+  {#if view === "network"}
     <Network {rooms} {t} {onopen} {live} {waiting} {orb} {level} {ai} {onanswer} />
   {:else}
-    <RoomCards {rooms} {day} {onopen} />
+    <RoomCards {rooms} {floors} {t} {day} {onopen} />
   {/if}
 </section>
 

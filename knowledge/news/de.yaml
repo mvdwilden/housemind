@@ -1,5 +1,19 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.35":
+  one: "Ein Demohaus startet jetzt sofort eingerichtet."
+  list:
+    - "Schaltest du den Demomodus ein, öffnet HouseMind sofort das Demohaus, ohne Einrichtungsbildschirm."
+    - "Ein Demohaus, das noch auf dem Einrichtungsbildschirm stand, geht nach dem Update von selbst an und behält, was es hatte."
+    - "Nach den Werkseinstellungen eines Demohauses ist es auch sofort wieder eingerichtet."
+    - "Solange der Demomodus an ist, steuert HouseMind dein echtes Haus nicht. Das steht jetzt auch in der Anleitung."
+"0.4.34":
+  one: "Unter Zuhause stehen die Karten jetzt pro Etage, und du siehst, welche Lampen brennen."
+  list:
+    - "Die Karten unter Zuhause stehen jetzt pro Etage, wie in Home Assistant. Ein Raum ohne Etage steht unten bei Weitere Räume."
+    - "Jede Karte zeigt, wie hell jede Lampe brennt, die an ist, und hat einen hellen Rand, wenn jemand da ist."
+    - "Der Grundriss ist weg: Was er zeigte, steht jetzt auf den Karten. Unter Räume wählst du Karten oder Netzwerk."
+    - "Nach dem Update musst du nichts neu einrichten."
 "0.4.33":
   one: "Wenn du Zuhause öffnest, siehst du die Räume jetzt immer zuerst als Karten."
   list:

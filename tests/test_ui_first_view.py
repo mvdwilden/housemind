@@ -3,7 +3,8 @@
 Runs with the screens: ``pytest -m ui tests/test_ui_first_view.py`` (a built frontend and
 Playwright's Chromium). Fails without the change: Involved opened with the floor plan and Expert
 with the network. Another view is one tap away and stays until the app is opened again; as no
-level opens with the floor plan or the network any more, both get their WCAG check here."""
+level opens with the network any more, it gets its WCAG check here. The floor plan is gone; its
+floors and lamps are on the cards (tests/test_ui_cards_floors.py)."""
 
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ pytestmark = [
 COMPUTER, PHONE = (1440, 900), (390, 844)
 PICKED = """() => [...document.querySelectorAll('.house .switch button[aria-pressed="true"]')]
   .map((b) => b.textContent.trim())"""
-SHOWN = """() => ['.cards', '.plan', '.net'].filter((s) => document.querySelector(`.house ${s}`))"""
+SHOWN = """() => ['.cards', '.net'].filter((s) => document.querySelector(`.house ${s}`))"""
 
 
 async def _page(browser: Any, url: str, level: int, size: tuple[int, int], scheme: str) -> Any:
@@ -90,19 +91,18 @@ async def test_another_view_stays_until_the_app_opens_again(
         await browser.close()
 
 
-async def test_the_other_views_meet_wcag(house: tuple[str, HouseMind]) -> None:  # noqa: F811
-    """The floor plan and the network, on a phone and a computer, light and dark (E11.21)."""
+async def test_the_network_meets_wcag(house: tuple[str, HouseMind]) -> None:  # noqa: F811
+    """The network, on a phone and a computer, light and dark (E11.21)."""
     url, hm = house
     async with playwright.async_playwright() as p:
         browser = await p.chromium.launch()
         for size in (COMPUTER, PHONE):
             for scheme in ("light", "dark"):
                 page = await _page(browser, url, 4, size, scheme)
-                for view in ("plan", "network"):
-                    name = hm.languages.text("nl", f"ui.view.{view}")
-                    await page.get_by_role("button", name=name, exact=True).click()
-                    await page.wait_for_selector(".house .plan" if view == "plan" else ".net .room")
-                    bad = [v for v in await _axe(page) if v["impact"] in ("serious", "critical")]
-                    assert not bad, (size, scheme, view, bad)
+                name = hm.languages.text("nl", "ui.view.network")
+                await page.get_by_role("button", name=name, exact=True).click()
+                await page.wait_for_selector(".net .room")
+                bad = [v for v in await _axe(page) if v["impact"] in ("serious", "critical")]
+                assert not bad, (size, scheme, bad)
                 await page.context.close()
         await browser.close()

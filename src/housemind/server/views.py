@@ -1,7 +1,7 @@
 """What each screen shows, per person and per level (H9.2, E10.34, E11.9).
 
 The server decides what a person gets to see: level 1 gets the Orb and one calm line, level 2
-adds the day and the rooms, level 3 proposals, the floor plan and steps, level 4 everything the
+adds the day and the rooms per floor, level 3 proposals and steps, level 4 everything the
 brain thinks. Texts are resolved here in the person's language, so the UI only shows them.
 """
 
@@ -317,6 +317,7 @@ async def snapshot(hm: HouseMind, viewer: Viewer) -> dict[str, Any]:
         data["day"] = await day_summary(hm, lang)
         data["dayNote"] = day_note(hm, lang)
         data["rooms"] = rooms(hm, lang, level)
+        data["floors"] = floors(hm)  # the cards stand per floor (E11.29)
         data["notifications"] = await notifications(
             hm, lang, viewer.is_admin, None if viewer.tablet else viewer.user_id
         )
@@ -340,7 +341,6 @@ async def snapshot(hm: HouseMind, viewer: Viewer) -> dict[str, Any]:
         # dotted path in the network, from its room and device in ``proposals``.
         data["livePath"] = live_path(hm, lang, {p.entity_id for p in asked})
         data["proposals"] = await proposals(hm, lang, level, asked)
-        data["floors"] = floors(hm)
         data["rules"] = rules(hm, lang)
         data["ruleDegrees"] = rule_degrees(hm)
         data["rhythm"] = rhythm(hm, lang, level)
@@ -746,16 +746,18 @@ def _zone(hm: HouseMind, lang: str, area_id: str, zone: Any) -> dict[str, Any]:
 
 
 def floors(hm: HouseMind) -> list[dict[str, Any]]:
+    """The floors, top first, each with its rooms by name, as the cards stand (E11.29)."""
+    by_name = sorted(hm.model.areas.values(), key=lambda a: a.name)
     out = []
     for floor in sorted(hm.model.floors.values(), key=lambda f: -(f.level or 0)):
         out.append(
             {
                 "id": floor.id,
                 "name": floor.name,
-                "rooms": sorted(a.id for a in hm.model.areas.values() if a.floor_id == floor.id),
+                "rooms": [a.id for a in by_name if a.floor_id == floor.id],
             }
         )
-    loose = sorted(a.id for a in hm.model.areas.values() if a.floor_id not in hm.model.floors)
+    loose = [a.id for a in by_name if a.floor_id not in hm.model.floors]
     if loose:
         out.append({"id": "_other", "name": "", "rooms": loose})
     return out

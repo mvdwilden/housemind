@@ -16,8 +16,8 @@
   interface Props {
     snap: Snapshot;
     t: T;
-    view: "cards" | "plan" | "network";
-    onview: (view: "cards" | "plan" | "network") => void;
+    view: "cards" | "network";
+    onview: (view: "cards" | "network") => void;
     onroom: (room: Room) => void;
     onanswer: (proposal: number, answer: string) => void;
     onnotice: (notice: Notice, action: string, extra?: Record<string, unknown>) => void;

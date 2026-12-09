@@ -13,6 +13,24 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.35 – 09-12-2026
+
+A demo house now starts set up.
+
+- Turn demo mode on, and HouseMind opens the demo house at once, without the setup screen.
+- A demo house that still stood on the setup screen goes on by itself after the update, and keeps what it had.
+- After the factory settings of a demo house, it is set up again at once.
+- While demo mode is on, HouseMind does not run your real house. The manual now says so too.
+
+## 0.4.34 – 09-12-2026
+
+On Home the cards now stand per floor, and you see which lamps are on.
+
+- The cards on Home now stand per floor, as in Home Assistant. A room on no floor is at the bottom, under Other rooms.
+- Every card shows how bright each lamp is that is on, and has a bright edge when someone is there.
+- The floor plan is gone: what it showed is now on the cards. Under Rooms you choose Cards or Network.
+- After the update you do not have to set anything up again.
+
 ## 0.4.33 – 08-12-2026
 
 When you open Home, you now always see the rooms as cards first.

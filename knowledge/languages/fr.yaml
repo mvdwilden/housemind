@@ -545,6 +545,7 @@ ui:
   house_settings: "Paramètres de la maison"
   today: "Aujourd'hui"
   rooms: "Pièces"
+  rooms_other: "Autres pièces"
   other_view: "Autre vue"
   paused: "en pause"
   pause_what: "Quoi mettre en pause"
@@ -552,7 +553,6 @@ ui:
   and: "et"
   view:
     cards: "Cartes"
-    plan: "Plan"
     network: "Réseau"
   network: # Maison › Pièces › Réseau : la maison en mouvement (E11.31)
     legend: "Ce que signifient les lignes"
@@ -611,6 +611,7 @@ ui:
     light: "lumière {pct} %"
     covers_closed: "rideaux fermés"
     lights_on: "Lumières allumées"
+    more_lamps: "Encore {n} lampes allumées"
     no_devices: "Ici, il n'y a aucun appareil que HouseMind commande."
   function:  # what an entity is, in a word (E3.11, design 51)
     lamp: "lampe"
@@ -3681,8 +3682,8 @@ help:
     a2: "Chaque compétence passe d'Observer à Proposer puis à Autonome, pièce par pièce. Proposer vient vite. Elle passe à Autonome quand elle a eu raison assez souvent, pendant au moins une semaine : HouseMind demande alors une fois, et un oui suffit. Jusqu'où elle peut aller par domaine, un administrateur le choisit dans Paramètres de la maison › Apprentissage et étapes › Domaines."
     q3: "Que sont les règles de la maison ?"
     a3: "Des règles qui s'appliquent toujours, par exemple « ne jamais ouvrir les rideaux de la chambre avant 7:00 ». Écris-les ou choisis-les ; HouseMind te relit d'abord une règle. Avec une IA, tu modifies aussi une règle avec tes propres mots, comme « mets cette règle une heure plus tard le week-end » ; HouseMind relit la nouvelle règle et attend ton oui. Tu les trouves dans Cerveau, sous l'onglet Règles de la maison. Pour en retirer une, il demande d'abord oui ou non."
-    q4: "Que montre le plan ?"
-    a4: "Chaque pièce, étage par étage. Un bord lumineux veut dire que quelqu'un est là. Une lueur chaude veut dire qu'une lumière est allumée."
+    q4: "Que montrent les cartes des pièces ?"
+    a4: "Chaque pièce, étage par étage, avec un dessin de ce qui s'y passe maintenant. À côté du nom, chaque lampe allumée montre son intensité. Un bord lumineux veut dire que quelqu'un est là. Une pièce sans étage est en bas, sous « Autres pièces »."
     q5: "Comment mettre une seule partie en pause ?"
     a5: "Touche ‘Pause’ en bas, ou appuie longuement sur {name}, et choisis Éclairage, Volets et rideaux ou Climat."
     q6: "Qu'est-ce que HouseMind ne fait jamais ?"

@@ -1,8 +1,8 @@
 """An icon per device and per room on Huis and in Apparaten, in a real browser (E11.14, E11.15,
 design 79, part A). The administrator (12-11-2026): "Overal een icoontje per soort apparaat",
 with a lamp that shows its percentage. With the ceiling lamp of the living room at 35%: every
-room card has the icon of its room and, small, what is on (the lamp with 35%); the floor plan
-has the room's icon in its corner and the lamp; in the network every device shows what it is,
+room card has the drawing of its room and, small, what is on (the lamp with 35%; the floor plan
+that also had it is gone, design 139); in the network every device shows what it is,
 and every room its icon; a room opened shows each device with its icon; Brein › Apparaten shows
 each device with its icon and, for an administrator, Openen in Home Assistant – where you
 choose another icon – without a line of codes (QA 3, schermen 18). On a phone the network
@@ -53,11 +53,7 @@ LOOK = """(what) => {
   const text = (s) => [...document.querySelectorAll(s)].map((e) => e.textContent.trim());
   if (what === "cards") return {
     rooms: count(".cards li"), drawings: count(".cards .picture svg"),
-    words: text(".cards .words"),
-  };
-  if (what === "plan") return {
-    tiles: count(".plan .tile"), corners: count(".plan .tile .corner svg"),
-    lamps: text(".plan .tile .lamp"),
+    words: text(".cards .words"), lamps: text(".cards .lamps .lamp"),
   };
   if (what === "net") return {
     rooms: count(".net button.room"), roomIcons: count(".net .room-icon svg"),
@@ -117,19 +113,15 @@ async def test_every_device_and_room_shows_its_icon(house: tuple[str, HouseMind,
             await page.goto(url)
             await page.wait_for_selector(".orb", timeout=10000)
 
-            # Huis › Kaarten: the room as a drawing, and in words that its light is on.
+            # Huis › Kaarten: the room as a drawing, the lamp with 35%, and in words that its
+            # light is on.
             await page.evaluate(CLICK, ["main button", t("ui.view.cards")])
             cards = await page.evaluate(LOOK, "cards")
             assert cards["rooms"] > 10 and cards["drawings"] == cards["rooms"], cards
             assert any("Woonkamer" in w and "licht " in w for w in cards["words"]), cards
+            assert "35%" in cards["lamps"], cards
             if SHOTS:
                 await page.locator(".cards").screenshot(path=f"{SHOTS}/cards-{width}.png")
-
-            # Plattegrond: the room's icon in the corner, the lamp with 35%.
-            await page.evaluate(CLICK, ["main button", t("ui.view.plan")])
-            plan = await page.evaluate(LOOK, "plan")
-            assert plan["tiles"] > 10 and plan["corners"] == plan["tiles"], plan
-            assert "35%" in plan["lamps"], plan
 
             # Netwerk: on a computer every device shows what it is, every room its icon; on a
             # phone the rows are too close – plain dots.

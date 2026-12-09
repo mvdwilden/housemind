@@ -1,7 +1,7 @@
 configuration:
   demo_mode:
     name: Demomodus
-    description: Probeer HouseMind met een verzonnen huis. Je echte huis en het geheugen ervan worden nooit aangeraakt.
+    description: Probeer HouseMind met een verzonnen huis, meteen ingericht. Je echte huis en het geheugen ervan worden nooit aangeraakt. Zolang dit aan staat, regelt HouseMind je echte huis niet.
   demo_home:
     name: Demohuis
     description: "Welk verzonnen huis je wilt zien: simple – eenvoudig (twaalf apparaten), average – gemiddeld (bijna veertig) of extended – uitgebreid (elk soort apparaat dat HouseMind kent)."

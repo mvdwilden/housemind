@@ -57,7 +57,7 @@ l2:
   q29: {about: [housemind.brain.security.answer, housemind.brain.security.tick, frontend/src/sheets/HouseSettings.svelte], labels: [ui.house_settings, ui.settings.group.house, ui.settings.security.title]}
   q30: {about: [housemind.brain.skills.SkillEngine._climate, housemind.brain.skills.SkillEngine._long_away, housemind.brain.skills.SkillEngine._reach_wish, housemind.brain.skills.SkillEngine._heat_cool, housemind.runtime.HouseMind._heat_cool_change, housemind.world.climate.Temperatures.of_air]}
   q31: {about: [housemind.brain.notify.NotificationRouter.hidden, housemind.brain.notify.later_until, housemind.brain.security._camera_bundle, frontend/src/components/NoticeCard.svelte, frontend/src/sheets/HouseSettings.svelte], labels: [ui.notifications.snooze, ui.notice.mute, ui.notice.show_again, ui.notice.not_shown, tabs.logbook, ui.house_settings]}
-  q32: {about: [housemind.world.occupancy.OccupancyModel.evaluate, frontend/src/components/FloorPlan.svelte], labels: [ui.room.occupied]}
+  q32: {about: [housemind.world.occupancy.OccupancyModel.evaluate, frontend/src/components/RoomCards.svelte], labels: [ui.room.occupied]}
   q33: {about: [housemind.server.views._by_device, housemind.world.world.World.index_status_leds, frontend/src/sheets/RoomSheet.svelte], labels: [ui.room.status_led]}
   q34: {about: [housemind.brain.skills.light_off_hold, housemind.brain.learning.Learning.held_too_short, housemind.brain.when.When._say_light_off_leave], labels: [ui.ready.title]}
   q35: {about: [housemind.brain.skills.SkillEngine._outside_evening, housemind.brain.skills.SkillEngine.evening_off, housemind.brain.when.When._say_light_outside_evening]}
@@ -71,7 +71,7 @@ l3:
   q1: {about: [housemind.runtime.HouseMind.answer], labels: [notify.answer.do, notify.answer.not_now, notify.answer.from_now, notify.answer.never]}
   q2: {about: [housemind.knowledge.catalog.Step, housemind.brain.learning.Learning.review_steps, frontend/src/components/StepPill.svelte]}
   q3: {about: [housemind.brain.rules.RuleBook, frontend/src/views/Rules.svelte, frontend/src/views/Brain.svelte, housemind.runtime.HouseMind._rule_change], labels: [tabs.house_rules, tabs.brain]}
-  q4: {about: [frontend/src/components/FloorPlan.svelte], labels: [ui.view.plan]}
+  q4: {about: [frontend/src/components/RoomCards.svelte, housemind.server.views.floors], labels: [ui.view.cards, ui.rooms_other]}
   q5: {about: [housemind.runtime.HouseMind.pause_domain], labels: [ui.domain.lighting, ui.domain.covers, ui.domain.climate]}
   q6: {about: [housemind.safety.hard_limits.hard_limit_reason]}
   q7: {about: [housemind.brain.automations, housemind.brain.readiness.steer_view, housemind.brain.stepwish], labels: [tabs.brain, ui.ready.title, steps.autonomous]}

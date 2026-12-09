@@ -1,5 +1,19 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.35":
+  one: "Une maison de démo démarre maintenant déjà installée."
+  list:
+    - "Active le mode démo, et HouseMind ouvre tout de suite la maison de démo, sans l'écran d'installation."
+    - "Une maison de démo restée sur l'écran d'installation s'active d'elle-même après la mise à jour, et garde ce qu'elle avait."
+    - "Après les réglages d'usine d'une maison de démo, elle est aussitôt installée à nouveau."
+    - "Tant que le mode démo est activé, HouseMind ne gère pas ta vraie maison. Le mode d'emploi le dit aussi maintenant."
+"0.4.34":
+  one: "Sur Maison, les cartes sont maintenant rangées par étage, et tu vois quelles lampes sont allumées."
+  list:
+    - "Les cartes de Maison sont maintenant rangées par étage, comme dans Home Assistant. Une pièce sans étage est en bas, sous Autres pièces."
+    - "Chaque carte montre l'intensité de chaque lampe allumée, et a un bord lumineux quand quelqu'un est là."
+    - "Le plan a disparu : ce qu'il montrait est maintenant sur les cartes. Sous Pièces, tu choisis Cartes ou Réseau."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.33":
   one: "Quand tu ouvres Maison, tu vois maintenant toujours les pièces d'abord en cartes."
   list:

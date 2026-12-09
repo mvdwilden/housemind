@@ -545,6 +545,7 @@ ui:
   house_settings: Hauseinstellungen
   today: Heute
   rooms: Räume
+  rooms_other: "Weitere Räume"
   other_view: "Andere Ansicht"
   paused: pausiert
   pause_what: "Was pausieren"
@@ -552,7 +553,6 @@ ui:
   and: und
   view:
     cards: Karten
-    plan: Grundriss
     network: Netzwerk
   network: # Zuhause › Räume › Netzwerk: das Haus in Bewegung (E11.31)
     legend: "Was die Linien bedeuten"
@@ -611,6 +611,7 @@ ui:
     light: "Licht {pct} %"
     covers_closed: "Vorhänge zu"
     lights_on: "Licht an"
+    more_lamps: "Noch {n} Lampen an"
     no_devices: "Hier gibt es keine Geräte, die HouseMind steuert."
   function:  # what an entity is, in a word (E3.11, design 51)
     lamp: "Lampe"
@@ -3682,8 +3683,8 @@ help:
     a2: "Jede Fähigkeit geht pro Raum von Beobachten über Vorschlagen zu Selbstständig. Vorschlagen kommt schnell. Zu Selbstständig geht sie, wenn sie oft genug richtig lag, mindestens eine Woche lang: dann fragt HouseMind einmal, und ein Ja reicht. Wie weit sie pro Bereich gehen darf, wählt ein Administrator unter Hauseinstellungen › Lernen und Stufen › Bereiche."
     q3: "Was sind Hausregeln?"
     a3: "Regeln, die immer gelten, zum Beispiel ‚nie die Vorhänge im Schlafzimmer vor 7:00 öffnen‘. Tippe sie ein oder wähle sie aus; HouseMind wiederholt eine Regel zuerst. Mit einer KI änderst du eine Regel auch in deinen eigenen Worten, etwa ‚mach die Regel am Wochenende eine Stunde später‘; HouseMind wiederholt die neue Regel und wartet auf dein Ja. Du findest sie im Gehirn, im Tab Hausregeln. Beim Entfernen fragt es zuerst Ja oder Nein."
-    q4: "Was zeigt der Grundriss?"
-    a4: "Jeden Raum pro Etage. Ein heller Rand heißt, dass jemand da ist. Ein warmes Leuchten heißt, dass ein Licht an ist."
+    q4: "Was zeigen die Karten der Räume?"
+    a4: "Jeden Raum pro Etage, mit einer Zeichnung, wie es dort gerade ist. Neben dem Namen zeigt jede Lampe, die brennt, wie hell. Ein heller Rand heißt, dass jemand da ist. Ein Raum ohne Etage steht unten bei ‚Weitere Räume‘."
     q5: "Wie pausiere ich nur einen Teil?"
     a5: "Tippe unten auf ‚Pause‘ oder halte {name} gedrückt und wähle Beleuchtung, Rollläden und Vorhänge oder Klima."
     q6: "Was macht HouseMind nie?"

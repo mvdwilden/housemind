@@ -59,7 +59,7 @@
   let sheet = $state<SheetName>("none");
   let room = $state<Room | null>(null);
   let activeTab = $state("home");
-  let view = $state<"cards" | "plan" | "network">("cards"); // Huis opens with the cards, on every level (E11.29)
+  let view = $state<"cards" | "network">("cards"); // Huis opens with the cards, on every level (E11.29)
 
   const snap = $derived(conn.snapshot);
   const level = $derived(snap?.level ?? 1);

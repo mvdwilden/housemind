@@ -545,6 +545,7 @@ ui:
   house_settings: House settings
   today: Today
   rooms: Rooms
+  rooms_other: "Other rooms"
   other_view: Other view
   paused: paused
   pause_what: What to pause
@@ -552,7 +553,6 @@ ui:
   and: and
   view:
     cards: Cards
-    plan: Floor plan
     network: Network
   network: # Home › Rooms › Network: the house in motion (E11.31)
     legend: "What the lines mean"
@@ -611,6 +611,7 @@ ui:
     light: "light {pct}%"
     covers_closed: curtains closed
     lights_on: Lights on
+    more_lamps: "{n} more lamps on"
     no_devices: There are no devices here that HouseMind operates.
   function:  # what an entity is, in a word (E3.11, design 51)
     lamp: "lamp"
@@ -3681,8 +3682,8 @@ help:
     a2: "Each skill goes from Observe to Propose to Autonomous, per room. Propose comes soon. It goes to Autonomous once it was right often enough, for at least a week: then HouseMind asks once, and one yes is enough. How far it may go per part, an administrator chooses in House settings › Learning and steps › Parts."
     q3: What are house rules?
     a3: "Rules that always apply, for example ‘never open the curtains in the bedroom before 7:00’. Type them or choose them; HouseMind reads a rule back first. With an AI you can also change a rule in your own words, such as ‘make that rule an hour later at the weekend’; HouseMind reads the new rule back and waits for your yes. You find them in Brain, under the House rules tab. Removing one asks yes or no first."
-    q4: What does the floor plan show?
-    a4: Every room per floor. A bright edge means someone is there. A warm glow means a light is on.
+    q4: "What do the cards of the rooms show?"
+    a4: "Every room per floor, with a drawing of how it is there now. Next to the name, every lamp that is on shows how bright. A bright edge means someone is there. A room on no floor is at the bottom, under ‘Other rooms’."
     q5: How do I pause one part?
     a5: "Tap ‘Pause’ at the bottom, or hold {name}, and choose Lighting, Blinds and curtains or Climate."
     q6: What does HouseMind never do?
