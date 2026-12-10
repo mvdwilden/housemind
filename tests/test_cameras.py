@@ -182,13 +182,19 @@ async def test_someone_on_the_driveway_while_away_gets_one_message_with_the_imag
 
 async def test_at_home_or_asleep_a_person_is_presence_not_a_message(tmp_path: Path) -> None:
     """E9.20, E9.21: at home a person on camera counts as someone in that room (inside also a
-    camera's own motion); asleep there is no message for a detection either."""
+    camera's own motion) for as long as the camera sees them – also a quarter of an hour – and
+    no longer; asleep there is no message for a detection either."""
     hm, clock, ha = await start(tmp_path)
     assert hm.world is not None
-    await blink(ha, "binary_sensor.driveway_person")
-    await blink(ha, "binary_sensor.hall_camera_motion")
+    await ha.simulate("binary_sensor.driveway_person", "on")
+    await ha.simulate("binary_sensor.hall_camera_motion", "on")
+    await clock.advance(15 * 60)
     snap = hm.world.snapshot(clock.now())
     assert snap.occupied("driveway") and snap.occupied("hall")
+    await ha.simulate("binary_sensor.driveway_person", "off")
+    await ha.simulate("binary_sensor.hall_camera_motion", "off")
+    snap = hm.world.snapshot(clock.now())
+    assert not snap.occupied("driveway") and not snap.occupied("hall")
     hm.world.modes.set_manual(HouseMode.SLEEP, clock.now())
     await clock.advance(15 * 60)
     await fire(ha, clock, "event.garden_detection", "person")

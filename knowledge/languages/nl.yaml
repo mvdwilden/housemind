@@ -3315,7 +3315,7 @@ when:
     ask: "Ik vraag of ik {lamps} mag uitdoen als er {hold} niemand meer is"
     would: "Ik zou {lamps} uitdoen als er {hold} niemand meer is{dim}"
   light_on_person_outside:
-    do: "Ik doe {lamps} aan als een camera in het donker iemand ziet, en {hold} na de laatste keer weer uit"
+    do: "Ik doe {lamps} aan als een camera in het donker iemand ziet, en {hold} nadat de camera niemand meer ziet weer uit"
     ask: "Ik vraag of ik {lamps} mag aandoen als een camera in het donker iemand ziet"
     would: "Ik zou {lamps} aandoen als een camera in het donker iemand ziet"
   light_outside_evening:
@@ -3653,7 +3653,7 @@ help:
     q31: "Ik krijg te veel meldingen. Wat kan ik doen?"
     a31: "Elke melding heeft ‘Ik kijk ernaar’ en ‘Later’. ‘Later’ legt hem even weg. Een beheerder heeft ook ‘Niet meer tonen’: dat zet die soort uit voor iedereen in huis, behalve nood. In Logboek staan ze nog als ‘niet getoond’. Een beheerder zet ze terug met ‘Weer tonen’, in Logboek of bij Huisinstellingen › Huis."
     q32: "Waarom staat er nog iemand in een ruimte?"
-    a32: "Heeft de ruimte een aanwezigheidssensor, dan is ze leeg zodra die sensor niemand meer ziet. Heeft ze alleen een bewegingsmelder, dan blijft ‘Iemand aanwezig’ nog een paar minuten staan: een bewegingsmelder ziet niet of iemand stilzit of weg is. Is een aanwezigheidssensor offline, dan telt hij niet mee."
+    a32: "‘Iemand aanwezig’ verdwijnt zodra de sensor van de ruimte niemand meer ziet: een aanwezigheidssensor, een bewegingsmelder of een camera. Wie stilzit, houdt toch licht: de lamp wacht eerst haar wachttijd. Een lamp aandoen is in zo’n ruimte even iemand, uitdoen niemand. Is een sensor offline, dan telt hij niet mee."
     q33: "Waarom staan de apparaten in een ruimte onder kopjes?"
     a33: "Elk kopje is een apparaat, met de naam en het type uit Home Assistant. Eronder staat wat erbij hoort. Een eigen lampje van een sensor of spraakassistent heet status-LED: HouseMind telt het niet als licht in de ruimte en zet het zelf nooit aan of uit. De instellingen van een apparaat staan ingeklapt onderaan; die verandert HouseMind nooit. Onder elke naam staat in een woord wat het is, zoals lamp, thermostaat van de ruimte, instelling of nog onbekend."
     q34: "Hoe lang blijft het licht aan als er niemand meer is?"
@@ -4371,7 +4371,7 @@ play:
     nobody: "Niemand"
     motion: "Beweging"
     no_motion: "Geen beweging"
-    motion_note: "Een bewegingsmelder ziet niet dat iemand weg is. Na ‘Geen beweging’ blijft de ruimte nog een paar minuten bezet, want iemand kan stilzitten. Staat de klok stil, dan blijft dat zo tot je ‘Spelen’ kiest. Een aanwezigheidssensor ziet meteen dat er niemand meer is."
+    motion_note: "Na ‘Geen beweging’ is er meteen niemand meer. Wie stilzit, houdt toch licht: de lamp wacht eerst haar wachttijd. Een lamp aandoen is hier even iemand, uitdoen niemand."
     home: "Thuis"
     away: "Weg"
     everyone_away: "Iedereen weg"

@@ -733,7 +733,16 @@ class When:
                 + (f" ({self.t('when.detail.learned')})" if learned else "")
             )
         )
-        # A lamp with a wait of its own goes on its own time (E5.4).
+        self._own_waits(said, lamps)
+        said.fill["dim"] = ""
+        if any(self._dims(e) for e in lamps):
+            seconds = float(params.get("dim_warning_seconds", 60))
+            stand = self._stand(float(params.get("dim_to_pct", 15)))
+            said.fill["dim"] = self.t("when.dim", time=self._seconds(seconds))
+            said.note(lambda: self.t("when.detail.dim", seconds=f"{seconds:g}", stand=stand))
+
+    def _own_waits(self, said: Said, lamps: list[Entity]) -> None:
+        """A lamp with a wait of its own goes on its own time (E5.4)."""
         waits = self.hm.light_levels
         own = [(e, w) for e in lamps if (w := waits.off_wait(e.entity_id)) is not None]
         if own:
@@ -747,17 +756,11 @@ class When:
                     ),
                 )
             )
-        said.fill["dim"] = ""
-        if any(self._dims(e) for e in lamps):
-            seconds = float(params.get("dim_warning_seconds", 60))
-            stand = self._stand(float(params.get("dim_to_pct", 15)))
-            said.fill["dim"] = self.t("when.dim", time=self._seconds(seconds))
-            said.note(lambda: self.t("when.detail.dim", seconds=f"{seconds:g}", stand=stand))
 
     def _say_light_on_person_outside(
         self, said: Said, area_id: str, params: dict[str, Any]
     ) -> None:
-        self._lamps(said, area_id, usual=False)
+        lamps = self._lamps(said, area_id, usual=False)
         minutes = float(self.hm.security.words.light_minutes)
         said.fill["hold"] = self._minutes(minutes)
         cameras = self._sensed(area_id).get("camera")
@@ -766,6 +769,7 @@ class When:
                 first=True, make=lambda: self.t("when.detail.cameras", names=", ".join(cameras))
             )
         said.note(lambda: self.t("when.detail.hold", minutes=f"{minutes:g}"))
+        self._own_waits(said, lamps)  # from the moment the camera sees no one (E5.4, E5.5)
 
     def _say_light_outside_evening(self, said: Said, area_id: str, params: dict[str, Any]) -> None:
         self._lamps(said, area_id, usual=False)

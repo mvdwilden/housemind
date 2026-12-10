@@ -13,6 +13,18 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.36 – 09-12-2026
+
+A sensor now says at once when no one is there any more, a camera too, and the wall tablet speaks the language of the house.
+
+- Someone a camera sees is there for as long as the camera sees them. When the camera sees no one any more, HouseMind knows at once.
+- Then the light goes off after the lamp's wait. When that is 0, at once.
+- When a motion sensor sees no more motion, no one is there at once. Someone sitting still keeps the light anyway: the lamp first waits its wait.
+- Putting a lamp out no longer keeps anyone in a room with a sensor; putting it on is someone only for a moment.
+- The outside light of a camera stays on while someone is there, and then goes off after the lamp's wait, otherwise after 5 minutes.
+- The wall tablet now speaks the language of the house, in all four languages. Choose another and the tablet follows at once.
+- After the update you do not have to set anything up again.
+
 ## 0.4.35 – 09-12-2026
 
 A demo house now starts set up.

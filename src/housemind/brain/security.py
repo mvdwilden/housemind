@@ -136,6 +136,7 @@ class Watch:
     windows: dict[str, Window] = field(default_factory=dict)  # topic → its window
     doorbell: tuple[str | None, datetime] | None = None  # camera, when it rang
     lit: dict[str, datetime] = field(default_factory=dict)  # outside lamp → last person
+    lit_area: dict[str, str | None] = field(default_factory=dict)  # outside lamp → where seen
     seen: dict[str, datetime] = field(default_factory=dict)  # camera → last person
     # What an AI in the house saw on a camera's image (E12.11): camera → the sentence.
     described: dict[str, str] = field(default_factory=dict)
@@ -585,6 +586,10 @@ async def on_change(hm: HouseMind, change: StateChange) -> None:
     detection = hm.cameras.detect(change, now) if hm.cameras is not None else None
     if detection is not None:
         await on_detection(hm, detection)
+    stopped = hm.cameras.stopped(change) if hm.cameras is not None else None
+    if stopped is not None and stopped.area_id is not None:
+        # The camera sees nobody any more: at once it holds no one there (E9.20).
+        hm.world.occupancy.unseen(stopped.area_id, stopped.entity_id, now)
     if change.entity_id.startswith("alarm_control_panel."):
         await _alarm_changed(hm, change)
     if hm.security.before and change.source in (Source.PERSON, Source.PHYSICAL):
@@ -603,15 +608,22 @@ async def on_detection(hm: HouseMind, detection: Detection) -> None:
     inside = hm.world.indoors(detection.area_id)
     if kind == "motion" and not inside:
         return  # trees, cars and cats: outside a camera's own motion counts for nothing
+    if kind in ("person", "doorbell", "motion") and detection.area_id is not None:
+        # Someone in that room – inside as with a motion sensor, outside as someone outside –
+        # for as long as the camera sees them (E9.20); first, before it is written down (code
+        # QA 3, punt 18), and also when the same camera just said so as an event.
+        hm.world.occupancy.seen(
+            detection.area_id,
+            now,
+            person=kind != "motion",
+            entity=detection.entity_id,
+            held=detection.held,
+        )
     same = (detection.camera or detection.entity_id, kind)
     before = w.last.get(same)
     w.last[same] = now
     if before is not None and (now - before).total_seconds() < w.words.same_seconds:
         return  # the camera reported it twice: as an event and as a sensor
-    if kind in ("person", "doorbell", "motion") and detection.area_id is not None:
-        # Someone in that room – inside as with a motion sensor, outside as someone outside;
-        # first, before it is written down (code QA 3, punt 18).
-        hm.world.occupancy.seen(detection.area_id, now, person=kind != "motion")
     await hm.db.execute(
         "INSERT INTO detections(at, kind, area_id, camera) VALUES(?,?,?,?)",
         (now.isoformat(), kind, detection.area_id, detection.camera),
@@ -804,6 +816,7 @@ async def _outside_light(hm: HouseMind, detection: Detection, snapshot: WorldSta
         state = hm.world.states.get(entity.entity_id)
         if entity.entity_id in hm.security.lit:
             hm.security.lit[entity.entity_id] = detection.at  # stays on a little longer
+            hm.security.lit_area[entity.entity_id] = detection.area_id
             continue
         if state is None or state.state != "off":
             continue
@@ -822,6 +835,7 @@ async def _outside_light(hm: HouseMind, detection: Detection, snapshot: WorldSta
         )
         if decision is not None and decision.outcome is Outcome.EXECUTED:
             hm.security.lit[entity.entity_id] = detection.at
+            hm.security.lit_area[entity.entity_id] = detection.area_id
 
 
 def _lamps(hm: HouseMind, area_id: str | None) -> list[Entity]:
@@ -1472,11 +1486,21 @@ async def tick(hm: HouseMind, snapshot: WorldState) -> None:
             del w.windows[topic]
             if not topic.startswith("glass:"):
                 await hm._resolve(topic)  # someone is home again, or it has been quiet
-    hold = timedelta(minutes=w.words.light_minutes)
     for lamp, last in list(w.lit.items()):
-        if now - last < hold:
+        # On while a camera there sees someone; then the lamp's own wait, else the few
+        # minutes of the knowledge – from the moment the camera saw no one any more (E5.5).
+        place = w.lit_area.get(lamp)
+        seen = hm.world.occupancy.camera_seen(place, now) if place else None
+        if seen is not None and seen >= now:
+            w.lit[lamp] = now  # still in sight
+            continue
+        if seen is not None and seen > last:
+            w.lit[lamp] = last = seen
+        own = hm.light_levels.off_wait(lamp)
+        if now - last < timedelta(minutes=w.words.light_minutes if own is None else own):
             continue
         del w.lit[lamp]
+        w.lit_area.pop(lamp, None)
         state = hm.world.states.get(lamp)
         if state is not None and state.state == "on":
             area = hm.model.area_of(lamp)

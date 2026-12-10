@@ -1,5 +1,15 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.36":
+  one: "Ein Sensor sagt jetzt sofort, wenn niemand mehr da ist, auch eine Kamera, und das Wandtablet spricht die Sprache des Hauses."
+  list:
+    - "Jemand, den eine Kamera sieht, ist da, solange die Kamera ihn sieht. Sieht die Kamera niemanden mehr, weiß HouseMind es sofort."
+    - "Danach geht das Licht nach der Wartezeit der Lampe aus. Steht sie auf 0, sofort."
+    - "Sieht ein Bewegungsmelder keine Bewegung mehr, ist sofort niemand da. Wer still sitzt, behält trotzdem Licht: Die Lampe wartet erst ihre Wartezeit."
+    - "Eine Lampe ausschalten hält in einem Raum mit Sensor niemanden mehr fest; einschalten ist nur kurz jemand."
+    - "Das Außenlicht einer Kamera bleibt an, solange jemand da ist, und geht danach nach der Wartezeit der Lampe aus, sonst nach 5 Minuten."
+    - "Das Wandtablet spricht jetzt die Sprache des Hauses, in allen vier Sprachen. Wählst du eine andere, folgt das Tablet sofort."
+    - "Nach dem Update musst du nichts neu einrichten."
 "0.4.35":
   one: "Ein Demohaus startet jetzt sofort eingerichtet."
   list:

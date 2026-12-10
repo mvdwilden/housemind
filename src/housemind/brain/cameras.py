@@ -135,6 +135,9 @@ class Detection:
     camera: str | None
     area_id: str | None
     at: datetime
+    # A binary sensor or a counter also says when it stops seeing (E9.20): what it saw lasts
+    # until then. An event has no end.
+    held: bool = False
 
 
 class CameraIndex:
@@ -338,7 +341,21 @@ class CameraIndex:
             kind = source.kind
         if kind is None:
             return None
-        return Detection(kind, change.entity_id, source.camera, source.area_id, now)
+        held = source.form != "event"
+        return Detection(kind, change.entity_id, source.camera, source.area_id, now, held)
+
+    def stopped(self, change: StateChange) -> Source | None:
+        """The source of a detection that ends now (E9.20): a binary sensor that goes off, a
+        counter back at 0 – or one that drops out while it saw something. An event has no end."""
+        source = self.sources.get(change.entity_id)
+        new, old = change.new, change.old
+        if source is None or source.form == "event" or old is None:
+            return None
+        if source.form == "binary":
+            was, now_on = old.state == "on", new is not None and new.state == "on"
+        else:
+            was, now_on = _number(old.state) > 0, new is not None and _number(new.state) > 0
+        return source if was and not now_on else None
 
 
 def _number(value: Any) -> float:

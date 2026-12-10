@@ -2233,7 +2233,8 @@
         <ul>
           <li><strong>Nur Menschen zählen.</strong> Eine Integration, die nur die Farbe einer Lampe anpasst, zählt nicht. Während ein Saugroboter fährt, zählt Bewegung nirgends.</li>
           <li><strong>Präsenzsensor.</strong> Sieht er niemanden mehr, ist der Raum sofort leer. Offline zählt er nicht.</li>
-          <li><strong>Nur ein Bewegungsmelder?</strong> Er sieht nicht, ob jemand still sitzt. Deshalb bleibt nach der letzten Bewegung noch ein paar Minuten <span class="ui">Jemand da</span> stehen.</li>
+          <li><strong>Kamera.</strong> Jemand, den eine Kamera sieht, ist da, solange die Kamera ihn sieht. Meldet die Kamera niemanden mehr, ist er sofort weg; danach geht das Licht nach der Wartezeit der Lampe aus. Eine Kamera, die nur einen Moment meldet, zählt eine halbe Minute.</li>
+          <li><strong>Nur ein Bewegungsmelder?</strong> Sieht er keine Bewegung mehr, ist sofort niemand da. Wer still sitzt, behält trotzdem Licht: Die Lampe wartet erst ihre Wartezeit, mit nur einem Bewegungsmelder mindestens ein paar Minuten. Eine Lampe einschalten ist in einem Raum mit Sensor kurz jemand; ausschalten ist niemand, den Rest sagt der Sensor.</li>
           <li><strong>Kein Sensor?</strong> Eine Tür oder ein Schalter sagt nur, dass jemand da war. Darum schaltet HouseMind dort das Licht nicht selbst aus. Hat ein Administrator diese Regel selbst höher gesetzt, bleibt diese Wahl gespeichert; sie gilt, sobald es einen Bewegungs- oder Präsenzsensor gibt.</li>
           <li><strong>Ein WC mit nur einem Türsensor?</strong> Bei einem WC oder Bad mit einer Tür und sonst keinem Sensor fragt HouseMind einmal, ob es ein kleiner Raum mit einer Tür ist. Sagst du <span class="ui">Stimmt</span> unter <a href="#beheer-wat-housemind-weet">Gehirn › Was ich weiß</a>, schaut es auf die Tür. Nach dem Hineingehen geschlossen: Jemand ist da. Wieder auf und zu: weg; das Licht wird erst gedimmt und geht dann aus. Steht die Tür offen, tut HouseMind nichts.</li>
           <li><strong>Nur drinnen.</strong> Jemand im Garten, in der Einfahrt oder in der Garage zählt nicht. Eine Person, die eine Kamera drinnen sieht, schon.</li>
@@ -3070,7 +3071,7 @@
         <table class="stapel">
           <thead><tr><th scope="col">Die Kamera meldet</th><th scope="col">Was HouseMind tut</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Eine Person</th><td data-label="HouseMind">Drinnen: jemand in diesem Raum. Draußen im Dunkeln: Licht an, bis 5 Minuten nach der letzten Person.</td></tr>
+            <tr><th scope="row">Eine Person</th><td data-label="HouseMind">Drinnen: jemand in diesem Raum, solange die Kamera ihn sieht. Draußen im Dunkeln: Licht an, solange die Kamera jemanden sieht; danach aus nach der eigenen Wartezeit der Lampe, sonst nach 5 Minuten.</td></tr>
             <tr><th scope="row">Ein Fahrzeug</th><td data-label="HouseMind">Eine Benachrichtigung, wenn alle weg sind.</td></tr>
             <tr><th scope="row">Die Türklingel</th><td data-label="HouseMind">Das Bild auf dem Wandtablet. Eine Benachrichtigung, wenn alle weg sind.</td></tr>
             <tr><th scope="row">Ein Paket</th><td data-label="HouseMind">Eine Zeile im <a href="#meldingen">Überblick über den Tag</a>.</td></tr>
@@ -3428,7 +3429,7 @@
       <ul>
         <li><strong>Das Haus</strong> füllt den Bildschirm und <a href="#niveaus-het-huis">zeigt, wie es gerade ist</a>. Vesta steht daneben. Unten der Raum, die Momente, <span class="ui">Pause</span> und <span class="ui">Frag Vesta</span>.</li>
         <li><strong>Wach oder dunkel.</strong> Das Tablet ist wach, wenn jemand im Raum ist oder wenn du es berührst. Sonst siehst du das Haus gedimmt, mit der Uhr und einer kleinen Vesta. Nachts ist der Bildschirm fast schwarz, ohne Vorschläge. Nacht ist, wenn euer Haus schläft oder sein gelernter Rhythmus es sagt; ohne Rhythmus von 23:00 bis 6:00.</li>
-        <li><strong>Für alle.</strong> Das Tablet folgt der ruhigsten Stufe derer, die zu Hause sind. Es hat keine persönlichen Einstellungen und keine Hauseinstellungen, und du machst dort keine Hausregel.</li>
+        <li><strong>Für alle.</strong> Das Tablet folgt der ruhigsten Stufe derer, die zu Hause sind. Es hat keine persönlichen Einstellungen und keine Hauseinstellungen, und du machst dort keine Hausregel. Es spricht die <a href="#vesta-taal-van-het-huis">Sprache des Hauses</a>; wählt ein Administrator eine andere, folgt es sofort.</li>
         <li><strong>Vesta</strong> spricht hier immer in ihrem Fenster. Du kannst auch schreiben.</li>
         <li><strong>Die Türklingel:</strong> siehe <a href="#beveiliging-deurbel">Die Türklingel auf dem Wandtablet</a>.</li>
         <li><strong>Erst ausprobieren?</strong> Tippe in einem Demohaus oben auf <span class="ui">Wandtablet ausprobieren</span>. Es steht auch im Internet: <strong>mvdwilden.github.io/<wbr>housemind/<wbr>try</strong>.</li>

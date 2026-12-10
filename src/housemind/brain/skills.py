@@ -1678,7 +1678,10 @@ class SkillEngine:
                 self._present.pop(key, None)
                 tally = self._tally.pop(key, None)
                 if tally is not None and not tally["told"]:
-                    self.prefs.visited(area_id, not tally["lamp"], world.now)  # walked through
+                    # Walked through – in the dark, unless a lamp is on as they go: the look
+                    # that ends a short visit may be the first to see it (E3.33).
+                    lamp = tally["lamp"] or lamps_on
+                    self.prefs.visited(area_id, not lamp, world.now)
         start = self._visit.get(key)
         present = self._present.get(key)
         stayed = False
@@ -1888,6 +1891,10 @@ class SkillEngine:
             own = [e for e in burning if waits.off_wait(e.entity_id) is not None]
             out += self._own_wait_off(world, states, area_id, key, own, last_activity, off_params)
             on_lights = [e for e in burning if e not in own]
+            if not on_lights:
+                # Out by hand during its warning: nothing to give back – else the next person
+                # who comes in would first get that warning undone instead of their light.
+                self._dimmed.pop(key, None)
             if not on_lights or empty_for < hold:
                 return out
             # Never dimmed for longer than half the wait: a toilet's lamps that wait one minute

@@ -2233,7 +2233,8 @@
         <ul>
           <li><strong>Seules les personnes comptent.</strong> Une intégration qui ne fait qu'ajuster la couleur d'une lampe ne compte pas. Pendant qu'un robot aspirateur roule, le mouvement ne compte nulle part.</li>
           <li><strong>Capteur de présence.</strong> Quand il ne voit plus personne, la pièce est vide tout de suite. Hors ligne, il ne compte pas.</li>
-          <li><strong>Seulement un détecteur de mouvement ?</strong> Il ne voit pas si quelqu'un reste immobile. Après le dernier mouvement, <span class="ui">Quelqu'un est là</span> reste donc encore quelques minutes.</li>
+          <li><strong>Caméra.</strong> Quelqu'un qu'une caméra voit est là tant que la caméra le voit. Quand la caméra ne signale plus personne, il n'est plus là tout de suite ; ensuite la lumière s'éteint après l'attente de la lampe. Une caméra qui ne signale qu'un instant compte une demi-minute.</li>
+          <li><strong>Seulement un détecteur de mouvement ?</strong> Quand il ne voit plus de mouvement, il n'y a plus personne tout de suite. Qui reste immobile garde quand même la lumière : la lampe attend d'abord son attente, avec seulement un détecteur de mouvement au moins quelques minutes. Allumer une lampe, c'est quelqu'un un instant dans une pièce avec un capteur ; l'éteindre, c'est personne, et le capteur dit le reste.</li>
           <li><strong>Pas de capteur ?</strong> Une porte ou un interrupteur dit seulement que quelqu'un est passé. HouseMind n'y éteint donc pas la lumière lui-même. Si un administrateur a mis cette règle plus haut lui-même, ce choix reste enregistré ; il compte dès qu'il y a un détecteur de mouvement ou de présence.</li>
           <li><strong>Des toilettes avec seulement un capteur de porte ?</strong> Pour des toilettes ou une salle de bain avec une seule porte et aucun autre capteur, HouseMind demande une fois si c'est une petite pièce avec une seule porte. Si tu dis <span class="ui">C'est juste</span> dans <a href="#beheer-wat-housemind-weet">Cerveau › Ce que je sais</a>, il regarde la porte. Fermée après être entré : quelqu'un est là. De nouveau ouverte puis fermée : parti ; la lumière passe d'abord en tamisé, puis s'éteint. Si la porte est ouverte, HouseMind ne fait rien.</li>
           <li><strong>Seulement à l'intérieur.</strong> Quelqu'un dans le jardin, dans l'allée ou dans le garage ne compte pas. Une personne qu'une caméra voit à l'intérieur, si.</li>
@@ -3070,7 +3071,7 @@
         <table class="stapel">
           <thead><tr><th scope="col">La caméra signale</th><th scope="col">Ce que fait HouseMind</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Une personne</th><td data-label="HouseMind">À l'intérieur : quelqu'un dans cette pièce. Dehors dans le noir : lumière allumée, jusqu'à 5 minutes après la dernière personne.</td></tr>
+            <tr><th scope="row">Une personne</th><td data-label="HouseMind">À l'intérieur : quelqu'un dans cette pièce, tant que la caméra le voit. Dehors dans le noir : lumière allumée tant que la caméra voit quelqu'un ; ensuite éteinte après l'attente propre de la lampe, sinon après 5 minutes.</td></tr>
             <tr><th scope="row">Un véhicule</th><td data-label="HouseMind">Une notification quand tout le monde est absent.</td></tr>
             <tr><th scope="row">La sonnette</th><td data-label="HouseMind">L'image sur la tablette murale. Une notification quand tout le monde est absent.</td></tr>
             <tr><th scope="row">Un colis</th><td data-label="HouseMind">Une ligne dans le <a href="#meldingen">résumé de la journée</a>.</td></tr>
@@ -3428,7 +3429,7 @@
       <ul>
         <li><strong>La maison</strong> remplit l'écran et <a href="#niveaus-het-huis">montre comment c'est maintenant</a>. Vesta est à côté. En bas, la pièce, les moments, <span class="ui">Pause</span> et <span class="ui">Demander à Vesta</span>.</li>
         <li><strong>Réveillée ou sombre.</strong> La tablette est réveillée quand quelqu'un est dans la pièce, ou quand tu la touches. Sinon, tu vois la maison atténuée, avec l'horloge et une petite Vesta. La nuit, l'écran est presque noir, sans propositions. La nuit, c'est quand votre maison dort ou quand son rythme appris le dit ; sans rythme, de 23:00 à 6:00.</li>
-        <li><strong>Pour tout le monde.</strong> La tablette suit le niveau le plus calme des personnes présentes. Elle n'a ni réglages personnels ni paramètres de la maison, et tu n'y crées pas de règle de la maison.</li>
+        <li><strong>Pour tout le monde.</strong> La tablette suit le niveau le plus calme des personnes présentes. Elle n'a ni réglages personnels ni paramètres de la maison, et tu n'y crées pas de règle de la maison. Elle parle la <a href="#vesta-taal-van-het-huis">langue de la maison</a> ; si un administrateur en choisit une autre, elle suit tout de suite.</li>
         <li><strong>Vesta</strong> parle toujours ici dans sa fenêtre. Tu peux aussi écrire.</li>
         <li><strong>La sonnette :</strong> voir <a href="#beveiliging-deurbel">La sonnette sur la tablette murale</a>.</li>
         <li><strong>Essayer d'abord ?</strong> Dans une maison de démo, touche <span class="ui">Essayer la tablette murale</span> en haut. C'est aussi sur internet : <strong>mvdwilden.github.io/<wbr>housemind/<wbr>try</strong>.</li>

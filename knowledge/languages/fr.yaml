@@ -3318,7 +3318,7 @@ when:
     ask: "Je demande si je peux éteindre {lamps} quand il n’y a plus personne depuis {hold}"
     would: "J’éteindrais {lamps} quand il n’y a plus personne depuis {hold}{dim}"
   light_on_person_outside:
-    do: "J’allume {lamps} quand une caméra voit quelqu’un dans le noir, jusqu’à {hold} après la dernière fois"
+    do: "J’allume {lamps} quand une caméra voit quelqu’un dans le noir, jusqu’à {hold} après que la caméra ne voit plus personne"
     ask: "Je demande si je peux allumer {lamps} quand une caméra voit quelqu’un dans le noir"
     would: "J’allumerais {lamps} quand une caméra voit quelqu’un dans le noir"
   light_outside_evening:
@@ -3656,7 +3656,7 @@ help:
     q31: "Je reçois trop de messages. Que puis-je faire ?"
     a31: "Chaque message a ‘Je m'en occupe’ et ‘Plus tard’. ‘Plus tard’ le met de côté un moment. Un administrateur a aussi ‘Ne plus afficher’ : cela coupe ce type pour toute la maison, sauf les urgences. Le Journal les garde comme ‘pas affiché’. Un administrateur les remet avec ‘Afficher de nouveau’, dans le Journal ou dans Paramètres de la maison › Maison."
     q32: "Pourquoi une pièce indique-t-elle encore quelqu'un ?"
-    a32: "Si la pièce a un capteur de présence, elle est vide dès que ce capteur ne voit plus personne. Si elle n'a qu'un détecteur de mouvement, « Quelqu'un est là » reste encore quelques minutes : un détecteur de mouvement ne voit pas si quelqu'un reste immobile ou est parti. Un capteur de présence hors ligne ne compte pas."
+    a32: "« Quelqu'un est là » disparaît dès que le capteur de la pièce ne voit plus personne : un capteur de présence, un détecteur de mouvement ou une caméra. Qui reste immobile garde quand même la lumière : la lampe attend d'abord son attente. Allumer une lampe dans une telle pièce, c'est quelqu'un un instant ; l'éteindre, c'est personne. Un capteur hors ligne ne compte pas."
     q33: "Pourquoi les appareils d'une pièce sont-ils sous des titres ?"
     a33: "Chaque titre est un appareil, avec son nom et son type venant de Home Assistant. En dessous se trouve ce qui en fait partie. Le voyant propre d'un capteur ou d'un assistant vocal est une LED d'état : HouseMind ne le compte pas comme lumière dans la pièce et ne l'allume ni ne l'éteint jamais de lui-même. Les réglages d'un appareil sont repliés en bas ; HouseMind ne les change jamais. Sous chaque nom, un mot dit ce que c'est, comme lampe, thermostat de la pièce, réglage ou pas encore connu."
     q34: "Combien de temps la lumière reste-t-elle allumée quand il n'y a plus personne ?"
@@ -4374,7 +4374,7 @@ play:
     nobody: "Personne"
     motion: "Mouvement"
     no_motion: "Pas de mouvement"
-    motion_note: "Un détecteur de mouvement ne voit pas que quelqu'un est parti. Après « Pas de mouvement », la pièce reste occupée quelques minutes, car quelqu'un peut rester immobile. Tant que l'horloge est arrêtée, cela reste ainsi jusqu'à ce que vous choisissiez « Lecture ». Un capteur de présence voit tout de suite qu'il n'y a plus personne."
+    motion_note: "Après « Pas de mouvement », il n'y a plus personne tout de suite. Qui reste immobile garde quand même la lumière : la lampe attend d'abord son attente. Allumer une lampe ici, c'est quelqu'un un instant ; l'éteindre, c'est personne."
     home: "À la maison"
     away: "Absent"
     everyone_away: "Tout le monde parti"

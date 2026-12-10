@@ -2234,7 +2234,8 @@
         <ul>
           <li><strong>Alleen mensen tellen.</strong> Een integratie die alleen de kleur van een lamp bijstelt, telt niet. Terwijl een stofzuigrobot rijdt, telt beweging nergens.</li>
           <li><strong>Aanwezigheidssensor.</strong> Ziet die niemand meer, dan is de ruimte meteen leeg. Offline telt hij niet mee.</li>
-          <li><strong>Alleen een bewegingsmelder?</strong> Die ziet niet of iemand stilzit. Daarom blijft na de laatste beweging nog een paar minuten <span class="ui">Iemand aanwezig</span> staan.</li>
+          <li><strong>Camera.</strong> Wie een camera ziet, is er zolang de camera hem ziet. Meldt de camera niemand meer, dan is hij er meteen niet meer; daarna gaat het licht uit na de wachttijd van de lamp. Een camera die alleen een moment meldt, telt een halve minuut.</li>
+          <li><strong>Alleen een bewegingsmelder?</strong> Ziet die geen beweging meer, dan is er meteen niemand. Wie stilzit, houdt toch licht: de lamp wacht eerst haar wachttijd, met alleen een bewegingsmelder minstens een paar minuten. Een lamp aandoen is in een ruimte met een sensor even iemand; uitdoen is niemand, de sensor zegt de rest.</li>
           <li><strong>Geen sensor?</strong> Een deur of schakelaar zegt alleen dat er iemand wás. Daarom doet HouseMind daar het licht niet zelf uit. Zette een beheerder die regel zelf hoger, dan blijft die keuze bewaard; ze geldt zodra er een bewegings- of aanwezigheidssensor is.</li>
           <li><strong>Een wc met alleen een deursensor?</strong> Bij een toilet of badkamer met één deur en verder geen sensor vraagt HouseMind één keer of het een kleine ruimte met één deur is. Zeg je <span class="ui">Klopt</span> bij <a href="#beheer-wat-housemind-weet">Brein › Wat ik weet</a>, dan kijkt het naar de deur. Dicht na binnengaan: er is iemand. Weer open en dicht: weg; het licht gaat eerst gedimd en dan uit. Staat de deur open, dan doet HouseMind niets.</li>
           <li><strong>Alleen binnen.</strong> Iemand in de tuin, op de oprit of in de garage telt niet. Een persoon die een camera binnen ziet, wel.</li>
@@ -3071,7 +3072,7 @@
         <table class="stapel">
           <thead><tr><th scope="col">De camera meldt</th><th scope="col">Wat HouseMind doet</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Een persoon</th><td data-label="HouseMind">Binnen: iemand in die ruimte. Buiten in het donker: licht aan, tot 5 minuten na de laatste persoon.</td></tr>
+            <tr><th scope="row">Een persoon</th><td data-label="HouseMind">Binnen: iemand in die ruimte, zolang de camera hem ziet. Buiten in het donker: licht aan zolang de camera iemand ziet; daarna uit na de eigen wachttijd van de lamp, anders na 5 minuten.</td></tr>
             <tr><th scope="row">Een voertuig</th><td data-label="HouseMind">Een melding als iedereen weg is.</td></tr>
             <tr><th scope="row">De deurbel</th><td data-label="HouseMind">Het beeld op de wandtablet. Een melding als iedereen weg is.</td></tr>
             <tr><th scope="row">Een pakket</th><td data-label="HouseMind">Een regel in het <a href="#meldingen">overzicht van de dag</a>.</td></tr>
@@ -3429,7 +3430,7 @@
       <ul>
         <li><strong>Het huis</strong> vult het scherm en <a href="#niveaus-het-huis">laat zien hoe het nu is</a>. Vesta staat ernaast. Onderaan de ruimte, de momenten, <span class="ui">Pauze</span> en <span class="ui">Vraag Vesta</span>.</li>
         <li><strong>Wakker of donker.</strong> De tablet is wakker als er iemand in de ruimte is, of als je hem aanraakt. Anders zie je het huis gedimd, met de klok en een kleine Vesta. 's Nachts is het scherm bijna zwart, zonder voorstellen. Nacht is wanneer jullie huis slaapt of het geleerde ritme het zegt; zonder ritme van 23:00 tot 6:00.</li>
-        <li><strong>Voor iedereen.</strong> De tablet volgt het rustigste niveau van wie thuis is. Er staan geen persoonlijke of huisinstellingen op, en je maakt er geen huisregel.</li>
+        <li><strong>Voor iedereen.</strong> De tablet volgt het rustigste niveau van wie thuis is. Er staan geen persoonlijke of huisinstellingen op, en je maakt er geen huisregel. Hij spreekt de <a href="#vesta-taal-van-het-huis">taal van het huis</a>; kiest een beheerder een andere, dan volgt hij meteen.</li>
         <li><strong>Vesta</strong> praat hier altijd in haar venster. Je kunt ook typen.</li>
         <li><strong>De deurbel:</strong> zie <a href="#beveiliging-deurbel">De deurbel op de wandtablet</a>.</li>
         <li><strong>Eerst proberen?</strong> In een demohuis tik je bovenaan op <span class="ui">Probeer de wandtablet</span>. Het staat ook op internet: <strong>mvdwilden.github.io/<wbr>housemind/<wbr>try</strong>.</li>

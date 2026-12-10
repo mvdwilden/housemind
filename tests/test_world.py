@@ -53,14 +53,30 @@ def test_presence_holds_while_sitting_still() -> None:
     assert later.occupied and later.still
 
 
-def test_motion_fades_and_switch_counts() -> None:
+def test_motion_is_someone_while_on_and_a_switch_a_moment() -> None:
+    """No motion is no one, at once (E5.3); who sits still keeps the light by its wait. Where a
+    sensor can see people, a hand that switches on is someone for a moment, then the sensor
+    says it; one that switches off is no one."""
     occ = OccupancyModel(_model())
     occ.update(_change("binary_sensor.hall_motion", "on"), T0)
+    assert occ.evaluate(T0 + timedelta(seconds=20))["hall"].occupied
     occ.update(_change("binary_sensor.hall_motion", "off"), T0 + timedelta(seconds=30))
-    assert occ.evaluate(T0 + timedelta(minutes=2))["hall"].occupied
-    assert not occ.evaluate(T0 + timedelta(minutes=25))["hall"].occupied
+    assert not occ.evaluate(T0 + timedelta(seconds=31))["hall"].occupied
     occ.update(_change("light.hall", "on", Source.PHYSICAL, "off"), T0 + timedelta(minutes=30))
-    assert occ.evaluate(T0 + timedelta(minutes=31))["hall"].occupied
+    assert occ.evaluate(T0 + timedelta(minutes=30, seconds=10))["hall"].occupied
+    assert not occ.evaluate(T0 + timedelta(minutes=31))["hall"].occupied
+    occ.update(_change("light.hall", "off", Source.PHYSICAL, "on"), T0 + timedelta(minutes=32))
+    assert not occ.evaluate(T0 + timedelta(minutes=32))["hall"].occupied
+
+
+def test_without_a_sensor_a_switch_counts_a_while() -> None:
+    """Where no sensor can see people, a hand is the only sign: it counts a while (E4.18)."""
+    model = _model()
+    model.areas["study"] = Area("study", "Study")
+    model.entities["light.study"] = Entity("light.study", "r6", "l", area_id="study")
+    occ = OccupancyModel(model)
+    occ.update(_change("light.study", "off", Source.PHYSICAL, "on"), T0)
+    assert occ.evaluate(T0 + timedelta(minutes=5))["study"].occupied
 
 
 def test_pets_and_vacuum_do_not_count_as_people() -> None:
@@ -169,10 +185,11 @@ def test_details_reported_without_a_person_are_nobody_in_the_room() -> None:
             StateChange("light.hall", old, new, Source.PHYSICAL), T0 + timedelta(minutes=minute)
         )
     assert not occ.evaluate(T0 + timedelta(minutes=60))["hall"].occupied
-    # Really switched is still someone using it.
+    # Really switched is still someone using it – for a moment, here where a sensor sees.
     off = State("light.hall", "off", {}, T0)
-    occ.update(StateChange("light.hall", old, off, Source.PHYSICAL), T0 + timedelta(minutes=61))
-    assert occ.evaluate(T0 + timedelta(minutes=62))["hall"].occupied
+    on = State("light.hall", "on", {"brightness": 200}, T0)
+    occ.update(StateChange("light.hall", off, on, Source.PHYSICAL), T0 + timedelta(minutes=61))
+    assert occ.evaluate(T0 + timedelta(minutes=61, seconds=10))["hall"].occupied
 
 
 def test_a_presence_sensor_saying_nobody_outweighs_an_old_switch() -> None:

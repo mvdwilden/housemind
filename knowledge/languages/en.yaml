@@ -3318,7 +3318,7 @@ when:
     ask: "I ask whether I may turn off {lamps} when nobody has been there for {hold}"
     would: "I would turn off {lamps} when nobody has been there for {hold}{dim}"
   light_on_person_outside:
-    do: "I turn on {lamps} when a camera sees someone in the dark, and off again {hold} after the last time"
+    do: "I turn on {lamps} when a camera sees someone in the dark, and off again {hold} after the camera sees no one any more"
     ask: "I ask whether I may turn on {lamps} when a camera sees someone in the dark"
     would: "I would turn on {lamps} when a camera sees someone in the dark"
   light_outside_evening:
@@ -3656,7 +3656,7 @@ help:
     q31: "I get too many messages. What can I do?"
     a31: "Every message has ‘I'll look into it’ and ‘Later’. ‘Later’ puts it away for a while. An administrator also has ‘Don't show again’: it switches that kind off for everyone at home, except emergencies. Logbook still has them as ‘not shown’. An administrator brings them back with ‘Show again’, in Logbook or in House settings › House."
     q32: "Why does a room still say someone is there?"
-    a32: "If the room has a presence sensor, it is empty as soon as that sensor sees nobody. If it only has a motion sensor, ‘Someone there’ stays for a few more minutes: a motion sensor cannot tell whether someone sits still or left. A presence sensor that is offline does not count."
+    a32: "‘Someone there’ goes as soon as the room’s sensor sees no one: a presence sensor, a motion sensor or a camera. Someone sitting still keeps the light anyway: the lamp first waits its wait. Putting a lamp on in such a room is someone for a moment, putting it out is no one. A sensor that is offline does not count."
     q33: "Why are the devices in a room under headings?"
     a33: "Each heading is a device, with its name and type from Home Assistant. Below it is what belongs to it. A sensor's or voice assistant's own light is a status LED: HouseMind does not count it as light in the room and never switches it on or off itself. The settings of a device are folded away at the bottom; HouseMind never changes them. Under each name, a word says what it is, such as lamp, the room's thermostat, setting or not known yet."
     q34: "How long does the light stay on when nobody is there?"
@@ -4374,7 +4374,7 @@ play:
     nobody: "Nobody"
     motion: "Motion"
     no_motion: "No motion"
-    motion_note: "A motion sensor cannot see that someone left. After ‘No motion’ the room stays taken for a few minutes, because someone may be sitting still. While the clock stands still, it stays that way until you choose ‘Play’. A presence sensor sees at once that nobody is there any more."
+    motion_note: "After ‘No motion’ no one is there at once. Someone sitting still keeps the light anyway: the lamp first waits its wait. Putting a lamp on here is someone for a moment, putting it out is no one."
     home: "Home"
     away: "Away"
     everyone_away: "Everyone away"

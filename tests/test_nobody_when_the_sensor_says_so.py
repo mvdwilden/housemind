@@ -67,7 +67,7 @@ async def test_the_play_panel_says_motion_where_only_motion_is_sensed(tmp_path: 
         kinds = {r["area"]: r["kind"] for r in play.controls()["rooms"]}
         assert kinds["office"] == "presence"
         assert kinds["bathroom"] == kinds["toilet"] == "motion"
-        assert kinds["driveway"] == "motion"  # a camera's person: it fades like motion
+        assert kinds["driveway"] == "presence"  # a camera says at once when it sees no one
 
 
 def test_a_camera_does_not_outweigh_the_presence_sensor() -> None:

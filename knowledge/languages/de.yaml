@@ -3319,7 +3319,7 @@ when:
     ask: "Ich frage, ob ich {lamps} ausschalten darf, wenn {hold} lang niemand mehr da ist"
     would: "Ich würde {lamps} ausschalten, wenn {hold} lang niemand mehr da ist{dim}"
   light_on_person_outside:
-    do: "Ich schalte {lamps} ein, wenn eine Kamera im Dunkeln jemanden sieht, und {hold} nach dem letzten Mal wieder aus"
+    do: "Ich schalte {lamps} ein, wenn eine Kamera im Dunkeln jemanden sieht, und {hold}, nachdem die Kamera niemanden mehr sieht, wieder aus"
     ask: "Ich frage, ob ich {lamps} einschalten darf, wenn eine Kamera im Dunkeln jemanden sieht"
     would: "Ich würde {lamps} einschalten, wenn eine Kamera im Dunkeln jemanden sieht"
   light_outside_evening:
@@ -3657,7 +3657,7 @@ help:
     q31: "Ich bekomme zu viele Nachrichten. Was kann ich tun?"
     a31: "Jede Nachricht hat ‚Ich schaue es mir an‘ und ‚Später‘. ‚Später‘ legt sie eine Weile weg. Ein Administrator hat auch ‚Nicht mehr anzeigen‘: Das schaltet diese Art für alle im Haus ab, außer Notfällen. Im Logbuch stehen sie noch als ‚nicht angezeigt‘. Ein Administrator holt sie mit ‚Wieder anzeigen‘ zurück, im Logbuch oder unter Hauseinstellungen › Haus."
     q32: "Warum steht in einem Raum noch jemand?"
-    a32: "Hat der Raum einen Präsenzsensor, ist er leer, sobald dieser Sensor niemanden mehr sieht. Hat er nur einen Bewegungsmelder, bleibt ‚Jemand da‘ noch ein paar Minuten stehen: Ein Bewegungsmelder sieht nicht, ob jemand still sitzt oder gegangen ist. Ein Präsenzsensor, der offline ist, zählt nicht."
+    a32: "‚Jemand da‘ verschwindet, sobald der Sensor des Raums niemanden mehr sieht: ein Präsenzsensor, ein Bewegungsmelder oder eine Kamera. Wer still sitzt, behält trotzdem Licht: Die Lampe wartet erst ihre Wartezeit. Eine Lampe einschalten ist in so einem Raum kurz jemand, ausschalten niemand. Ein Sensor, der offline ist, zählt nicht."
     q33: "Warum stehen die Geräte in einem Raum unter Überschriften?"
     a33: "Jede Überschrift ist ein Gerät, mit Name und Typ aus Home Assistant. Darunter steht, was dazugehört. Das eigene Licht eines Sensors oder Sprachassistenten ist eine Status-LED: HouseMind zählt es nicht als Licht im Raum und schaltet es selbst nie ein oder aus. Die Einstellungen eines Geräts sind unten eingeklappt; HouseMind ändert sie nie. Unter jedem Namen steht in einem Wort, was es ist, etwa Lampe, Thermostat des Raums, Einstellung oder noch unbekannt."
     q34: "Wie lange bleibt das Licht an, wenn niemand mehr da ist?"
@@ -4375,7 +4375,7 @@ play:
     nobody: "Niemand"
     motion: "Bewegung"
     no_motion: "Keine Bewegung"
-    motion_note: "Ein Bewegungsmelder sieht nicht, dass jemand gegangen ist. Nach ‚Keine Bewegung‘ bleibt der Raum noch ein paar Minuten belegt, denn jemand kann still sitzen. Steht die Uhr still, bleibt das so, bis du ‚Abspielen‘ wählst. Ein Präsenzsensor sieht sofort, dass niemand mehr da ist."
+    motion_note: "Nach ‚Keine Bewegung‘ ist sofort niemand mehr da. Wer still sitzt, behält trotzdem Licht: Die Lampe wartet erst ihre Wartezeit. Eine Lampe einschalten ist hier kurz jemand, ausschalten niemand."
     home: "Zu Hause"
     away: "Weg"
     everyone_away: "Alle weg"

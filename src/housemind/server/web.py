@@ -243,13 +243,14 @@ class Session:
         viewer.ha_language = self.ha_language
         viewer.browser_language = self.browser_language
         if self.tablet is not None:
-            # A shared screen: the calmest level of who is home (E2.7), HA's language (E11.18),
-            # nobody's personal settings and no house settings.
+            # A shared screen: the calmest level of who is home (E2.7), the language of the
+            # house – chosen in Vesta's settings, else HA's (E11.18, E10.13) – nobody's
+            # personal settings and no house settings.
             levels = self.hm._levels_home()
             viewer.level = min(levels) if levels else 1
             viewer.is_admin = False
             viewer.preferences, viewer.consents = {}, {}
-            viewer.ha_language = self.hm.config.language if self.hm.config else None
+            viewer.ha_language = self.hm._language()
             viewer.browser_language = None
             viewer.tablet = self.tablet
         self.viewer = viewer

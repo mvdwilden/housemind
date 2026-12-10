@@ -783,6 +783,8 @@ class Play:
         persons = self._persons()
         rooms = self._presence()
         ignored = self.hm.world.occupancy.ignored if self.hm.world is not None else set()
+        sources = self.hm.cameras.sources if self.hm.cameras is not None else {}
+        cameras = {e for e, source in sources.items() if source.form != "event"}
         weather = self._weather()
         temps = self._temperatures()
         sim = self.sim
@@ -797,10 +799,11 @@ class Play:
                     "area": a,
                     "name": self._room(a),
                     "on": self._state(s.entity_id) == "on",
-                    # Only a presence sensor sees that someone left; after motion the room
-                    # stays taken a few minutes, someone may sit still.
+                    # Every sensor says at once when it sees no one (E5.3, E9.20); a motion
+                    # sensor's buttons say motion, and its note who sits still keeps the light.
                     "kind": "presence"
-                    if s.device_class in ("presence", "occupancy") and s.entity_id not in ignored
+                    if (s.device_class in ("presence", "occupancy") and s.entity_id not in ignored)
+                    or s.entity_id in cameras
                     else "motion",
                 }
                 for a, s in sorted(rooms.items(), key=lambda r: self._room(r[0]))

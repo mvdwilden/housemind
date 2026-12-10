@@ -2234,7 +2234,8 @@
         <ul>
           <li><strong>Only people count.</strong> An integration that only adjusts the colour of a lamp does not count. While a robot vacuum drives, motion counts nowhere.</li>
           <li><strong>Presence sensor.</strong> When it sees nobody any more, the room is empty at once. When it is offline, it does not count.</li>
-          <li><strong>Only a motion sensor?</strong> It cannot see whether someone sits still. So after the last motion, <span class="ui">Someone there</span> stays for a few more minutes.</li>
+          <li><strong>Camera.</strong> Someone a camera sees is there for as long as the camera sees them. When the camera reports no one any more, they are gone at once; then the light goes off after the lamp's wait. A camera that only reports a moment counts for half a minute.</li>
+          <li><strong>Only a motion sensor?</strong> When it sees no more motion, no one is there at once. Someone sitting still keeps the light anyway: the lamp first waits its wait, with only a motion sensor at least a few minutes. Putting a lamp on is someone for a moment in a room with a sensor; putting it out is no one, and the sensor says the rest.</li>
           <li><strong>No sensor?</strong> A door or switch only says that someone was there. So HouseMind does not put the light out there by itself. If an administrator set that rule higher themselves, that choice stays saved; it applies as soon as there is a motion or presence sensor.</li>
           <li><strong>A toilet with only a door sensor?</strong> For a toilet or bathroom with one door and no other sensor, HouseMind asks once whether it is a small room with one door. If you say <span class="ui">That's right</span> at <a href="#beheer-wat-housemind-weet">Brain › What I know</a>, it watches the door. Closed after going in: someone is there. Opened and closed again: gone; the light first dims and then goes out. If the door is open, HouseMind does nothing.</li>
           <li><strong>Only inside.</strong> Someone in the garden, on the driveway or in the garage does not count. A person a camera inside sees does.</li>
@@ -3071,7 +3072,7 @@
         <table class="stapel">
           <thead><tr><th scope="col">The camera reports</th><th scope="col">What HouseMind does</th></tr></thead>
           <tbody>
-            <tr><th scope="row">A person</th><td data-label="HouseMind">Inside: someone in that room. Outside in the dark: light on, until 5 minutes after the last person.</td></tr>
+            <tr><th scope="row">A person</th><td data-label="HouseMind">Inside: someone in that room, for as long as the camera sees them. Outside in the dark: light on while the camera sees someone; then off after the lamp's own wait, otherwise after 5 minutes.</td></tr>
             <tr><th scope="row">A vehicle</th><td data-label="HouseMind">A notification when everyone is away.</td></tr>
             <tr><th scope="row">The doorbell</th><td data-label="HouseMind">The image on the wall tablet. A notification when everyone is away.</td></tr>
             <tr><th scope="row">A package</th><td data-label="HouseMind">A line in the <a href="#meldingen">overview of the day</a>.</td></tr>
@@ -3429,7 +3430,7 @@
       <ul>
         <li><strong>The house</strong> fills the screen and <a href="#niveaus-het-huis">shows how things are now</a>. Vesta is beside it. At the bottom the room, the moments, <span class="ui">Pause</span> and <span class="ui">Ask Vesta</span>.</li>
         <li><strong>Awake or dark.</strong> The tablet is awake when someone is in the room, or when you touch it. Otherwise you see the house dimmed, with the clock and a small Vesta. At night the screen is almost black, without proposals. Night is when your house sleeps or its learned rhythm says so; without a rhythm from 23:00 to 6:00.</li>
-        <li><strong>For everyone.</strong> The tablet follows the calmest level of whoever is home. It has no personal or house settings, and you can't make a house rule there.</li>
+        <li><strong>For everyone.</strong> The tablet follows the calmest level of whoever is home. It has no personal or house settings, and you can't make a house rule there. It speaks the <a href="#vesta-taal-van-het-huis">language of the house</a>; when an administrator chooses another, it follows at once.</li>
         <li><strong>Vesta</strong> always talks in her window here. You can also type.</li>
         <li><strong>The doorbell:</strong> see <a href="#beveiliging-deurbel">The doorbell on the wall tablet</a>.</li>
         <li><strong>Try it first?</strong> In a demo house, tap <span class="ui">Try the wall tablet</span> at the top. It is also on the internet: <strong>mvdwilden.github.io/<wbr>housemind/<wbr>try</strong>.</li>

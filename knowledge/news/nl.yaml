@@ -1,5 +1,15 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.36":
+  one: "Een sensor zegt het nu meteen als er niemand meer is, ook een camera, en de wandtablet spreekt de taal van het huis."
+  list:
+    - "Wie een camera ziet, is er zolang de camera hem ziet. Ziet de camera niemand meer, dan is hij er in HouseMind meteen niet meer."
+    - "Daarna gaat het licht uit na de wachttijd van de lamp. Staat die op 0, dan meteen."
+    - "Ziet een bewegingsmelder geen beweging meer, dan is er meteen niemand. Wie stilzit, houdt toch licht: de lamp wacht eerst haar wachttijd."
+    - "Een lamp uitdoen houdt niemand meer vast in een ruimte met een sensor; aandoen is er maar even iemand."
+    - "Het buitenlicht van een camera blijft aan zolang er iemand staat, en gaat daarna uit na de wachttijd van de lamp, anders na 5 minuten."
+    - "De wandtablet spreekt nu de taal van het huis, in alle vier de talen. Kies je een andere, dan volgt de tablet meteen."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.35":
   one: "Een demohuis begint nu meteen ingericht."
   list:

@@ -1,5 +1,15 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.36":
+  one: "Un capteur dit maintenant tout de suite quand il n'y a plus personne, une caméra aussi, et la tablette murale parle la langue de la maison."
+  list:
+    - "Quelqu'un qu'une caméra voit est là tant que la caméra le voit. Quand la caméra ne voit plus personne, HouseMind le sait tout de suite."
+    - "Ensuite la lumière s'éteint après l'attente de la lampe. Si elle est à 0, tout de suite."
+    - "Quand un détecteur de mouvement ne voit plus de mouvement, il n'y a plus personne tout de suite. Qui reste immobile garde quand même la lumière : la lampe attend d'abord son attente."
+    - "Éteindre une lampe ne retient plus personne dans une pièce avec un capteur ; l'allumer, c'est quelqu'un un instant seulement."
+    - "La lumière extérieure d'une caméra reste allumée tant que quelqu'un est là, puis s'éteint après l'attente de la lampe, sinon après 5 minutes."
+    - "La tablette murale parle maintenant la langue de la maison, dans les quatre langues. Si tu en choisis une autre, la tablette suit tout de suite."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.35":
   one: "Une maison de démo démarre maintenant déjà installée."
   list:
