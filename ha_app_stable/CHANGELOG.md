@@ -13,6 +13,15 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.39 – 10-12-2026
+
+What I learned per room now shows every room where HouseMind learned something.
+
+- Under Brain › Rhythm, What I learned per room now lists every room where HouseMind learned something, in alphabetical order.
+- If the AI described a room, you read its story. Otherwise you see HouseMind's own sentences.
+- The block is there without AI too.
+- After the update you do not have to set anything up again.
+
 ## 0.4.38 – 10-12-2026
 
 Vesta understands you better and does what you ask, short and clear.

@@ -91,12 +91,13 @@
       {/each}
     </dl>
   {/each}
-  <!-- Only with an AI's story (QA 3, schermen 20): without one these are the same sentences as
-       in Klaar voor autonomie?. -->
-  {#if rhythm.habits?.some((h) => h.text)}
+  <!-- Every room where HouseMind learned something (the administrator, 10-12-2026: "waarom zie
+       ik er maar één?"): the AI's story when it was written for exactly these sentences, else
+       HouseMind's own sentences. Showing only rooms with a story left one of sixteen. -->
+  {#if rhythm.habits?.length}
     <h3>{t("rhythm.habits_title")}</h3>
     <dl class="habits">
-      {#each rhythm.habits.filter((h) => h.text) as habit (habit.area)}
+      {#each rhythm.habits as habit (habit.area)}
         <dt>{#if habit.icon}<span class="room-icon" aria-hidden="true"><DeviceIcon name={habit.icon} size={18} /></span>{/if}{habit.room}</dt>
         <dd>
           {#if habit.text}

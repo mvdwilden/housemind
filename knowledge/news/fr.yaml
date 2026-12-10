@@ -1,5 +1,12 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.39":
+  one: "Ce que j'ai appris par pièce montre maintenant chaque pièce où HouseMind a appris quelque chose."
+  list:
+    - "Sous Cerveau › Rythme, Ce que j'ai appris par pièce montre maintenant chaque pièce où HouseMind a appris quelque chose, par ordre alphabétique."
+    - "Si l'IA a décrit une pièce, tu lis son récit. Sinon, ce sont les phrases de HouseMind lui-même."
+    - "Le bloc est là aussi sans IA."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.38":
   one: "Vesta te comprend mieux et fait ce que tu demandes, brièvement et clairement."
   list:

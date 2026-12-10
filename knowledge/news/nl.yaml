@@ -1,5 +1,12 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.39":
+  one: "Bij Wat ik per ruimte leerde staat nu elke ruimte waar HouseMind iets leerde."
+  list:
+    - "Onder Brein › Ritme, bij Wat ik per ruimte leerde, staat nu elke ruimte waar HouseMind iets leerde, op alfabet."
+    - "Heeft de AI een ruimte beschreven, dan lees je dat verhaal. Anders staan er de eigen zinnen van HouseMind."
+    - "Ook zonder AI staat het blok er nu."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.38":
   one: "Vesta begrijpt je beter en doet wat je vraagt, kort en duidelijk."
   list:

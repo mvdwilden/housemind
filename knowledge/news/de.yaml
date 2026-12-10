@@ -1,5 +1,12 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.39":
+  one: "Bei Was ich pro Raum gelernt habe steht jetzt jeder Raum, in dem HouseMind etwas gelernt hat."
+  list:
+    - "Unter Gehirn › Rhythmus, bei Was ich pro Raum gelernt habe, steht jetzt jeder Raum, in dem HouseMind etwas gelernt hat, alphabetisch."
+    - "Hat die KI einen Raum beschrieben, liest du ihre Geschichte. Sonst stehen dort die eigenen Sätze von HouseMind."
+    - "Auch ohne KI ist der Block jetzt da."
+    - "Nach dem Update musst du nichts neu einrichten."
 "0.4.38":
   one: "Vesta versteht dich besser und tut, worum du bittest, kurz und klar."
   list:

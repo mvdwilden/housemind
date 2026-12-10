@@ -120,9 +120,10 @@ class WordsPart(Part):
         return out
 
     def habits_view(self, parts: list[dict[str, Any]], lang: str) -> list[dict[str, Any]]:
-        """Brein › Ritme: per room the sentences of the core, and the AI's story when it was
-        written for exactly these sentences (a story about what has since changed is not
-        shown)."""
+        """Brein › Ritme: every room where HouseMind learned something, by name, with the
+        sentences of the core and the AI's story when it was written for exactly these
+        sentences (a story about what has since changed is not shown; the room keeps its
+        sentences)."""
         rooms = (self._habit_words.get(lang) or {}).get("rooms") or {}
         out = []
         for area_id, lines in self.habit_facts(parts).items():
@@ -138,7 +139,7 @@ class WordsPart(Part):
                     "ai": story is not None,
                 }
             )
-        return out
+        return sorted(out, key=lambda h: str(h["room"]).casefold())
 
     def _word_languages(self) -> list[str]:
         """The languages of the people who see Brein (level 3 and up), else the house's."""

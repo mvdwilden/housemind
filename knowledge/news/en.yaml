@@ -1,5 +1,12 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.4.39":
+  one: "What I learned per room now shows every room where HouseMind learned something."
+  list:
+    - "Under Brain › Rhythm, What I learned per room now lists every room where HouseMind learned something, in alphabetical order."
+    - "If the AI described a room, you read its story. Otherwise you see HouseMind's own sentences."
+    - "The block is there without AI too."
+    - "After the update you do not have to set anything up again."
 "0.4.38":
   one: "Vesta understands you better and does what you ask, short and clear."
   list:
