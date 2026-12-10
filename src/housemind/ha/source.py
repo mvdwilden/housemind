@@ -31,6 +31,8 @@ class SourceTracker:
         # What follows HouseMind's own command without a context of its own: the lamps of a
         # group it switched, a cover that reports "closed" when its motor stops.
         self._followups: dict[str, datetime] = {}
+        # What a person asked Vesta for (E10.45, B-535): HouseMind's command is their hand.
+        self._on_behalf: dict[str, datetime] = {}
         self.own_user_id: str | None = None
         self.other_system_entities: set[str] = set()
         # Runs of an automation: which one, and the context that started it (E4.20).
@@ -96,6 +98,23 @@ class SourceTracker:
             return False
         return True
 
+    def on_behalf(self, entity_ids: list[str], seconds: float = 30.0) -> None:
+        """A person asked Vesta to do this (E10.45): what follows HouseMind's command is that
+        person's hand, as a switch on the wall – so HouseMind learns from it and keeps off it
+        for a while."""
+        until = self._clock.now() + timedelta(seconds=seconds)
+        for entity_id in entity_ids:
+            self._on_behalf[entity_id] = until
+
+    def _for_person(self, entity_id: str) -> bool:
+        until = self._on_behalf.get(entity_id)
+        if until is None:
+            return False
+        if until < self._clock.now():
+            del self._on_behalf[entity_id]
+            return False
+        return True
+
     def record_own_context(self, context_id: str) -> None:
         self._own_contexts[context_id] = None
         self._own_contexts.move_to_end(context_id)
@@ -114,17 +133,18 @@ class SourceTracker:
     def classify(self, entity_id: str, context: Context | None) -> Source:
         if context is None:
             return Source.UNKNOWN
+        own = Source.PERSON if self._for_person(entity_id) else Source.HOUSEMIND
         if context.id in self._own_contexts:
-            return Source.HOUSEMIND
+            return own
         if (
             self.own_user_id is not None
             and context.user_id == self.own_user_id
             and self._is_expected(entity_id)
         ):
             self.record_own_context(context.id)
-            return Source.HOUSEMIND
+            return own
         if context.user_id is None and context.parent_id is None and self._is_followup(entity_id):
-            return Source.HOUSEMIND  # the lamps of a group, or a cover arriving
+            return own  # the lamps of a group, or a cover arriving
         by_run = self._by_run(context)
         if by_run is not None:
             return by_run

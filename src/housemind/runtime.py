@@ -56,7 +56,7 @@ from housemind.brain.cameras import CameraIndex
 from housemind.brain.care import CareSettings, quiet_reason
 from housemind.brain.conversation import Conversation, Topic
 from housemind.brain.daylight import DaylightBook
-from housemind.brain.days import DayNotes, calendar_kind, day_wish, day_words
+from housemind.brain.days import DayNotes, calendar_kind, day_words
 from housemind.brain.explain import Explainer
 from housemind.brain.filters import PARTS_BY_DOMAIN
 from housemind.brain.house_knowledge import HouseKnowledge
@@ -67,7 +67,7 @@ from housemind.brain.lampday import LampDay
 from housemind.brain.learning import Learning, StepChange, Thresholds
 from housemind.brain.levels import SETTING as LEVELS_SETTING
 from housemind.brain.levels import WAIT_SETTING, LightLevels
-from housemind.brain.library import STRONG, WEAK, Library, Piece, gist, good_name
+from housemind.brain.library import Library, Piece, gist, good_name
 from housemind.brain.maintenance import PER_DAY as MAINTENANCE_PER_DAY
 from housemind.brain.maintenance import (
     BoilerWatch,
@@ -93,6 +93,7 @@ from housemind.brain.notify import (
     notice_text,
     people_by_user,
 )
+from housemind.brain.orb import Orb
 from housemind.brain.proposals import Answer, Proposal, Proposals
 from housemind.brain.report import domain_of, due, week_key
 from housemind.brain.report import lines as report_lines
@@ -114,16 +115,13 @@ from housemind.brain.skills import SkillEngine, load_skill_params, quiet_copy
 from housemind.brain.speech import Speech, speakers, tts_engine
 from housemind.brain.talk import PARTS as VOICE_PARTS
 from housemind.brain.talk import (
-    asks_why_not,
     charge_wish,
     find_target,
-    intent,
     normalise,
     part_named,
 )
 from housemind.brain.undo import inverse
 from housemind.brain.voice import (
-    Moment,
     Phrases,
 )
 from housemind.brain.water import WaterWatch, flow_sensors, meters
@@ -350,6 +348,8 @@ class HouseMind(
         self.model = HouseModel()
         self.names = Names(self.model, {})  # plain names for what Vesta says (E10.7)
         self.knowing = Knowing(self)  # what she knows herself (E10.24, E10.25)
+        self.orb = Orb(self)  # one road for every sentence to her (E10.43, B-535)
+        self.assist_exposed: set[str] | None = None  # what Assist may control (E10.44)
         self.library = Library()  # the Help and the manual, for her answers (E10.26, B-94)
         self.news: dict[str, dict[str, dict[str, Any]]] = {}  # what is new, per level (E18.6)
         self.settings_catalog: dict[str, Any] = {}  # where each setting is (E10.25)
@@ -694,6 +694,7 @@ class HouseMind(
         self._day_words = day_words(self.languages)
         await self._load_days()
         self.speech.devices = speakers(self.model)
+        self.speech.warn = speakers(self.model, warning=True)  # emergencies only (E10.49)
         self.speech.tts = tts_engine(self.model, self.world.states)
         self.speech.voice = await self.voice_for(None, await self.vesta_voice())
         await self._update_integration()
@@ -3695,242 +3696,58 @@ class HouseMind(
         channel: str = "app",
         conversation: Conversation | None = None,
         on_partial: OnText | None = None,
+        here: str | None = None,
     ) -> dict[str, Any]:
-        """The Orb thinks while HouseMind answers (E10.19), on every screen in the house –
-        also while the house sleeps: someone asked (E10.2). ``conversation``: what was said
-        just before, for an AI (E10.18); ``on_partial``: an AI's answer as it comes (E10.19)."""
+        """One road for every sentence to Vesta (E10.43, B-535): understood, answered by the
+        house, said short. The Orb thinks while HouseMind answers (E10.19), on every screen in
+        the house – also while the house sleeps: someone asked (E10.2). ``conversation``: what
+        was said just before (E10.18); ``on_partial``: an AI's answer as it comes (E10.19);
+        ``here``: the room of the wall tablet or voice satellite it was said to."""
         self.status.thinking_until = self.clock.now() + timedelta(seconds=30)
         self.status.answering = True
         self._refresh_orb()
         await self._notify()
         try:
-            reply = await self._answer_talk(
-                text, language, level, user_id, status_line, channel, conversation, on_partial
+            lang = self.languages.resolve(language)
+            reply = await self.orb.answer(
+                text, lang, level, user_id, channel, conversation, on_partial, here=here
             )
             assert reply is not None
+            await self._keep_talk(text, str(reply.get("text", "")), user_id, channel, here)
             return reply
         finally:
             self._show_thinking(answering=True)
             await self._notify()
 
     async def talk_sure(
-        self, text: str, language: str, level: int, user_id: str | None, channel: str = "app"
-    ) -> dict[str, Any] | None:
-        """Only what she knows for sure – the fixed commands and questions (E10.18, B-230) –
-        or None: while her question is open, the rest is no answer without an AI."""
-        return await self._answer_talk(text, language, level, user_id, "", channel, sure=True)
-
-    async def _answer_talk(
         self,
         text: str,
         language: str,
         level: int,
         user_id: str | None,
-        status_line: str,
-        channel: str,
-        conversation: Conversation | None = None,
-        on_partial: OnText | None = None,
-        sure: bool = False,
+        channel: str = "app",
+        here: str | None = None,
     ) -> dict[str, Any] | None:
-        """Local sentence patterns first, then (if on) the AI, else an honest "I don't know"."""
+        """Only what she understands for sure, without an AI (E10.18, B-230) – or None: while
+        her question is open, the rest is no answer without an AI."""
         lang = self.languages.resolve(language)
-        t = self.languages.text
-        # "Zet licht bij binnenkomen in de keuken op Autonoom" (E4.25): she reads it back and
-        # asks yes or no; the app and Assist check that an administrator is talking.
-        from housemind.brain import stepwish
+        reply = await self.orb.answer(
+            text, lang, level, user_id, channel, None, None, sure=True, here=here
+        )
+        if reply is not None:
+            await self._keep_talk(text, str(reply.get("text", "")), user_id, channel, here)
+        return reply
 
-        step_wish = stepwish.find(self, text, lang)
-        if step_wish is not None:
-            if not step_wish["found"]:
-                return {"text": t(lang, "talk.step.not_found")}
-            confirm = t(
-                lang, "talk.step.confirm", what=step_wish["what"], step=step_wish["stepName"]
-            )
-            return {"text": confirm, "confirm_step": step_wish}
-        found = intent(text, lang, self.languages)
-        if found is None and asks_why_not(text, lang, self.languages):
-            found = "why_not" if any(find_target(text, self.model)) else None
-        wish = day_wish(text, self._day_words) if found in (None, "status") else None
-        if wish is not None:
-            kind, offset = wish
-            await self.note_day(offset, kind, "said")
-            when = "tomorrow" if offset else "today"
-            if kind is None:
-                return {"text": t(lang, f"days.said.normal_{when}")}
-            name = t(lang, f"days.kind.{kind}")
-            return {"text": t(lang, f"days.said.{when}", kind=name)}
-        moment = self._scene_from_text(text) if found in (None, "status") else None
-        if moment is not None:
-            scene_area, scene = moment
-            await self.activate_scene(scene_area, scene.id, user_id)
-            area = self.model.areas.get(scene_area)
-            return {
-                "text": t(
-                    lang,
-                    "scenes.said.done",
-                    name=self.scene_name(scene, lang),
-                    area=area.name if area else "",
-                )
-            }
-        if found == "rule":
-            result = await self.understand_rule_text(text, lang)
-            if not result["ok"]:
-                return {"text": result["message"]}
-            reply = t(lang, "talk.rule_confirm", rule=result["read_back"].rstrip("."))
-            if result["conflicts"]:
-                reply = f"{reply} {t(lang, 'talk.rule_conflict')}"
-            return {"text": reply, "confirm_rule": result}
-        if found == "charge":
-            return {"text": self._charge_wish(text, lang)}
-        if found == "battery":
-            return {"text": t(lang, "talk.battery_not")}  # E8.5: only watched (E8.4)
-        if found == "why_not":
-            return {"text": self._why_not_said(text, lang)}
-        if found == "why":
-            done = [r for r in self.recent.values() if r.decision.executed]
-            if not done:
-                return {"text": t(lang, "talk.nothing_done")}
-            return {"text": " ".join(self.explain(done[-1].decision, max(level, 2), lang, True))}
-        topic = conversation.topic if conversation is not None else None
-        if found == "undo" and topic is not None and topic.decision is not None:
-            # "Zet dat terug": what she did in this conversation, after your yes (E12.19).
-            result = await self.undo(topic.decision, user_id)
-            topic.decision = None
-            return {"text": t(lang, "talk.undone" if result["ok"] else "talk.cannot_undo")}
-        if found == "undo":
-            done = [
-                r
-                for r in self.recent.values()
-                if r.decision.executed
-                and not r.undone
-                and r.decision.request.layer not in (Layer.EMERGENCY, Layer.PERSON_ANSWER)
-            ]
-            if not done:
-                return {"text": t(lang, "talk.nothing_to_undo")}
-            result = await self.undo(done[-1].id, user_id)
-            return {"text": t(lang, "talk.undone" if result["ok"] else "talk.cannot_undo")}
-        if found == "erase":
-            return {"text": t(lang, "talk.erase_where")}  # never on a spoken command (E13.17)
-        if found in ("vacation", "guests", "home_again"):
-            mode = {"vacation": "vacation", "guests": "guests", "home_again": "home"}[found]
-            await self.set_house_mode(mode)  # E3.40
-            if mode == "vacation" and not self._lived_in_on:
-                mode = "vacation_quiet"  # no promise of a lived-in house when it is off (M-17)
-            return {"text": t(lang, f"talk.mode_{mode}")}
-        if found in ("pause", "resume"):
-            part = part_named(text, lang, self.languages)
-            if part is not None:
-                # One part of the house (E4.33, E10.21): "pauzeer de verlichting".
-                for domain in VOICE_PARTS[part]:
-                    await self.pause_domain(
-                        domain,
-                        60 if found == "pause" else None,
-                        user_id,
-                        await self.admin_user(user_id),
-                    )
-                name = t(lang, f"ui.domain.{part}")
-                key = "talk.paused_part" if found == "pause" else "talk.resumed_part"
-                return {"text": sentence_case(t(lang, key, part=name))}
-        if found == "pause":
-            await self.pause(60, user_id, await self.admin_user(user_id))
-            return {"text": t(lang, "talk.paused")}
-        if found == "resume":
-            await self.pause(None, user_id)
-            for domain in list(self.paused_domains()):
-                await self.pause_domain(domain, None, user_id)
-            return {"text": t(lang, "talk.resumed")}
-        if found == "status":
-            # "How are things?" – in the app and through Assist: Vesta answers, in her own
-            # words, with what matters for this person now (E10.1, E10.5).
-            who = next((p for p in self._people if p.user_id == user_id), None)
-            line = await self.vesta_line(
-                user_id, level, who.is_admin if who else False, lang, Moment.TAP
-            )
-            return {"text": line.text}
-        if found == "name":
-            # "What's your name?" – she knows who she is, by the name the house gave her (E10.24).
-            return {"text": self.vesta_says(lang, "about_me", user_id)}
-        # What she knows herself, without an AI (E10.24, E10.25, B-90): the house, the settings,
-        # what waits for you and the house rules.
-        admin = (
-            bool(who.is_admin)
-            if (who := next((p for p in self._people if p.user_id == user_id), None))
-            else False
+    async def _keep_talk(
+        self, question: str, answer: str, user_id: str | None, channel: str, place: str | None
+    ) -> None:
+        """Every conversation, also through Assist, a voice satellite or the wall tablet, with
+        where it was, for the Logboek (E11.57)."""
+        await self.db.execute(
+            "INSERT INTO conversations(at, user_id, question, answer, channel, place)"
+            " VALUES(?,?,?,?,?,?)",
+            (self.clock.now().isoformat(), user_id, question, answer, channel, place),
         )
-        known = await self.knowing.answer(text, lang, level, user_id, admin, channel)
-        if known is not None:
-            return known
-        if found == "help":
-            return {"text": t(lang, "talk.help")}
-        if sure:
-            return None  # the rest she does not know for sure (E10.18)
-        # The Help and the manual (E10.26): a clear hit answers it, in her words, with Lees meer
-        # – only for a real question it fits; one word that is in a title is no hit (B-230).
-        # With an AI, the AI words it, with the conversation (B-231).
-        hits = self.library.search(text, lang, level=level)
-        best = hits[0] if hits else None
-        fits = best is not None and self.library.fits(text, lang, best[1])
-        ai_on = self.ai.status() == "on"
-        if best is not None and fits and best[0] >= STRONG and not ai_on:
-            return self._from_help(best[1], lang, user_id, channel)
-        talking = conversation is not None and bool(conversation.asked or conversation.turns)
-        # A piece of the Help or manual makes it about the house only when it fits the question:
-        # one shared word ("open" in a Help question about curtains) is no hit (B-230).
-        about = (
-            self._about_house(text) or (best is not None and fits and best[0] >= WEAK) or talking
-        )
-        away = ""  # the AI is not there now: she says so, then what she knows (E10.18)
-        if ai_on and not about:
-            # Not about the house: only the question, and only along the way the administrator
-            # chose – never a snapshot of the house (E10.23, E15.4).
-            return {"text": await self._forward(text, lang, spoken=channel == "assist")}
-        if self.ai.status() == "on":
-            # The house does not know: the question as asked, with the best pieces of the Help
-            # and manual, to the AI the administrator chose (E10.27, B-95).
-            answer = await self.ask(
-                text, lang, user_id, [p for _, p in hits], conversation, on_partial
-            )
-            if answer["ok"] and not answer.get("about_house", True) and not talking:
-                # Not about the house: in the app as in Assist, only along the way the
-                # administrator chose (E10.23).
-                return {"text": await self._forward(text, lang, spoken=channel == "assist")}
-            if answer["ok"] and answer.get("confirm_rule"):
-                # A house rule in your own words (E12.20): read back in HouseMind's words, and
-                # changed only after your yes (E4.30).
-                change = answer["confirm_rule"]
-                said = t(lang, "talk.rule_change_confirm", rule=change["read_back"])
-                return {"text": said, "confirm_rule": change, "via_ai": True}
-            if answer["ok"]:
-                said = self.vesta_fact(lang, "know_via_ai", user_id, text=answer["message"])
-                if answer.get("refused") and not answer.get("proposals"):
-                    said = f"{said or answer['message']} {answer['refused'][0]}"
-                found_ai: dict[str, Any] = {
-                    "text": said or answer["message"],
-                    "proposals": answer.get("proposals", []),
-                    "via_ai": True,
-                    "reply": answer.get("reply", ""),  # her question answered (B-233)
-                    "choices": answer.get("choices", []),  # the AI asks back (B-232)
-                }
-                used = next((p for _, p in hits if p.key == answer.get("section")), None)
-                more = self._more(used) if used is not None and channel != "assist" else None
-                if more is not None:
-                    found_ai["more"] = more
-                return found_ai
-            away = answer["message"]
-        if channel == "assist" and not away:
-            return {"text": await self._forward(text, lang)}
-        if best is not None and fits and best[0] >= WEAK:
-            # Honest, with the part of the manual that comes closest (E10.27, E11.4).
-            more = self._more(best[1])
-            title = more["title"] if more is not None else best[1].title
-            said = self.vesta_fact(lang, "know_unsure", user_id, title=title)
-            return {
-                "text": f"{away} {said}".strip(),
-                **({"more": more} if more is not None else {}),
-                "away": away,
-            }
-        unknown = self.vesta_fact(lang, "know_unknown", user_id) or t(lang, "talk.unknown")
-        return {"text": f"{away} {unknown}".strip(), "away": away}
 
     def _why_not_said(self, text: str, lang: str) -> str:
         """Why something did not happen, asked in words (E11.39): about the device or room it
@@ -3949,7 +3766,14 @@ class HouseMind(
             entity_id = max(candidates)[1] if candidates else None
         decision = self.last_not_done.get(entity_id or "")
         if decision is None:
-            return t(lang, "talk.why_not_unknown")
+            # Nothing tried or stopped there: she says when it does happen (E10.47).
+            kinds = self.orb.understanding.kinds(text, lang)
+            kind = kinds[0] if kinds else ("lamp" if domains == ("light",) else None)
+            when = t(lang, f"orb.when.{kind}") if kind else ""
+            if when.startswith("orb.when."):
+                when = ""
+            said = self.vesta_fact(lang, "orb_why_none", None, when=when)
+            return said or t(lang, "talk.why_not_unknown")
         said = self.why_not(decision.request.entity_id, lang, plain=True)  # Vesta (E10.7)
         if self.clock.now() - decision.at < timedelta(minutes=15):
             return said
@@ -4214,6 +4038,7 @@ class HouseMind(
             "section": answer.section,
             "reply": answer.reply,
             "choices": list(answer.choices),
+            "commands": list(answer.commands),  # done as the person's hand (E10.48)
             "confirm_rule": self._rule_change(answer.rule_change, numbered, lang),
         }
 

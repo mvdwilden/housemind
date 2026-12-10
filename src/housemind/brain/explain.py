@@ -190,7 +190,7 @@ class Explainer:
             if r.reason in ("give_back", "step_down"):  # step_down: no longer itself (E4.25)
                 return self._t(lang, f"reason.{r.reason}")
             return self._t(lang, "reason.person")
-        if r.layer.value == "person_answer":
+        if r.layer.value in ("person_answer", "person"):  # "Doe het", or asked Vesta (E10.44)
             return self._t(lang, "reason.person")
         if r.layer.value == "test" and r.facts.get("tried") and not r.facts.get("back"):
             return self._t(lang, "reason.stand_try")  # Proef in Brein › Apparaten (E5.17)

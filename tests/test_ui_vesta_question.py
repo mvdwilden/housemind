@@ -156,7 +156,8 @@ async def test_close_and_her_voice_are_big_enough_to_see_and_hit(
 ) -> None:
     """The administrator (11-11-2026): "kan je deze knoppen iets groter maken?" – the cross and
     the loudspeaker in the corners of her window were small, pale signs. Now each is a round
-    button of 52 pixels with a sign of 26, on a phone too."""
+    button of 52 pixels with a sign of 26, on a phone too. Her voice is off until someone
+    switches it on for this device (E10.49), so the loudspeaker offers to switch it on."""
     url, hm, _ha = house
     t = hm.languages.text
     async with playwright.async_playwright() as p:
@@ -165,7 +166,7 @@ async def test_close_and_her_voice_are_big_enough_to_see_and_hit(
         await page.wait_for_selector(".orb", timeout=10000)
         await page.locator("header .orb").first.click()
         dialog = page.get_by_role("dialog")
-        for name in (t("nl", "ui.close"), t("nl", "ui.vesta.mute")):
+        for name in (t("nl", "ui.close"), t("nl", "ui.vesta.unmute")):
             button = dialog.get_by_role("button", name=name, exact=True)
             box = await button.bounding_box()
             sign = await button.locator("svg").bounding_box()

@@ -110,6 +110,7 @@ def routes(app: web.Application, key: web.AppKey[HouseMind]) -> None:
             _text(data.get("language"), 16) or hm._language(),
             _text(data.get("conversation_id"), 64),
             _text(data.get("user_id"), 64),
+            _text(data.get("device_id"), 64),  # a voice satellite: its room is here (E10.44)
         )
         return web.json_response(reply)
 

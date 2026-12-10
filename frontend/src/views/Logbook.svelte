@@ -193,6 +193,7 @@
     <div class="talk">
       {#if own.length}<div class="when"><Cells columns={own} {item} /></div>{/if}
       <p class="me"><span class="sr">{t("ui.logbook.you")}: </span>{item.question}</p>
+      {#if item.via}<p class="via">{item.via}</p>{/if}
       <p class="hm"><span class="sr">{snap.vesta?.name ?? "Vesta"}: </span>{item.answer}</p>
     </div>
   {:else if item.type === "part" || item.type === "naming"}
@@ -365,6 +366,7 @@
   .link { align-self: flex-start; border: none; background: none; color: var(--accent); font-weight: 600; cursor: pointer; min-height: 40px; padding: 0; }
   .talk { display: flex; flex-direction: column; gap: 4px; }
   .talk .when { align-self: flex-end; } /* above your own question */
+  .talk .via { align-self: flex-end; margin: 0; color: var(--muted); font-size: 13px; }
   .me, .hm { padding: 10px 14px; border-radius: 16px; max-width: 85%; white-space: pre-line; }
   .me { align-self: flex-end; background: var(--accent); color: var(--on-accent); border-bottom-right-radius: 4px; }
   .hm { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }

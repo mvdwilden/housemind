@@ -53,7 +53,11 @@ class HouseMindAgent(HouseMindEntity, conversation.ConversationEntity):
         language = user_input.language or self.hass.config.language
         try:
             reply = await self._client.converse(
-                user_input.text, language, conversation_id, user_input.context.user_id
+                user_input.text,
+                language,
+                conversation_id,
+                user_input.context.user_id,
+                getattr(user_input, "device_id", None),
             )
             text, keep_going = str(reply.get("text") or ""), bool(reply.get("continue"))
         except HouseMindError:

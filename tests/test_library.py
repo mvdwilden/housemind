@@ -95,17 +95,18 @@ async def test_what_the_house_does_not_know_goes_to_the_ai_as_asked(tmp_path: Pa
     assert "Emma" not in sent and "Hobbyhoek" not in sent
     assert data["question"].startswith("Kan ") and len(data["manual"]) <= 3
     assert reply["via_ai"] is True and "Tik op Vesta en praat." in reply["text"]
-    assert reply["text"] in _said("know_via_ai", text="Tik op Vesta en praat.")
+    assert reply["text"] == "Tik op Vesta en praat."  # the answer itself, no opening (E10.46)
     assert reply["more"]["title"] == hits[0][1].title
     await hm.stop()
 
 
 async def test_without_an_answer_she_is_honest(tmp_path: Path) -> None:
-    """No AI and no fitting Help: she says she does not know, in her words; close to a Help
-    question, she names it and offers Lees meer."""
+    """No AI and no fitting Help: she says short that she does not understand, with an example
+    of what works (E10.48); close to a Help question, she names it and offers Lees meer."""
     hm, _ha, _clock = await _house(tmp_path)
     nothing = await hm.talk("Hoeveel kost een brood bij de bakker?", "nl", 2, "demo-user-1")
-    assert nothing["text"] in _said("know_unknown")
+    leads = [v.split("X")[0] for v in _said("orb_not_understood", example="X")]
+    assert any(nothing["text"].startswith(lead) for lead in leads)
     close = await hm.talk("Kan ik een tweede wandtablet gebruiken?", "nl", 2, "demo-user-1")
     assert "more" in close
     await hm.stop()

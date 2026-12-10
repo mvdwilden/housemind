@@ -1,5 +1,14 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.38":
+  one: "Vesta te comprend mieux et fait ce que tu demandes, brièvement et clairement."
+  list:
+    - "Demande à Vesta de faire quelque chose, comme « ferme les volets en bas » ou « mets le chauffage à 20 degrés » : elle le fait tout de suite et dit ce qui s'est vraiment passé."
+    - "Pour toute la maison ou beaucoup à la fois, pour le chauffage coupé et pour ce qui tourne longtemps, elle demande d'abord oui ou non. Elle n'ouvre jamais une porte et ne désactive jamais l'alarme."
+    - "Ce que tu lui demandes compte comme ta main : HouseMind en apprend, comme d'un interrupteur au mur."
+    - "Elle répond brièvement, avec des noms simples. Si elle ne comprend pas, elle le dit, avec un exemple de ce qui marche."
+    - "Elle ne parle à voix haute que sur un appareil avec un micro, et seulement si tu actives « Vesta à voix haute sur cet appareil » dans Mes préférences."
+    - "Toutes tes conversations sont dans le Journal, aussi ce que tu as dit via Assist, un appareil vocal ou la tablette murale."
 "0.4.37":
   one: "Le Journal donne maintenant la date sur chaque ligne, et il garde une semaine."
   list:

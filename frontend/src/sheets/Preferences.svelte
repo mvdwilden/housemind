@@ -41,11 +41,11 @@
   } catch {
     kiosk = true;
   }
-  let aloud = $state(true);
+  let aloud = $state(false);
   try {
     aloud = voiceWanted(window.localStorage);
   } catch {
-    aloud = true;
+    aloud = false;
   }
   function setAloud(on: boolean) {
     aloud = on;
@@ -255,9 +255,13 @@
       {#if snap.vesta}
         <section data-section="voice">
           <h3>{t("ui.prefs.voice")}</h3>
-          <label class="check"><input type="checkbox" checked={aloud} onchange={(e) => setAloud(e.currentTarget.checked)} /> {t("ui.prefs.voice_aloud", { name: snap.vesta.name })}</label>
-          <p class="muted">{t("ui.prefs.voice_hint", { name: snap.vesta.name })}</p>
-          {#if !canListen()}<p class="muted">{t("ui.prefs.voice_no_mic")}</p>{/if}
+          {#if canListen()}
+            <label class="check"><input type="checkbox" checked={aloud} onchange={(e) => setAloud(e.currentTarget.checked)} /> {t("ui.prefs.voice_aloud", { name: snap.vesta.name })}</label>
+            <p class="muted">{t("ui.prefs.voice_hint", { name: snap.vesta.name })}</p>
+          {:else}
+            <!-- No microphone here: she only shows her words (E10.49). -->
+            <p class="muted">{t("ui.prefs.voice_no_mic")}</p>
+          {/if}
         </section>
       {/if}
 

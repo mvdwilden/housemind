@@ -328,7 +328,7 @@ async def tick(hm: HouseMind, snapshot: WorldState) -> None:
         ):
             going.said_at = now
             text = _words(hm, going, lang)
-            for area_id in list(hm.speech.devices):
+            for area_id in hm.speech.warning():
                 await hm.say(snapshot, area_id, text, "emergency")
         if not going.reminded and now - going.started >= REMIND_AFTER:
             going.reminded = True

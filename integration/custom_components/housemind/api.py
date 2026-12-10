@@ -44,7 +44,12 @@ class HouseMindClient:
         return result if isinstance(result, dict) else {}
 
     async def converse(
-        self, text: str, language: str, conversation_id: str | None, user_id: str | None
+        self,
+        text: str,
+        language: str,
+        conversation_id: str | None,
+        user_id: str | None,
+        device_id: str | None = None,
     ) -> dict[str, Any]:
         result = await self._request(
             "POST",
@@ -54,6 +59,7 @@ class HouseMindClient:
                 "language": language,
                 "conversation_id": conversation_id,
                 "user_id": user_id,
+                "device_id": device_id,  # the voice satellite it was said to
             },
         )
         return result if isinstance(result, dict) else {}

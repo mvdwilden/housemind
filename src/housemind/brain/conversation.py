@@ -68,6 +68,7 @@ class Conversation:
     turns: deque[tuple[str, str]] = field(default_factory=lambda: deque(maxlen=TURNS))
     at: datetime | None = None
     topic: Topic | None = None
+    memory: object | None = None  # the Orb's: the last command, for what comes next (B-535)
 
     def said(self, who: str, text: str, now: datetime) -> None:
         if text.strip():
@@ -93,6 +94,7 @@ class Conversation:
         self.turns.clear()
         self.at = None
         self.topic = None
+        self.memory = None
 
     def for_ai(self) -> dict[str, object]:
         """What an AI gets of it (labels instead of names come later, in the AI service)."""

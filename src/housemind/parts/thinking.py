@@ -802,7 +802,7 @@ class ThinkingPart(Part):
             spoken = await self._vesta_room(
                 snapshot, "emergency", {"text": text}, f"emergency:{event.sensor_entity_id}", 100
             )  # her words around the fixed safety sentence (B-79)
-            for area_id in list(self.speech.devices):
+            for area_id in self.speech.warning():
                 await self.say(snapshot, area_id, spoken, "emergency")
             await self._vesta_phones(
                 "emergency", {"text": text}, f"emergency:{event.sensor_entity_id}", 100, set()

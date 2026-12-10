@@ -50,6 +50,10 @@ class Layer(StrEnum):
     AI = "ai"
     HOUSE_RULE = "house_rule"
     PERSON_ANSWER = "person_answer"  # someone pressed "Do it" on a proposal
+    # A person's own command to Vesta: their hand, as a switch on the wall (E10.44, B-535).
+    # Only the fixed limits, what the device can do and an alarm stop it; HouseMind's own
+    # rules – people win, a step, a house rule, Met rust laten – are for HouseMind itself.
+    PERSON = "person"
     RESTORE = "restore"  # an automation HouseMind switched off goes back on (E3.50, E13.19)
     TRIAL = "trial"  # level Carefree: a careful try instead of asking (E4.12)
     TEST = "test"  # Test het huis: an administrator's Probeer nu (E17.5, B-390)
@@ -141,6 +145,9 @@ class GateState:
     untested_ha: bool = False
     # Actions Home Assistant no longer offers (the self-check after a start, E13.15).
     broken_actions: set[str] = field(default_factory=set)
+    # Home Assistant's own actions per domain (from the self-check): what a person may ask
+    # Vesta for on a device HouseMind has no kind for (E10.44).
+    ha_actions: dict[str, set[str]] = field(default_factory=dict)
     protected_entities: set[str] = field(default_factory=set)
     roles: dict[str, str] = field(default_factory=dict)  # entity_id -> role (house knowledge)
     # What opens a garage door, gate or door (E9.3), found from the house itself – a cover's
@@ -219,9 +226,31 @@ _TIDY_NEVER_CLASSES = frozenset({"smoke", "carbon_monoxide", "gas", "moisture", 
 # Never stopped by a pause, people win, house rules or switching limits: emergencies, and
 # giving back what HouseMind took over ("switching it back on is always possible", E3.50).
 _PEOPLE_EXEMPT = frozenset({Layer.EMERGENCY, Layer.RESTORE})
-_A_PERSON = frozenset({Layer.PERSON_ANSWER, Layer.RESTORE})  # a person's own "Do it"
+_A_PERSON = frozenset({Layer.PERSON_ANSWER, Layer.RESTORE, Layer.PERSON})  # a person's own
 # Asked for now by a person: no "people win" and no minimum interval (a test, B-390).
-_ASKED = frozenset({Layer.PERSON_ANSWER, Layer.TEST})
+_ASKED = frozenset({Layer.PERSON_ANSWER, Layer.TEST, Layer.PERSON})
+# What Home Assistant can always do with a device of this domain, when its list of actions is
+# not known yet: what a person may ask Vesta for on a device HouseMind has no kind for.
+_HA_BASIC = {
+    "light": {"turn_on", "turn_off", "toggle"},
+    "switch": {"turn_on", "turn_off", "toggle"},
+    "fan": {"turn_on", "turn_off", "toggle", "set_percentage"},
+    "cover": {"open_cover", "close_cover", "stop_cover", "set_cover_position"},
+    "climate": {"set_temperature", "turn_on", "turn_off", "set_hvac_mode", "set_preset_mode"},
+    "media_player": {"turn_on", "turn_off", "media_play", "media_pause", "media_stop"},
+    "scene": {"turn_on"},
+    "script": {"turn_on"},
+    "select": {"select_option"},
+    "input_select": {"select_option"},
+    "number": {"set_value"},
+    "input_number": {"set_value"},
+    "input_boolean": {"turn_on", "turn_off", "toggle"},
+    "button": {"press"},
+    "input_button": {"press"},
+    "vacuum": {"start", "return_to_base", "stop", "pause"},
+    "humidifier": {"turn_on", "turn_off", "set_humidity"},
+    "water_heater": {"set_temperature", "turn_on", "turn_off"},
+}
 # What HouseMind does by itself, from its skills: what a testkwartier lifts (B-391).
 _EVERYDAY = frozenset({Layer.REFLEX, Layer.LEARNING, Layer.PLANNER, Layer.TRIAL})
 # HouseMind's own doing: what waits while an administrator sets a lamp's standen (E5.17).
@@ -338,10 +367,15 @@ class SafetyGate:
         members = self.model.groups.get(entity.entity_id, ())
         whole = (entity.entity_id, *members)
         held = self.model.held
-        if request.layer is not Layer.RESTORE and (
-            entity.entity_id in self.state.excluded
-            or entity.entity_id in held
-            or any(e in held for e in members)
+        hand = request.layer is Layer.PERSON
+        if (
+            request.layer is not Layer.RESTORE
+            and not hand  # Met rust laten is for HouseMind; a person's own command goes
+            and (
+                entity.entity_id in self.state.excluded
+                or entity.entity_id in held
+                or any(e in held for e in members)
+            )
         ):
             return deny("2_allowed", "excluded_by_user")
         if entity.entity_id in self.state.leave_alone and request.layer not in _A_PERSON:
@@ -360,6 +394,21 @@ class SafetyGate:
             if self.state.alarm:
                 return deny("3_now", "alarm")
             for name, detail in (("2_allowed", "own_restore"), ("3_now", ""), ("4_step", "")):
+                checks.append(Check(name, True, detail))
+            checks.append(Check("5_sensible", True))
+            return Decision(request, Outcome.EXECUTED, None, Step.AUTONOMOUS, tuple(checks), now)
+        if hand and (kind is None or kind.allowed(request.action) is None):
+            # A device HouseMind has no rules for, or an action it never does itself: what Home
+            # Assistant can do with it, when a person asks (E10.44). The fixed limits held above.
+            domain, _, service = request.action.partition(".")
+            offered = self.state.ha_actions.get(domain) or _HA_BASIC.get(domain, set())
+            if service not in offered:
+                return deny("2_allowed", "action_not_allowed")
+            if self.state.alarm:
+                return deny("3_now", "alarm")
+            if self.state.inactive:
+                return deny("3_now", "inactive")
+            for name, detail in (("2_allowed", "home_assistant"), ("3_now", ""), ("4_step", "")):
                 checks.append(Check(name, True, detail))
             checks.append(Check("5_sensible", True))
             return Decision(request, Outcome.EXECUTED, None, Step.AUTONOMOUS, tuple(checks), now)
@@ -389,15 +438,19 @@ class SafetyGate:
             unmet = self.state.conditions(request, entity)
             if unmet is not None:
                 return deny("3_now", unmet)
-        if entity.entity_category in ("config", "diagnostic") and (
-            entity.entity_id not in self.state.roles
+        if (
+            entity.entity_category in ("config", "diagnostic")
+            and entity.entity_id not in self.state.roles
+            and not hand  # a person may set a device's own stand by asking (E10.44)
         ):
             # A device's own setting or diagnostic is never touched (E3.11: an installation's
             # maximum current is no "charging current"), unless house knowledge gave it a
             # role – a home battery's work mode is often a setting.
             return deny("2_allowed", "not_allowed")
         exempt = request.layer in _PEOPLE_EXEMPT
-        if not exempt:
+        if hand and self.state.inactive:
+            return deny("3_now", "inactive")
+        if not exempt and not hand:  # a pause, a part off, people win, a house rule: HouseMind's
             if self.state.inactive:
                 return deny("3_now", "inactive")
             asleep = self.state.part_off(request)
@@ -448,12 +501,14 @@ class SafetyGate:
                         return deny("3_now", f"house_rule:{veto}")
         # Another system or an automation controls it: only watch (E3.50, E3.53). A group when it
         # steers the group itself or at least half of its lamps (E4.9).
-        watch_only = not exempt and watched(self.state.other_system, entity.entity_id, members)
+        watch_only = (
+            not exempt and not hand and watched(self.state.other_system, entity.entity_id, members)
+        )
         # What it is, only AI said so far or HouseMind derived it from behaviour (E3.12, E3.13,
         # 50.8): watched and learned as that kind – so not denied, which would teach nothing –,
         # but never proposed or done until a Klopt. A person's own request, an emergency and
         # giving back go as for any device.
-        own = not exempt and request.layer is not Layer.PERSON_ANSWER
+        own = not exempt and request.layer not in (Layer.PERSON_ANSWER, Layer.PERSON)
         from_ai = own and any(e in self.state.from_ai for e in whole)
         derived = own and any(e in self.state.derived for e in whole)
         unconfirmed = from_ai or derived
@@ -470,11 +525,11 @@ class SafetyGate:
         checks.append(Check("4_step", True, step.name.lower()))
         if step is Step.OBSERVE:
             return Decision(request, Outcome.OBSERVED, why or None, step, tuple(checks), now)
-        if step is Step.PROPOSE and request.layer is not Layer.PERSON_ANSWER:
+        if step is Step.PROPOSE and request.layer not in (Layer.PERSON_ANSWER, Layer.PERSON):
             return Decision(request, Outcome.PROPOSED, None, step, tuple(checks), now)
 
         # 5. Sensible
-        if not exempt:
+        if not exempt and not hand:  # a person may switch as often as a wall switch
             last = self._last_change.get(entity.entity_id)
             gap = kind.min_interval_s
             if entity.platform in self.state.flash:
@@ -669,6 +724,8 @@ class SafetyGate:
         if request.action in AUTOMATION_SWITCH:
             caps.append(Step.PROPOSE)  # E3.50: an automation only goes off or on after a yes
         catalogue_max = min(caps)
+        if request.layer is Layer.PERSON:
+            return Step.AUTONOMOUS  # the hand (E10.44): the fixed limits held before
         if request.layer in (Layer.PERSON_ANSWER, Layer.RESTORE, Layer.TEST):
             # A person's "Do it" may execute what HouseMind may at least propose; so may an
             # administrator's test (B-390).

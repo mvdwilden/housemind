@@ -6,7 +6,7 @@
   // (E10.15).
   import Orb from "../lib/Orb.svelte";
   import { trap } from "../lib/focus";
-  import { meter } from "../lib/listen";
+  import { canListen, meter } from "../lib/listen";
   import { voiceLevel } from "../lib/voice";
   import { doing, type VestaChoice, type VestaWindow } from "../lib/vesta";
   import type { T } from "../lib/ui";
@@ -121,7 +121,9 @@
     <button class="close" aria-label={t("ui.close")} onclick={onclose}>
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
     </button>
-    <!-- Her voice off or on for this device, in one tap (E10.20). -->
+    <!-- Her voice off or on for this device, in one tap (E10.20) – only where you can answer
+         her: a device with a microphone (E10.49). -->
+    {#if canListen()}
     <button class="speaker" aria-pressed={!aloud} aria-label={aloud ? t("ui.vesta.mute") : t("ui.vesta.unmute")} title={aloud ? t("ui.vesta.mute") : t("ui.vesta.unmute")} onclick={() => onaloud(!aloud)}>
       {#if aloud}
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" /></svg>
@@ -129,6 +131,7 @@
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M17 9l5 6M22 9l-5 6" /></svg>
       {/if}
     </button>
+    {/if}
     <div class="orb">
       <Orb state={shown} level={Math.max(level, 2)} size={150} {speaking} {voice} listening={vesta.phase === "listening"} label="{name} · {doingWords}. {t('orb.tap_hint')}" ontap={tapped} />
     </div>

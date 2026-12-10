@@ -27,6 +27,58 @@ orb:
   secured_short: "beveiligd"
   emergency: Nood
   tap_hint: Tik op mij om iets te vragen
+  # Vesta as a housemate (E10.43–E10.48, B-535): the words she understands a sentence by.
+  words:
+    polite: "kun je, kan je, kunt u, kun jij, kan jij, wil je, wil jij, wilt u, zou je, zou jij, zou u, mag je, graag"
+    question: "hoe, wat, welke, welk, waar, wanneer, wie, hoeveel, hoelang, hoe laat, is, zijn, staat, staan, brandt, branden, heb, hebben, ben, gaat, gaan, zit, zitten, ligt"
+    do_verbs: "doe, zet, maak, schakel, open, sluit, dim, draai, start, stop, laat, speel, pauzeer"
+    "on": "aandoen, aanzetten, aanschakelen, inschakelen, aan"
+    "off": "uitdoen, uitzetten, uitschakelen, uit"
+    open: "opendoen, open doen, openen, open, omhoog, naar boven"
+    close: "dichtdoen, dicht doen, sluiten, sluit, dicht, omlaag, naar beneden, naar onder, neer, zakken"
+    stop: "stoppen, stop"
+    warmer: "warmer, hoger, opwarmen, verhogen"
+    colder: "kouder, koeler, lager, verlagen"
+    brighter: "lichter, feller, helderder"
+    dimmer: "donkerder, dimmen, dim, zachter, minder fel, gedimd"
+    half: "half, halverwege, halfopen"
+    everywhere: "overal, het hele huis, heel het huis, hele huis, in huis, alle, alles"
+    downstairs: "beneden, benedenverdieping, begane grond"
+    upstairs: "boven, bovenverdieping, eerste verdieping, zolder"
+  kinds:
+    lamp: "licht, lichten, lamp, lampen, lampje, lampjes, verlichting, spot, spots, spotjes, ledstrip, plafondlamp, leeslamp"
+    cover: "gordijn, gordijnen, rolluik, rolluiken, zonwering, screen, screens, jaloezie, jaloezieën, rolgordijn, rolgordijnen, luxaflex, markies, vouwgordijn, shutters"
+    room_climate: "verwarming, thermostaat, airco, kachel, radiator, radiatoren, vloerverwarming, warmtepomp"
+    fan: "ventilator, ventilatoren, ventilatie, afzuiging, afzuigkap"
+    player: "tv, televisie, muziek, radio, speaker, speakers, versterker"
+    appliance_start: "wasmachine, vaatwasser, afwasmachine, droger, wasdroger"
+    vacuum: "stofzuiger, robotstofzuiger, stofzuigrobot"
+    lock: "slot, sloten, deurslot"
+  kind_name:
+    lamp: "lampen"
+    cover: "gordijnen of rolluiken"
+    room_climate: "verwarming"
+    fan: "ventilator"
+    player: "tv of speaker"
+    appliance_start: "apparaat"
+    vacuum: "stofzuiger"
+    lock: "slot"
+  clause:
+    is_one: "{thing} is {state}"
+    is_many: "{thing} zijn {state}"
+    moving_one: "{thing} gaat {state}"
+    moving_many: "{thing} gaan {state}"
+    set_one: "{thing} staat op {value}"
+    set_many: "{thing} staan op {value}"
+  never:
+    door: "een deur, slot, garage of poort openen doe ik nooit zelf"
+    alarm: "het alarm uitzetten doe ik nooit zelf"
+  when:
+    lamp: "Het licht gaat aan als ik iemand zie en het donker is."
+    cover: "De gordijnen gaan dicht als het donker wordt, en open in de ochtend."
+    room_climate: "De verwarming volgt wie er thuis is en jullie ritme."
+  example: "Doe het licht {where} uit"
+  everywhere: "Overal"
 ui:
   news:
     title: "Wat is nieuw in versie {version}"
@@ -1834,6 +1886,10 @@ ui:
     note: "Ik lees alleen; het blijft in huis en gaat nooit naar een AI. De historie telt voor de helft en brengt iets hooguit tot Voorstellen."
     hatched: "Gearceerd: uit de historie"
   logbook:
+    via:  # where a conversation was (E11.57)
+      tablet: "Op de wandtablet ({room})"
+      assist: "Via Assist"
+      satellite: "Via een spraakapparaat ({room})"
     answered_yes: "Jij zei ja om {at}."
     answered_no: "Jij zei nee om {at}."
     checks: "De controles"
@@ -3185,7 +3241,6 @@ talk:
   charge_tip: "Het goedkoopst is tussen {start} en {end}."
   charge_tip_by: "Het goedkoopst voor {by} is tussen {start} en {end}."
   battery_not: "De thuisbatterij stuur ik niet. Dat kan in Home Assistant."
-  unknown: "Dat weet ik nog niet. Vraag bijvoorbeeld: hoe gaat het, waarom, waarom niet, pauze, ga verder, maak ongedaan. Of geef een huisregel, zoals \"nooit het licht in de gang aan na 23:00\"."
   help: "Je kunt vragen: hoe gaat het, hoe heet je, is de lamp in de keuken aan, welke lampen zijn nog aan, hoe warm is het in de slaapkamer, wie is er thuis, waar ben ik, moet ik nog iets doen, welke huisregels zijn er, hoe zet ik je stem uit, waarom (deed je dat), waarom niet (bij een lamp of ruimte), pauze, ga verder en maak ongedaan. Een huisregel begint met \"nooit\". Je kunt ook zeggen: we gaan op vakantie, er komt oppas, we zijn weer thuis, of pauzeer de verlichting."
   nothing_done: "Ik heb vandaag nog niets gedaan."
   why_not_unknown: "Dat weet ik niet. Ik heb daar zelf niets geprobeerd of tegengehouden."

@@ -23,8 +23,10 @@ GAP = timedelta(minutes=15)
 ASKED = ("briefing", "bedtime")  # switched on by someone at home: said, and in the Logboek
 
 
-def speakers(model: HouseModel) -> dict[str, str]:
-    """Per room the device to speak through: a voice satellite first, else a speaker."""
+def speakers(model: HouseModel, warning: bool = False) -> dict[str, str]:
+    """Per room the device to speak through: a voice satellite – a speaker with a microphone,
+    so you can answer her (E10.49, B-535). A speaker without one only for the warning in an
+    emergency (``warning``)."""
     found: dict[str, tuple[int, str]] = {}
     for entity in sorted(model.entities.values(), key=lambda e: e.entity_id):
         area = model.area_of(entity.entity_id)
@@ -32,7 +34,7 @@ def speakers(model: HouseModel) -> dict[str, str]:
             continue
         if entity.domain == "assist_satellite":
             rank = 0
-        elif entity.domain == "media_player" and entity.device_class == "speaker":
+        elif warning and entity.domain == "media_player" and entity.device_class == "speaker":
             rank = 1
         else:
             continue
@@ -52,14 +54,21 @@ def tts_engine(model: HouseModel, states: dict[str, State]) -> str | None:
 class Speech:
     db: Database
     ha: HomeAssistant
-    devices: dict[str, str] = field(default_factory=dict)  # area → speaker
+    devices: dict[str, str] = field(default_factory=dict)  # area → voice satellite
+    warn: dict[str, str] = field(default_factory=dict)  # area → also a plain speaker, emergencies
     tts: str | None = None
     voice: Voice | None = None  # Vesta's voice (E10.12); a satellite keeps its own
 
-    def can(self, area_id: str | None) -> bool:
-        if area_id is None or area_id not in self.devices:
+    def warning(self) -> dict[str, str]:
+        """Where an emergency's warning is spoken: every voice satellite, and a plain speaker
+        in a room without one (E10.49)."""
+        return {**self.warn, **self.devices}
+
+    def can(self, area_id: str | None, kind: str = "") -> bool:
+        devices = self.warning() if kind == "emergency" else self.devices
+        if area_id is None or area_id not in devices:
             return False
-        device = self.devices[area_id]
+        device = devices[area_id]
         return (
             device.startswith("assist_satellite.") or self.tts is not None or self.voice is not None
         )
@@ -98,8 +107,9 @@ class Speech:
     async def say(
         self, area_id: str, message: str, kind: str, now: datetime, voice: Voice | None = None
     ) -> bool:
-        """``voice``: hers in the language of this message, when it is not the house's (B-124)."""
-        device = self.devices.get(area_id)
+        """``voice``: hers in the language of this message, when it is not the house's (B-124).
+        An emergency's warning also through a speaker without a microphone (E10.49)."""
+        device = (self.warning() if kind == "emergency" else self.devices).get(area_id)
         if device is None:
             return False
         result = await self.ha.speak(device, message, self.tts, voice or self.voice)

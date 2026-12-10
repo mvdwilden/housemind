@@ -281,6 +281,7 @@ class FakeHomeAssistant:
         self.pipelines: list[dict[str, Any]] = []  # Assist pipelines (E13.10)
         self.stt: dict[str, list[str]] = {}  # speech-to-text engine → the languages it hears
         self.wake_word_ids: dict[str, list[tuple[str, str]]] = {}  # engine → (id, name)
+        self.exposed: set[str] | None = None  # what Assist may control; None: not known (E10.44)
         self.automation_configs: dict[str, dict[str, Any]] = {}
         self.script_configs: dict[str, dict[str, Any]] = {}
         self.config_entries_list: list[HAConfigEntry] = []  # integrations and their state
@@ -646,6 +647,9 @@ class FakeHomeAssistant:
 
     async def wake_words(self, entity_id: str) -> list[tuple[str, str]]:
         return list(self.wake_word_ids.get(entity_id, []))
+
+    async def assist_exposed(self) -> set[str] | None:
+        return None if self.exposed is None else set(self.exposed)
 
     async def stt_engines(self, language: str) -> list[tuple[str, list[str]]]:
         return [

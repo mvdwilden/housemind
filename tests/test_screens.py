@@ -158,8 +158,9 @@ async def test_conversation_without_ai(tmp_path: Path) -> None:
     ]
     assert reply["text"] in calm  # Vesta answers, in her own words (E10.1)
     reply = await hm.talk("wat is de zin van het leven", "nl", 2, "demo-user-1")
-    # Honest, in her own words, when neither the house nor the Help knows (E10.27).
-    assert reply["text"] in hm.vesta_phrases.variants("nl", "know_unknown", False)
+    # Honest and short, with an example of what works, when nobody knows (E10.48).
+    not_understood = hm.vesta_phrases.variants("nl", "orb_not_understood", False)
+    assert any(reply["text"].startswith(v.split("{example}")[0]) for v in not_understood)
     reply = await hm.talk("nooit de gordijnen in de woonkamer open voor 7:00", "nl", 3, None)
     assert reply["text"].startswith("Begrijp ik het goed") and "confirm_rule" in reply
     assert not reply["text"].endswith(".?")

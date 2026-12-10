@@ -115,6 +115,8 @@ class IntegrationLink:
             status_line: str = "",
             channel: str = "app",
             conversation: Conversation | None = None,
+            on_partial: Any = None,
+            here: str | None = None,
         ) -> dict[str, Any]: ...
         def vesta_name(self, language: str) -> str: ...
         def vesta_says(self, language: str, topic: str, user_id: str | None = None) -> str: ...
@@ -319,12 +321,21 @@ class IntegrationLink:
             _LOGGER.warning("The watchdog in Home Assistant gave the energy devices back")
 
     async def assist(
-        self, text: str, language: str, conversation_id: str | None, user_id: str | None
+        self,
+        text: str,
+        language: str,
+        conversation_id: str | None,
+        user_id: str | None,
+        device_id: str | None = None,
     ) -> dict[str, Any]:
         """A sentence from HA Assist (E10.23). Direct commands HA handles itself; here come
-        questions about the house, house rules by voice (read back, then yes or no, E4.30) and
-        everything else – forwarded only if the administrator allowed it."""
+        questions about the house, commands HA did not understand, house rules by voice (read
+        back, then yes or no, E4.30) and everything else – forwarded only if the administrator
+        allowed it. ``device_id``: the voice satellite it was said to – its room is "here"."""
         lang = self.languages.resolve(language)
+        device = self.model.devices.get(device_id or "")
+        here = device.area_id if device is not None and device.area_id in self.model.areas else None
+        channel = "satellite" if device is not None else "assist"
         t = self.languages.text
         now = self.clock.now()
         key = conversation_id or f"user:{user_id}"
@@ -333,6 +344,16 @@ class IntegrationLink:
         ]:
             del self._assist_pending[old]
         pending = self._assist_pending.pop(key, None)
+        if pending is not None and pending[1].get("kind") == "do":
+            # Her yes or no to a big command (E10.44), said to a speaker.
+            _, payload, said_lang = pending
+            reply = answer_word(text, said_lang, self.languages)
+            if reply in ("yes", "no"):
+                said = await self._hm.orb.confirmed(
+                    str(payload["token"]), reply == "yes", said_lang
+                )
+                return {"text": said or "", "continue": False}
+            pending = None
         if pending is not None and pending[1].get("kind") in ("step", "automation"):
             # Setting a step and the automation that steers it, by voice (E4.25).
             from housemind.brain import stepwish
@@ -369,9 +390,12 @@ class IntegrationLink:
                 return mine
         # A short answer to her question – also on a shared speaker, where "no" always counts
         # and "yes" only to what anyone may say yes to (E10.21).
+        # "Doe het licht aan" names something to do: a command, not "doe het" (E10.44).
+        read = self._hm.orb.read(text, lang)
+        command = read.kind != "unclear" and bool(read.target or read.place)
         said = (
             None
-            if intent(text, lang, self.languages) or hers is not None
+            if intent(text, lang, self.languages) or hers is not None or command
             else answer_word(text, lang, self.languages)
         )
         if said is not None:
@@ -390,7 +414,12 @@ class IntegrationLink:
         row = await self.db.fetchone("SELECT level FROM people WHERE user_id = ?", (user_id,))
         level = int(row["level"]) if row else 2
         talking.said("you", text, now)
-        result = await self.talk(text, lang, level, user_id, channel="assist", conversation=talking)
+        result = await self.talk(
+            text, lang, level, user_id, channel=channel, conversation=talking, here=here
+        )
+        if isinstance(result.get("confirm_do"), str):
+            self._assist_pending[key] = (now, {"kind": "do", "token": result["confirm_do"]}, lang)
+            return {"text": result["text"], "continue": True}
         follow = await self._assist_follow(talking, result, lang, user_id)
         if follow is not None:
             return follow

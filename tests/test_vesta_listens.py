@@ -135,7 +135,8 @@ async def test_what_is_not_one_of_her_choices_she_never_guesses(tmp_path: Path) 
         await fresh.send_json({"type": "talk", "text": "Graag"})
         alone = await _next(fresh, "say")
         assert "more" not in alone, alone["text"]  # one word is no piece of the Help (B-230)
-        assert alone["text"] in PHRASES.variants("nl", "know_unknown", False)
+        not_understood = PHRASES.variants("nl", "orb_not_understood", False)  # E10.48
+        assert any(alone["text"].startswith(v.split("{example}")[0]) for v in not_understood)
         await fresh.close()
     await hm.stop()
 
@@ -230,27 +231,24 @@ async def test_with_an_ai_your_own_words_go_with_her_question_to_the_stronger_mo
     await hm.stop()
 
 
-async def test_with_an_ai_something_to_do_is_asked_first_and_done_after_yes(
+async def test_with_an_ai_something_to_do_is_understood_and_done(
     tmp_path: Path,
 ) -> None:
-    """ "Doe de lamp aan" with an AI: the AI only suggests (B-17); Vesta asks it
-    right away with the buttons of a proposal, and it happens only after "Ja", through the
-    safety gate. The AI may also ask back with choices, which become buttons."""
+    """ "Doe de lamp aan" with an AI: the AI only suggested, Vesta asked it as a proposal and it
+    happened after "Ja". A command is the person's hand (E10.44, E10.48): not sure which lamp,
+    the AI asks back with choices, which become buttons; then the AI understands it, and
+    HouseMind does it at once, through the safety gate, saying itself what happened."""
     hm, ha, _clock = await _house(tmp_path, level=3)
-    hm.activated, hm.gate.state.inactive = True, False  # set up: proposals may come (E13.4)
+    hm.activated, hm.gate.state.inactive = True, False
     fake = FakeAI(
         [
             {"answer": "Welke bedoel je?", "choices": ["De keukenlamp", "Alle lampen"]},
-            {
-                "answer": "Dat kan ik voorstellen.",
-                "suggestions": [{"device": "", "action": "light.turn_on"}],
-            },
-            "{}",  # her words for the question: her own
+            {"answer": "", "do": [{"device": "", "action": "light.turn_on"}]},
         ]
     )
     await enable(hm, fake)
     kitchen = hm.ai.labels.to_label["light.kitchen"]
-    fake.replies[1]["suggestions"][0]["device"] = kitchen
+    fake.replies[1]["do"][0]["device"] = kitchen
     async with TestClient(TestServer(create_app(hm, tmp_path, ingress_only=False))) as client:
         ws = await client.ws_connect("/api/ws", headers=USER)
         await ws.send_json({"type": "hello", "browserLanguage": "nl"})
@@ -258,12 +256,9 @@ async def test_with_an_ai_something_to_do_is_asked_first_and_done_after_yes(
         back = await _next(ws, "say")
         assert [c["text"] for c in back["choices"]] == ["De keukenlamp", "Alle lampen"]
         await ws.send_json({"type": "talk", "text": "De keukenlamp"})
-        await _next(ws, "say")  # the AI's words
-        asked = await _next(ws, "say")  # her question, with its buttons
-        assert asked["ask"]["kind"] == "proposal" and "keuken" in asked["text"]
-        assert ha.states["light.kitchen"].state == "off"  # nothing yet: only a proposal
-        await _answer(ws, ha, "Ja", spoken=False)
-        assert ha.states["light.kitchen"].state == "on"  # after your yes, through the gate
+        done = await _next(ws, "say")
+        assert ha.states["light.kitchen"].state == "on"
+        assert "keuken" in done["text"].lower() and "ask" not in done
         await ws.close()
     await hm.stop()
 
@@ -306,7 +301,10 @@ async def test_through_assist_yes_answers_the_question_she_asked_there(tmp_path:
     )
     await enable(hm, fake)
     fake.replies[0]["suggestions"][0]["device"] = hm.ai.labels.to_label["light.kitchen"]
-    first = await hm.assist("Doe de lamp in de keuken aan", "nl", "c1", "demo-user-1")
+    # A remark, not a command (a command is done at once, E10.44): the AI's idea is asked.
+    first = await hm.assist(
+        "Het is wat schemerig in de keuken, wat vind jij?", "nl", "c1", "demo-user-1"
+    )
     assert first["continue"] is True and "keuken" in first["text"] and first["text"].endswith("?")
     newer = await _reading(hm)  # a newer proposal, asked nowhere in this conversation
     why = await hm.assist("Waarom?", "nl", "c1", "demo-user-1")

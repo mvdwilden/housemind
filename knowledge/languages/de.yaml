@@ -28,6 +28,58 @@ orb:
   secured_short: "gesichert"
   emergency: Notfall
   tap_hint: "Tippe auf mich, um etwas zu fragen"
+  # Vesta as a housemate (E10.43–E10.48, B-535): the words she understands a sentence by.
+  words:
+    polite: "kannst du, könntest du, können sie, könnten sie, würdest du, würden sie, bitte"
+    question: "wie, was, welche, welcher, welches, wo, wann, wer, wie viel, wie viele, ist, sind, brennt, brennen, hat, haben, läuft"
+    do_verbs: "mach, mache, schalte, schalt, stell, stelle, öffne, schließ, schließe, dimme, dreh, drehe, starte, stopp, stoppe, lass, spiel"
+    "on": "einschalten, anschalten, anmachen, an, ein"
+    "off": "ausschalten, ausmachen, aus"
+    open: "aufmachen, öffnen, öffne, auf, hoch, nach oben"
+    close: "zumachen, schließen, schließe, schließ, zu, runter, herunter, nach unten"
+    stop: "stoppen, stopp, anhalten"
+    warmer: "wärmer, höher"
+    colder: "kälter, kühler, niedriger"
+    brighter: "heller"
+    dimmer: "dunkler, dimmen, gedimmt"
+    half: "halb, zur hälfte"
+    everywhere: "überall, das ganze haus, im ganzen haus, alle, alles"
+    downstairs: "unten, erdgeschoss"
+    upstairs: "oben, obergeschoss, dachboden"
+  kinds:
+    lamp: "licht, lichter, lampe, lampen, beleuchtung, spot, spots"
+    cover: "vorhang, vorhänge, rollladen, rollläden, rollo, rollos, jalousie, jalousien, markise, sonnenschutz"
+    room_climate: "heizung, thermostat, klimaanlage, heizkörper, fußbodenheizung, wärmepumpe"
+    fan: "ventilator, ventilatoren, lüftung, dunstabzug"
+    player: "fernseher, tv, musik, radio, lautsprecher"
+    appliance_start: "waschmaschine, spülmaschine, geschirrspüler, trockner"
+    vacuum: "staubsauger, saugroboter"
+    lock: "schloss, schlösser, türschloss"
+  kind_name:
+    lamp: "Lampen"
+    cover: "Vorhänge oder Rollläden"
+    room_climate: "Heizung"
+    fan: "Ventilatoren"
+    player: "Fernseher oder Lautsprecher"
+    appliance_start: "Geräte"
+    vacuum: "Staubsauger"
+    lock: "Schlösser"
+  clause:
+    is_one: "{thing} ist {state}"
+    is_many: "{thing} sind {state}"
+    moving_one: "{thing} ist gleich {state}"
+    moving_many: "{thing} sind gleich {state}"
+    set_one: "{thing} steht auf {value}"
+    set_many: "{thing} stehen auf {value}"
+  never:
+    door: "eine Tür, ein Schloss, eine Garage oder ein Tor öffne ich nie selbst"
+    alarm: "die Alarmanlage schalte ich nie selbst aus"
+  when:
+    lamp: "Das Licht geht an, wenn ich jemanden sehe und es dunkel ist."
+    cover: "Die Vorhänge gehen zu, wenn es dunkel wird, und morgens wieder auf."
+    room_climate: "Die Heizung richtet sich danach, wer zu Hause ist, und nach eurem Rhythmus."
+  example: "Mach das Licht {where} aus"
+  everywhere: "Überall"
 ui:
   news:
     title: "Was ist neu in Version {version}"
@@ -1835,6 +1887,10 @@ ui:
     note: "Ich lese nur; es bleibt im Haus und geht nie an eine KI. Die Historie zählt zur Hälfte und bringt etwas höchstens bis Vorschlagen."
     hatched: "Schraffiert: aus der Historie"
   logbook:
+    via:  # where a conversation was (E11.57)
+      tablet: "Am Wandtablet ({room})"
+      assist: "Über Assist"
+      satellite: "Über ein Sprachgerät ({room})"
     answered_yes: "Du hast um {at} Ja gesagt."
     answered_no: "Du hast um {at} Nein gesagt."
     checks: "Die Prüfungen"
@@ -3189,7 +3245,6 @@ talk:
   charge_tip: "Am günstigsten ist es zwischen {start} und {end}."
   charge_tip_by: "Am günstigsten vor {by} ist es zwischen {start} und {end}."
   battery_not: "Den Hausspeicher steuere ich nicht. Das geht in Home Assistant."
-  unknown: "Das weiß ich noch nicht. Frag zum Beispiel: wie geht's, warum, warum nicht, Pause, weiter, rückgängig. Oder nenne eine Hausregel, wie „nie das Licht im Flur nach 23:00 einschalten“."
   help: "Du kannst fragen: wie geht's, wie heißt du, ist die Lampe in der Küche an, welche Lampen sind noch an, wie warm ist es im Schlafzimmer, wer ist zu Hause, wo bin ich, muss ich noch etwas tun, welche Hausregeln gibt es, wie stelle ich deine Stimme leise, warum (hast du das gemacht), warum nicht (bei einer Lampe oder einem Raum), Pause, weiter und rückgängig. Eine Hausregel beginnt mit „nie“. Du kannst auch sagen: wir fahren in den Urlaub, der Babysitter kommt, wir sind wieder zu Hause, oder pausiere die Beleuchtung."
   nothing_done: "Ich habe heute noch nichts gemacht."
   why_not_unknown: "Das weiß ich nicht. Ich habe dort selbst nichts versucht oder verhindert."

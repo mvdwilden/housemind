@@ -1,5 +1,14 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.38":
+  one: "Vesta versteht dich besser und tut, worum du bittest, kurz und klar."
+  list:
+    - "Bitte Vesta, etwas zu tun, etwa ‚mach die Rollläden unten zu‘ oder ‚stell die Heizung auf 20 Grad‘: Sie tut es sofort und sagt, was wirklich passiert ist."
+    - "Beim ganzen Haus oder vielem auf einmal, bei der Heizung aus und bei etwas, das lange läuft, fragt sie zuerst ja oder nein. Eine Tür öffnet sie nie, und die Alarmanlage schaltet sie nie aus."
+    - "Worum du sie bittest, zählt als deine Hand: HouseMind lernt daraus, wie von einem Schalter an der Wand."
+    - "Sie antwortet kurz, mit gewöhnlichen Namen. Versteht sie etwas nicht, sagt sie es, mit einem Beispiel, was geht."
+    - "Sie spricht nur laut auf einem Gerät mit Mikrofon, und nur wenn du ‚Vesta laut auf diesem Gerät‘ in Meine Einstellungen einschaltest."
+    - "Alle deine Gespräche stehen im Logbuch, auch was du über Assist, ein Sprachgerät oder das Wandtablet gesagt hast."
 "0.4.37":
   one: "Das Logbuch nennt jetzt bei jeder Zeile das Datum, und es bewahrt eine Woche auf."
   list:

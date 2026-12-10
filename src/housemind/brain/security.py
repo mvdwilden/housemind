@@ -1121,7 +1121,7 @@ async def _alarm_goes_off(hm: HouseMind, alarm: str) -> None:
     lang = hm._language()
     text = hm.languages.text(lang, "notify.alarm.triggered", name=_name(hm, alarm), done=done)
     spoken = await hm._vesta_room(snapshot, "emergency", {"text": text}, topic, 100)
-    for area_id in list(hm.speech.devices):
+    for area_id in hm.speech.warning():
         await hm.say(snapshot, area_id, spoken, "emergency")
     await hm._vesta_phones("emergency", {"text": text}, topic, 100, set())
 

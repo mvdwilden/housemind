@@ -69,21 +69,6 @@ def intent(text: str, lang: str, languages: Languages) -> str | None:
     return None
 
 
-def asks_why_not(text: str, lang: str, languages: Languages) -> bool:
-    """ "Waarom staat de verwarming in de kinderkamer niet aan?": a why with a not anywhere
-    after it (QA 2, M-14). The runtime only takes it when a device or room is named, so
-    "Waarom werkt mijn microfoon niet?" still finds the Help."""
-    t = normalise(text)
-    nots = _words(languages, lang, "talk.words.not")
-    for why in _words(languages, lang, "talk.words.why"):
-        found = re.search(rf"(?<!\w){re.escape(why)}(?!\w)", t)
-        if found and any(
-            re.search(rf"(?<!\w){re.escape(w)}(?!\w)", t[found.end() :]) for w in nots
-        ):
-            return True
-    return False
-
-
 def charge_wish(text: str, lang: str, languages: Languages) -> tuple[tuple[int, int] | None, float]:
     """A time (hour, minute) and a percentage from "charge the car full by 7:00"."""
     t = normalise(text.replace("%", " %"))

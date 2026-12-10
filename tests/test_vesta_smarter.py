@@ -313,57 +313,25 @@ async def test_a_house_rule_changes_in_your_own_words_only_after_yes(tmp_path: P
 # -- Doorpraten (E12.19, B-353) -----------------------------------------------------------
 
 
-async def test_en_in_de_keuken_ook_becomes_a_button_and_nothing_happens_without_it(
-    tmp_path: Path,
-) -> None:
-    """After "Doe het licht in de woonkamer aan" and your yes, "en in de keuken ook" meant
-    nothing to her. Now the AI knows what the conversation was about – the lamp, the room and
-    the action, as labels – and makes it a question with buttons: the kitchen light goes on
-    only after your yes, through the safety gate (B-17)."""
+async def test_en_in_de_keuken_ook_is_done_at_once(tmp_path: Path) -> None:
+    """After "Doe het licht in de woonkamer aan", "en in de keuken ook" meant nothing to her,
+    and later only became a question with buttons. A command is the person's hand (E10.44,
+    E12.19): both are done at once, as she understood them – without asking the AI."""
     hm, ha, _clock = await _house(tmp_path, level=3)
-    hm.activated, hm.gate.state.inactive = True, False  # set up: proposals may come (E13.4)
-    labels = hm.ai.labels
-    ceiling, kitchen = labels.to_label["light.living_ceiling"], labels.to_label["light.kitchen"]
-    fake = FakeAI(
-        [
-            {
-                "answer": "Dat kan ik voorstellen.",
-                "suggestions": [{"device": ceiling, "action": "light.turn_on"}],
-            },
-            "{}",  # her words for the question: her own
-            {
-                "answer": "Ook daar?",
-                "suggestions": [{"device": kitchen, "action": "light.turn_on"}],
-            },
-            "{}",
-        ]
-    )
+    hm.activated, hm.gate.state.inactive = True, False
+    fake = FakeAI([])
     await enable(hm, fake)
     async with TestClient(TestServer(create_app(hm, tmp_path, ingress_only=False))) as client:
         ws = await client.ws_connect("/api/ws", headers=USER)
         await ws.send_json({"type": "hello", "browserLanguage": "nl"})
         await ws.send_json({"type": "talk", "text": "Doe het licht in de woonkamer aan"})
-        await _next(ws, "say")
-        await _next(ws, "say")  # her question
-        await ws.send_json({"type": "talk", "text": "Ja"})
-        await _next(ws, "say")
+        done = await _next(ws, "say")
         assert ha.states["light.living_ceiling"].state == "on"
+        assert "woonkamer" in done["text"].lower() and "ask" not in done
         await ws.send_json({"type": "talk", "text": "en in de keuken ook"})
-        await _next(ws, "say")  # the AI's words
-        asked = await _next(ws, "say")  # her question, with its buttons
-        assert asked["ask"]["kind"] == "proposal" and "keuken" in asked["text"].lower()
-        about = json.loads(fake.sent[2][1].split("\n")[1])["conversation"]["about"]
-        assert about == {
-            "device": ceiling,
-            "room": labels.area("living"),
-            "action": "light.turn_on",
-            "done": True,
-        }
-        await asyncio.sleep(0.05)
-        assert ha.states["light.kitchen"].state == "off"  # nothing without the tap
-        await ws.send_json({"type": "talk", "text": "Ja"})
-        await _next(ws, "say")
-        assert ha.states["light.kitchen"].state == "on"
+        also = await _next(ws, "say")
+        assert ha.states["light.kitchen"].state == "on" and "keuken" in also["text"].lower()
+        assert fake.sent == []  # simple commands go without the AI (E10.48)
         await ws.close()
     await hm.stop()
 

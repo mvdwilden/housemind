@@ -452,6 +452,11 @@ class HomeAssistant(Protocol):
         """The wake words a wake word engine in HA offers, read only: (id, name) (E10.14)."""
         ...
 
+    async def assist_exposed(self) -> set[str] | None:
+        """What Home Assistant gives Assist to control, read only (E10.44): the entities exposed
+        to the conversation assistant. None when it cannot be read."""
+        ...
+
     async def stt_engines(self, language: str) -> list[tuple[str, list[str]]]:
         """The speech-to-text engines for a language, with the forms they hear ("nl-NL")."""
         ...

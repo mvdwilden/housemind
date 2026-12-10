@@ -411,4 +411,10 @@ MIGRATIONS: list[list[str]] = [
         )""",
         "CREATE INDEX IF NOT EXISTS naming_changes_at ON naming_changes(at)",
     ],
+    # 28 -> 29: every conversation with Vesta, also through Assist, a voice satellite or the
+    # wall tablet, with where it was (E11.57).
+    [
+        "ALTER TABLE conversations ADD COLUMN channel TEXT",
+        "ALTER TABLE conversations ADD COLUMN place TEXT",
+    ],
 ]

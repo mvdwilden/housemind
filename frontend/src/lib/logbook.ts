@@ -31,6 +31,7 @@ export interface LogTalk extends When {
   id: number;
   question: string;
   answer: string;
+  via?: string; // through Assist, a voice satellite or the wall tablet, and where (E11.57)
 }
 export interface LogPart extends When {
   type: "part"; // a part turned off or on again, and by whom (E4.3)
@@ -116,7 +117,7 @@ export function kindOf(item: LogItem): LogKind {
 /** What the search field looks in: every word a line shows. */
 export function logText(item: LogItem): string {
   if (item.type === "done") return [item.text, item.area, item.thought, item.did, ...(item.saw ?? [])].join(" ");
-  if (item.type === "talk") return `${item.question} ${item.answer}`;
+  if (item.type === "talk") return `${item.question} ${item.answer} ${item.via ?? ""}`;
   if (item.type === "report") return item.lines.join(" ");
   if (item.type === "ai") return `AI ${item.purpose} ${item.model} ${item.instruction} ${item.sent} ${item.received}`;
   if (item.type === "said") return `${item.title} ${item.text}`;

@@ -28,6 +28,58 @@ orb:
   secured_short: "secured"
   emergency: Emergency
   tap_hint: Tap me to ask something
+  # Vesta as a housemate (E10.43–E10.48, B-535): the words she understands a sentence by.
+  words:
+    polite: "can you, could you, would you, will you, please"
+    question: "how, what, which, where, when, who, how many, how much, is, are, does, do, did, have, has, was"
+    do_verbs: "turn, switch, put, set, make, open, close, shut, dim, start, stop, raise, pause, play"
+    "on": "turn on, switch on, on"
+    "off": "turn off, switch off, off"
+    open: "open up, open, raise, up"
+    close: "close, shut, closed, lower, down"
+    stop: "stop, halt"
+    warmer: "warmer, hotter, heat up"
+    colder: "colder, cooler"
+    brighter: "brighter, lighter"
+    dimmer: "dimmer, darker, dim"
+    half: "half, halfway"
+    everywhere: "everywhere, the whole house, whole house, all over, all, everything"
+    downstairs: "downstairs, ground floor"
+    upstairs: "upstairs, first floor, attic"
+  kinds:
+    lamp: "light, lights, lamp, lamps, lighting, spot, spots"
+    cover: "curtain, curtains, blind, blinds, shutter, shutters, shade, shades, awning"
+    room_climate: "heating, heater, thermostat, radiator, radiators, air conditioning, airco, heat pump"
+    fan: "fan, fans, ventilation, extractor"
+    player: "tv, television, music, radio, speaker, speakers"
+    appliance_start: "washing machine, washer, dishwasher, dryer"
+    vacuum: "vacuum, vacuum cleaner, robot vacuum"
+    lock: "lock, locks"
+  kind_name:
+    lamp: "lamps"
+    cover: "curtains or blinds"
+    room_climate: "heating"
+    fan: "fan"
+    player: "TV or speaker"
+    appliance_start: "appliance"
+    vacuum: "vacuum cleaner"
+    lock: "lock"
+  clause:
+    is_one: "{thing} is {state}"
+    is_many: "{thing} are {state}"
+    moving_one: "{thing} will be {state} in a moment"
+    moving_many: "{thing} will be {state} in a moment"
+    set_one: "{thing} is set to {value}"
+    set_many: "{thing} are set to {value}"
+  never:
+    door: "I never open a door, lock, garage or gate myself"
+    alarm: "I never switch the alarm off myself"
+  when:
+    lamp: "The light goes on when I see someone and it is dark."
+    cover: "The curtains close when it gets dark, and open in the morning."
+    room_climate: "The heating follows who is home and your rhythm."
+  example: "Turn off the light {where}"
+  everywhere: "Everywhere"
 ui:
   news:
     title: "What is new in version {version}"
@@ -1835,6 +1887,10 @@ ui:
     note: "I only read; it stays in the house and never goes to an AI. The history counts for half and brings something to Propose at most."
     hatched: "Hatched: from the history"
   logbook:
+    via:  # where a conversation was (E11.57)
+      tablet: "On the wall tablet ({room})"
+      assist: "Through Assist"
+      satellite: "Through a voice device ({room})"
     answered_yes: "You said yes at {at}."
     answered_no: "You said no at {at}."
     checks: "The checks"
@@ -3188,7 +3244,6 @@ talk:
   charge_tip: "The cheapest time is between {start} and {end}."
   charge_tip_by: "The cheapest time before {by} is between {start} and {end}."
   battery_not: "I don't steer the home battery. You can do that in Home Assistant."
-  unknown: "I don't know that yet. Try for example: how is it going, why, why not, pause, continue, undo. Or give a house rule, like \"never turn on the hall light after 23:00\"."
   help: "You can ask: how is it going, what is your name, is the light in the kitchen on, which lights are still on, how warm is it in the bedroom, who is home, where am I, do I need to do anything, which house rules are there, how do I mute your voice, why (did you do that), why not (for a lamp or room), pause, continue and undo. A house rule starts with \"never\". You can also say: we are going on vacation, the babysitter is coming, we are home again, or pause the lighting."
   nothing_done: "I have not done anything yet today."
   why_not_unknown: "I don't know. I didn't try or stop anything there myself."

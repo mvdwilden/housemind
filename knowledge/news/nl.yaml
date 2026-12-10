@@ -1,5 +1,14 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.38":
+  one: "Vesta begrijpt je beter en doet wat je vraagt, kort en duidelijk."
+  list:
+    - "Vraag Vesta iets te doen, zoals ‘doe de rolluiken beneden dicht’ of ‘zet de verwarming op 20 graden’: ze doet het meteen en zegt wat er echt gebeurde."
+    - "Bij het hele huis of veel tegelijk, bij de verwarming uit en bij iets wat lang draait, vraagt ze eerst ja of nee. Een deur openen of het alarm uitzetten doet ze nooit."
+    - "Wat je haar vraagt, telt als jouw hand: HouseMind leert ervan, net als van een knop aan de muur."
+    - "Ze antwoordt kort, met gewone namen. Begrijpt ze iets niet, dan zegt ze dat met een voorbeeld van wat wel kan."
+    - "Ze praat alleen hardop op een apparaat met een microfoon, en alleen als je ‘Vesta hardop op dit apparaat’ aanzet bij Mijn voorkeuren."
+    - "Al je gesprekken staan in Logboek, ook wat je via Assist, een spraakapparaat of de wandtablet zei."
 "0.4.37":
   one: "Het Logboek zegt nu bij elke regel de datum, en het bewaart een week."
   list:

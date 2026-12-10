@@ -1,0 +1,332 @@
+"""Doing what a person asks Vesta (E10.44, E10.45, B-535): their hand.
+
+The devices come from what the sentence names – rooms, a floor, the whole house, kinds of
+device or named devices – as the house knows them: a lamp is what has the function lamp (design
+51), a group that steers its lamps is the group (E3.28), a status light or a setting is never a
+lamp, and a garage door or gate only when named. Only what Home Assistant gives Assist to control
+(its own list, or what it gives by default). Each device gets the Home Assistant action for what
+was asked, when the device can do it. Big things wait for a yes: the whole house, more than six
+devices, more than one floor, heating off or more than two degrees different, and what runs long
+or costs (an appliance, a vacuum, a script, the boiler). Then every action goes through the gate
+as the person's own (``Layer.PERSON``); what follows counts as their hand, so HouseMind learns
+from it and keeps off it for a while.
+"""
+
+from __future__ import annotations
+
+import secrets
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
+
+from housemind.safety.gate import ActionRequest, Decision, Layer, Outcome
+
+if TYPE_CHECKING:
+    from housemind.brain.orb.understand import Intent
+    from housemind.core.model import Entity
+
+# What Home Assistant gives Assist by default, when its own list cannot be read.
+DEFAULT_EXPOSED = frozenset(
+    {
+        "climate",
+        "cover",
+        "fan",
+        "humidifier",
+        "light",
+        "media_player",
+        "scene",
+        "switch",
+        "vacuum",
+        "water_heater",
+    }
+)
+# A kind without a function in the house yet: its domain.
+KIND_DOMAINS = {
+    "lamp": ("light",),
+    "cover": ("cover",),
+    "room_climate": ("climate",),
+    "fan": ("fan",),
+    "player": ("media_player",),
+    "vacuum": ("vacuum",),
+    "lock": ("lock",),
+    "appliance_start": (),
+}
+LONG_RUNNING = frozenset({"appliance_start", "vacuum"})
+LONG_DOMAINS = frozenset({"script", "water_heater", "vacuum", "alarm_control_panel"})
+MANY = 6  # more devices than this: first a yes
+DEGREES = 2.0  # more than this different: first a yes
+STEP_C = 1.0  # warmer, colder
+STEP_PCT = 25  # lighter, darker
+UNAVAILABLE = ("unavailable", "unknown")
+SET_POSITION = 4  # cover feature: a position
+COLOR_MODES_DIM = frozenset(
+    {"brightness", "color_temp", "hs", "xy", "rgb", "rgbw", "rgbww", "white"}
+)
+
+
+@dataclass(slots=True)
+class Step:
+    """One device, one Home Assistant action."""
+
+    entity_id: str
+    action: str
+    data: dict[str, Any]
+    area_id: str | None
+    state: str  # what it is afterwards, in words: on, off, open, closed, or "set"
+    already: bool = False
+
+
+@dataclass(slots=True)
+class Result:
+    done: list[Step] = field(default_factory=list)
+    already: list[Step] = field(default_factory=list)
+    failed: list[Step] = field(default_factory=list)
+    refused: list[tuple[Step, str]] = field(default_factory=list)  # with the gate's reason
+    decisions: list[int] = field(default_factory=list)
+
+
+class Hands:
+    def __init__(self, hm: Any) -> None:
+        self.hm = hm
+
+    # -- which devices -----------------------------------------------------------------
+
+    def exposed(self, entity: Entity) -> bool:
+        known = self.hm.assist_exposed
+        if known is not None:
+            return entity.entity_id in known
+        return entity.domain in DEFAULT_EXPOSED
+
+    def _usable(self, entity: Entity) -> bool:
+        states = self.hm.world.states if self.hm.world else {}
+        state = states.get(entity.entity_id)
+        return not (
+            entity.hidden
+            or entity.disabled
+            or entity.entity_category
+            or state is None
+            or state.state in UNAVAILABLE
+        )
+
+    def _of_kind(self, entity: Entity, kind: str) -> bool:
+        functions = self.hm.world.functions if self.hm.world else {}
+        function = functions.get(entity.entity_id)
+        if function is not None:
+            return bool(function == kind)
+        return entity.domain in KIND_DOMAINS.get(kind, ())
+
+    def area_of(self, entity_id: str) -> str | None:
+        area = self.hm.names.area_of(entity_id)
+        return str(area) if area is not None else None
+
+    def _in_place(self, entity_id: str, intent: Intent) -> bool:
+        if intent.everywhere or not intent.place:
+            return True
+        area = self.area_of(entity_id)
+        if area is None:
+            return False
+        if area in intent.areas:
+            return True
+        floor = self.hm.model.areas[area].floor_id if area in self.hm.model.areas else None
+        return floor is not None and floor in intent.floors
+
+    def devices(self, intent: Intent) -> list[str]:
+        """The devices a command is about: named ones, or of its kinds in its place – a group
+        that steers its lamps instead of those lamps."""
+        model = self.hm.model
+        if intent.entities:
+            return [e for e in intent.entities if e in model.entities]
+        openers = self.hm.gate.state.openers if self.hm.gate else set()
+        found: list[str] = []
+        for kind in intent.kinds:
+            for entity in model.entities.values():
+                if entity.entity_id in openers or not self._usable(entity):
+                    continue
+                if entity.entity_id in model.groups:
+                    continue  # a group comes in through its lamps
+                if not self._of_kind(entity, kind) or not self._in_place(entity.entity_id, intent):
+                    continue
+                steering = model.steered_by.get(entity.entity_id)
+                chosen = steering if steering and steering in model.entities else entity.entity_id
+                if chosen not in found:
+                    found.append(chosen)
+        return sorted(found)
+
+    def rooms_with(self, intent: Intent) -> list[str]:
+        """The rooms that have something of the command's kinds, to ask which one is meant:
+        first where it would change something and someone is, then where it would change
+        something ("aan": where the light is off), then the rest."""
+        hm = self.hm
+        snapshot = hm.world.snapshot(hm.clock.now()) if hm.world else None
+        ranked: dict[str, int] = {}
+        for entity_id in self.devices(_anywhere(intent)):
+            area = self.area_of(entity_id)
+            if area is None:
+                continue
+            one = self.step(entity_id, intent) if intent.action else None
+            rank = 2 if one is None or one.already else 1
+            if rank == 1 and snapshot is not None and snapshot.occupied(area):
+                rank = 0
+            ranked[area] = min(rank, ranked.get(area, 3))
+        lang = hm._language()
+        return sorted(ranked, key=lambda a: (ranked[a], hm.names.room(a, lang)))
+
+    def never(self, one: Step, user_id: str | None) -> bool:
+        """What the fixed limits never allow (a door, a lock, a garage, the alarm off), asked
+        before anything else so she can say so plainly."""
+        if self.hm.gate is None:
+            return False
+        request = ActionRequest(
+            Layer.PERSON, one.entity_id, one.action, dict(one.data), user_id=user_id
+        )
+        reason = self.hm.gate.evaluate(request).reason or ""
+        return reason.startswith("hard_limit")
+
+    # -- what to do with each ------------------------------------------------------------
+
+    def step(self, entity_id: str, intent: Intent) -> Step | None:
+        """The Home Assistant action for this device, or None when it cannot do this."""
+        model, states = self.hm.model, self.hm.world.states
+        entity = model.entities[entity_id]
+        state = states.get(entity_id)
+        now = state.state if state is not None else ""
+        attrs = state.attributes if state is not None else {}
+        domain, action, value = entity.domain, intent.action, intent.value
+        area = self.area_of(entity_id)
+
+        def make(service: str, data: dict[str, Any], after: str, already: bool) -> Step:
+            return Step(entity_id, f"{domain}.{service}", data, area, after, already)
+
+        switching = ("light", "switch", "fan", "media_player", "input_boolean", "humidifier")
+        if action in ("on", "off") and domain in (*switching, "climate", "water_heater"):
+            off = now in ("off", "standby") if domain == "media_player" else now == "off"
+            return make(f"turn_{action}", {}, action, off == (action == "off"))
+        if action == "on" and domain in ("scene", "script"):
+            return make("turn_on", {}, "on", False)
+        if domain == "cover" and action in ("open", "close", "stop"):
+            if action == "stop":
+                return make("stop_cover", {}, "stopped", False)
+            after = "open" if action == "open" else "closed"
+            return make(f"{action}_cover", {}, after, now in (after, f"{action}ing"))
+        if domain == "vacuum" and action in ("on", "off", "stop"):
+            service = {"on": "start", "off": "return_to_base", "stop": "stop"}[action]
+            return make(service, {}, action, False)
+        if domain == "lock" and action in ("close", "open"):
+            service = "lock" if action == "close" else "unlock"  # unlocking: the fixed limit
+            return make(service, {}, "locked" if action == "close" else "unlocked", False)
+        if domain == "valve" and action in ("open", "close"):
+            return make(f"{action}_valve", {}, "open" if action == "open" else "closed", False)
+        if domain == "climate":
+            current = attrs.get("temperature")
+            target: float | None = None
+            if action == "set" and value is not None and intent.unit != "%":
+                target = value
+            elif action in ("warmer", "colder") and isinstance(current, int | float):
+                target = float(current) + (STEP_C if action == "warmer" else -STEP_C)
+            if target is None:
+                return None
+            same = isinstance(current, int | float) and abs(float(current) - target) < 0.1
+            return make("set_temperature", {"temperature": target}, "set", same)
+        if domain == "light" and action in ("set", "brighter", "dimmer"):
+            modes = set(attrs.get("supported_color_modes") or [])
+            if modes and not modes & COLOR_MODES_DIM:
+                return None  # only on and off
+            level = attrs.get("brightness")
+            if isinstance(level, int | float):
+                pct = round(float(level) * 100 / 255)
+            else:
+                pct = 100 if now == "on" else 0  # on without a level: full
+            if action == "set" and value is not None and intent.unit != "°":
+                target_pct = int(value)
+            elif action in ("brighter", "dimmer"):
+                base = pct if now == "on" else 0
+                change = STEP_PCT if action == "brighter" else -STEP_PCT
+                target_pct = base + change
+            else:
+                return None
+            target_pct = max(1, min(100, target_pct))
+            return make(
+                "turn_on", {"brightness_pct": target_pct}, "set", now == "on" and pct == target_pct
+            )
+        if domain == "cover" and action == "set" and value is not None and intent.unit != "°":
+            if not entity.supported_features & SET_POSITION:
+                return None
+            position = max(0, min(100, int(value)))
+            same = attrs.get("current_position") == position
+            return make("set_cover_position", {"position": position}, "set", same)
+        if domain == "fan" and action == "set" and value is not None:
+            return make("set_percentage", {"percentage": int(value)}, "set", False)
+        return None
+
+    def needs_yes(self, intent: Intent, steps: list[Step]) -> bool:
+        """The whole house, many devices, more than one floor, heating off or far from now, or
+        something that runs long or costs: first a yes (E10.44)."""
+        todo = [s for s in steps if not s.already]
+        if not todo:
+            return False
+        areas = self.hm.model.areas
+        floors = {areas[s.area_id].floor_id for s in todo if s.area_id in areas}
+        if len(todo) > MANY or ((intent.everywhere or len(floors) > 1) and len(todo) > 2):
+            return True  # the whole house, more than one floor or many – not one or two lamps
+        functions = self.hm.world.functions if self.hm.world else {}
+        for one in todo:
+            domain = one.action.split(".", 1)[0]
+            if domain in LONG_DOMAINS or functions.get(one.entity_id) in LONG_RUNNING:
+                return True
+            if domain == "climate" and one.action.endswith("turn_off"):
+                return True
+            if one.action == "climate.set_temperature":
+                state = self.hm.world.states.get(one.entity_id)
+                now = state.attributes.get("temperature") if state is not None else None
+                target = one.data.get("temperature")
+                if isinstance(now, int | float) and isinstance(target, int | float):
+                    if abs(float(target) - float(now)) > DEGREES:
+                        return True
+        return False
+
+    # -- doing it ------------------------------------------------------------------------
+
+    async def run(self, steps: list[Step], user_id: str | None, channel: str) -> Result:
+        """Each step through the gate as the person's own; what follows is their hand."""
+        hm = self.hm
+        result = Result()
+        batch = secrets.token_hex(4)
+        tracker = getattr(hm.ha, "tracker", None)
+        for one in steps:
+            if one.already:
+                result.already.append(one)
+                continue
+            members = list(hm.model.groups.get(one.entity_id, ()))
+            if tracker is not None:
+                tracker.on_behalf(
+                    [one.entity_id, *members], 120 if one.entity_id.startswith("cover.") else 30
+                )
+            request = ActionRequest(
+                Layer.PERSON,
+                one.entity_id,
+                one.action,
+                dict(one.data),
+                reason="person:vesta",
+                area_id=one.area_id,
+                created_at=hm.clock.now(),
+                user_id=user_id,
+                facts={"orb": batch, "channel": channel},
+            )
+            previous = hm.world.states.get(one.entity_id) if hm.world else None
+            decision: Decision = await hm.gate.submit(request)
+            decision_id = await hm._record(decision, previous)
+            if decision.outcome is Outcome.EXECUTED:
+                result.done.append(one)
+                if decision_id:
+                    result.decisions.append(decision_id)
+            elif decision.outcome is Outcome.FAILED:
+                result.failed.append(one)
+            else:
+                result.refused.append((one, decision.reason or ""))
+        await hm._notify()
+        return result
+
+
+def _anywhere(intent: Intent) -> Intent:
+    from dataclasses import replace
+
+    return replace(intent, areas=[], floors=[], everywhere=True)

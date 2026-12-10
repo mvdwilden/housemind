@@ -13,6 +13,17 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.38 – 10-12-2026
+
+Vesta understands you better and does what you ask, short and clear.
+
+- Ask Vesta to do something, such as ‘close the blinds downstairs’ or ‘set the heating to 20 degrees’: she does it at once and says what really happened.
+- For the whole house or many at once, for the heating off and for something that runs long, she first asks yes or no. She never opens a door or switches the alarm off.
+- What you ask her counts as your hand: HouseMind learns from it, just as from a switch on the wall.
+- She answers briefly, in plain names. If she does not understand, she says so, with an example of what works.
+- She only speaks aloud on a device with a microphone, and only when you switch on ‘Vesta aloud on this device’ in My preferences.
+- All your conversations are in Logbook, also what you said through Assist, a voice device or the wall tablet.
+
 ## 0.4.37 – 10-12-2026
 
 The Logbook now gives the date with each line, and it keeps a week.

@@ -1065,6 +1065,20 @@ class WebSocketHomeAssistant:
             if isinstance(w, dict) and w.get("id")
         ]
 
+    async def assist_exposed(self) -> set[str] | None:
+        try:
+            result = await self._command({"type": "homeassistant/expose_entity/list"})
+        except (HAConnectionError, TimeoutError):
+            return None
+        exposed = (result or {}).get("exposed_entities")
+        if not isinstance(exposed, dict):
+            return None
+        return {
+            str(entity_id)
+            for entity_id, assistants in exposed.items()
+            if isinstance(assistants, dict) and assistants.get("conversation") is True
+        }
+
     async def stt_engines(self, language: str) -> list[tuple[str, list[str]]]:
         try:
             result = await self._command({"type": "stt/engine/list", "language": language})

@@ -1,6 +1,8 @@
-// Vesta's voice in the app (E10.10, E10.12, B-82). HA turns her line into sound; the app plays
-// it. A browser only plays sound after a tap, so a tap on the Orb (or Ask) unlocks it. Per
-// device you can switch her voice off: then you only read her words.
+// Vesta's voice in the app (E10.10, E10.12, E10.49, B-82). HA turns her line into sound; the
+// app plays it. A browser only plays sound after a tap, so a tap on the Orb (or Ask) unlocks it.
+// She speaks aloud only on a device with a microphone – where you can talk back – and only after
+// "Vesta hardop op dit apparaat" (B-535); otherwise you read her words.
+import { canListen } from "./listen";
 
 const KEY = "housemind.voice";
 // A very short silent sound, played during the first tap so later lines may play.
@@ -17,13 +19,19 @@ let samples: Uint8Array<ArrayBuffer> | null = null;
 let current: HTMLAudioElement | null = null;
 let talking = false;
 
-/** Whether Vesta speaks aloud on this device (her words always show as text). */
+/** Whether someone switched Vesta's voice on for this device (her words always show as
+ * text). Off until someone chose it (E10.49). */
 export function voiceWanted(storage: Pick<Storage, "getItem"> | null): boolean {
   try {
-    return storage?.getItem(KEY) !== "off";
+    return storage?.getItem(KEY) === "on";
   } catch {
-    return true;
+    return false;
   }
+}
+
+/** Aloud here: switched on, and a microphone, so you can answer her (E10.49). */
+function allowed(): boolean {
+  return voiceWanted(store()) && canListen();
 }
 
 export function setVoiceWanted(storage: Pick<Storage, "setItem"> | null, on: boolean): void {
@@ -44,7 +52,7 @@ function store(): Storage | null {
 
 /** Called inside the tap itself: from now on this page may play her voice. */
 export function unlockVoice(): void {
-  if (player || typeof Audio === "undefined" || !voiceWanted(store())) return;
+  if (player || typeof Audio === "undefined" || !allowed()) return;
   player = new Audio();
   player.src = SILENT;
   player.play().catch(() => undefined);
@@ -99,7 +107,7 @@ function sameOrigin(url: string): boolean {
 /** Play one line; ``speaking`` follows it, for the Orb. Without a tap first, or with the voice
  * off on this device, nothing plays – the words are on the screen anyway. */
 export function playVoice(url: string, speaking: (on: boolean) => void, byItself = false): void {
-  if (!player || !voiceWanted(store())) return;
+  if (!player || !allowed()) return;
   // By herself she only speaks on a phone where HouseMind is open and in view (E10.10).
   if (byItself && typeof document !== "undefined" && document.visibilityState !== "visible") return;
   const element = routed && sameOrigin(url) ? routed : player;
@@ -121,7 +129,7 @@ export function playVoice(url: string, speaking: (on: boolean) => void, byItself
 
 /** Whether her voice is on for this device. */
 export function aloud(): boolean {
-  return voiceWanted(store());
+  return allowed();
 }
 
 /** The speaker button in her window (E10.20): her voice off or on for this device; off also

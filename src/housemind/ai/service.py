@@ -201,6 +201,20 @@ ASK_SCHEMA: dict[str, Any] = {
                 },
             },
         },
+        # What the person asked the home to do (E10.48): the home does it as their hand.
+        "do": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+                "type": "object",
+                "required": ["device", "action"],
+                "properties": {
+                    "device": {"type": "string", "maxLength": 64},
+                    "action": {"type": "string", "pattern": "^[a-z_]+\\.[a-z_]+$"},
+                    "data": {"type": "object"},
+                },
+            },
+        },
         # A house rule in your own words (E12.20): which one, and the new one.
         "rule_change": {
             "type": "object",
@@ -452,6 +466,8 @@ class AskAnswer:
     ok: bool
     text: str = ""
     suggestions: tuple[ActionRequest, ...] = ()
+    # What the person asked to be done (E10.48): the home does it as their hand, not the AI.
+    commands: tuple[ActionRequest, ...] = ()
     reason: str | None = None  # why AI could not help: off, budget, error …
     about_house: bool = True  # False: a general question, not about this home (E10.23)
     section: str = ""  # the part of the Help or manual the answer came from (E10.27)
@@ -1046,11 +1062,18 @@ class AIService:
         instruction = (
             f"You are {who.get('name', 'Vesta')}, the voice of this home: a helper in the "
             "house, warm, human and short, with now and then a dry joke – never with something "
-            f"important. Speak with {form}. Answer the question in at most "
-            f"three short sentences in the language with code '{language}', using only the "
-            "facts in the data. You cannot operate anything yourself; you may suggest at most "
-            "three actions as {device, action, data}, e.g. light.turn_on. A person decides: "
-            "the home asks about each suggestion itself, so do not ask it in your answer. "
+            f"important. Speak with {form}, in the language with code '{language}'. Answer "
+            "first, in at most two short whole sentences (three only when asked to tell more), "
+            "using only the facts in the data, in plain words: never a device id, a label like "
+            "light_3, a brand, or a status light, and no opening like 'I looked it up'. "
+            "When the person asks the home to do something – also politely, as 'can you …', "
+            'or with a slip of the tongue – put every action in "do" as {device, action, data}, '
+            "e.g. light.turn_off, cover.close_cover, climate.set_temperature with "
+            '{"temperature": 20}; a group label when the whole group is meant. The home does it '
+            'for them, checks it and says the result itself: so then leave "answer" empty, '
+            "unless you must ask which one is meant. Only what the device can do; never unlock, "
+            "open a door, gate or garage, or switch an alarm off. Something they did not ask for "
+            'goes in "suggestions" (at most three): the home asks about each itself. '
             'If the question is not about this home, set "about_house" to false and say '
             "briefly that you only know about the home. "
             'The "manual" pieces, if any, are from the app\'s Help and manual: use them when '
@@ -1074,7 +1097,7 @@ class AIService:
             "was on the days the new one does not hold on. The home reads it back and asks the "
             "person, so do not ask it in your answer. "
             'Reply as {"answer": "...", "about_house": true, "section": "", "reply": "none", '
-            '"choices": [], "suggestions": [...]}.'
+            '"choices": [], "do": [...], "suggestions": [...]}.'
         )
         if conversing:
             instruction += (
@@ -1119,6 +1142,23 @@ class AIService:
                     facts={"question": question[:200]},
                 )
             )
+        commands = []
+        for item in parsed.get("do", []):
+            entity_id = self.labels.entity_id(str(item["device"]))
+            action = str(item["action"])
+            if entity_id is None or action.split(".", 1)[0] != entity_id.split(".", 1)[0]:
+                continue  # unknown device or a mismatching action: ignored
+            commands.append(
+                ActionRequest(
+                    Layer.PERSON,
+                    entity_id,
+                    action,
+                    dict(item.get("data") or {}),
+                    reason="person:vesta",
+                    created_at=self.clock.now(),
+                    facts={"question": question[:200]},
+                )
+            )
         change = parsed.get("rule_change")
         rule = self._rule(change["rule"], question) if change else None
         text = self.labels.restore(str(parsed["answer"]), local_names)
@@ -1128,6 +1168,7 @@ class AIService:
             ok=True,
             text=text,
             suggestions=tuple(suggestions),
+            commands=tuple(commands),
             about_house=bool(parsed.get("about_house", True)),
             section=str(parsed.get("section") or ""),
             reply=reply if isinstance(asked, dict) and reply in asked["choices"] else "",

@@ -209,7 +209,7 @@ class VestaPart(Part):
                 return False
             if not snapshot.occupied(area_id):
                 return False
-        elif not self.speech.can(area_id):
+        elif not self.speech.can(area_id, kind):
             return False
         return await self.speech.say(area_id, text, kind, snapshot.now)
 

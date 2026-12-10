@@ -850,20 +850,6 @@ know_unsure:
     - "Das weiß ich nicht genau, aber in der Hilfe steht etwas über ‚{title}‘."
     - "Genau weiß ich es nicht, aber schauen Sie mal bei ‚{title}‘ in der Hilfe."
     - "Darauf habe ich keine gute Antwort, vielleicht hilft Ihnen ‚{title}‘ in der Hilfe weiter."
-know_unknown:
-  je:
-    - "Das weiß ich leider nicht, und in der Hilfe steht auch nichts dazu."
-    - "Darauf habe ich keine Antwort, auch nicht in der Hilfe oder der Anleitung."
-    - "Tut mir leid, das weiß ich nicht, und in der Hilfe finde ich auch nichts dazu."
-know_via_ai:
-  je:
-    - "Ich habe kurz nachgefragt. {text}"
-    - "Ich habe es für dich nachgeschlagen. {text}"
-    - "Das habe ich bekommen, als ich nachgefragt habe. {text}"
-  u:
-    - "Ich habe kurz nachgefragt. {text}"
-    - "Ich habe es für Sie nachgeschlagen. {text}"
-    - "Das habe ich bekommen, als ich nachgefragt habe. {text}"
 know_where_help:
   je:
     - "Mehr steht in der Hilfe, bei ‚{title}‘."
@@ -1063,3 +1049,162 @@ know_tidy_backup_unknown:
     - "Welche Backups es gibt, kann ich gerade nicht sehen."
     - "Ich kann die Backups von Home Assistant gerade nicht sehen."
     - "Über das Backup weiß ich gerade nichts: Ich bekomme es nicht zu sehen."
+
+# Vesta as a housemate (E10.43–E10.48, B-535): what she says after a command, or when she
+# cannot help; the answer first, and what Home Assistant reported.
+orb_done:
+  je:
+    - "Erledigt, {done}."
+    - "Ist geschehen: {done}."
+    - "Gemacht, {done}."
+    - "Alles klar, {done}."
+    - "Schon passiert: {done}."
+  u:
+    - "Erledigt, {done}."
+    - "Ist geschehen: {done}."
+    - "Gemacht, {done}."
+    - "Alles klar, {done}."
+    - "Schon passiert: {done}."
+orb_already:
+  je:
+    - "Das war schon so: {done}."
+    - "Da war nichts zu tun, {done}."
+    - "Nicht nötig, {done}."
+    - "Schon erledigt: {done}."
+    - "Ich habe nachgesehen, und {done}."
+  u:
+    - "Das war schon so: {done}."
+    - "Da war nichts zu tun, {done}."
+    - "Nicht nötig, {done}."
+    - "Schon erledigt: {done}."
+    - "Ich habe nachgesehen, und {done}."
+orb_partly:
+  je:
+    - "{done}, aber {failed} hat nicht reagiert."
+    - "Fast alles: {done}, nur {failed} hat nicht mitgemacht."
+    - "{done}; {failed} hat nicht geantwortet."
+    - "Größtenteils erledigt: {done}, aber nicht {failed}."
+    - "{done}. Nur {failed} hat nicht reagiert."
+  u:
+    - "{done}, aber {failed} hat nicht reagiert."
+    - "Fast alles: {done}, nur {failed} hat nicht mitgemacht."
+    - "{done}; {failed} hat nicht geantwortet."
+    - "Größtenteils erledigt: {done}, aber nicht {failed}."
+    - "{done}. Nur {failed} hat nicht reagiert."
+orb_failed:
+  je:
+    - "{failed} reagiert gerade nicht, deshalb hat es nicht geklappt."
+    - "Das hat nicht geklappt, {failed} hat nicht geantwortet."
+    - "Leider reagiert {failed} gerade nicht."
+    - "Es ging nicht, {failed} reagiert nicht."
+    - "Ich bekam keine Antwort, {failed} reagiert gerade nicht."
+  u:
+    - "{failed} reagiert gerade nicht, deshalb hat es nicht geklappt."
+    - "Das hat nicht geklappt, {failed} hat nicht geantwortet."
+    - "Leider reagiert {failed} gerade nicht."
+    - "Es ging nicht, {failed} reagiert nicht."
+    - "Ich bekam keine Antwort, {failed} reagiert gerade nicht."
+orb_never:
+  je:
+    - "Das mache ich nicht: {why}."
+    - "Nein, das mache ich nicht, denn {why}."
+    - "Da halte ich mich raus: {why}."
+    - "Das tue ich nicht: {why}."
+    - "Tut mir leid, das mache ich nicht: {why}."
+  u:
+    - "Das mache ich nicht: {why}."
+    - "Nein, das mache ich nicht, denn {why}."
+    - "Da halte ich mich raus: {why}."
+    - "Das tue ich nicht: {why}."
+    - "Tut mir leid, das mache ich nicht: {why}."
+orb_cannot:
+  je:
+    - "{thing} kann das leider nicht."
+    - "Das kann {thing} nicht, das geht damit nicht."
+    - "{thing} hat diese Möglichkeit nicht."
+    - "Leider kann {thing} das nicht."
+    - "Das ist mit diesem Gerät nicht möglich."
+  u:
+    - "{thing} kann das leider nicht."
+    - "Das kann {thing} nicht, das geht damit nicht."
+    - "{thing} hat diese Möglichkeit nicht."
+    - "Leider kann {thing} das nicht."
+    - "Das ist mit diesem Gerät nicht möglich."
+orb_not_exposed:
+  je:
+    - "{thing} darf ich nicht bedienen; gib es in Home Assistant für Assist frei."
+    - "{thing} ist in Home Assistant nicht für Assist freigegeben, also lasse ich es."
+    - "Das geht nicht: {thing} ist in Home Assistant nicht für Assist freigegeben."
+    - "Für {thing} habe ich keine Erlaubnis; gib es in Home Assistant für Assist frei."
+    - "Das kann ich nicht, denn {thing} ist nicht für Assist freigegeben."
+  u:
+    - "{thing} darf ich nicht bedienen; geben Sie es in Home Assistant für Assist frei."
+    - "{thing} ist in Home Assistant nicht für Assist freigegeben, also lasse ich es."
+    - "Das geht nicht: {thing} ist in Home Assistant nicht für Assist freigegeben."
+    - "Für {thing} habe ich keine Erlaubnis; geben Sie es in Home Assistant für Assist frei."
+    - "Das kann ich nicht, denn {thing} ist nicht für Assist freigegeben."
+orb_not_found:
+  je:
+    - "Ich finde keine {kind} {where}."
+    - "Ich sehe keine {kind} {where}."
+    - "Mir sind keine {kind} {where} bekannt."
+    - "Ich kenne keine {kind} {where}."
+    - "Ich habe keine {kind} {where} gefunden."
+  u:
+    - "Ich finde keine {kind} {where}."
+    - "Ich sehe keine {kind} {where}."
+    - "Mir sind keine {kind} {where} bekannt."
+    - "Ich kenne keine {kind} {where}."
+    - "Ich habe keine {kind} {where} gefunden."
+orb_which_room:
+  je:
+    - "Welchen Raum meinst du? Tippe einen an."
+    - "In welchem Raum möchtest du es?"
+    - "Um welchen Raum geht es denn?"
+    - "Meinst du einen Raum oder überall?"
+    - "Wo genau möchtest du es? Wähle einen Raum."
+  u:
+    - "Welchen Raum meinen Sie? Tippen Sie einen an."
+    - "In welchem Raum möchten Sie es?"
+    - "Um welchen Raum geht es denn?"
+    - "Meinen Sie einen Raum oder überall?"
+    - "Wo genau möchten Sie es? Wählen Sie einen Raum."
+orb_not_understood:
+  je:
+    - "Das verstehe ich nicht. Frag zum Beispiel: ‚{example}‘."
+    - "Das habe ich nicht ganz verstanden. Versuch es mit: ‚{example}‘."
+    - "Damit kann ich leider nichts anfangen. Sag zum Beispiel: ‚{example}‘."
+    - "Ich weiß nicht, was du meinst. Sag zum Beispiel: ‚{example}‘."
+    - "Das kenne ich nicht. Das geht: ‚{example}‘."
+  u:
+    - "Das verstehe ich nicht. Fragen Sie zum Beispiel: ‚{example}‘."
+    - "Das habe ich nicht ganz verstanden. Versuchen Sie es mit: ‚{example}‘."
+    - "Damit kann ich leider nichts anfangen. Sagen Sie zum Beispiel: ‚{example}‘."
+    - "Ich weiß nicht, was Sie meinen. Sagen Sie zum Beispiel: ‚{example}‘."
+    - "Das kenne ich nicht. Das geht: ‚{example}‘."
+orb_confirm:
+  je:
+    - "Soll ich {doing}? Sag einfach ja oder nein."
+    - "Kurz nachgefragt: Soll ich {doing}?"
+    - "Ich kann das tun. Soll ich {doing}?"
+    - "Bist du dir sicher? Soll ich {doing}?"
+    - "Einmal bestätigen bitte: Soll ich {doing}?"
+  u:
+    - "Soll ich {doing}? Sagen Sie einfach ja oder nein."
+    - "Kurz nachgefragt: Soll ich {doing}?"
+    - "Ich kann das tun. Soll ich {doing}?"
+    - "Sind Sie sich sicher? Soll ich {doing}?"
+    - "Einmal bestätigen bitte: Soll ich {doing}?"
+orb_why_none:
+  je:
+    - "Da habe ich heute nichts gemacht. {when}"
+    - "Ich habe dort selbst nichts getan oder verhindert. {when}"
+    - "Daran war ich heute nicht dran. {when}"
+    - "Von mir kam dort heute nichts. {when}"
+    - "Da habe ich selbst nichts verändert. {when}"
+  u:
+    - "Da habe ich heute nichts gemacht. {when}"
+    - "Ich habe dort selbst nichts getan oder verhindert. {when}"
+    - "Daran war ich heute nicht dran. {when}"
+    - "Von mir kam dort heute nichts. {when}"
+    - "Da habe ich selbst nichts verändert. {when}"

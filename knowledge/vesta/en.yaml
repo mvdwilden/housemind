@@ -549,16 +549,6 @@ know_unsure:
     - "I'm not sure, but the Help has something about ‘{title}’."
     - "I don't know exactly, but have a look at ‘{title}’ in the Help."
     - "I have no good answer, but ‘{title}’ in the Help might help you."
-know_unknown:
-  je:
-    - "I'm afraid I don't know, and the Help has nothing about it either."
-    - "I have no answer to that, not in the Help or the manual either."
-    - "Sorry, I don't know that, and I can't find anything about it in the Help."
-know_via_ai:
-  je:
-    - "I looked it up for you. {text}"
-    - "I asked around for you. {text}"
-    - "This is what I found when I asked. {text}"
 know_where_help:
   je:
     - "There's more in the Help, under ‘{title}’."
@@ -670,3 +660,90 @@ know_tidy_backup_unknown:
     - "I can't see which backups there are right now."
     - "I can't see Home Assistant's backups right now."
     - "I know nothing about the backup right now: I don't get to see it."
+
+# Vesta as a housemate (E10.43–E10.48, B-535): what she says after a command, or when she
+# cannot help; the answer first, and what Home Assistant reported.
+orb_done:
+  je:
+    - "Done, {done}."
+    - "All set: {done}."
+    - "There you go, {done}."
+    - "Sorted, {done}."
+    - "That is done: {done}."
+orb_already:
+  je:
+    - "That was already so: {done}."
+    - "Nothing to do there, {done}."
+    - "No need, {done}."
+    - "Already done: {done}."
+    - "I checked, and {done}."
+orb_partly:
+  je:
+    - "{done}, but {failed} did not respond."
+    - "Almost all: {done}, only {failed} did not join in."
+    - "{done}; it did not work for {failed}."
+    - "Mostly done: {done}, but not {failed}."
+    - "{done}. Only {failed} gave no answer."
+orb_failed:
+  je:
+    - "{failed} is not responding, so that did not work."
+    - "That did not work, {failed} gave no answer."
+    - "Sorry, {failed} is not joining in right now."
+    - "It did not go through, {failed} is not responding."
+    - "I got no answer from {failed}, so it did not work."
+orb_never:
+  je:
+    - "I will not do that: {why}."
+    - "No, I will not do that, because {why}."
+    - "I stay away from that: {why}."
+    - "That is not something I do: {why}."
+    - "Sorry, I do not do that: {why}."
+orb_cannot:
+  je:
+    - "{thing} cannot do that, I am afraid."
+    - "{thing} does not have that option."
+    - "Sorry, {thing} cannot do that."
+    - "That is not possible with {thing}."
+    - "That does not work with {thing}, sorry."
+orb_not_exposed:
+  je:
+    - "I may not control {thing}; turn it on for Assist in Home Assistant."
+    - "{thing} is not shared with Assist in Home Assistant, so I leave it alone."
+    - "I cannot do that: {thing} is not exposed to Assist in Home Assistant."
+    - "For {thing} I have no permission; expose it to Assist in Home Assistant."
+    - "That is not possible, because {thing} is not exposed to Assist."
+orb_not_found:
+  je:
+    - "I cannot find any {kind} {where}."
+    - "I see no {kind} {where}."
+    - "There are no {kind} {where} that I know of."
+    - "I know of no {kind} {where}."
+    - "I did not find any {kind} {where}."
+orb_which_room:
+  je:
+    - "Which room do you mean? Tap one."
+    - "In which room would you like it?"
+    - "Which room is it about?"
+    - "Do you mean one room, or everywhere?"
+    - "Where exactly would you like it? Pick a room."
+orb_not_understood:
+  je:
+    - "I do not understand that. Try for example: ‘{example}’."
+    - "I did not quite get that. You could say: ‘{example}’."
+    - "Sorry, I cannot do anything with that. Ask for example: ‘{example}’."
+    - "I do not know what you mean. Say for example: ‘{example}’."
+    - "That is not something I know. This works: ‘{example}’."
+orb_confirm:
+  je:
+    - "Shall I {doing}? Just say yes or no."
+    - "Do you really want me to {doing}?"
+    - "I can {doing}. Shall I do that?"
+    - "Just checking: shall I {doing}?"
+    - "Are you quite sure? Then I will {doing}."
+orb_why_none:
+  je:
+    - "I did nothing there today. {when}"
+    - "I did not do or stop anything there myself. {when}"
+    - "I have not touched that today. {when}"
+    - "Nothing came from me there today. {when}"
+    - "I did not change anything there myself. {when}"

@@ -47,8 +47,8 @@ async def test_an_emergency_message_counts_the_lamps_that_really_went_on(tmp_pat
 async def test_why_not_in_her_own_words_about_what_was_asked(tmp_path: Path) -> None:
     """ "Waarom staat de verwarming in de kinderkamer niet aan?" got "I see nothing that is
     still on" (M-14). Now she recognises the why-not anywhere in the sentence, answers about
-    the kind of device it names (not a lamp in that room), says when the reason was, and says
-    "Dat weet ik niet" when she did not try or stop anything there."""
+    the kind of device it names (not a lamp in that room), says when the reason was; when she
+    did not try or stop anything there, she says so and when that kind goes on (E10.48)."""
     hm, _ha, clock = await _start(tmp_path)
     room = hm.model.areas["bedroom_child"].name
     question = f"Waarom staat de verwarming in de {room} niet aan?"
@@ -56,7 +56,11 @@ async def test_why_not_in_her_own_words_about_what_was_asked(tmp_path: Path) -> 
     async def answer() -> str:
         return str((await hm.talk(question, "nl", 3, "demo-user-1"))["text"])
 
-    assert (await answer()).startswith("Dat weet ik niet.")
+    when = hm.languages.text("nl", "orb.when.room_climate")
+    nothing = {
+        line.format(when=when) for line in hm.vesta_phrases.variants("nl", "orb_why_none", False)
+    }
+    assert await answer() in nothing
     await hm.pause(60)
     for entity_id, action in (
         ("climate.bedroom_child", "climate.set_temperature"),

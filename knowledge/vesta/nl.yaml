@@ -850,20 +850,6 @@ know_unsure:
     - "Dat weet ik niet zeker, maar in de Help staat iets over ‘{title}’."
     - "Precies weet ik het niet, maar kijkt u eens bij ‘{title}’ in de Help."
     - "Daar heb ik geen goed antwoord op, misschien helpt ‘{title}’ in de Help u verder."
-know_unknown:
-  je:
-    - "Dat weet ik helaas niet, en in de Help staat er ook niets over."
-    - "Daar heb ik geen antwoord op, ook niet in de Help of de handleiding."
-    - "Sorry, dat weet ik niet, en ik vind er ook niets over in de Help."
-know_via_ai:
-  je:
-    - "Ik heb het even nagevraagd. {text}"
-    - "Ik heb het voor je opgezocht. {text}"
-    - "Dit kreeg ik terug toen ik het navroeg. {text}"
-  u:
-    - "Ik heb het even nagevraagd. {text}"
-    - "Ik heb het voor u opgezocht. {text}"
-    - "Dit kreeg ik terug toen ik het navroeg. {text}"
 know_where_help:
   je:
     - "Meer staat in de Help, bij ‘{title}’."
@@ -1063,3 +1049,162 @@ know_tidy_backup_unknown:
     - "Welke back-ups er zijn, kan ik nu niet zien."
     - "Ik kan de back-ups van Home Assistant nu niet zien."
     - "Over de back-up weet ik nu niets: ik krijg hem niet te zien."
+
+# Vesta as a housemate (E10.43–E10.48, B-535): what she says after a command, or when she
+# cannot help; the answer first, and what Home Assistant reported.
+orb_done:
+  je:
+    - "Klaar, {done}."
+    - "Is gebeurd: {done}."
+    - "Geregeld, {done}."
+    - "Komt in orde, {done}."
+    - "Gedaan, {done}."
+  u:
+    - "Klaar, {done}."
+    - "Is gebeurd: {done}."
+    - "Geregeld, {done}."
+    - "Komt in orde, {done}."
+    - "Gedaan, {done}."
+orb_already:
+  je:
+    - "Dat was al zo: {done}."
+    - "Daar hoefde ik niets aan te doen, {done}."
+    - "Geen werk voor mij, {done}."
+    - "Dat klopt al: {done}."
+    - "Ik keek even, en {done}."
+  u:
+    - "Dat was al zo: {done}."
+    - "Daar hoefde ik niets aan te doen, {done}."
+    - "Geen werk voor mij, {done}."
+    - "Dat klopt al: {done}."
+    - "Ik keek even, en {done}."
+orb_partly:
+  je:
+    - "{done}, maar {failed} reageerde niet."
+    - "Bijna alles: {done}, alleen {failed} deed niet mee."
+    - "{done}; bij {failed} lukte het niet."
+    - "Grotendeels gelukt: {done}, maar niet {failed}."
+    - "{done}. Alleen {failed} gaf geen antwoord."
+  u:
+    - "{done}, maar {failed} reageerde niet."
+    - "Bijna alles: {done}, alleen {failed} deed niet mee."
+    - "{done}; bij {failed} lukte het niet."
+    - "Grotendeels gelukt: {done}, maar niet {failed}."
+    - "{done}. Alleen {failed} gaf geen antwoord."
+orb_failed:
+  je:
+    - "{failed} reageert nu niet, dus dat lukte niet."
+    - "Dat lukte niet, {failed} gaf geen antwoord."
+    - "Helaas, {failed} doet nu niet mee."
+    - "Het ging niet, {failed} reageert niet."
+    - "Ik kreeg geen antwoord van {failed}, dus het lukte niet."
+  u:
+    - "{failed} reageert nu niet, dus dat lukte niet."
+    - "Dat lukte niet, {failed} gaf geen antwoord."
+    - "Helaas, {failed} doet nu niet mee."
+    - "Het ging niet, {failed} reageert niet."
+    - "Ik kreeg geen antwoord van {failed}, dus het lukte niet."
+orb_never:
+  je:
+    - "Dat doe ik niet: {why}."
+    - "Nee, dat doe ik niet, want {why}."
+    - "Daar blijf ik vanaf: {why}."
+    - "Dat ga ik niet doen: {why}."
+    - "Sorry, dat doe ik niet: {why}."
+  u:
+    - "Dat doe ik niet: {why}."
+    - "Nee, dat doe ik niet, want {why}."
+    - "Daar blijf ik vanaf: {why}."
+    - "Dat ga ik niet doen: {why}."
+    - "Sorry, dat doe ik niet: {why}."
+orb_cannot:
+  je:
+    - "{thing} kan dat helaas niet."
+    - "Dat kan {thing} niet, dat zit er niet in."
+    - "{thing} heeft die mogelijkheid niet."
+    - "Dat lukt niet met {thing}, sorry."
+    - "Helaas, {thing} kan dat niet."
+  u:
+    - "{thing} kan dat helaas niet."
+    - "Dat kan {thing} niet, dat zit er niet in."
+    - "{thing} heeft die mogelijkheid niet."
+    - "Dat lukt niet met {thing}, sorry."
+    - "Helaas, {thing} kan dat niet."
+orb_not_exposed:
+  je:
+    - "{thing} mag ik niet bedienen; zet het in Home Assistant aan voor Assist."
+    - "Ik mag {thing} niet bedienen: in Home Assistant staat het niet aan voor Assist."
+    - "Dat kan ik niet doen, want {thing} staat in Home Assistant niet aan voor Assist."
+    - "{thing} is in Home Assistant niet gedeeld met Assist, dus daar blijf ik vanaf."
+    - "Voor {thing} heb ik geen toestemming; geef het in Home Assistant aan Assist."
+  u:
+    - "{thing} mag ik niet bedienen; zet het in Home Assistant aan voor Assist."
+    - "Ik mag {thing} niet bedienen: in Home Assistant staat het niet aan voor Assist."
+    - "Dat kan ik niet doen, want {thing} staat in Home Assistant niet aan voor Assist."
+    - "{thing} is in Home Assistant niet gedeeld met Assist, dus daar blijf ik vanaf."
+    - "Voor {thing} heb ik geen toestemming; geeft u het in Home Assistant aan Assist."
+orb_not_found:
+  je:
+    - "Ik vind geen {kind} {where}."
+    - "Ik zie geen {kind} {where}."
+    - "Er zijn geen {kind} {where} die ik ken."
+    - "Ik ken geen {kind} {where}."
+    - "Ik heb geen {kind} {where} gevonden."
+  u:
+    - "Ik vind geen {kind} {where}."
+    - "Ik zie geen {kind} {where}."
+    - "Er zijn geen {kind} {where} die ik ken."
+    - "Ik ken geen {kind} {where}."
+    - "Ik heb geen {kind} {where} gevonden."
+orb_which_room:
+  je:
+    - "Welke ruimte bedoel je? Tik er een aan."
+    - "In welke ruimte wil je het?"
+    - "Over welke ruimte gaat het?"
+    - "Bedoel je een bepaalde ruimte, of overal?"
+    - "Waar precies wil je het? Kies maar een ruimte."
+  u:
+    - "Welke ruimte bedoelt u? Tik er een aan."
+    - "In welke ruimte wilt u het?"
+    - "Over welke ruimte gaat het?"
+    - "Bedoelt u een bepaalde ruimte, of overal?"
+    - "Waar precies wilt u het? Kies maar een ruimte."
+orb_not_understood:
+  je:
+    - "Dat begrijp ik niet. Vraag bijvoorbeeld: ‘{example}’."
+    - "Dat snap ik niet helemaal. Probeer eens: ‘{example}’."
+    - "Daar kan ik niets mee, sorry. Je kunt zeggen: ‘{example}’."
+    - "Ik begrijp niet wat je bedoelt. Zeg bijvoorbeeld: ‘{example}’."
+    - "Dat ken ik niet. Wat wel kan: ‘{example}’."
+  u:
+    - "Dat begrijp ik niet. Vraagt u bijvoorbeeld: ‘{example}’."
+    - "Dat snap ik niet helemaal. Probeert u eens: ‘{example}’."
+    - "Daar kan ik niets mee, sorry. U kunt zeggen: ‘{example}’."
+    - "Ik begrijp niet wat u bedoelt. Zegt u bijvoorbeeld: ‘{example}’."
+    - "Dat ken ik niet. Wat wel kan: ‘{example}’."
+orb_confirm:
+  je:
+    - "Zal ik {doing}? Zeg maar ja of nee."
+    - "Wil je echt dat ik {doing}?"
+    - "Ik kan {doing}. Zal ik dat doen?"
+    - "Even checken: zal ik {doing}?"
+    - "Weet je het zeker? Dan ga ik {doing}."
+  u:
+    - "Zal ik {doing}? Zegt u maar ja of nee."
+    - "Wilt u echt dat ik {doing}?"
+    - "Ik kan {doing}. Zal ik dat doen?"
+    - "Even checken: zal ik {doing}?"
+    - "Weet u het zeker? Dan ga ik {doing}."
+orb_why_none:
+  je:
+    - "Daar heb ik vandaag niets mee gedaan. {when}"
+    - "Ik heb daar zelf niets gedaan of tegengehouden. {when}"
+    - "Daar ben ik vandaag niet aan geweest. {when}"
+    - "Van mij kwam daar vandaag niets. {when}"
+    - "Daar heb ik zelf niets aan veranderd. {when}"
+  u:
+    - "Daar heb ik vandaag niets mee gedaan. {when}"
+    - "Ik heb daar zelf niets gedaan of tegengehouden. {when}"
+    - "Daar ben ik vandaag niet aan geweest. {when}"
+    - "Van mij kwam daar vandaag niets. {when}"
+    - "Daar heb ik zelf niets aan veranderd. {when}"

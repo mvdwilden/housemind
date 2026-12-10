@@ -110,6 +110,7 @@ class HAChangesPart(Part):
         _sync_automations: Any
         _z2m_members: dict[str, list[str]]
         area_roles: dict[str, str]
+        assist_exposed: set[str] | None
         automations: Automations
         catalog: Catalog
         clock: Clock
@@ -226,6 +227,7 @@ class HAChangesPart(Part):
         if self.history_status.read_at and new:
             self.start_history()  # a new device: read again, all of it, so nothing counts twice
         self.speech.devices = speakers(self.model)
+        self.speech.warn = speakers(self.model, warning=True)  # emergencies only (E10.49)
         self.speech.tts = tts_engine(self.model, self.world.states)
         self.speech.voice = await self.voice_for(None, await self.vesta_voice())
         if self.energy is not None:
@@ -436,6 +438,9 @@ class HAChangesPart(Part):
             available = await self.ha.available_actions()
         except (ConnectionError, TimeoutError):
             return
+        # What Home Assistant can do: what a person may ask Vesta for (E10.44).
+        self.gate.state.ha_actions = {d: set(services) for d, services in available.items()}
+        self.assist_exposed = await self.ha.assist_exposed()  # what Assist may control
         broken: dict[str, set[str]] = {}
         for entity in self.model.entities.values():
             if entity.entity_id not in self.world.states:

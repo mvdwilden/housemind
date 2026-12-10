@@ -359,19 +359,34 @@ async def logbook(
         notice["open"] = row["resolved_at"] is None
         items.append(notice)
 
-    # The person's own conversations with Vesta (never someone else's).
+    # The person's own conversations with Vesta (never someone else's), in the app, through
+    # Assist or a voice satellite; one on a shared device without a known person – a wall
+    # tablet, a speaker – an administrator sees (E11.57).
     talks = await hm.db.fetchall(
-        "SELECT id, at, question, answer FROM conversations WHERE user_id = ? AND at >= ? "
-        "AND at < ? ORDER BY id DESC LIMIT ?",
-        (user_id, week if recent else since.isoformat(), end, TALKS if recent else 200),
+        "SELECT id, at, question, answer, channel, place FROM conversations"
+        " WHERE (user_id = ? OR (user_id IS NULL AND ?)) AND at >= ? AND at < ?"
+        " ORDER BY id DESC LIMIT ?",
+        (
+            user_id,
+            1 if viewer.is_admin else 0,
+            week if recent else since.isoformat(),
+            end,
+            TALKS if recent else 200,
+        ),
     )
     for talk in talks:
+        channel = str(talk["channel"] or "app")
+        place = str(talk["place"] or "")
+        room = hm.model.areas[place].name if place in hm.model.areas else ""
+        where = hm.languages.text(lang, f"ui.logbook.via.{channel}", room=room)
         items.append(
             {
                 "type": "talk",
                 "id": int(talk["id"]),
                 "question": str(talk["question"]),
                 "answer": str(talk["answer"]),
+                # Where it was said: through Assist, a voice satellite or a wall tablet.
+                "via": "" if channel == "app" else where.replace(" ()", "").strip(),
                 **_when(hm, datetime.fromisoformat(talk["at"])),
             }
         )

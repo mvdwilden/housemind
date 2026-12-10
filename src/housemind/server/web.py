@@ -213,6 +213,7 @@ class Session:
         self.heard_now: str | None = None  # what was just said aloud, for her reply
         self.missed = 0  # times in a row she did not catch what was said
         self.pending_rules: dict[str, dict[str, Any]] = {}
+        self.pending_do: dict[str, bool] = {}  # a big command that waits for a yes (E10.44)
         # A step to set, or the automation that steers it, waiting for yes or no (E4.25).
         self.pending_steps: dict[str, dict[str, Any]] = {}
         # Vesta asks what waits for an answer, one at a time (E10.28, B-96).
@@ -477,10 +478,11 @@ class Session:
                 await self._chosen(asked, found[0], found[1], heard, spoken)
                 return
             viewer = self.viewer or await self.refresh()
-            sure = await self.hm.talk_sure(text, self.lang, viewer.level, self.user_id)
+            sure = await self.hm.talk_sure(
+                text, self.lang, viewer.level, self.user_id, self._channel(), here=self.tablet
+            )
             if sure is not None:
                 self.missed = 0
-                await self._log_talk(text, sure["text"])
                 self.talking.said("vesta", sure["text"], now)
                 extra = {"voice": self.hm.vesta_name(self.lang), "heard": text} if spoken else {}
                 await self.say(sure["text"], **extra, **self._keep(asked))
@@ -969,10 +971,11 @@ class Session:
             viewer.level,
             self.user_id,
             line,
+            channel=self._channel(),
             conversation=self.talking,
             on_partial=self._partial,
+            here=self.tablet,  # a wall tablet: "doe het licht uit" is its own room (E10.44)
         )
-        await self._log_talk(text, reply["text"])
         now = self.hm.clock.now()
         asked = self.talking.current(now)
         if asked is not None and reply.get("away"):
@@ -1029,6 +1032,14 @@ class Session:
                 if spoken:
                     await self._voice(reply["text"])
                 return
+        todo = reply.get("confirm_do")
+        if isinstance(todo, str):
+            # A big command waits for a yes (E10.44): her yes and no buttons.
+            self.pending_do[todo] = True
+            await self._say_confirm(reply["text"], todo, **extra)
+            if spoken:
+                await self._voice(reply["text"])
+            return
         confirm = reply.get("confirm_rule")
         if confirm is not None and not await self._may_make_rules():
             # A wall tablet does not know who speaks: no house rule there (B-171, E4.31).
@@ -1078,11 +1089,9 @@ class Session:
         )
         await self.say(text, confirm=token, **extra)
 
-    async def _log_talk(self, question: str, answer: str) -> None:
-        await self.hm.db.execute(
-            "INSERT INTO conversations(at, user_id, question, answer) VALUES(?,?,?,?)",
-            (self.hm.clock.now().isoformat(), self.user_id, question, answer),
-        )
+    def _channel(self) -> str:
+        """Where she was spoken to, for the Logboek (E11.57)."""
+        return "tablet" if self.tablet is not None else "app"
 
     async def _may_make_rules(self, rule: Any = None) -> bool:
         """A house rule – also 'Altijd zo' or 'Nooit zo' as a rule – from level 3 (E4.31,
@@ -1151,6 +1160,15 @@ class Session:
 
     async def on_confirm_rule(self, data: dict[str, Any]) -> None:
         self.talking.answered(f"c:{data.get('token')}")
+        token = str(data.get("token"))
+        if self.pending_do.pop(token, None):
+            # Her yes or no to a big command (E10.44).
+            said = await self.hm.orb.confirmed(token, data.get("yes") is True, self.lang)
+            if said:
+                self.talking.said("vesta", said, self.hm.clock.now())
+                await self.say(said, voice=self.hm.vesta_name(self.lang))
+                await self._voice(said)
+            return
         step = self.pending_steps.pop(str(data.get("token")), None)
         if step is not None:  # her yes/no buttons also answer a step (E4.25)
             await self._answer_step(step, data.get("yes") is True)
