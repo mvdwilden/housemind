@@ -101,6 +101,14 @@ async def checkup_top(page: Page) -> bytes:
     return await _clip(page, "main h2:visible", 549)
 
 
+async def checkup_stuk(page: Page) -> bytes:
+    """The Check-up at its tab Wat stuk is (E14.15): the row of tabs, then the cards."""
+    await _tab(page, "tidy")
+    await page.locator('[data-section="tidy"] [role="tab"][data-tab="broken"]').click()
+    await page.wait_for_timeout(500)
+    return await _clip(page, '[data-section="tidy"] [role="tablist"]', 725)
+
+
 async def ruimte(page: Page) -> bytes:
     await _tab(page, "home")
     name = re.compile(rf"^\s*{re.escape(_SAY['room'])}\b")
@@ -189,6 +197,7 @@ SHOTS: dict[str, Shot] = {
     "logboek": Shot(logboek),
     "brein-klaar": Shot(brein_klaar),
     "checkup-top": Shot(checkup_top, 4),
+    "checkup-stuk": Shot(checkup_stuk, 4),
     "ruimte": Shot(ruimte),
     "voorkeuren": Shot(voorkeuren),
     "huis-expert": Shot(huis_expert, 4, "light"),

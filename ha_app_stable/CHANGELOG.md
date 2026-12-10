@@ -13,6 +13,15 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.40 – 10-12-2026
+
+The check-up now has tabs, like Brain.
+
+- At the top are System, What is broken, Automations, After the update, Names and order and Switched off. You see one part at a time.
+- A number on a tab says how much there is to look at; in orange, something is important.
+- HouseMind remembers which tab you had open last, also on another device.
+- View on a notification opens the right tab at once.
+
 ## 0.4.39 – 10-12-2026
 
 What I learned per room now shows every room where HouseMind learned something.

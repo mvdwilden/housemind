@@ -1,5 +1,12 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.40":
+  one: "Le check-up a maintenant des onglets, comme Cerveau."
+  list:
+    - "En haut, il y a Système, Ce qui est cassé, Automatisations, Après la mise à jour, Noms et classement et Désactivé. Tu vois une partie à la fois."
+    - "Un nombre sur un onglet dit combien il y a à regarder ; en orange, quelque chose est important."
+    - "HouseMind retient quel onglet tu avais ouvert en dernier, aussi sur un autre appareil."
+    - "Voir sur un message ouvre tout de suite le bon onglet."
 "0.4.39":
   one: "Ce que j'ai appris par pièce montre maintenant chaque pièce où HouseMind a appris quelque chose."
   list:

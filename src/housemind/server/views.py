@@ -87,6 +87,8 @@ PREF_CHOICES: dict[str, tuple[str, ...]] = {
         "knowledge",
         "devices",
     ),
+    # The tab open in the Check-up last, the same way (E14.15, B-536).
+    "tidy_tab": ("system", "broken", "unused", "update", "naming", "off"),
 }
 NOT_WINDOW_COVERS = {"garage", "gate", "door", "awning", "damper", "window"}
 ROOM_DOMAINS = ("light", "cover", "climate", "fan", "switch", "media_player")
@@ -468,6 +470,7 @@ def preferences(viewer: Viewer) -> dict[str, Any]:
         "timing": p.get("timing", "normal"),  # time to talk and to read (E11.26)
         "theme": p.get("theme", "auto"),
         "brainTab": p.get("brain_tab", "readiness"),
+        "tidyTab": p.get("tidy_tab", "system"),  # E14.15
         # Messages in danger (E10.38): yes, no, or not chosen yet (None: only emergencies).
         "emergencyPush": _yes_no(viewer.consents.get("emergency_push")),
         "bundleAt": str(p.get("bundle_at") or "19:00"),  # the day's bundle (B-30, E10.36)

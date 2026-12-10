@@ -91,6 +91,7 @@ async def test_energy_check_up_and_test_show_their_devices(
 
         # Check-up: a card shows the device it is about.
         await page.evaluate(CLICK, ["nav button", t("tabs.tidy")])
+        await page.evaluate(CLICK, ["[role=tab]", t("ui.tidy.tab.broken")])  # its tab (E14.15)
         await page.wait_for_selector(".card .title", state="attached", timeout=10000)
         assert await page.evaluate(COUNT, ".card .title .ic svg") >= 1
 

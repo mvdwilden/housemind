@@ -1,6 +1,9 @@
 // Brein in tabjes (E11.42, B-315 – B-316): one part at a time instead of everything below each
 // other. Which tabs a level has, which one opens, and the short count on a tab.
+import { nextTab, openTab as openFirst } from "./tabs";
 import type { ReadyPart, RuleView } from "./types";
+
+export { nextTab }; // the keys along the row, shared with the Check-up (E14.15)
 
 export type BrainTab = "readiness" | "rules" | "rhythm" | "knowledge" | "devices";
 
@@ -19,7 +22,7 @@ export function brainTabs(level: number, rhythm: boolean, admin = false): BrainT
 /** The tab that opens: the one asked for or kept for this person, if this level has it;
  * otherwise the first. */
 export function openTab(wanted: string | null | undefined, tabs: BrainTab[]): BrainTab {
-  return tabs.find((t) => t === wanted) ?? tabs[0] ?? "readiness";
+  return openFirst(wanted, tabs, "readiness");
 }
 
 /** The tab a jump to a part of Brein lands on: "Laat zien" from Vesta, the Help or the
@@ -49,14 +52,4 @@ export function tabCount(tab: BrainTab, readiness: ReadyPart[] = [], rules: Rule
   }
   if (tab === "rules") return rules.length ? String(rules.length) : "";
   return "";
-}
-
-/** Arrow keys move along the tabs, Home and End to the first and the last (WAI-ARIA tabs). */
-export function nextTab(tabs: BrainTab[], current: BrainTab, key: string): BrainTab | null {
-  const i = tabs.indexOf(current);
-  if (key === "ArrowRight") return tabs[(i + 1) % tabs.length];
-  if (key === "ArrowLeft") return tabs[(i - 1 + tabs.length) % tabs.length];
-  if (key === "Home") return tabs[0];
-  if (key === "End") return tabs[tabs.length - 1];
-  return null;
 }

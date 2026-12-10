@@ -11,7 +11,8 @@
   import LaterCard from "../components/Later.svelte";
   import Devices from "./Devices.svelte";
   import Rules from "./Rules.svelte";
-  import { brainTabs, nextTab, openTab, tabCount, type BrainTab } from "../lib/braintabs";
+  import TabStrip from "../components/TabStrip.svelte";
+  import { brainTabs, openTab, tabCount, type BrainTab } from "../lib/braintabs";
   import type { DeviceRow, HouseKnowledgeView, Later, Snapshot } from "../lib/types";
   import type { T } from "../lib/ui";
 
@@ -63,39 +64,11 @@
     const timer = setInterval(askLater, 60000);
     return () => clearInterval(timer);
   });
-  let strip = $state<HTMLElement | null>(null);
-  // The open tab is in view on a phone, where the row is wider than the screen – also when
-  // Brein opens on the tab kept from last time.
-  $effect(() => {
-    const button = strip?.querySelector<HTMLElement>(`[data-tab="${current}"]`);
-    if (!strip || !button) return;
-    const { scrollLeft, clientWidth } = strip;
-    if (button.offsetLeft < scrollLeft || button.offsetLeft + button.offsetWidth > scrollLeft + clientWidth) {
-      strip.scrollTo({ left: Math.max(0, button.offsetLeft - 8) });
-    }
-  });
-  function choose(next: BrainTab, focus = false): void {
-    ontab(next);
-    if (focus) queueMicrotask(() => strip?.querySelector<HTMLElement>(`[data-tab="${next}"]`)?.focus());
-  }
-  function key(event: KeyboardEvent): void {
-    const next = nextTab(tabs, current, event.key);
-    if (next === null) return;
-    event.preventDefault();
-    choose(next, true);
-  }
 </script>
 
 <div class="brain">
-  <div class="tabs" role="tablist" aria-label={t("ui.brain.tabs")} bind:this={strip} data-tour="brain-tabs">
-    {#each tabs as one (one)}
-      {@const count = tabCount(one, snap.readiness, snap.rules, snap.knowledgeWaiting ?? 0)}
-      <button role="tab" id="brain-tab-{one}" data-tab={one} aria-selected={current === one}
-        aria-controls="brain-panel" tabindex={current === one ? 0 : -1} onclick={() => choose(one)} onkeydown={key}>
-        {t(LABEL[one])}{#if count}<span class="count">{count}</span>{/if}
-      </button>
-    {/each}
-  </div>
+  <TabStrip {current} label={t("ui.brain.tabs")} prefix="brain" tour="brain-tabs" onpick={ontab}
+    tabs={tabs.map((one) => ({ id: one, label: t(LABEL[one]), count: tabCount(one, snap.readiness, snap.rules, snap.knowledgeWaiting ?? 0) }))} />
 
   <div class="panel" role="tabpanel" id="brain-panel" aria-labelledby="brain-tab-{current}">
     {#if current === "readiness"}
@@ -124,17 +97,4 @@
 <style>
   .brain { display: flex; flex-direction: column; gap: 14px; }
   .col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-  .tabs {
-    position: sticky; top: 0; z-index: 2; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
-    padding: 6px 0; background: var(--ink); border-bottom: 1px solid var(--line);
-  }
-  .tabs::-webkit-scrollbar { display: none; }
-  .tabs button {
-    flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px;
-    border: 1px solid transparent; border-radius: 999px; background: none; color: var(--muted);
-    font: inherit; font-size: calc(14px * var(--text-scale)); font-weight: 600; cursor: pointer; white-space: nowrap;
-  }
-  .tabs button:hover { color: var(--text); }
-  .tabs button[aria-selected="true"] { background: var(--surface); border-color: var(--line); color: var(--text); }
-  .count { font-family: var(--font-mono); font-size: calc(12px * var(--text-scale)); font-weight: 500; color: var(--muted); }
 </style>

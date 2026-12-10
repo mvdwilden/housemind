@@ -25,7 +25,8 @@
 <script lang="ts">
   // Home Assistant netjes (E14.1, E14.4, E14.5, E14.6, B-245, deel A): what is broken in Home Assistant, one
   // card per cause, heavy ones first. HouseMind only looks here; every card opens the right place
-  // in Home Assistant, where the administrator decides (E1.12).
+  // in Home Assistant, where the administrator decides (E1.12). In tabjes (E14.15, B-536): one
+  // part at a time, the tab kept per person like Brein's.
   import DeviceIcon from "./DeviceIcon.svelte";
   import AskFirst from "./AskFirst.svelte";
   import NamingGroup from "./NamingGroup.svelte";
@@ -33,11 +34,13 @@
   import Overview from "./Overview.svelte";
   import Pager from "./Pager.svelte";
   import SystemRing from "./SystemRing.svelte";
+  import TabStrip from "./TabStrip.svelte";
   import { listChoice } from "../lib/device.svelte";
   import { filtered, type Chosen, type FilterDef } from "../lib/filters";
   import { pageOf, ROWS } from "../lib/lists";
   import { openBeside } from "../lib/openha";
   import { checkedAfter, every, keepLine, size, tidyLines, tidyTitle, unusedLine } from "../lib/tidy";
+  import { openTidyTab, systemWrong, TIDY_TABS, tidyCount, type TidyTab } from "../lib/tidytabs";
   import type { NamingView, TidyView } from "../lib/types";
   import type { T } from "../lib/ui";
 
@@ -47,8 +50,19 @@
     lang: string;
     t: T;
     send: (message: Record<string, unknown>) => void;
+    tab: string | null; // the open tab: kept per person, or where 'Bekijken' lands (E14.15)
+    ontab: (tab: TidyTab) => void;
   }
-  let { tidy, naming, lang, t, send }: Props = $props();
+  let { tidy, naming, lang, t, send, tab, ontab }: Props = $props();
+
+  const current = $derived(openTidyTab(tab));
+  const number = $derived(new Intl.NumberFormat(lang));
+  const tabs = $derived(
+    TIDY_TABS.map((one) => {
+      const { count, heavy } = tidyCount(one, tidy, naming);
+      return { id: one, label: t(`ui.tidy.tab.${one}`), count: count ? number.format(count) : "", heavy };
+    }),
+  );
 
   let checking = $state(false);
   $effect(() => {
@@ -150,16 +164,17 @@
       <button type="button" onclick={check} disabled={checking}>{checking ? t("ui.tidy.checking") : t("ui.tidy.check_now")}</button>
     </div>
 
-    {#if tidy.system}
-      <!-- The system (B-241) first (E14.9): the ring, then three tiles; HouseMind changes nothing here. -->
+    <!-- One part at a time (E14.15, B-536), like Brein: the page had grown too long. -->
+    <TabStrip {current} {tabs} label={t("ui.tidy.tabs")} prefix="tidy" onpick={ontab} />
+
+    <div class="panel" role="tabpanel" id="tidy-panel" aria-labelledby="tidy-tab-{current}">
+    {#if current === "system" && !tidy.system}
+      <p class="muted">{t("ui.tidy.not_yet")}</p>
+    {:else if current === "system" && tidy.system}
+      <!-- The system (B-241, E14.9): the ring, then three tiles; HouseMind changes nothing here.
+           Only what is wrong (QA 3, schermen 26): Home Assistant shows backups and storage itself. -->
       {@const sys = tidy.system}
-      <!-- Only what is wrong (QA 3, schermen 26): Home Assistant shows backups and storage
-           itself; a tile here is a reason to act. -->
-      {@const wrong = {
-        backup: sys.backup.state === "old" || sys.backup.state === "none" || Boolean(sys.backup.heavy),
-        database: sys.database.state === "grows",
-        disk: Boolean(sys.disk.heavy) || (sys.disk.state !== "ok" && sys.disk.state !== "unknown"),
-      }}
+      {@const wrong = systemWrong(sys)}
       <h3>{t("ui.tidy.system.title")}</h3>
       {#if !wrong.backup && !wrong.database && !wrong.disk}
         <p class="muted">{t("ui.tidy.system.all_well")}</p>
@@ -252,9 +267,57 @@
         </article>
       {/if}
       <p class="muted">{t("ui.tidy.system.note")}</p>
-    {/if}
 
-    {#if tidy.checkedAt}
+    {:else if current === "naming"}
+      <!-- Names, rooms, labels and categories that could be clearer (E14.3). -->
+      {#if naming}<NamingGroup {naming} {lang} {t} {send} />{/if}
+
+    {:else if current === "off"}
+      <!-- What HouseMind switched off after a yes: always back (B-243). -->
+      <h3>{t("ui.tidy.off_title")} <span class="count">{number.format(tidy.off?.length ?? 0)}</span></h3>
+      {#if tidy.off?.length}
+        <ul class="rows">
+          {#each tidy.off as row (row.target)}
+            <li>
+              <span class="what"><b>{row.name}</b><span class="muted">{t(`ui.tidy.off_reason.${row.reason}`)} · {t("ui.tidy.off_at", { when: when(row.at) })}</span></span>
+              <button type="button" onclick={() => act({ do: "on", target: row.target })}>{t("ui.tidy.on")}</button>
+            </li>
+          {/each}
+        </ul>
+        <p class="muted">{t("ui.tidy.on_note")}</p>
+        {#if tidy.off.length > 1}
+          <button type="button" class="link" onclick={() => act({ do: "all_on" })}>{t("ui.tidy.all_on")}</button>
+        {/if}
+      {:else}
+        <p class="muted">{t("ui.tidy.off_none")}</p>
+      {/if}
+
+      {#if tidy.decided?.length || tidy.marks?.length}
+        <!-- What the administrator decided, folded: each can be undone (B-239, B-244). -->
+        <details class="decided">
+          <summary>{t("ui.tidy.decided", { count: (tidy.decided?.length ?? 0) + (tidy.marks?.length ?? 0) })}</summary>
+          <ul class="rows">
+            {#each tidy.marks ?? [] as m (m.target)}
+              <li>
+                <span class="what"><b>{m.name}</b><span class="muted">{t("ui.tidy.mark.title")}: {markLine(m)} · {t("ui.tidy.decided_at", { when: date(m.at) })}</span></span>
+                <button type="button" class="link" onclick={() => act({ do: "unmark", target: m.target })}>{t("ui.tidy.undo")}</button>
+              </li>
+            {/each}
+            {#each tidy.decided ?? [] as d (d.key)}
+              <li>
+                <span class="what"><b>{decidedName(d)}</b><span class="muted">{t(`ui.tidy.choice.${d.choice}`)} · {t("ui.tidy.decided_at", { when: date(d.at) })}</span></span>
+                <button type="button" class="link" onclick={() => act({ do: "undo_choice", key: d.key })}>{t("ui.tidy.undo")}</button>
+              </li>
+            {/each}
+          </ul>
+        </details>
+      {/if}
+
+    {:else if !tidy.checkedAt}
+      <!-- The rounds start 10 minutes after Home Assistant started. -->
+      <p class="muted">{t("ui.tidy.not_yet")}</p>
+
+    {:else if current === "broken"}
       <h3>{t("ui.tidy.broken")} <span class="count">{tidy.broken.length}</span></h3>
       {#if tidy.broken.length === 0}
         <p class="muted">{t("ui.tidy.none")}</p>
@@ -335,6 +398,7 @@
           ongo={(n) => (page = n)} onmore={() => (more = true)} />
       {/if}
 
+    {:else if current === "unused"}
       <!-- Automations that have not run for a long time (B-240): never deleted by HouseMind. -->
       <h3>{t("ui.tidy.unused.title")} <span class="count">{unused.length}</span></h3>
       {#if !unused.length}<p class="muted">{t("ui.tidy.unused.none")}</p>{/if}
@@ -366,10 +430,8 @@
           ongo={(n) => (unusedPage = n)} onmore={() => (unusedMore = true)} />
       {/if}
       {#if unused.length || seasonal}<p class="muted">{t("ui.tidy.unused.season")}</p>{/if}
-    {/if}
 
-
-    {#if tidy.checkedAt}
+    {:else}
       <!-- After the last update (B-242): what no longer works, and what came back. -->
       <h3>{t("ui.tidy.update.title")}</h3>
       {#if !tidy.update}
@@ -414,55 +476,15 @@
         {/if}
       {/if}
     {/if}
-
-    {#if naming}
-      <!-- Names, rooms, labels and categories that could be clearer (E14.3). -->
-      <NamingGroup {naming} {lang} {t} {send} />
-    {/if}
-
-    {#if tidy.off?.length}
-      <!-- What HouseMind switched off after a yes: always back (B-243). -->
-      <h3>{t("ui.tidy.off_title")} <span class="count">{tidy.off.length}</span></h3>
-      <ul class="rows">
-        {#each tidy.off as row (row.target)}
-          <li>
-            <span class="what"><b>{row.name}</b><span class="muted">{t(`ui.tidy.off_reason.${row.reason}`)} · {t("ui.tidy.off_at", { when: when(row.at) })}</span></span>
-            <button type="button" onclick={() => act({ do: "on", target: row.target })}>{t("ui.tidy.on")}</button>
-          </li>
-        {/each}
-      </ul>
-      <p class="muted">{t("ui.tidy.on_note")}</p>
-      {#if tidy.off.length > 1}
-        <button type="button" class="link" onclick={() => act({ do: "all_on" })}>{t("ui.tidy.all_on")}</button>
-      {/if}
-    {/if}
-
-    {#if tidy.decided?.length || tidy.marks?.length}
-      <!-- What the administrator decided, folded: each can be undone (B-239, B-244). -->
-      <details class="decided">
-        <summary>{t("ui.tidy.decided", { count: (tidy.decided?.length ?? 0) + (tidy.marks?.length ?? 0) })}</summary>
-        <ul class="rows">
-          {#each tidy.marks ?? [] as m (m.target)}
-            <li>
-              <span class="what"><b>{m.name}</b><span class="muted">{t("ui.tidy.mark.title")}: {markLine(m)} · {t("ui.tidy.decided_at", { when: date(m.at) })}</span></span>
-              <button type="button" class="link" onclick={() => act({ do: "unmark", target: m.target })}>{t("ui.tidy.undo")}</button>
-            </li>
-          {/each}
-          {#each tidy.decided ?? [] as d (d.key)}
-            <li>
-              <span class="what"><b>{decidedName(d)}</b><span class="muted">{t(`ui.tidy.choice.${d.choice}`)} · {t("ui.tidy.decided_at", { when: date(d.at) })}</span></span>
-              <button type="button" class="link" onclick={() => act({ do: "undo_choice", key: d.key })}>{t("ui.tidy.undo")}</button>
-            </li>
-          {/each}
-        </ul>
-      </details>
-    {/if}
+    </div>
   {/if}
 </section>
 
 <style>
   .ic { display: inline-flex; vertical-align: -4px; margin-right: 8px; color: var(--muted); }
-  section { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  section, .panel { display: flex; flex-direction: column; gap: 8px; }
+  section { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  :global(.sheet) section { --tabs-bg: var(--surface); } /* below Expert, in a window (E14.15) */
   h3 { margin: 12px 0 0; font-size: calc(14px * var(--text-scale)); color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; display: flex; gap: 8px; align-items: center; }
   .count { color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; font-size: calc(12px * var(--text-scale)); letter-spacing: 0; }
   .muted { margin: 0; color: var(--muted); font-size: calc(14px * var(--text-scale)); }

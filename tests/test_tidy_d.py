@@ -141,6 +141,6 @@ async def test_bekijken_opens_the_page_and_the_meter_shows_the_round(tmp_path: P
         await ws.send_json({"type": "hello", "browserLanguage": "nl"})
         await ws.send_json({"type": "notification", "id": notice["id"], "action": "view"})
         opened = await _next(ws, "open")
-        assert opened["sheet"] == "settings" and opened["section"] == "tidy"
+        assert opened["sheet"] == "settings" and opened["section"] == "tidy:system"  # E14.15
     assert hm.tidy_took is not None  # the round is timed (no meter shows it any more, QA 3)
     await hm.stop()

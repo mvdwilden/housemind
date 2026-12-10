@@ -1,5 +1,12 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.40":
+  one: "De Check-up heeft nu tabjes, net als Brein."
+  list:
+    - "Bovenaan staan Systeem, Wat stuk is, Automatiseringen, Na de update, Namen en indeling en Uitgezet. Je ziet één onderdeel tegelijk."
+    - "Een getal op een tabje zegt hoeveel er is om naar te kijken; in oranje is iets belangrijk."
+    - "HouseMind onthoudt welk tabje je het laatst open had, ook op een ander apparaat."
+    - "Bekijken bij een melding opent meteen het goede tabje."
 "0.4.39":
   one: "Bij Wat ik per ruimte leerde staat nu elke ruimte waar HouseMind iets leerde."
   list:

@@ -1,5 +1,12 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.40":
+  one: "Der Check-up hat jetzt Tabs, wie Gehirn."
+  list:
+    - "Oben stehen System, Was kaputt ist, Automatisierungen, Nach dem Update, Namen und Ordnung und Ausgeschaltet. Du siehst einen Teil auf einmal."
+    - "Eine Zahl auf einem Tab sagt, wie viel es anzusehen gibt; in Orange ist etwas wichtig."
+    - "HouseMind merkt sich, welchen Tab du zuletzt offen hattest, auch auf einem anderen Gerät."
+    - "Ansehen bei einer Benachrichtigung öffnet sofort den richtigen Tab."
 "0.4.39":
   one: "Bei Was ich pro Raum gelernt habe steht jetzt jeder Raum, in dem HouseMind etwas gelernt hat."
   list:

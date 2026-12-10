@@ -1069,6 +1069,14 @@ ui:
   tidy:  # Check-up (E14.1, B-245)
     title: "Check-up van Home Assistant"
     intro: "HouseMind kijkt elk uur of er in Home Assistant iets stuk is. Het verwijdert nooit iets en verandert alleen iets als jij dat zegt."
+    tabs: "Onderdelen van Check-up"  # the row of tabs in the Check-up (E14.15, B-536)
+    tab:
+      system: "Systeem"
+      broken: "Wat stuk is"
+      unused: "Automatiseringen"
+      update: "Na de update"
+      naming: "Namen en indeling"
+      "off": "Uitgezet"
     count:
       one: "1 ding om naar te kijken"
       other: "{count} dingen om naar te kijken"
@@ -1176,6 +1184,7 @@ ui:
     review_yes: "Ja, laat zo"
     review_no: "Nee"
     off_title: "Wat HouseMind uitzette"
+    off_none: "HouseMind zette niets uit. Dat doet het alleen na jouw ja, en het kan altijd terug."  # the tab Uitgezet with nothing on it (E14.15)
     off_at: "uitgezet {when}"
     "on": "Terugzetten"
     on_note: "Terugzetten van een entiteit duurt ongeveer een halve minuut."

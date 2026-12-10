@@ -36,6 +36,7 @@
   import { aloud, setAloud, unlockVoice } from "./lib/voice";
   import { tourDue, tourFor, toured, type TourStep } from "./lib/tour";
   import { tabFor, type BrainTab } from "./lib/braintabs";
+  import { tidyTabFor, type TidyTab } from "./lib/tidytabs";
   import { noticePlace, topLayer, tourMayStart, TOUR_QUIET_MS, type Layers } from "./lib/layers";
   import { pickScheme, rememberScheme, restoreScheme, schemeVars, startScheme, VARIABLES } from "./lib/schemes";
   import { device } from "./lib/device.svelte";
@@ -221,8 +222,9 @@
   conn.onopen = (offer) => {
     if (offer.sheet === "readiness") return showReadiness(offer.section);
     if (offer.sheet === "settings" && !snap?.user.isAdmin) return;
-    if (offer.section === "tidy" || offer.section === "naming") {
-      showTidy();
+    if (offer.section === "tidy" || offer.section === "naming" || offer.section?.startsWith("tidy:")) {
+      // At the tab the message is about (E14.15); the overview of the day keeps the person's.
+      showTidy(tidyTabFor(offer.section));
       if (offer.section === "naming") spot("naming"); // Namen en indeling on that page (E14.3)
       return;
     }
@@ -259,7 +261,8 @@
 
   // Home Assistant netjes (E14.1, B-363): a page of its own in the menu for an administrator on
   // Expert; on the other levels 'Bekijken' on one of its messages opens it as a sheet.
-  function showTidy(): void {
+  function showTidy(tab: TidyTab | null = null): void {
+    tidyTab = tab ?? tidyTab;
     if (tabs.includes("tidy")) {
       sheet = "none";
       activeTab = "tidy";
@@ -275,6 +278,15 @@
   function pickBrainTab(tab: BrainTab): void {
     brainTab = tab;
     conn.send({ type: "set_pref", key: "brain_tab", value: tab });
+  }
+  // The Check-up in tabs (E14.15, B-536): kept per person in the same way.
+  let tidyTab = $state<string | null>(null);
+  $effect(() => {
+    if (tidyTab === null && snap) tidyTab = snap.prefs.tidyTab ?? null;
+  });
+  function pickTidyTab(tab: TidyTab): void {
+    tidyTab = tab;
+    conn.send({ type: "set_pref", key: "tidy_tab", value: tab });
   }
 
   // Lees meer under Vesta's answer: the manual at that part (E10.26); Help is the manual (E11.4).
@@ -652,7 +664,8 @@
               knowledge={conn.data.house_knowledge as HouseKnowledgeView | undefined} get={(w) => conn.get(w)} focus={brainFocus}
               onexclude={(ids) => { conn.send({ type: "house_setting", key: "excluded", value: ids }); setTimeout(() => conn.get("devices"), 300); }} />
           {:else if activeTab === "tidy"}
-            <Tidy tidy={conn.data.tidy as TidyView | undefined} naming={conn.data.naming as NamingView | undefined} lang={snap.language} {t} send={(m) => conn.send(m)} />
+            <Tidy tidy={conn.data.tidy as TidyView | undefined} naming={conn.data.naming as NamingView | undefined} lang={snap.language} {t} send={(m) => conn.send(m)}
+              tab={tidyTab} ontab={pickTidyTab} />
           {:else if activeTab === "test"}
             <TestPanel view={conn.data.test as TestView | undefined} demo={Boolean(demo)} {t} send={(m) => conn.send(m)} onhelp={testHelp} />
           {/if}
@@ -729,7 +742,8 @@
             {level} lang={snap.language} {t} send={(m) => conn.send(m)} get={(w) => conn.get(w)} onreadiness={() => showReadiness()}
             onknowledge={() => showReadiness("knowledge")} focus={focusSection} />
         {:else if sheet === "tidy"}
-          <TidyGroup tidy={conn.data.tidy as TidyView | undefined} naming={conn.data.naming as NamingView | undefined} lang={snap.language} {t} send={(m) => conn.send(m)} />
+          <TidyGroup tidy={conn.data.tidy as TidyView | undefined} naming={conn.data.naming as NamingView | undefined} lang={snap.language} {t} send={(m) => conn.send(m)}
+            tab={tidyTab} ontab={pickTidyTab} />
         {:else if sheet === "readiness"}
           <Readiness parts={(conn.data.readiness as ReadyPart[] | undefined) ?? snap.readiness ?? []} lang={snap.language} {t} compact={!tabs.includes("brain")}
             onlimit={snap.user.isAdmin ? () => conn.onopen?.({ sheet: "settings", section: "max_step" }) : undefined}

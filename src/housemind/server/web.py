@@ -735,8 +735,14 @@ class Session:
         confirm = "ui.saved" if kind in SAVES else "ui.done" if kind in DONE else None
         if kind == "integration" and data.get("do") not in ("name", "forward"):
             confirm = None  # placing and restarting show their own steps
-        if kind == "set_pref" and data.get("key") in ("tour", "seen_version", "brain_tab"):
-            # The end of the tour, "what is new" read, a tab in Brein: nothing to confirm.
+        if kind == "set_pref" and data.get("key") in (
+            "tour",
+            "seen_version",
+            "brain_tab",
+            "tidy_tab",
+        ):
+            # The end of the tour, "what is new" read, a tab in Brein or the Check-up: nothing
+            # to confirm.
             confirm = None
         if confirm and not self._answered:
             text = self.hm.languages.text(self.lang, confirm)
@@ -1362,8 +1368,9 @@ class Session:
             return
         if topic.startswith("tidy:") and action == "view":
             # 'Bekijken' (B-245): Home Assistant netjes, also on Carefree and Informed.
-            if await self._admin():  # at Namen en indeling when it is about that (E14.3)
-                section = "naming" if topic == "tidy:naming" else "tidy"
+            if await self._admin():  # at the tab the message is about (E14.3, E14.15)
+                tab = self.hm.tidy_tab(topic)
+                section = "naming" if tab == "naming" else f"tidy:{tab}" if tab else "tidy"
                 await self.send({"type": "open", "sheet": "settings", "section": section})
             return
         if topic.startswith(("label_lamp:", "label_system:")) and action in ("yes", "no"):

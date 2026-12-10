@@ -1,5 +1,12 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.4.40":
+  one: "The check-up now has tabs, like Brain."
+  list:
+    - "At the top are System, What is broken, Automations, After the update, Names and order and Switched off. You see one part at a time."
+    - "A number on a tab says how much there is to look at; in orange, something is important."
+    - "HouseMind remembers which tab you had open last, also on another device."
+    - "View on a notification opens the right tab at once."
 "0.4.39":
   one: "What I learned per room now shows every room where HouseMind learned something."
   list:

@@ -1070,6 +1070,14 @@ ui:
   tidy:  # Check-up (E14.1, B-245)
     title: "Home Assistant check-up"
     intro: "HouseMind checks every hour whether something is broken in Home Assistant. It never deletes anything and only changes something when you say so."
+    tabs: "Parts of the check-up"  # the row of tabs in the Check-up (E14.15, B-536)
+    tab:
+      system: "System"
+      broken: "What is broken"
+      unused: "Automations"
+      update: "After the update"
+      naming: "Names and order"
+      "off": "Switched off"
     count:
       one: "1 thing to look at"
       other: "{count} things to look at"
@@ -1177,6 +1185,7 @@ ui:
     review_yes: "Yes, leave it"
     review_no: "No"
     off_title: "What HouseMind switched off"
+    off_none: "HouseMind switched nothing off. It only does that after your yes, and it can always go back."  # the tab Uitgezet with nothing on it (E14.15)
     off_at: "switched off {when}"
     "on": "Switch back on"
     on_note: "Switching an entity back on takes about half a minute."

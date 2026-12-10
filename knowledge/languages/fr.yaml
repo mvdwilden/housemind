@@ -1070,6 +1070,14 @@ ui:
   tidy:  # Check-up (E14.1, B-245)
     title: "Check-up de Home Assistant"
     intro: "HouseMind vérifie chaque heure si quelque chose est cassé dans Home Assistant. Il ne supprime jamais rien et ne change quelque chose que si tu le dis."
+    tabs: "Parties du check-up"  # the row of tabs in the Check-up (E14.15, B-536)
+    tab:
+      system: "Système"
+      broken: "Ce qui est cassé"
+      unused: "Automatisations"
+      update: "Après la mise à jour"
+      naming: "Noms et classement"
+      "off": "Désactivé"
     count:
       one: "1 chose à regarder"
       other: "{count} choses à regarder"
@@ -1177,6 +1185,7 @@ ui:
     review_yes: "Oui, laisser ainsi"
     review_no: "Non"
     off_title: "Ce que HouseMind a désactivé"
+    off_none: "HouseMind n'a rien désactivé. Il ne le fait qu'après ton oui, et on peut toujours revenir en arrière."  # the tab Uitgezet with nothing on it (E14.15)
     off_at: "désactivé {when}"
     "on": "Réactiver"
     on_note: "Réactiver une entité prend environ une demi-minute."

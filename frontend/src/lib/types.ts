@@ -278,6 +278,7 @@ export interface LivePath {
 
 export interface Prefs {
   brainTab?: string; // the tab open in Brein last (E11.42, B-316)
+  tidyTab?: string; // the tab open in the Check-up last (E14.15, B-536)
   amount: "less" | "normal" | "more";
   kinds: Record<"important" | "info" | "learning", boolean>;
   maxPerDay: number;

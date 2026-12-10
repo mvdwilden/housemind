@@ -182,6 +182,23 @@ class TidyPart(Part):
         self._tidy_connected_at = self.clock.now()  # after an update: the looks count from here
         self._tidy_fresh = True  # a round as soon as the 10 minutes are over: maybe an update
 
+    def tidy_tab(self, topic: str) -> str:
+        """The tab of the Check-up a message is about, where 'Bekijken' lands (E14.15). The
+        overview of the day is about everything: empty, the person's own tab stays."""
+        if topic == "tidy:naming":
+            return "naming"
+        if topic in ("tidy:backup", "tidy:disk"):
+            return "system"
+        if topic.startswith("tidy:down:"):
+            return "broken"
+        if not topic.startswith("tidy:new:"):
+            return ""
+        key = topic.removeprefix("tidy:new:")
+        if key.startswith(("system:", "update:")):
+            return key.split(":", 1)[0]
+        found = next((f for f in self.tidy_findings if f.key == key), None)
+        return "unused" if found is not None and found.kind.startswith("unused") else "broken"
+
     async def _tidy_count(self, change: StateChange) -> None:
         """Every state change Home Assistant sends: to name what changes most often (B-241)."""
         self._tidy_counts[change.entity_id] += 1

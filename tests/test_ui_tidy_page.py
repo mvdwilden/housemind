@@ -8,6 +8,8 @@ Runs only on request, like tests/test_ui.py: ``uv run pytest -m ui tests/test_ui
 
 from __future__ import annotations
 
+import asyncio
+import json
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -174,4 +176,100 @@ async def test_the_check_up_is_a_page_in_the_menu_only_on_expert(
         opened = await page.evaluate(VIEW, t("notify.answer.view"))
         assert opened == {"title": "Check-up van Home Assistant", "tidy": True}, opened
         await page.context.close()
+        await browser.close()
+
+
+# The row of tabs of the Check-up (E14.15) and what its panel shows.
+TABS = """() => {
+  const part = document.querySelector('[data-section="tidy"]');
+  const row = part.querySelector('[role="tablist"]');
+  const tabs = [...row.querySelectorAll('[role="tab"]')];
+  const open = tabs.find((b) => b.getAttribute("aria-selected") === "true");
+  const box = row.getBoundingClientRect();
+  const at = open.getBoundingClientRect();
+  return {
+    label: row.getAttribute("aria-label"),
+    tabs: tabs.map((b) => b.childNodes[0].textContent.trim()),
+    counts: tabs.map((b) => b.querySelector(".count")?.textContent.trim() ?? ""),
+    open: open.childNodes[0].textContent.trim(),
+    inView: at.left >= box.left - 1 && at.right <= box.right + 1,
+    headings: [...part.querySelectorAll('[role="tabpanel"] h3')].map((h) => h.textContent.trim()),
+    page: document.documentElement.scrollWidth, screen: innerWidth,
+  };
+}"""
+
+PICK = """async (name) => {
+  [...document.querySelectorAll('[data-section="tidy"] [role="tab"]')]
+    .find((b) => b.childNodes[0].textContent.trim() === name).click();
+  await new Promise((r) => setTimeout(r, 500));
+}"""
+
+
+async def test_the_check_up_shows_one_part_at_a_time(house: tuple[str, HouseMind]) -> None:
+    """The page had grown too long to find your way (E14.15): a row of tabs like Brein's, one
+    part at a time, the tab kept per person; on a phone the row scrolls, the page does not."""
+    url, hm = house
+
+    def t(key: str) -> str:
+        return hm.languages.text("nl", key)
+
+    parts = ["system", "broken", "unused", "update", "naming", "off"]
+    names = [t(f"ui.tidy.tab.{p}") for p in parts]
+    assert names == [
+        "Systeem",
+        "Wat stuk is",
+        "Automatiseringen",
+        "Na de update",
+        "Namen en indeling",
+        "Uitgezet",
+    ]
+    async with playwright.async_playwright() as p:
+        browser = await p.chromium.launch()
+
+        async def open_check_up(width: int, height: int) -> Any:
+            context = await browser.new_context(
+                viewport={"width": width, "height": height},
+                locale="nl-NL",
+                extra_http_headers={"X-Remote-User-Id": ADMIN},
+            )
+            page = await context.new_page()
+            await page.goto(url)
+            await page.wait_for_selector(".orb", timeout=10000)
+            name = t("tabs.tidy") if width > 900 else t("tabs_short.tidy")
+            await page.evaluate(OPEN, name)
+            await page.wait_for_selector('[data-section="tidy"] [role="tablist"]', timeout=10000)
+            return page
+
+        page = await open_check_up(1280, 900)
+        seen = await page.evaluate(TABS)
+        assert seen["label"] == t("ui.tidy.tabs") and seen["tabs"] == names, seen
+        # The system opens first, and only the system is on the page.
+        assert seen["open"] == names[0] and seen["headings"] == [t("ui.tidy.system.title")], seen
+        # What is broken has a number on its tab: there is something to look at.
+        broken = seen["counts"][1]
+        assert broken.isdigit() and int(broken) > 0, seen
+
+        await page.evaluate(PICK, names[1])
+        seen = await page.evaluate(TABS)
+        assert seen["open"] == names[1], seen
+        assert seen["headings"] == [f"{t('ui.tidy.broken')} {broken}"], seen
+        assert t("ui.tidy.system.title") not in seen["headings"]
+
+        # Uitgezet: nothing switched off yet, and it says so.
+        await page.evaluate(PICK, names[5])
+        assert await page.get_by_text(t("ui.tidy.off_none")).is_visible()
+
+        # Kept for this person: on another device the Check-up opens at Uitgezet.
+        for _ in range(50):
+            row = await hm.db.fetchone("SELECT preferences FROM people WHERE user_id = ?", (ADMIN,))
+            if row and json.loads(row["preferences"]).get("tidy_tab") == "off":
+                break
+            await asyncio.sleep(0.05)
+        await page.context.close()
+
+        phone = await open_check_up(390, 844)
+        seen = await phone.evaluate(TABS)
+        assert seen["open"] == names[5] and seen["inView"], seen  # the open tab is in view
+        assert seen["page"] <= seen["screen"], seen  # the row scrolls, the page does not
+        await phone.context.close()
         await browser.close()
