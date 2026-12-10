@@ -3,8 +3,8 @@
   // Waarom? and Ongedaan maken), notifications, your conversations with Vesta, the morning
   // briefing and the house report. Above it the same bar as in Brein (E11.36): search, Filter
   // (Soort, Ruimte, Onderdeel, Uitkomst), Periode – the last 2 days, today, yesterday, the last
-  // 7 or 30 days or one day, as far back as the house keeps it – and Groeperen (day, room,
-  // kind). How much a line shows follows the level: one sentence (2), saw · thought · did (3),
+  // 7 days or one day: a week at most (10-12-2026) – and Groeperen (day, room, kind). Each
+  // line says its date beside its time. How much a line shows follows the level: one sentence (2), saw · thought · did (3),
   // the trace (4). On top: today, and whether today is different (moved here from Huis).
   // Without groups one list in pages over the lines of the chosen period; above it how many,
   // the details a line shows and Exporteren, and an overview per kind (E11.8). An
@@ -26,7 +26,7 @@
   import { listChoice } from "../lib/device.svelte";
   import { filtered, grouped, type Chosen } from "../lib/filters";
   import { chosenColumns, pageOf, ROWS } from "../lib/lists";
-  import { byDay, dayName, groupKey, KINDS, lineKeys, logFilters, logList, logText, PERIODS, VIEWS, type LogDone, type LogItem, type Logbook } from "../lib/logbook";
+  import { byDay, dayName, groupKey, KINDS, lineKeys, logFilters, logList, logText, PERIODS, stamp, VIEWS, type LogDone, type LogItem, type Logbook } from "../lib/logbook";
   import type { Notice, Snapshot, Why } from "../lib/types";
   import type { T } from "../lib/ui";
 
@@ -98,9 +98,14 @@
     more = false;
   });
   /** The details of one line: what it has (a notification has no room), and not the time of a
-   * notification – its card shows that itself. */
+   * notification – its card shows that itself. The time with its date ("10 dec 08:22"), and
+   * of a decision the outcome without its kind: "gedaan · … · gedaan" said the same twice
+   * (the administrator, 10-12-2026). */
   function cells(item: LogItem) {
-    return columns.filter((c) => c.value(item) !== "" && !(item.type === "notice" && c.key === "time"));
+    const outcome = item.type === "done" && columns.some((c) => c.key === "outcome" && c.value(item) !== "");
+    return columns
+      .filter((c) => c.value(item) !== "" && !(item.type === "notice" && c.key === "time") && !(outcome && c.key === "kind"))
+      .map((c) => (c.key === "time" ? { ...c, value: (i: LogItem) => stamp(i.day, i.at, lang) } : c));
   }
 
   // A day that differs (E3.43): only what people really have; HouseMind sees "home day" itself.
@@ -183,7 +188,7 @@
   {:else if item.type === "notice"}
     <Cells columns={own} {item} />
     <!-- Answered elsewhere, by anyone (E10.32): it is no longer waiting, so no buttons here. -->
-    <NoticeCard notice={item} {t} handled={!item.open || !waits.has(item.id)} onaction={(action, extra) => onnotice(item, action, extra)} />
+    <NoticeCard notice={item} {t} when={stamp(item.day, item.at, lang)} handled={!item.open || !waits.has(item.id)} onaction={(action, extra) => onnotice(item, action, extra)} />
   {:else if item.type === "talk"}
     <div class="talk">
       {#if own.length}<div class="when"><Cells columns={own} {item} /></div>{/if}
@@ -261,7 +266,7 @@
     <ol>
       {#each waiting as notice (notice.id)}
         <li class="notice" data-notice={notice.id} data-proposal={notice.proposal ?? undefined}>
-          <NoticeCard {notice} {t} onaction={(action, extra) => onnotice(notice, action, extra)} />
+          <NoticeCard {notice} {t} when={stamp(notice.day, notice.at, lang)} onaction={(action, extra) => onnotice(notice, action, extra)} />
         </li>
       {/each}
     </ol>

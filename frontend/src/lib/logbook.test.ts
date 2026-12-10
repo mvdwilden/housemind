@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { filtered, grouped } from "./filters";
 import { chosenColumns, table } from "./lists";
-import { attention, byDay, othersWaiting, dayName, groupKey, KINDS, kindOf, lineKeys, lineText, logFilters, logId, logList, logText, VIEWS, type LogItem } from "./logbook";
+import { attention, byDay, othersWaiting, dayName, groupKey, KINDS, kindOf, lineKeys, lineText, logFilters, logId, logList, logText, PERIODS, stamp, VIEWS, type LogItem } from "./logbook";
 import type { Notice, ProposalView } from "./types";
 
 const when = (day: string, at: string) => ({ when: `${day}T${at}:00+02:00`, day, at });
@@ -14,6 +14,18 @@ const items: LogItem[] = [
 ];
 
 describe("the logbook (E11.34)", () => {
+  it("says the date beside the time, in the person's language (the administrator, 10-12-2026)", () => {
+    expect(stamp("2026-12-10", "08:22", "nl")).toBe("10 dec\u00a008:22");
+    expect(stamp("2026-12-10", "08:22", "en")).toBe("Dec 10\u00a008:22");
+    expect(stamp("2026-12-10", "08:22", "de")).toBe("10. Dez.\u00a008:22");
+    expect(stamp("2026-12-10", "08:22", "fr")).toBe("10 déc.\u00a008:22");
+    expect(stamp(undefined, "08:22", "nl")).toBe("08:22"); // no day known: only the time
+  });
+
+  it("goes back a week at most: no Laatste 30 dagen (the administrator, 10-12-2026)", () => {
+    expect([...PERIODS]).toEqual(["recent", "today", "yesterday", "week", "day"]);
+  });
+
   it("gives every line its own key, also lines only watched in the same second (no number)", () => {
     const watched = (text: string) => ({ ...items[2], id: null, outcome: "observed", text }) as unknown as LogItem;
     const list = [watched("Gordijnen dicht."), watched("Tuinlamp aan."), items[2], watched("Gordijnen dicht.")];

@@ -59,6 +59,7 @@ async def test_on_expert_you_see_what_you_get_and_how_long_it_is_kept(tmp_path: 
     ]
     assert [line.split(":", 1)[0] for line in snap["keepTerms"]] == [
         "7 dagen",
+        "7 dagen",  # the Logboek (10-12-2026)
         "30 dagen",
         "90 dagen",
         "2 jaar",

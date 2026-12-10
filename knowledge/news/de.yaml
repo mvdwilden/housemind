@@ -1,5 +1,13 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.37":
+  one: "Das Logbuch nennt jetzt bei jeder Zeile das Datum, und es bewahrt eine Woche auf."
+  list:
+    - "Jede Zeile im Logbuch nennt jetzt das Datum neben der Uhrzeit, etwa 10. Dez. 08:22."
+    - "Was HouseMind entschieden hat, nennt sein Ergebnis einmal: kein ‚Getan‘ mehr vor ‚erledigt‘ oder ‚nicht gemacht‘."
+    - "Unter dem Balken mit den Prüfungen steht kein Satz mehr: die Farben zeigen schon, wie weit es kam."
+    - "Das Logbuch reicht 7 Tage zurück. Was älter ist, löscht HouseMind nachts selbst; von einer Frage an die KI bleibt nur, was sie gekostet hat."
+    - "Nach dem Update musst du nichts neu einrichten."
 "0.4.36":
   one: "Ein Sensor sagt jetzt sofort, wenn niemand mehr da ist, auch eine Kamera, und das Wandtablet spricht die Sprache des Hauses."
   list:

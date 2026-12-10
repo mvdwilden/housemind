@@ -91,6 +91,7 @@ export interface Notice extends IconLook {
   kind: "emergency" | "important" | "info" | "learning";
   text: string;
   at: string;
+  day?: string; // yyyy-mm-dd in the house: Logboek shows the date beside the time (10-12-2026)
   actions: string[];
   proposal: number | null;
   labels?: Record<string, string>; // a button's own words, such as an alarm's name (E9.10)

@@ -1870,7 +1870,6 @@ ui:
       today: "Vandaag"
       yesterday: "Gisteren"
       week: "Laatste 7 dagen"
-      month: "Laatste 30 dagen"
       day: "Kies een dag…"
     group:
       day: "Dag"
@@ -2273,7 +2272,8 @@ ui:
     keep:  # how long HouseMind keeps what (E15.6)
       title: "Hoe lang HouseMind wat bewaart"
       week: "{days} dagen: meldingen ter informatie; daarna gaan ze uit de lijst."
-      month: "{days} dagen: wat er in huis gebeurde en wat HouseMind deed en waarom, gesprekken als tekst, vragen aan de AI, afgehandelde meldingen en wat camera's meldden (soort, ruimte, tijd)."
+      logbook: "{days} dagen: het Logboek. Wat HouseMind deed en waarom, gesprekken als tekst, wat het hardop zei en wat er naar de AI ging en terugkwam."
+      month: "{days} dagen: wat er in huis gebeurde, afgehandelde meldingen, wat camera's meldden (soort, ruimte, tijd) en wat de vragen aan de AI kostten."
       proposals: "{days} dagen: voorstellen en correcties."
       years: "{years} jaar: weekverslagen en energietotalen per dag."
       always: "Tot je het wist: wat HouseMind leerde, huisregels, momenten, instellingen en voorkeuren."
@@ -2283,8 +2283,8 @@ ui:
     show: "Bekijk mijn gegevens"
     level: "Je niveau: {level}"
     conversations:
-      one: "1 gesprek met {name} in de laatste 30 dagen"
-      other: "{count} gesprekken met {name} in de laatste 30 dagen"
+      one: "1 gesprek met {name} in de laatste 7 dagen"
+      other: "{count} gesprekken met {name} in de laatste 7 dagen"
     answers:
       one: "1 antwoord op een vraag"
       other: "{count} antwoorden op vragen"
@@ -3637,7 +3637,7 @@ help:
     q22: "Leert HouseMind ook van wat er al gebeurde?"
     a22: "Ja. Na je ja op leren leest HouseMind één keer wat Home Assistant bewaarde, meestal 10 dagen. Dat blijft in huis en brengt iets hooguit tot Voorstellen. In Huisinstellingen staan ‘Leer ook van de historie in Home Assistant’ en ‘Opnieuw inlezen’."
     q23: "Wat staat er in Logboek?"
-    a23: "Bovenaan staat ‘Wacht op jou’: de meldingen die nog op je wachten, met hun knoppen. Het cijfer bij Logboek in het menu telt precies die, niet wat nieuw is. Daaronder alles wat er gebeurde, 30 dagen terug, met je eigen gesprekken. Met Filter kies je Gedaan, Alleen bekeken, Meldingen of Gesprekken, met Periode bijvoorbeeld Vandaag. Bij wat HouseMind deed staan ‘Waarom?’ en ‘Ongedaan maken’. Beheerders zien bij AI ‘Bekijk wat er verstuurd en ontvangen is’: de opdracht (waarom HouseMind het vraagt en welk antwoord het wil), wat er verstuurd is en het antwoord."
+    a23: "Bovenaan staat ‘Wacht op jou’: de meldingen die nog op je wachten, met hun knoppen. Het cijfer bij Logboek in het menu telt precies die, niet wat nieuw is. Daaronder alles wat er gebeurde, 7 dagen terug, met je eigen gesprekken; elke regel noemt de datum en de tijd. Met Filter kies je Gedaan, Alleen bekeken, Meldingen of Gesprekken, met Periode bijvoorbeeld Vandaag. Bij wat HouseMind deed staan ‘Waarom?’ en ‘Ongedaan maken’. Beheerders zien bij AI ‘Bekijk wat er verstuurd en ontvangen is’: de opdracht (waarom HouseMind het vraagt en welk antwoord het wil), wat er verstuurd is en het antwoord."
     q24: "Hoe begin ik opnieuw, of zet ik alles terug naar de fabrieksinstellingen?"
     a24: "Als beheerder: Huisinstellingen › Opnieuw beginnen. ‘Kennismaking opnieuw’ loopt de kennismaking nog eens door. ‘Opnieuw leren’ vergeet wat HouseMind leerde; je huisregels blijven. ‘Terug naar fabrieksinstellingen’ wist alles; daarna richt je het opnieuw in met ‘Inrichten’. Noodreacties blijven werken."
     q25: "Hoe zet ik de vakantie- of gastenstand aan?"
@@ -4076,7 +4076,7 @@ privacy:
   title: "Privacyverklaring"
   intro: "HouseMind draait helemaal in je eigen Home Assistant. Wat het leert en bewaart, blijft in je huis. Er gaat alleen iets naar buiten als een beheerder daar ja op zegt, of als je een melding op je telefoon wilt."
   stored_title: "Wat HouseMind bewaart, en hoe lang"
-  stored: "- Wat er in huis gebeurt: lampen, gordijnen, verwarming, wie er thuis is, en wat HouseMind deed en waarom. Dat blijft 30 dagen. Daarna blijven alleen samenvattingen over, zoals geleerde gewoontes en dagtotalen.\n- Je gesprekken met HouseMind, getypt of via de spraakassistent, als tekst. Nooit opnames. Ook 30 dagen.\n- Wat HouseMind leerde, je huisregels, momenten, instellingen en voorkeuren: tot je ze verwijdert.\n- Meldingen en voorstellen: een informatiemelding gaat na een week uit de lijst, afgehandelde meldingen worden na 30 dagen gewist en voorstellen na 90 dagen. Weekverslagen en energietotalen blijven 2 jaar.\n- Een sleutel voor een AI-dienst wordt versleuteld bewaard in de eigen opslag van de App. Wat hem opent, staat daar ook: wie die opslag of een back-up heeft, kan hem lezen. Hij komt nooit in een logboek of in het diagnosepakket.\nAlles staat in de eigen opslag van de App in Home Assistant en gaat mee in de back-ups van Home Assistant."
+  stored: "- Wat er in huis gebeurt: lampen, gordijnen, verwarming, wie er thuis is. Dat blijft 30 dagen. Daarna blijven alleen samenvattingen over, zoals geleerde gewoontes en dagtotalen.\n- Het Logboek: wat HouseMind deed en waarom, en je gesprekken met HouseMind, getypt of via de spraakassistent, als tekst. Nooit opnames. Dat blijft 7 dagen; van een vraag aan de AI blijven daarna alleen de kosten, 30 dagen.\n- Wat HouseMind leerde, je huisregels, momenten, instellingen en voorkeuren: tot je ze verwijdert.\n- Meldingen en voorstellen: een informatiemelding gaat na een week uit de lijst, afgehandelde meldingen worden na 30 dagen gewist en voorstellen na 90 dagen. Weekverslagen en energietotalen blijven 2 jaar.\n- Een sleutel voor een AI-dienst wordt versleuteld bewaard in de eigen opslag van de App. Wat hem opent, staat daar ook: wie die opslag of een back-up heeft, kan hem lezen. Hij komt nooit in een logboek of in het diagnosepakket.\nAlles staat in de eigen opslag van de App in Home Assistant en gaat mee in de back-ups van Home Assistant."
   out_title: "Wat er naar buiten gaat, en waarom"
   out: "- Standaard alleen de kennisupdates hieronder; daarbij gaat niets over je huis mee. Verder werkt HouseMind zonder internet.\n- AI, alleen als een beheerder dat aanzet en toestemming geeft: een korte vraag met neutrale namen, zoals 'lamp 3' of 'slaapkamer 2'. Om je huis te begrijpen ook de soort, het merk en het type van een apparaat, hoe de integratie een entiteit zelf noemt (zoals 'Child Lock'; nooit een naam die jullie gaven), en de naam van een ruimte zonder namen van mensen. Bij een vraag aan {name} mag de AI ook opzoeken hoe het in een ruimte is, wat HouseMind deed en waarom, en een samenvatting van hooguit 7 dagen, ook met neutrale namen. Nooit namen van mensen, je adres, je locatie, agenda-inhoud of geluid. Alleen de AI van Home Assistant in huis mag een camerabeeld beschrijven, als een beheerder dat aanzet; het beeld blijft in huis. De gekozen AI-dienst verwerkt de vraag volgens zijn eigen voorwaarden. Op niveau Expert zie je elke verstuurde vraag.\n- Doorsturen in de spraakassistent, alleen met toestemming: een vraag die HouseMind niet zelf kan beantwoorden, gaat naar de AI of assistent die de beheerder koos.\n- Kennisupdates: HouseMind haalt nieuwe kennis op over apparaatsoorten, landen en talen. Er gaat niets over je huis mee. Een beheerder kan dit uitzetten.\n- Meldingen op je telefoon gaan via de meldingen van Home Assistant. De tekst gaat daarbij via de meldingsdienst van je telefoon.\n- Spraak: wat je tegen {name} zegt en wat zij zegt, gaat via de spraakassistent van Home Assistant. Werkt die met een clouddienst, dan gaat je stem naar die dienst; HouseMind zegt het als dat zo is. Met Piper, Whisper of een andere lokale spraakdienst blijft alles in huis.\n- De agenda: HouseMind leest de agenda van Home Assistant alleen na een ja van een beheerder, voor de afvalherinnering, de ochtendbriefing en dagen die anders zijn. Wat erin staat, blijft in huis.\n- Het diagnosepakket gaat alleen weg als je het zelf deelt. Namen en apparaten zijn daarin vervangen door neutrale labels."
   see_title: "Wie wat ziet"

@@ -161,7 +161,7 @@ from housemind.knowledge.matcher import recognise
 from housemind.knowledge.roles import EntityRole, entity_role
 from housemind.knowledge.themes import Schemes, load_schemes, signature
 from housemind.memory import snapshots
-from housemind.memory.database import Database, MigrationError
+from housemind.memory.database import LOGBOOK_DAYS, Database, MigrationError
 from housemind.parts.automations import AutomationsPart
 from housemind.parts.daylight import DaylightPart
 from housemind.parts.emergencies import EmergenciesPart
@@ -2832,7 +2832,7 @@ class HouseMind(
         row = await self.db.fetchone("SELECT * FROM people WHERE user_id = ?", (user_id,))
         if row is None:
             return {"known": False}
-        since = (self.clock.now() - timedelta(days=30)).isoformat()
+        since = (self.clock.now() - timedelta(days=LOGBOOK_DAYS)).isoformat()
         talks = await self.db.fetchone(
             "SELECT count(*) AS n FROM conversations WHERE user_id = ? AND at >= ?",
             (user_id, since),

@@ -23,7 +23,14 @@ T = TypeVar("T")
 
 
 # table, which rows, kept for how many days (E15.7, H6.3)
-KEEP_DAYS = 30  # raw events, decisions, conversations … (E15.7)
+KEEP_DAYS = 30  # raw events, handled notifications, camera detections … (E15.7)
+# What only the Logboek shows goes after a week (the administrator, 10-12-2026: "Het logboek
+# hoeft niet meer dan 7 dagen te zijn ... alles wat ouder is, mag automatisch weggegooid
+# worden"): what HouseMind did and why, conversations, what it said aloud, parts and the alarm
+# turned on and off. Of a question to an AI only its cost stays the 30 days, for the monthly
+# budget; what was sent and what came back goes after the week too (E15.7, E11.36).
+LOGBOOK_DAYS = 7
+LOGBOOK = ("decisions", "conversations", "spoken", "part_changes", "alarm_log")
 KEEP_LONGER = (
     ("proposals", "status != 'open' AND at < ?", 90),
     ("notifications", "resolved_at IS NOT NULL AND resolved_at < ?", 30),
@@ -290,19 +297,23 @@ class Database:
     async def cleanup(self, now: datetime, keep_days: int = KEEP_DAYS) -> dict[str, int]:
         """Remove raw data older than ``keep_days``. Learned summaries are kept."""
         cutoff = (now - timedelta(days=keep_days)).isoformat()
+        week = (now - timedelta(days=LOGBOOK_DAYS)).isoformat()
         removed = {}
         for table in (
             "events",
-            "decisions",
-            "conversations",
             "presence_history",
             "ai_log",
             "detections",
-            "part_changes",  # parts turned off and on (E4.3)
-            "alarm_log",  # the alarm on, off and gone off (E9.12)
             "thumbs",  # from before they left the app (B-505): gone after the same days
         ):
             removed[table] = await self.execute(f"DELETE FROM {table} WHERE at < ?", (cutoff,))  # noqa: S608
+        for table in LOGBOOK:  # the Logboek: a week (E11.36)
+            removed[table] = await self.execute(f"DELETE FROM {table} WHERE at < ?", (week,))  # noqa: S608
+        removed["ai_words"] = await self.execute(
+            "UPDATE ai_log SET sent = '', received = '', instruction = NULL "
+            "WHERE at < ? AND (sent != '' OR received != '' OR instruction IS NOT NULL)",
+            (week,),
+        )
         removed["energy_quarters"] = await self.execute(
             "DELETE FROM energy_quarters WHERE start < ?", (cutoff,)
         )
@@ -312,8 +323,7 @@ class Database:
             "AND (back_at IS NULL OR back_at < ?)",
             (cutoff, cutoff),
         )
-        removed["spoken"] = await self.execute("DELETE FROM spoken WHERE at < ?", (cutoff,))
-        # What Vesta said to whom goes after 30 days like the conversations (E15.6); the last
+        # What Vesta said to whom goes after 30 days (E15.6); the last
         # line per person and topic stays, so what was told once is not told again.
         removed["vesta_said"] = await self.execute(
             "DELETE FROM vesta_said WHERE at < ? AND id NOT IN "

@@ -65,7 +65,7 @@ from housemind.knowledge.catalog import Step
 from housemind.knowledge.labels import automation_hint, category_names, entity_hint, label_names
 from housemind.knowledge.matcher import recognise
 from housemind.knowledge.roles import EntityRole, entity_role
-from housemind.memory.database import KEEP_DAYS, KEEP_LONGER
+from housemind.memory.database import KEEP_DAYS, KEEP_LONGER, LOGBOOK_DAYS
 from housemind.parts.proof import PROOF_KEYS, READY
 from housemind.runtime import DOMAINS, LEVELS, RESIDENT_TOP_LEVEL, HouseMind
 from housemind.safety.gate import Decision, Layer, Outcome
@@ -427,6 +427,7 @@ def keep_terms(lang: str, hm: HouseMind) -> list[str]:
     longer = {table: days for table, _, days in KEEP_LONGER}
     return [
         t(lang, "ui.my_data.keep.week", days=INFO_KEEP.days),
+        t(lang, "ui.my_data.keep.logbook", days=LOGBOOK_DAYS),  # the Logboek: a week
         t(lang, "ui.my_data.keep.month", days=KEEP_DAYS),
         t(lang, "ui.my_data.keep.proposals", days=longer["proposals"]),
         t(lang, "ui.my_data.keep.years", years=round(longer["reports"] / 365)),
@@ -1097,6 +1098,8 @@ def notice_item(
         "kind": row["kind"],
         "text": notice_text(hm.languages, lang, text_key, params, skip),
         "at": _local(hm, datetime.fromisoformat(row["at"])).strftime("%H:%M"),
+        # Its day too: Logboek shows the date beside the time (10-12-2026).
+        "day": _local(hm, datetime.fromisoformat(row["at"])).date().isoformat(),
         "actions": actions if open_ else [],
         "proposal": proposal,
         **({"labels": labels} if labels else {}),

@@ -22,7 +22,7 @@ export interface LogDone extends Omit<MindItem, "at">, When {
   undo: boolean;
   part?: string; // lighting, covers …, for Filter (E11.36)
 }
-export interface LogNotice extends Omit<Notice, "at">, When {
+export interface LogNotice extends Omit<Notice, "at" | "day">, When {
   type: "notice";
   open: boolean;
 }
@@ -97,7 +97,9 @@ export interface Logbook {
 
 export type LogKind = "done" | "watched" | "notices" | "talks" | "ai";
 export const KINDS: LogKind[] = ["done", "watched", "notices", "talks", "ai"];
-export const PERIODS = ["recent", "today", "yesterday", "week", "month", "day"] as const;
+// A week at most (the administrator, 10-12-2026: "Het logboek hoeft niet meer dan 7 dagen te
+// zijn"): no Laatste 30 dagen, and Kies een dag goes back as far as the house keeps it.
+export const PERIODS = ["recent", "today", "yesterday", "week", "day"] as const;
 export const VIEWS = ["none", "day", "room"] as const; // none: one list in pages (E11.8); no per kind: Filter › Soort does that (QA 3)
 
 /** Gedaan · Alleen bekeken · Meldingen · Gesprekken. What HouseMind only watched stays apart
@@ -196,6 +198,16 @@ export function byDay(items: LogItem[]): { day: string; items: LogItem[] }[] {
     else days.push({ day: item.day, items: [item] });
   }
   return days;
+}
+
+/** The date beside the time of a line (the administrator, 10-12-2026: "In logboek zou ik ook
+ * graag de datum erbij willen hebben, naast de tijd"): "10 dec 08:22", in the person's language.
+ * ``day`` is the house's own day; without one, only the time. */
+export function stamp(day: string | undefined, at: string, lang: string): string {
+  if (!day) return at;
+  const date = new Date(`${day}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return at;
+  return `${date.toLocaleDateString(lang, { day: "numeric", month: "short" })}\u00a0${at}`;
 }
 
 /** "today", "yesterday" or the date in words, in the person's language. */

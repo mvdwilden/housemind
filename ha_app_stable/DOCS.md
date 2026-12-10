@@ -285,8 +285,8 @@ HouseMind runs entirely in your own Home Assistant. What it learns and keeps sta
 
 **What HouseMind keeps, and for how long**
 
-- What happens in the house: lights, curtains, heating, who is home, and what HouseMind did and why. This is kept for 30 days. After that only summaries remain, such as learned habits and daily totals.
-- Your conversations with HouseMind, typed or through the voice assistant, as text. Never recordings. Also 30 days.
+- What happens in the house: lights, curtains, heating, who is home. This is kept for 30 days. After that only summaries remain, such as learned habits and daily totals.
+- The Logbook: what HouseMind did and why, and your conversations with HouseMind, typed or through the voice assistant, as text. Never recordings. This is kept for 7 days; of a question to the AI only its cost then stays, for 30 days.
 - What HouseMind learned, your house rules, moments, settings and preferences: until you remove them.
 - Messages and proposals: an information message leaves the list after a week, settled messages are deleted after 30 days and proposals after 90 days. Weekly reports and energy totals are kept for 2 years.
 - A key for an AI service is stored encrypted in the App's own storage. What unlocks it is kept there too: whoever has that storage or a backup can read it. It never appears in a log or in the diagnostics package.

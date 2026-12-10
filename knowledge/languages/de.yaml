@@ -1871,7 +1871,6 @@ ui:
       today: "Heute"
       yesterday: "Gestern"
       week: "Letzte 7 Tage"
-      month: "Letzte 30 Tage"
       day: "Tag wählen…"
     group:
       day: "Tag"
@@ -2274,7 +2273,8 @@ ui:
     keep:  # how long HouseMind keeps what (E15.6)
       title: "Wie lange HouseMind was aufbewahrt"
       week: "{days} Tage: Meldungen zur Information; danach verschwinden sie aus der Liste."
-      month: "{days} Tage: was im Haus geschah und was HouseMind tat und warum, Gespräche als Text, Fragen an die KI, erledigte Meldungen und was Kameras meldeten (Art, Raum, Zeit)."
+      logbook: "{days} Tage: das Logbuch. Was HouseMind tat und warum, Gespräche als Text, was es laut sagte und was an die KI ging und zurückkam."
+      month: "{days} Tage: was im Haus geschah, erledigte Meldungen, was Kameras meldeten (Art, Raum, Zeit) und was die Fragen an die KI kosteten."
       proposals: "{days} Tage: Vorschläge und Korrekturen."
       years: "{years} Jahre: Wochenberichte und Energiesummen pro Tag."
       always: "Bis du es löschst: was HouseMind gelernt hat, Hausregeln, Momente, Einstellungen und Vorlieben."
@@ -2284,8 +2284,8 @@ ui:
     show: "Meine Daten ansehen"
     level: "Deine Stufe: {level}"
     conversations:
-      one: "1 Gespräch mit {name} in den letzten 30 Tagen"
-      other: "{count} Gespräche mit {name} in den letzten 30 Tagen"
+      one: "1 Gespräch mit {name} in den letzten 7 Tagen"
+      other: "{count} Gespräche mit {name} in den letzten 7 Tagen"
     answers:
       one: "1 Antwort auf eine Frage"
       other: "{count} Antworten auf Fragen"
@@ -3641,7 +3641,7 @@ help:
     q22: "Lernt HouseMind auch aus dem, was schon passiert ist?"
     a22: "Ja. Nach deinem Ja zum Lernen liest HouseMind einmal, was Home Assistant aufbewahrt hat, meist 10 Tage. Das bleibt im Haus und bringt etwas höchstens bis Vorschlagen. In den Hauseinstellungen stehen ‚Auch aus der Historie in Home Assistant lernen‘ und ‚Neu einlesen‘."
     q23: "Was steht im Logbuch?"
-    a23: "Oben steht ‚Wartet auf dich‘: die Benachrichtigungen, die noch auf dich warten, mit ihren Knöpfen. Die Zahl bei Logbuch im Menü zählt genau diese, nicht was neu ist. Darunter alles, was passiert ist, 30 Tage zurück, mit deinen eigenen Gesprächen. Mit Filter wählst du Getan, Nur beobachtet, Benachrichtigungen oder Gespräche, mit Zeitraum etwa Heute. Bei dem, was HouseMind tat, stehen ‚Warum?‘ und ‚Rückgängig‘. Administratoren sehen bei KI ‚Ansehen, was gesendet und empfangen wurde‘: den Auftrag (warum HouseMind fragt und welche Antwort es möchte), was gesendet wurde und die Antwort."
+    a23: "Oben steht ‚Wartet auf dich‘: die Benachrichtigungen, die noch auf dich warten, mit ihren Knöpfen. Die Zahl bei Logbuch im Menü zählt genau diese, nicht was neu ist. Darunter alles, was passiert ist, 7 Tage zurück, mit deinen eigenen Gesprächen; jede Zeile nennt Datum und Uhrzeit. Mit Filter wählst du Getan, Nur beobachtet, Benachrichtigungen oder Gespräche, mit Zeitraum etwa Heute. Bei dem, was HouseMind tat, stehen ‚Warum?‘ und ‚Rückgängig‘. Administratoren sehen bei KI ‚Ansehen, was gesendet und empfangen wurde‘: den Auftrag (warum HouseMind fragt und welche Antwort es möchte), was gesendet wurde und die Antwort."
     q24: "Wie beginne ich neu oder setze alles auf die Werkseinstellungen zurück?"
     a24: "Als Administrator: Hauseinstellungen › Neu beginnen. ‚Einführung noch einmal‘ geht die Einführung noch einmal durch. ‚Neu lernen‘ lässt HouseMind vergessen, was es gelernt hat; deine Hausregeln bleiben. ‚Zurück auf Werkseinstellungen‘ löscht alles; danach richtest du es mit ‚Einrichten‘ neu ein. Notfallreaktionen funktionieren weiter."
     q25: "Wie schalte ich den Urlaubs- oder Gästemodus ein?"
@@ -4080,7 +4080,7 @@ privacy:
   title: "Datenschutzerklärung"
   intro: "HouseMind läuft ganz in deinem eigenen Home Assistant. Was es lernt und speichert, bleibt in deinem Haus. Nach außen geht nur etwas, wenn ein Administrator Ja dazu sagt oder wenn du eine Meldung auf deinem Telefon möchtest."
   stored_title: "Was HouseMind speichert, und wie lange"
-  stored: "- Was im Haus passiert: Licht, Vorhänge, Heizung, wer zu Hause ist, und was HouseMind getan hat und warum. Das bleibt 30 Tage. Danach bleiben nur Zusammenfassungen, etwa gelernte Gewohnheiten und Tagessummen.\n- Deine Gespräche mit HouseMind, getippt oder über den Sprachassistenten, als Text. Nie Aufnahmen. Ebenfalls 30 Tage.\n- Was HouseMind gelernt hat, deine Hausregeln, Momente, Einstellungen und Vorlieben: bis du sie löschst.\n- Meldungen und Vorschläge: Eine Infomeldung verschwindet nach einer Woche aus der Liste, erledigte Meldungen werden nach 30 Tagen gelöscht und Vorschläge nach 90 Tagen. Wochenberichte und Energiesummen bleiben 2 Jahre.\n- Ein Schlüssel für einen KI-Dienst wird verschlüsselt im eigenen Speicher der App gespeichert. Was ihn öffnet, liegt dort auch: Wer diesen Speicher oder ein Backup hat, kann ihn lesen. Er erscheint nie in einem Protokoll oder im Diagnosepaket.\nAlles liegt im eigenen Speicher der App in Home Assistant und ist Teil der Sicherungen von Home Assistant."
+  stored: "- Was im Haus passiert: Licht, Vorhänge, Heizung, wer zu Hause ist. Das bleibt 30 Tage. Danach bleiben nur Zusammenfassungen, etwa gelernte Gewohnheiten und Tagessummen.\n- Das Logbuch: was HouseMind getan hat und warum, und deine Gespräche mit HouseMind, getippt oder über den Sprachassistenten, als Text. Nie Aufnahmen. Das bleibt 7 Tage; von einer Frage an die KI bleiben danach nur die Kosten, 30 Tage.\n- Was HouseMind gelernt hat, deine Hausregeln, Momente, Einstellungen und Vorlieben: bis du sie löschst.\n- Meldungen und Vorschläge: Eine Infomeldung verschwindet nach einer Woche aus der Liste, erledigte Meldungen werden nach 30 Tagen gelöscht und Vorschläge nach 90 Tagen. Wochenberichte und Energiesummen bleiben 2 Jahre.\n- Ein Schlüssel für einen KI-Dienst wird verschlüsselt im eigenen Speicher der App gespeichert. Was ihn öffnet, liegt dort auch: Wer diesen Speicher oder ein Backup hat, kann ihn lesen. Er erscheint nie in einem Protokoll oder im Diagnosepaket.\nAlles liegt im eigenen Speicher der App in Home Assistant und ist Teil der Sicherungen von Home Assistant."
   out_title: "Was nach außen geht, und warum"
   out: "- Standardmäßig nur die Wissensupdates unten; dabei geht nichts über dein Haus mit. Sonst funktioniert HouseMind ohne Internet.\n- KI, nur wenn ein Administrator sie einschaltet und zustimmt: eine kurze Frage mit neutralen Namen, etwa 'Lampe 3' oder 'Schlafzimmer 2'. Um dein Zuhause zu verstehen auch Art, Marke und Typ eines Geräts, wie die Integration eine Entität selbst nennt (etwa 'Child Lock'; nie ein Name, den ihr vergeben habt), und den Namen eines Raums ohne Namen von Menschen. Bei einer Frage an {name} darf die KI auch nachschauen, wie es in einem Raum ist, was HouseMind tat und warum, und eine Zusammenfassung von höchstens 7 Tagen, ebenfalls mit neutralen Namen. Nie Namen von Menschen, deine Adresse, dein Standort, Kalenderinhalte oder Ton. Nur die KI von Home Assistant im Haus darf ein Kamerabild beschreiben, wenn ein Administrator es einschaltet; das Bild bleibt im Haus. Der gewählte KI-Dienst verarbeitet die Frage nach seinen eigenen Bedingungen. Auf der Stufe Experte siehst du jede gesendete Frage.\n- Weiterleiten im Sprachassistenten, nur mit Zustimmung: Eine Frage, die HouseMind nicht selbst beantworten kann, geht an die KI oder den Assistenten, den der Administrator gewählt hat.\n- Wissensupdates: HouseMind holt neues Wissen über Gerätearten, Länder und Sprachen. Über dein Haus geht nichts mit. Ein Administrator kann das ausschalten.\n- Meldungen auf deinem Telefon laufen über die Benachrichtigungen von Home Assistant. Der Text geht dabei über den Benachrichtigungsdienst deines Telefons.\n- Sprache: Was du zu {name} sagst und was sie sagt, läuft über den Sprachassistenten von Home Assistant. Nutzt er einen Cloud-Dienst, geht deine Stimme an diesen Dienst; HouseMind sagt dir, wenn das so ist. Mit Piper, Whisper oder einem anderen lokalen Sprachdienst bleibt alles im Haus.\n- Der Kalender: HouseMind liest den Kalender von Home Assistant nur nach einem Ja eines Administrators, für die Müllerinnerung, das Morgenbriefing und Tage, die anders sind. Was darin steht, bleibt im Haus.\n- Das Diagnosepaket geht nur raus, wenn du es selbst teilst. Namen und Geräte darin sind durch neutrale Bezeichnungen ersetzt."
   see_title: "Wer was sieht"

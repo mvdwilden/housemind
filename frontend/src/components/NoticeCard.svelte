@@ -15,8 +15,9 @@
     t: T;
     onaction: (action: string, extra?: Record<string, unknown>) => void;
     handled?: boolean; // in Logboek: it was answered or put away
+    when?: string; // in Logboek the date beside the time (10-12-2026); else the time
   }
-  let { notice, t, onaction, handled = false }: Props = $props();
+  let { notice, t, onaction, handled = false, when }: Props = $props();
   // Kind → state look, so every kind has a colour, a shape and a word (E11.21).
   const LOOK = { emergency: ORB_LOOKS.emergency, important: ORB_LOOKS.attention, info: ORB_LOOKS.calm, learning: ORB_LOOKS.learning };
   const look = $derived(LOOK[notice.kind]);
@@ -47,7 +48,7 @@
 
 <article class="notice" class:handled={handled || !!notice.hidden} style:--kind={look.color}>
   <p class="meta">
-    <Glyph shape={look.shape} color={look.color} deep={look.deep} /> {t(`ui.notifications.kind.${notice.kind}`)} · {notice.at}{handled ? ` · ${t("ui.logbook.handled")}` : ""}
+    <Glyph shape={look.shape} color={look.color} deep={look.deep} /> {t(`ui.notifications.kind.${notice.kind}`)} · {when ?? notice.at}{handled ? ` · ${t("ui.logbook.handled")}` : ""}
     {#if notice.hidden === "muted"}<span class="pill">{t("ui.notice.not_shown")}</span>{/if}
     {#if notice.hidden === "later" && notice.laterUntil}<span class="pill">{t("ui.notice.later_until", { at: notice.laterUntil })}</span>{/if}
   </p>

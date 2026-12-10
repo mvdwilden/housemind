@@ -1,9 +1,11 @@
 <script lang="ts">
   // The gate's six checks of one decision as a bar (the administrator, 30-11-2026: the list of
   // checks under "De controles" could be "mooier, bijvoorbeeld een balkje met een soort
-  // voortgang"). Green: passed; orange with ✕: where it stopped; grey: not reached. One line
-  // under it says how far it came; why it stopped is in the line above it, once. A tap on a
-  // check says in one sentence what it means. On Expert, as the list was.
+  // voortgang"). Green: passed; orange with ✕: where it stopped; grey: not reached. No line
+  // under it (10-12-2026: "6 van 6 goed" or "Gestopt bij Nu" is what the bar shows already);
+  // how far it came is only in its name for a screen reader, and why it stopped is in the line
+  // above it, once. A tap on a check says in one sentence what it means. On Expert, as the
+  // list was.
   import type { T } from "../lib/ui";
 
   interface Check { name: string; state: "ok" | "stop" | "none"; means?: string }
@@ -31,7 +33,6 @@
       </li>
     {/each}
   </ol>
-  <p class="summary"><strong>{summary}</strong></p>
   {#if open !== null && checks[open]?.means}
     <p class="means" aria-live="polite"><strong>{checks[open].name}:</strong> {checks[open].means}</p>
   {/if}
@@ -48,7 +49,6 @@
   .ok .name { color: var(--text); }
   .stop .name { color: var(--important); font-weight: 600; }
   .steps button[aria-pressed="true"] .name { text-decoration: underline; text-underline-offset: 3px; }
-  .summary, .means { margin: 0; }
-  .summary strong { color: var(--text); font-weight: 600; }
+  .means { margin: 0; }
   .means strong { font-weight: 600; }
 </style>

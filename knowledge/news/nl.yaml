@@ -1,5 +1,13 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.37":
+  one: "Het Logboek zegt nu bij elke regel de datum, en het bewaart een week."
+  list:
+    - "Elke regel in het Logboek noemt nu de datum naast de tijd, zoals 10 dec 08:22."
+    - "Wat HouseMind besliste, zegt de uitkomst één keer: geen ‘Gedaan’ meer vóór ‘gedaan’ of ‘niet gedaan’."
+    - "Onder de balk met controles staat geen zin meer: de kleuren laten al zien hoe ver het kwam."
+    - "Het Logboek gaat 7 dagen terug. Wat ouder is, gooit HouseMind ’s nachts zelf weg; van een vraag aan de AI blijft alleen wat ze kostte."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.36":
   one: "Een sensor zegt het nu meteen als er niemand meer is, ook een camera, en de wandtablet spreekt de taal van het huis."
   list:

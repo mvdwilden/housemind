@@ -1871,7 +1871,6 @@ ui:
       today: "Today"
       yesterday: "Yesterday"
       week: "Last 7 days"
-      month: "Last 30 days"
       day: "Pick a day…"
     group:
       day: "Day"
@@ -2274,7 +2273,8 @@ ui:
     keep:  # how long HouseMind keeps what (E15.6)
       title: "How long HouseMind keeps what"
       week: "{days} days: notifications for information; then they leave the list."
-      month: "{days} days: what happened in the house and what HouseMind did and why, conversations as text, questions to the AI, handled notifications and what cameras reported (kind, room, time)."
+      logbook: "{days} days: the Logbook. What HouseMind did and why, conversations as text, what it said aloud and what went to the AI and came back."
+      month: "{days} days: what happened in the house, handled notifications, what cameras reported (kind, room, time) and what the questions to the AI cost."
       proposals: "{days} days: proposals and corrections."
       years: "{years} years: weekly reports and energy totals per day."
       always: "Until you delete it: what HouseMind learned, house rules, moments, settings and preferences."
@@ -2284,8 +2284,8 @@ ui:
     show: "Show my data"
     level: "Your level: {level}"
     conversations:
-      one: "1 conversation with {name} in the last 30 days"
-      other: "{count} conversations with {name} in the last 30 days"
+      one: "1 conversation with {name} in the last 7 days"
+      other: "{count} conversations with {name} in the last 7 days"
     answers:
       one: "1 answer to a question"
       other: "{count} answers to questions"
@@ -3640,7 +3640,7 @@ help:
     q22: "Does HouseMind also learn from what already happened?"
     a22: "Yes. After your yes to learning, HouseMind reads once what Home Assistant kept, usually 10 days. It stays in the house and brings something to Propose at most. In House settings you'll find ‘Also learn from the history in Home Assistant’ and ‘Read again’."
     q23: "What is in Logbook?"
-    a23: "On top is ‘Waiting for you’: the notifications still waiting for you, with their buttons. The number at Logbook in the menu counts exactly those, not what is new. Below it everything that happened, 30 days back, with your own conversations. With Filter you choose Done, Only watched, Notifications or Conversations, with Period for example Today. What HouseMind did has ‘Why?’ and ‘Undo’. Administrators see under AI ‘See what was sent and received’: the instruction (why HouseMind asks and what answer it wants), what was sent and the answer."
+    a23: "On top is ‘Waiting for you’: the notifications still waiting for you, with their buttons. The number at Logbook in the menu counts exactly those, not what is new. Below it everything that happened, 7 days back, with your own conversations; each line gives the date and the time. With Filter you choose Done, Only watched, Notifications or Conversations, with Period for example Today. What HouseMind did has ‘Why?’ and ‘Undo’. Administrators see under AI ‘See what was sent and received’: the instruction (why HouseMind asks and what answer it wants), what was sent and the answer."
     q24: "How do I start again, or go back to the factory settings?"
     a24: "As an administrator: House settings › Start again. ‘Introduction again’ walks through the introduction once more. ‘Learn again’ makes HouseMind forget what it learned; your house rules stay. ‘Back to factory settings’ erases everything; then you set it up again with ‘Set up’. Emergency reactions keep working."
     q25: "How do I turn on the vacation or guest mode?"
@@ -4079,7 +4079,7 @@ privacy:
   title: "Privacy statement"
   intro: "HouseMind runs entirely in your own Home Assistant. What it learns and keeps stays in your house. Something only goes out when an administrator says yes to it, or when you want a message on your phone."
   stored_title: "What HouseMind keeps, and for how long"
-  stored: "- What happens in the house: lights, curtains, heating, who is home, and what HouseMind did and why. This is kept for 30 days. After that only summaries remain, such as learned habits and daily totals.\n- Your conversations with HouseMind, typed or through the voice assistant, as text. Never recordings. Also 30 days.\n- What HouseMind learned, your house rules, moments, settings and preferences: until you remove them.\n- Messages and proposals: an information message leaves the list after a week, settled messages are deleted after 30 days and proposals after 90 days. Weekly reports and energy totals are kept for 2 years.\n- A key for an AI service is stored encrypted in the App's own storage. What unlocks it is kept there too: whoever has that storage or a backup can read it. It never appears in a log or in the diagnostics package.\nEverything is in the App's own storage in Home Assistant and is part of Home Assistant's backups."
+  stored: "- What happens in the house: lights, curtains, heating, who is home. This is kept for 30 days. After that only summaries remain, such as learned habits and daily totals.\n- The Logbook: what HouseMind did and why, and your conversations with HouseMind, typed or through the voice assistant, as text. Never recordings. This is kept for 7 days; of a question to the AI only its cost then stays, for 30 days.\n- What HouseMind learned, your house rules, moments, settings and preferences: until you remove them.\n- Messages and proposals: an information message leaves the list after a week, settled messages are deleted after 30 days and proposals after 90 days. Weekly reports and energy totals are kept for 2 years.\n- A key for an AI service is stored encrypted in the App's own storage. What unlocks it is kept there too: whoever has that storage or a backup can read it. It never appears in a log or in the diagnostics package.\nEverything is in the App's own storage in Home Assistant and is part of Home Assistant's backups."
   out_title: "What goes out, and why"
   out: "- By default only the knowledge updates below; nothing about your house goes along. Otherwise HouseMind works without internet.\n- AI, only when an administrator turns it on and gives consent: a short question with neutral names, such as 'lamp 3' or 'bedroom 2'. To understand your home also a device's kind, make and model, what the integration itself calls an entity (such as 'Child Lock'; never a name you gave), and a room's name without people's names. For a question to {name}, the AI may also look up how a room is, what HouseMind did and why, and a summary of at most 7 days, also with neutral names. Never names of people, your address, your location, calendar contents or sound. Only the AI of Home Assistant in the house may describe a camera image, if an administrator turns this on; the image stays in the house. The chosen AI service handles the question under its own terms. At the Expert level you can see every question that was sent.\n- Forwarding in the voice assistant, only with consent: a question HouseMind cannot answer itself goes to the AI or assistant the administrator chose.\n- Knowledge updates: HouseMind fetches new knowledge about device types, countries and languages. Nothing about your house goes along. An administrator can turn this off.\n- Messages on your phone go through Home Assistant's notifications. On the way, the text passes through your phone's notification service.\n- Speech: what you say to {name} and what she says goes through Home Assistant's voice assistant. If that uses a cloud service, your voice goes to that service; HouseMind tells you when it does. With Piper, Whisper or another local speech service everything stays in the house.\n- The calendar: HouseMind reads Home Assistant's calendar only after an administrator's yes, for the waste reminder, the morning briefing and days that are different. What is in it stays in the house.\n- The diagnostics package only goes out when you share it yourself. Names and devices in it are replaced by neutral labels."
   see_title: "Who sees what"

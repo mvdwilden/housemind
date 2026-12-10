@@ -124,10 +124,10 @@ async def test_the_logbook_keeps_every_decision_also_after_a_restart(tmp_path: P
 
 async def test_a_period_shows_older_days_as_far_as_the_house_keeps_them(tmp_path: Path) -> None:
     """The administrator's wish (E11.36): Logboek with search, Filter and Groeperen as in Brein,
-    and a period. By default the last two days, as always; Laatste 7 dagen, Laatste 30 dagen
-    and one chosen day show older lines – asked from the database, through the same message
-    the app sends – each line with its part for Filter. Older than the 30 days the house keeps
-    is not there."""
+    and a period. By default the last two days, as always; Laatste 7 dagen and one chosen day
+    show older lines – asked from the database, through the same message the app sends – each
+    line with its part for Filter. A week at most (10-12-2026): Laatste 30 dagen is gone, and
+    Kies een dag goes back six days before today."""
     hm, clock, _ha = await start(tmp_path)
     assert hm.learning is not None
     hm.learning.steps[("light_on_entry", "kitchen")] = Step.AUTONOMOUS
@@ -146,7 +146,7 @@ async def test_a_period_shows_older_days_as_far_as_the_house_keeps_them(tmp_path
     assert await lines() == []  # the last two days: not there
     week = await lines("week")
     assert [i["outcome"] for i in week] == ["executed"] and week[0]["part"] == "lighting"
-    assert len(await lines("month")) == 1
+    assert await lines("month") == []  # no longer a period: the last two days instead
     local_day = week[0]["day"]
     assert len(await lines("day", local_day)) == 1
     before = (date.fromisoformat(local_day) - timedelta(days=1)).isoformat()
@@ -154,7 +154,7 @@ async def test_a_period_shows_older_days_as_far_as_the_house_keeps_them(tmp_path
     assert await lines("today") == [] and await lines("yesterday") == []
     log = await logbook(hm, v, "demo-user-1", "nl", "month")
     today = date.fromisoformat(log["today"])
-    assert log["period"] == "month" and log["oldest"] == (today - timedelta(days=29)).isoformat()
+    assert log["period"] == "recent" and log["oldest"] == (today - timedelta(days=6)).isoformat()
     # The app asks it with the period in the same message.
     async with TestClient(TestServer(create_app(hm, tmp_path, ingress_only=False))) as client:
         ws = await client.ws_connect("/api/ws", headers={"X-Remote-User-Id": "demo-user-1"})

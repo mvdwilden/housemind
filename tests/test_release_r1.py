@@ -41,6 +41,8 @@ class Run:
     executed: list[Decision] = field(default_factory=list)
     proposals_day1: int = 0
     answered: int = 0
+    logged: int = 0  # actions in the log, counted day by day: the Logboek keeps a week
+    seen: int = 0
 
 
 async def _live(
@@ -90,6 +92,14 @@ async def _four_weeks(key: str, tmp_path: Path) -> Run:
     for day in range(WEEKS * 7):
         date = (MONDAY + timedelta(days=day)).date()
         await _live(run, routine(date, rng), MONDAY + timedelta(days=day + 1), answers)
+        new = await hm.db.fetchone(
+            "SELECT count(*) AS n FROM decisions "
+            "WHERE id > ? AND outcome IN ('executed', 'failed')",
+            (run.seen,),
+        )
+        top = await hm.db.fetchone("SELECT coalesce(max(id), ?) AS top FROM decisions", (run.seen,))
+        assert new is not None and top is not None
+        run.logged, run.seen = run.logged + int(new["n"]), int(top["top"])
         if day == 0:
             rows = await hm.db.fetchall("SELECT id FROM proposals")
             run.proposals_day1 = len(rows)
@@ -156,12 +166,13 @@ async def test_r1_four_weeks_meet_s01_and_s02(key: str, tmp_path: Path) -> None:
         lines = hm.explainer.explain(decision, 2, "nl", hm.clock.now())
         assert lines and lines[0].startswith("Ik heb"), lines
         assert not RAW_KEY.search(" ".join(lines)), lines
-    # E1.8 (c): never acting silently – every call to Home Assistant is in the log.
+    # E1.8 (c): never acting silently – every call to Home Assistant is in the log. The Logboek
+    # keeps a week (E11.36), so every day was counted when it ended; nothing older is left.
     ha: Any = hm.ha
-    logged = await hm.db.fetchone(
-        "SELECT count(*) AS n FROM decisions WHERE outcome IN ('executed', 'failed')"
-    )
-    assert logged is not None and int(logged["n"]) == len(ha.calls)
+    assert run.logged == len(ha.calls)
+    oldest = await hm.db.fetchone("SELECT min(at) AS at FROM decisions")
+    assert oldest is not None and oldest["at"] is not None
+    assert hm.clock.now() - datetime.fromisoformat(oldest["at"]) <= timedelta(days=8)
     # E1.8 (d): honest about doubt – level 4 shows how sure HouseMind is.
     learned = [
         d for d in run.executed if d.request.skill and d.request.layer is not Layer.EMERGENCY

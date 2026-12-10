@@ -13,6 +13,16 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.37 – 10-12-2026
+
+The Logbook now gives the date with each line, and it keeps a week.
+
+- Each line in the Logbook now gives the date beside the time, such as Dec 10 08:22.
+- What HouseMind decided says its outcome once: no more ‘Done’ before ‘done’ or ‘not done’.
+- Under the bar of checks there is no sentence any more: the colours already show how far it got.
+- The Logbook goes back 7 days. HouseMind throws away what is older by itself at night; of a question to the AI only its cost stays.
+- After the update you do not have to set anything up again.
+
 ## 0.4.36 – 09-12-2026
 
 A sensor now says at once when no one is there any more, a camera too, and the wall tablet speaks the language of the house.

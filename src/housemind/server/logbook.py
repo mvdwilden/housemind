@@ -4,7 +4,9 @@ briefing and the house report. It takes the place of the tabs Meldingen and Gesp
 "Wat ik bedacht" in full (redesign step 3). How much each line shows follows the level: one
 sentence (2), saw · thought · did (3), and the trace (4). The app searches, filters and groups
 the lines the way Brein does (E11.36); the period – the last two days, today, yesterday, the
-last 7 or 30 days, or one day – is asked here, as far back as the database keeps it (E15.7).
+last 7 days, or one day – is asked here. The Logboek goes back a week and no further (the
+administrator, 10-12-2026): the database keeps its lines that long (E15.7), and a line older
+than the week is not shown even on the day before the night's cleanup.
 An administrator also sees each question to an AI: what was sent and what came back (E12.12).
 """
 
@@ -19,6 +21,7 @@ from housemind.brain.filters import part_of
 from housemind.energy.money import sign as money_sign
 from housemind.ha.integration import FOREVER
 from housemind.knowledge.catalog import Step
+from housemind.memory.database import LOGBOOK_DAYS
 from housemind.runtime import DOMAINS, HouseMind
 from housemind.safety.gate import ActionRequest, Check, Decision, Layer, Outcome
 from housemind.server.views import (
@@ -30,13 +33,13 @@ from housemind.server.views import (
     notice_item,
 )
 
-KEEP = timedelta(days=7)  # notifications that were handled, and the house report
+KEEP = timedelta(days=LOGBOOK_DAYS)  # handled notifications, conversations, the house report
 DONE = {1: 10, 2: 20, 3: 30, 4: 50}  # level → lines of what it did, asked or refused
 WOULD = {2: 5, 3: 10, 4: 20}  # level → lines of what it only watched (from the brain's memory)
 DAYS = timedelta(days=2)
 TALKS = 30
-KEPT = 30  # days the database keeps decisions and conversations (E15.7): the furthest back
-PERIODS = ("recent", "today", "yesterday", "week", "month", "day")
+KEPT = LOGBOOK_DAYS  # the house's days the Logboek goes back, today included (E11.36)
+PERIODS = ("recent", "today", "yesterday", "week", "day")
 PER_DAY_ROWS = 300  # decisions read per day of the period, and lines at most
 MOST_LINES = 600
 
@@ -59,8 +62,6 @@ def period_of(
     if choice == "yesterday":
         return choice, start(1), start(0), 1
     if choice == "week":
-        return choice, start(6), None, 7
-    if choice == "month":
         return choice, oldest, None, KEPT
     if choice == "day":
         try:
@@ -268,6 +269,9 @@ async def logbook(
     now = hm.clock.now()
     choice, since, until, days = period_of(hm, now, choice, day)
     recent = choice == "recent"
+    # Never older than the week the Logboek keeps (10-12-2026), also for what the period does
+    # not date: the latest conversations, the handled notifications and the house report.
+    week = (now - KEEP).isoformat()
     end = (until or now + timedelta(seconds=1)).isoformat()
     items: list[dict[str, Any]] = []
 
@@ -332,7 +336,6 @@ async def logbook(
 
     # Notifications: the open ones with their answers, and what was handled this week – or,
     # for a period, every one of that period.
-    week = (now - KEEP).isoformat()
     if recent:
         rows = await hm.db.fetchall(
             "SELECT * FROM notifications WHERE resolved_at IS NULL OR at >= ? ORDER BY id DESC "
@@ -360,7 +363,7 @@ async def logbook(
     talks = await hm.db.fetchall(
         "SELECT id, at, question, answer FROM conversations WHERE user_id = ? AND at >= ? "
         "AND at < ? ORDER BY id DESC LIMIT ?",
-        (user_id, "" if recent else since.isoformat(), end, TALKS if recent else 200),
+        (user_id, week if recent else since.isoformat(), end, TALKS if recent else 200),
     )
     for talk in talks:
         items.append(

@@ -1871,7 +1871,6 @@ ui:
       today: "Aujourd'hui"
       yesterday: "Hier"
       week: "7 derniers jours"
-      month: "30 derniers jours"
       day: "Choisir un jour…"
     group:
       day: "Jour"
@@ -2274,7 +2273,8 @@ ui:
     keep:  # how long HouseMind keeps what (E15.6)
       title: "Combien de temps HouseMind garde quoi"
       week: "{days} jours : les notifications d'information ; ensuite elles quittent la liste."
-      month: "{days} jours : ce qui s'est passé dans la maison et ce que HouseMind a fait et pourquoi, les conversations en texte, les questions à l'IA, les notifications traitées et ce que les caméras ont signalé (type, pièce, heure)."
+      logbook: "{days} jours : le Journal. Ce que HouseMind a fait et pourquoi, les conversations en texte, ce qu'il a dit à voix haute et ce qui est parti vers l'IA et revenu."
+      month: "{days} jours : ce qui s'est passé dans la maison, les notifications traitées, ce que les caméras ont signalé (type, pièce, heure) et ce qu'ont coûté les questions à l'IA."
       proposals: "{days} jours : les propositions et les corrections."
       years: "{years} ans : les rapports hebdomadaires et les totaux d'énergie par jour."
       always: "Jusqu'à ce que tu l'effaces : ce que HouseMind a appris, les règles de la maison, les moments, les réglages et les préférences."
@@ -2284,8 +2284,8 @@ ui:
     show: "Voir mes données"
     level: "Ton niveau : {level}"
     conversations:
-      one: "1 conversation avec {name} ces 30 derniers jours"
-      other: "{count} conversations avec {name} ces 30 derniers jours"
+      one: "1 conversation avec {name} ces 7 derniers jours"
+      other: "{count} conversations avec {name} ces 7 derniers jours"
     answers:
       one: "1 réponse à une question"
       other: "{count} réponses à des questions"
@@ -3640,7 +3640,7 @@ help:
     q22: "HouseMind apprend-il aussi de ce qui s'est déjà passé ?"
     a22: "Oui. Après ton oui à l'apprentissage, HouseMind lit une fois ce que Home Assistant a gardé, en général 10 jours. Tout reste dans la maison et amène quelque chose au plus jusqu'à Proposer. Dans les Paramètres de la maison, tu trouves ‘Apprendre aussi de l'historique de Home Assistant’ et ‘Relire’."
     q23: "Qu'y a-t-il dans le Journal ?"
-    a23: "En haut, ‘Attend ta réponse’ : les notifications qui t'attendent encore, avec leurs boutons. Le chiffre à côté de Journal dans le menu compte exactement celles-là, pas ce qui est nouveau. En dessous, tout ce qui s'est passé, 30 jours en arrière, avec tes propres conversations. Avec Filtrer, tu choisis Fait, Seulement observé, Notifications ou Conversations, avec Période par exemple Aujourd'hui. Ce que HouseMind a fait a ‘Pourquoi ?’ et ‘Annuler’. Les administrateurs voient sous IA ‘Voir ce qui a été envoyé et reçu’ : la consigne (pourquoi HouseMind demande et quelle réponse il attend), ce qui a été envoyé et la réponse."
+    a23: "En haut, ‘Attend ta réponse’ : les notifications qui t'attendent encore, avec leurs boutons. Le chiffre à côté de Journal dans le menu compte exactement celles-là, pas ce qui est nouveau. En dessous, tout ce qui s'est passé, 7 jours en arrière, avec tes propres conversations ; chaque ligne donne la date et l'heure. Avec Filtrer, tu choisis Fait, Seulement observé, Notifications ou Conversations, avec Période par exemple Aujourd'hui. Ce que HouseMind a fait a ‘Pourquoi ?’ et ‘Annuler’. Les administrateurs voient sous IA ‘Voir ce qui a été envoyé et reçu’ : la consigne (pourquoi HouseMind demande et quelle réponse il attend), ce qui a été envoyé et la réponse."
     q24: "Comment recommencer, ou revenir aux réglages d'usine ?"
     a24: "En tant qu'administrateur : Paramètres de la maison › Recommencer. ‘Refaire la présentation’ reprend la présentation. ‘Réapprendre’ fait oublier à HouseMind ce qu'il a appris ; tes règles de la maison restent. ‘Retour aux réglages d'usine’ efface tout ; ensuite tu le réinstalles avec ‘Installer’. Les réactions d'urgence continuent de fonctionner."
     q25: "Comment activer le mode vacances ou invités ?"
@@ -4079,7 +4079,7 @@ privacy:
   title: "Déclaration de confidentialité"
   intro: "HouseMind fonctionne entièrement dans ton propre Home Assistant. Ce qu'il apprend et garde reste chez toi. Quelque chose ne sort que si un administrateur dit oui, ou si tu veux un message sur ton téléphone."
   stored_title: "Ce que HouseMind garde, et combien de temps"
-  stored: "- Ce qui se passe à la maison : lumières, rideaux, chauffage, qui est là, et ce que HouseMind a fait et pourquoi. Cela reste 30 jours. Ensuite, il ne reste que des résumés, comme les habitudes apprises et les totaux du jour.\n- Tes conversations avec HouseMind, tapées ou via l'assistant vocal, sous forme de texte. Jamais d'enregistrements. Aussi 30 jours.\n- Ce que HouseMind a appris, tes règles de la maison, tes moments, réglages et préférences : jusqu'à ce que tu les supprimes.\n- Messages et propositions : un message d'information quitte la liste après une semaine, les messages réglés sont effacés après 30 jours et les propositions après 90 jours. Les rapports de la semaine et les totaux d'énergie restent 2 ans.\n- Une clé pour un service d'IA est gardée chiffrée dans le stockage propre de l'App. Ce qui l'ouvre s'y trouve aussi : qui a ce stockage ou une sauvegarde peut la lire. Elle n'apparaît jamais dans un journal ni dans le paquet de diagnostic.\nTout se trouve dans le stockage propre de l'App dans Home Assistant et fait partie des sauvegardes de Home Assistant."
+  stored: "- Ce qui se passe à la maison : lumières, rideaux, chauffage, qui est là. Cela reste 30 jours. Ensuite, il ne reste que des résumés, comme les habitudes apprises et les totaux du jour.\n- Le Journal : ce que HouseMind a fait et pourquoi, et tes conversations avec HouseMind, tapées ou via l'assistant vocal, sous forme de texte. Jamais d'enregistrements. Cela reste 7 jours ; d'une question à l'IA, il ne reste ensuite que son coût, 30 jours.\n- Ce que HouseMind a appris, tes règles de la maison, tes moments, réglages et préférences : jusqu'à ce que tu les supprimes.\n- Messages et propositions : un message d'information quitte la liste après une semaine, les messages réglés sont effacés après 30 jours et les propositions après 90 jours. Les rapports de la semaine et les totaux d'énergie restent 2 ans.\n- Une clé pour un service d'IA est gardée chiffrée dans le stockage propre de l'App. Ce qui l'ouvre s'y trouve aussi : qui a ce stockage ou une sauvegarde peut la lire. Elle n'apparaît jamais dans un journal ni dans le paquet de diagnostic.\nTout se trouve dans le stockage propre de l'App dans Home Assistant et fait partie des sauvegardes de Home Assistant."
   out_title: "Ce qui sort, et pourquoi"
   out: "- Par défaut, seulement les mises à jour de connaissances ci-dessous ; rien sur ta maison ne part avec. Pour le reste, HouseMind fonctionne sans internet.\n- L'IA, seulement si un administrateur l'active et donne son accord : une courte question avec des noms neutres, comme 'lampe 3' ou 'chambre 2'. Pour comprendre ta maison, aussi le type, la marque et le modèle d'un appareil, comment l'intégration nomme elle-même une entité (comme 'Child Lock' ; jamais un nom que vous avez donné), et le nom d'une pièce sans noms de personnes. Pour une question à {name}, l'IA peut aussi consulter l'état d'une pièce, ce que HouseMind a fait et pourquoi, et un résumé de 7 jours au plus, toujours avec des noms neutres. Jamais de noms de personnes, ton adresse, ta position, le contenu de ton agenda ou du son. Seule l'IA de Home Assistant dans la maison peut décrire une image de caméra, si un administrateur l'active ; l'image reste dans la maison. Le service d'IA choisi traite la question selon ses propres conditions. Au niveau Expert, tu vois chaque question envoyée.\n- Transmettre dans l'assistant vocal, seulement avec accord : une question à laquelle HouseMind ne sait pas répondre va à l'IA ou à l'assistant choisi par l'administrateur.\n- Mises à jour des connaissances : HouseMind récupère de nouvelles connaissances sur les types d'appareils, les pays et les langues. Rien sur ta maison ne part avec. Un administrateur peut désactiver cela.\n- Les messages sur ton téléphone passent par les notifications de Home Assistant. Le texte passe alors par le service de notifications de ton téléphone.\n- Parole : ce que tu dis à {name} et ce qu'elle dit passe par l'assistant vocal de Home Assistant. S'il utilise un service cloud, ta voix va à ce service ; HouseMind te le dit quand c'est le cas. Avec Piper, Whisper ou un autre service vocal local, tout reste dans la maison.\n- L'agenda : HouseMind ne lit l'agenda de Home Assistant qu'après un oui d'un administrateur, pour le rappel des poubelles, le briefing du matin et les jours différents. Ce qu'il contient reste dans la maison.\n- Le paquet de diagnostic ne part que si tu le partages toi-même. Les noms et les appareils y sont remplacés par des étiquettes neutres."
   see_title: "Qui voit quoi"

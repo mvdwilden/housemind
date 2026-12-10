@@ -1,5 +1,13 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.37":
+  one: "Le Journal donne maintenant la date sur chaque ligne, et il garde une semaine."
+  list:
+    - "Chaque ligne du Journal donne maintenant la date à côté de l'heure, comme 10 déc. 08:22."
+    - "Ce que HouseMind a décidé dit son résultat une seule fois : plus de ‘Fait’ devant ‘fait’ ou ‘pas fait’."
+    - "Sous la barre des vérifications, il n'y a plus de phrase : les couleurs montrent déjà jusqu'où il est allé."
+    - "Le Journal remonte à 7 jours. HouseMind efface lui-même la nuit ce qui est plus ancien ; d'une question à l'IA, il ne garde que son coût."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.36":
   one: "Un capteur dit maintenant tout de suite quand il n'y a plus personne, une caméra aussi, et la tablette murale parle la langue de la maison."
   list:
