@@ -1,5 +1,12 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.4.41":
+  one: "A switch that powers a lamp now goes on too when someone comes in."
+  list:
+    - "A switch or plug that powers a lamp counts as a lamp. Switch it on yourself once, and HouseMind puts it on too when someone comes into that room in the dark."
+    - "Did an automation put lamps and switches on when someone came in, and did HouseMind take it over? Then HouseMind puts them all on, as the automation did."
+    - "A switch for something else, such as a heater, stays as it was: HouseMind only watches it."
+    - "After the update you do not have to set anything up again."
 "0.4.40":
   one: "The check-up now has tabs, like Brain."
   list:

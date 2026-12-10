@@ -642,6 +642,9 @@ class HouseMind(
         )
         await self.learning.load()
         self.learning.someone_there = self._someone_there
+        # A switch or plug that powers a lamp is a lamp too (E5.30): its role, as it is now.
+        roles = self.gate.state.roles
+        self.learning.is_lamp = lambda e: e.startswith("light.") or roles.get(e) == "light"
         # Nobody switching teaches nothing where HouseMind does it itself (01-12-2026).
         self.learning.acting = lambda skill, area: self._skill_step(skill, area) is Step.AUTONOMOUS
         await self._load_learning_settings()

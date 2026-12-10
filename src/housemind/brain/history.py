@@ -173,6 +173,7 @@ class Replay:
         learning.hit_days = defaultdict(set)
         learning.tz = self.world.tz
         learning.credited = self._credit
+        learning.is_lamp = hm.learning.is_lamp  # a switch that powers a lamp too (E5.30)
         self.learning = learning
         self.skills = SkillEngine(
             hm.catalog,

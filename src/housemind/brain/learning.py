@@ -398,6 +398,9 @@ class Learning:
     lights_used: dict[str, set[str]] = field(default_factory=lambda: defaultdict(set))
     corrections: list[Prediction] = field(default_factory=list)  # read and cleared by the runtime
     taught_by: dict[tuple[str, str], str] = field(default_factory=dict)  # skill × area → automation
+    # The lamps an automation switched on for people coming in, per room (E5.30): set by the
+    # runtime from what it reads, so an automation HouseMind took over still says which.
+    taught_lamps: dict[str, set[str]] = field(default_factory=dict)
     # When it is dark enough, per room (E4.7): (area, measure, band, light/none) → count; the
     # history's under "h|" + measure.
     levels: dict[tuple[str, str, str, str], _Count] = field(default_factory=dict)
@@ -448,6 +451,8 @@ class Learning:
     someone_there: Callable[[str], bool] = field(default=lambda area_id: False)
     # A lamp's own brightness on the felt scale of the brain (E5.14, B-410); None: the same.
     felt: Callable[[str, float], float] = field(default=lambda entity_id, pct: pct)
+    # A lamp, also a switch or plug that powers one (E5.30). Set by the runtime from the roles.
+    is_lamp: Callable[[str], bool] = field(default=lambda entity_id: entity_id.startswith("light."))
 
     def asleep(self, skill: str) -> bool:
         return self.parts.get(skill) in self.paused
@@ -1092,8 +1097,11 @@ class Learning:
         return round(found[0], 1) if found is not None and found[1] >= 3.0 - EPS else None
 
     def usual_lights(self, area_id: str) -> set[str] | None:
+        """The lamps people use in this room, and the ones an automation switched on there for
+        people coming in (E5.30); None: nothing seen yet, so every lamp. An automation only
+        adds: it never makes a room of every lamp a room of a few."""
         used = self.lights_used.get(area_id)
-        return set(used) if used else None
+        return (set(used) | self.taught_lamps.get(area_id, set())) if used else None
 
     # -- when it is dark enough, per room (E4.7, B-118) ----------------------------------
 
@@ -1675,10 +1683,12 @@ class Learning:
             ):
                 self._closed_at[area_id] = now
                 self._learn_value("covers_close_dark", area_id, context, "sun_elevation", sun, now)
-        if domain == "light" and change.new.state == "on":
+        if change.new.state == "on" and self.is_lamp(change.entity_id):
+            # Also a switch or plug that powers a lamp (E5.30): it is one of the lamps here.
             if change.entity_id not in self.lights_used[area_id]:
                 self.lights_used[area_id].add(change.entity_id)
                 self._lamps_changed = True
+        if domain == "light" and change.new.state == "on":
             brightness = attrs.get("brightness")
             if isinstance(brightness, int | float):
                 felt = self.felt(change.entity_id, brightness * 100 / 255)  # B-410

@@ -162,6 +162,9 @@ class Reading:
     devices_only: bool = False
     acts: frozenset[tuple[str, str]] = frozenset()
     danger: bool = False  # smoke, water, a storm, an alarm can start it: never off by itself
+    # The lamps it switches on for people coming in, per room (E5.30): (area, lamp) – also a
+    # switch or plug that powers a lamp.
+    lit: frozenset[tuple[str, str]] = frozenset()
 
     @property
     def entity_id(self) -> str:
@@ -550,6 +553,7 @@ def read_automation(
     theirs: set[str] = set()  # the parts of HouseMind its devices belong to
     worked = {str(p.get("works_on")) for p in params.values()}  # a kind a rule names itself
     switched: dict[str, set[str]] = {}  # what it does with lamps and switches, and which (E3.52)
+    lit: set[tuple[str, str]] = set()  # the lamps it puts on for people coming in (E5.30)
     for step in automation.steps:
         targets, exact = _targets(step, model, registry)
         controls |= targets
@@ -593,6 +597,11 @@ def read_automation(
                 pair = (skill, area.id)
                 if pair not in learned:
                     learned.append(pair)
+                entry = (
+                    skill == "light_on_entry" or params[skill].get("goes_with") == "light_on_entry"
+                )
+                if entry and does == "turn_on" and is_lamp(entity_id, roles):
+                    lit.add((area.id, entity_id))
                 found = _values(step, params[skill]["from_automations"].get("values", ()))
                 if skill == "light_off_leave" and waits and does == "turn_off":
                     found["hold_minutes"] = round(max(waits) / 60, 2)
@@ -644,6 +653,7 @@ def read_automation(
         frozenset(acts),
         # A lamp has nothing to fear from the weather.
         "hazard" in dangers or ("storm" in dangers and controls != lamps),
+        frozenset(lit),
     )
 
 

@@ -511,6 +511,14 @@ class AutomationsPart(Part):
         for reading in sorted(readings, key=lambda r: r.automation.name):
             for pair in reading.learned:
                 self.learning.taught_by.setdefault(pair, reading.automation.name)
+        # The lamps an automation that is on, or that HouseMind took over, switched on for people
+        # coming in: lamps of that room, also a switch that powers one (E5.30).
+        self.learning.taught_lamps = {}
+        for reading in readings:
+            status = self.automations.status.get(reading.entity_id)
+            if reading.automation.enabled or status is AutomationStatus.TURNED_OFF:
+                for area_id, lamp in reading.lit:
+                    self.learning.taught_lamps.setdefault(area_id, set()).add(lamp)
         if not self.learning_allowed:
             return  # B-20: learning only after a yes
         for reading in readings:

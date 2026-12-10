@@ -1,5 +1,12 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.41":
+  one: "Un interrupteur qui allume une lampe s'allume maintenant aussi quand quelqu'un entre."
+  list:
+    - "Un interrupteur ou une prise qui allume une lampe compte comme une lampe. Allume-le une fois toi-même, et HouseMind l'allume aussi quand quelqu'un entre dans cette pièce dans le noir."
+    - "Une automatisation allumait des lampes et des interrupteurs quand quelqu'un entrait, et HouseMind l'a reprise ? Alors HouseMind les allume tous, comme le faisait l'automatisation."
+    - "Un interrupteur pour autre chose, comme un chauffage, reste comme il était : HouseMind ne fait que le regarder."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.40":
   one: "Le check-up a maintenant des onglets, comme Cerveau."
   list:

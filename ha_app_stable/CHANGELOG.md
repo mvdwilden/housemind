@@ -13,6 +13,15 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.41 – 10-12-2026
+
+A switch that powers a lamp now goes on too when someone comes in.
+
+- A switch or plug that powers a lamp counts as a lamp. Switch it on yourself once, and HouseMind puts it on too when someone comes into that room in the dark.
+- Did an automation put lamps and switches on when someone came in, and did HouseMind take it over? Then HouseMind puts them all on, as the automation did.
+- A switch for something else, such as a heater, stays as it was: HouseMind only watches it.
+- After the update you do not have to set anything up again.
+
 ## 0.4.40 – 10-12-2026
 
 The check-up now has tabs, like Brain.

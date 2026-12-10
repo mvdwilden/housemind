@@ -1,5 +1,12 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.41":
+  one: "Ein Schalter, der eine Lampe einschaltet, geht jetzt auch an, wenn jemand hereinkommt."
+  list:
+    - "Ein Schalter oder Stecker, der eine Lampe einschaltet, zählt als Lampe. Schaltest du ihn einmal selbst ein, schaltet HouseMind ihn auch ein, wenn jemand im Dunkeln in diesen Raum kommt."
+    - "Hat eine Automatisierung Lampen und Schalter eingeschaltet, wenn jemand hereinkam, und hat HouseMind sie übernommen? Dann schaltet HouseMind sie alle ein, wie die Automatisierung es tat."
+    - "Ein Schalter für etwas anderes, etwa eine Heizung, bleibt, wie er war: HouseMind schaut nur zu."
+    - "Nach dem Update musst du nichts neu einrichten."
 "0.4.40":
   one: "Der Check-up hat jetzt Tabs, wie Gehirn."
   list:

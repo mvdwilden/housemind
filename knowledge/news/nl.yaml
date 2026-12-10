@@ -1,5 +1,12 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.41":
+  one: "Een schakelaar die een lamp aanzet, gaat nu ook aan als iemand binnenkomt."
+  list:
+    - "Een schakelaar of stekker die een lamp aanzet, telt als lamp. Zet je hem één keer zelf aan, dan doet HouseMind hem ook aan als iemand in het donker in die ruimte komt."
+    - "Deed een automatisering lampen en schakelaars aan als iemand binnenkwam, en nam HouseMind haar over? Dan doet HouseMind ze allemaal aan, zoals de automatisering deed."
+    - "Een schakelaar voor iets anders, zoals een kachel, blijft zoals hij was: HouseMind kijkt er alleen naar."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.40":
   one: "De Check-up heeft nu tabjes, net als Brein."
   list:
