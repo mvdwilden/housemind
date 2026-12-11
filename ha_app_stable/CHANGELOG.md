@@ -13,6 +13,15 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.45 – 11-12-2026
+
+HouseMind now only ever closes a garage door, gate or door with a plain close, everywhere.
+
+- HouseMind never sets a garage door, gate or door to a position, not even 0. A door whose position runs the other way round would open then.
+- In your home this was already so once HouseMind had found its doors. Now it holds straight away and everywhere.
+- The checks before every new version now always test this, not only now and then.
+- After the update you do not need to set anything up again.
+
 ## 0.4.44 – 11-12-2026
 
 After an update the Check-up now shows more: also after an integration, an app or firmware, and beforehand what touches your home.

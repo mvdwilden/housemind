@@ -1,5 +1,12 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.45":
+  one: "Partout, HouseMind ne ferme désormais une porte de garage, un portail ou une porte que par une simple fermeture."
+  list:
+    - "HouseMind ne met jamais une porte de garage, un portail ou une porte sur une position, même pas 0. Une porte dont la position va dans l'autre sens s'ouvrirait alors."
+    - "Chez vous, c'était déjà le cas dès que HouseMind avait trouvé les portes. Maintenant, c'est vrai tout de suite et partout."
+    - "Les contrôles avant chaque nouvelle version testent maintenant toujours ce cas, pas seulement de temps en temps."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.44":
   one: "Après une mise à jour, le Check-up montre plus : aussi après une intégration, une app ou un firmware, et d'avance ce qui touche votre maison."
   list:

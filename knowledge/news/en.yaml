@@ -1,5 +1,12 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.4.45":
+  one: "HouseMind now only ever closes a garage door, gate or door with a plain close, everywhere."
+  list:
+    - "HouseMind never sets a garage door, gate or door to a position, not even 0. A door whose position runs the other way round would open then."
+    - "In your home this was already so once HouseMind had found its doors. Now it holds straight away and everywhere."
+    - "The checks before every new version now always test this, not only now and then."
+    - "After the update you do not need to set anything up again."
 "0.4.44":
   one: "After an update the Check-up now shows more: also after an integration, an app or firmware, and beforehand what touches your home."
   list:

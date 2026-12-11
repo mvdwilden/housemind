@@ -1,5 +1,12 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.45":
+  one: "Een garagedeur, poort of deur doet HouseMind nu overal alleen dicht met een gewone opdracht om te sluiten."
+  list:
+    - "HouseMind zet een garagedeur, poort of deur nooit op een stand, ook niet op 0. Een deur waarvan de stand andersom loopt, zou dan opengaan."
+    - "In je huis was dat al zo zodra HouseMind de deuren had gevonden. Nu geldt het meteen en overal."
+    - "De controles vóór elke nieuwe versie testen dit nu altijd, niet alleen af en toe."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.44":
   one: "Na een update zie je in de Check-up nu meer: ook na een koppeling, een app of firmware, en vooraf wat jullie huis raakt."
   list:

@@ -1,5 +1,12 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.45":
+  one: "HouseMind schließt ein Garagentor, Tor oder eine Tür jetzt überall nur noch mit einem einfachen Schließen."
+  list:
+    - "HouseMind stellt ein Garagentor, Tor oder eine Tür nie auf eine Position, auch nicht auf 0. Ein Tor, dessen Position andersherum läuft, würde sich dann öffnen."
+    - "Bei euch war das schon so, sobald HouseMind die Türen gefunden hatte. Jetzt gilt es sofort und überall."
+    - "Die Prüfungen vor jeder neuen Version testen das jetzt immer, nicht nur ab und zu."
+    - "Nach dem Update musst du nichts neu einrichten."
 "0.4.44":
   one: "Nach einem Update zeigt der Check-up jetzt mehr: auch nach einer Integration, einer App oder Firmware, und vorher, was euer Haus betrifft."
   list:

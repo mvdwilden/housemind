@@ -4,7 +4,8 @@ HouseMind never, by itself:
 - switches an alarm off,
 - opens a lock,
 - opens a garage door, gate or motorised door – also not when it hides behind a switch or
-  button with that role (QA H1/H2),
+  button with that role (QA H1/H2). Such a door only ever gets an explicit close: never a
+  position, not even 0 (B-468),
 - opens a water or gas valve: a valve only ever closes (QA 2, B-168),
 - makes, runs, changes or deletes automations, scripts, scenes, blueprints or helpers (E1.12).
   The only thing it may do with an existing automation is switch it off after a person's yes
@@ -31,9 +32,6 @@ _OPENING_ROLES = OPENER_ROLES | {"lock"}
 # helper button, a valve that is not the main tap.
 _OPENER_DOMAINS = frozenset({"switch", "button", "input_button", "valve"})
 _SHORT_WORD = 4  # "hek", "tor", "gate": only as a whole word ("gateway" is no gate)
-_COVER_OPENING = frozenset(
-    {"cover.open_cover", "cover.toggle", "cover.open_cover_tilt", "cover.toggle_cover_tilt"}
-)
 _MAIN_VALVE_CLASSES = frozenset({"water", "gas"})
 _VALVE_OPENING = frozenset({"valve.open_valve", "valve.toggle"})
 _HA_OWN_LOGIC = frozenset({"automation", "script", "scene", "blueprint"})
@@ -65,18 +63,20 @@ def hard_limit_reason(
     own_logic = domain in _HA_OWN_LOGIC or domain.startswith("input_")
     if own_logic and action not in AUTOMATION_SWITCH:
         return "no_own_automations"
-    if domain == "cover" and entity is not None:
-        protected_cover = (
-            opener or entity.device_class in PROTECTED_COVER_CLASSES or role in _OPENING_ROLES
-        )
-        if protected_cover:
-            if action in _COVER_OPENING:
-                return "garage_gate_door_open"
-            if action == "cover.set_cover_position" and float(data.get("position", 0)) > 0:
-                return "garage_gate_door_open"
-    # A relay, button or switch that opens a door or gate: any pulse may open it, so only an
-    # explicit close or lock is ever possible.
-    if (opener or role in _OPENING_ROLES) and action not in ("cover.close_cover", "lock.lock"):
+    # A garage door, gate or door – a cover of that class, whatever the house found opens one,
+    # a relay, button or switch with that role – only ever gets an explicit close or lock
+    # (E9.3, B-468). Any pulse on a relay may open it; and no position either, not even 0: a
+    # cover whose position runs the wrong way round would open. The same before the house has
+    # found its openers as after.
+    door = (
+        entity is not None
+        and entity.domain == "cover"
+        and entity.device_class in PROTECTED_COVER_CLASSES
+    )
+    if (opener or door or role in _OPENING_ROLES) and action not in (
+        "cover.close_cover",
+        "lock.lock",
+    ):
         return "garage_gate_door_open"
     # A water or gas valve only ever closes (E9.7, E9.8; QA 2, B-168): in code, so that no
     # knowledge file can let HouseMind open the main tap.

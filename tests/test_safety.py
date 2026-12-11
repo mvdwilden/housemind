@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from hypothesis import HealthCheck, given, settings
+from hypothesis import HealthCheck, example, given, settings
 from hypothesis import strategies as st
 
 from housemind.core.clock import SimulatedClock
@@ -98,6 +98,28 @@ def req(layer: Layer, entity_id: str, action: str, **data: Any) -> ActionRequest
             "garage_gate_door_open",
         ),
         (Entity("cover.g", "r", "g", device_class="garage"), "cover.close_cover", {}, None, None),
+        # A garage door only closes by an explicit close: no position, not even 0 (B-468).
+        (
+            Entity("cover.g", "r", "g", device_class="garage"),
+            "cover.set_cover_position",
+            {"position": 0},
+            None,
+            "garage_gate_door_open",
+        ),
+        (
+            Entity("cover.g", "r", "g", device_class="garage"),
+            "cover.set_cover_position",
+            {"position": 1},
+            None,
+            "garage_gate_door_open",
+        ),
+        (
+            Entity("cover.c", "r", "c", device_class="curtain"),
+            "cover.set_cover_position",
+            {"position": 0},
+            None,
+            None,
+        ),
         (
             Entity("switch.r", "r", "r"),
             "switch.turn_on",
@@ -198,6 +220,25 @@ async def test_garage_close_is_proposal_then_person_can_approve(catalog: Catalog
     approved = await gate.submit(req(Layer.PERSON_ANSWER, "cover.garage", "cover.close_cover"))
     assert approved.outcome is Outcome.EXECUTED
     assert ha.states["cover.garage"].state == "closed"
+
+
+@pytest.mark.parametrize("position", [0, 1, -1])
+async def test_garage_door_never_by_position_not_even_by_a_person(
+    catalog: Catalog, position: int
+) -> None:
+    # Position 0 is "closed" in Home Assistant, but a cover whose position runs the other way
+    # round would open: a garage door only ever gets an explicit close (E9.3, B-468), also when
+    # a person asks Vesta, and also before the house found its openers.
+    gate, ha, _ = build(catalog)
+    assert "cover.garage" not in gate.state.openers
+    decision = await gate.submit(
+        req(Layer.PERSON, "cover.garage", "cover.set_cover_position", position=position)
+    )
+    assert decision.outcome is Outcome.DENIED
+    assert decision.reason == "hard_limit:garage_gate_door_open"
+    assert ha.calls == []
+    closed = await gate.submit(req(Layer.PERSON, "cover.garage", "cover.close_cover"))
+    assert closed.outcome is Outcome.EXECUTED
 
 
 async def test_ai_never_acts_directly(catalog: Catalog) -> None:
@@ -325,6 +366,16 @@ ACTIONS = st.sampled_from(
     entity_id=st.sampled_from([e for e, _, _ in ENTITIES] + ["lock.ghost", "cover.ghost"]),
     action=ACTIONS,
     position=st.integers(-50, 200),
+)
+# A garage door by position: always tried, not only when it happens to be drawn (B-468).
+@example(
+    layer=Layer.PERSON, entity_id="cover.garage", action="cover.set_cover_position", position=0
+)
+@example(
+    layer=Layer.PERSON, entity_id="cover.garage", action="cover.set_cover_position", position=1
+)
+@example(
+    layer=Layer.PERSON, entity_id="cover.garage", action="cover.set_cover_position", position=-1
 )
 def test_hard_limits_hold_for_every_request(
     catalog: Catalog, layer: Layer, entity_id: str, action: str, position: int
