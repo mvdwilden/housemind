@@ -3,6 +3,8 @@
   // this lamp, and a colour as far as the lamp can; Proef on the lamp itself. While this window
   // is open HouseMind keeps off the lamp and a Proef stays on it; Klaar or closing the window
   // puts it back as it was (E5.17). A lamp that only goes on and off has one choice, at Gedimd.
+  // At the top: what HouseMind does with the lamp – by its standen, Altijd aan or Altijd uit
+  // (E5.31).
   import DeviceIcon from "./DeviceIcon.svelte";
   import { onDestroy, onMount, untrack } from "svelte";
   import { STANDS, START, START_COLOURS, kelvinCss, tone, type StandColour } from "../lib/stands";
@@ -23,6 +25,9 @@
   let colour = $state<StandColour[]>((first?.colour ?? START_COLOURS).map((c) => ({ ...c })));
   let dim = $state<"keep" | "off">(first?.dim === "off" ? "off" : "keep");
   let rhythm = $state(first?.rhythm?.by === "own" ? first.rhythm.on !== false : true);
+  let keep = $state<"stands" | "on" | "off">(first?.keep === "on" || first?.keep === "off" ? first.keep : "stands");
+  let keepStand = $state<number>(first?.keepStand ?? 3);
+  const KEEPS = ["stands", "on", "off"] as const;
   let trying = $state<number | null>(null);
   // Uit na … zonder beweging (E5.4): its own wait, or null for what the room learned. Like
   // everything in this window it only changes here until Bewaren (E5.18).
@@ -38,19 +43,22 @@
   const colours = $derived(can === "white" || can === "colour");
 
   function draft(): Record<string, unknown> {
-    return { pct: [...pct], colour: colour.map((c) => ({ ...c })), dim, rhythm };
+    return { pct: [...pct], colour: colour.map((c) => ({ ...c })), dim, rhythm, keep, keep_stand: keepStand };
   }
 
   function name(i: number): string {
     return t(`stands.stand.${STANDS[i]}`);
   }
 
-  // Each stand brighter than the one before: the slider stops at its neighbours.
+  // Each stand at least as bright as the one before (E5.11): all four may go to 100%. A
+  // slider takes its neighbours along – Maximaal lower takes the others down, Gedimd higher
+  // takes the others up.
   function setPct(i: number, value: number): void {
-    const low = i > 0 ? pct[i - 1] + 1 : 1;
-    const high = i < 3 ? pct[i + 1] - 1 : 100;
-    pct[i] = Math.max(low, Math.min(high, Math.round(value)));
-    if (trying === i) again();
+    const v = Math.max(1, Math.min(100, Math.round(value)));
+    pct[i] = v;
+    for (let j = i + 1; j < pct.length; j++) if (pct[j] < v) pct[j] = v;
+    for (let j = i - 1; j >= 0; j--) if (pct[j] > v) pct[j] = v;
+    if (trying !== null) again();
   }
 
   function setMode(i: number, mode: "rhythm" | "kelvin" | "name"): void {
@@ -113,12 +121,14 @@
     colour = START_COLOURS.map((c) => ({ ...c }));
     dim = "keep";
     rhythm = true;
+    keep = "stands";
+    keepStand = 3;
     fromStart = true;
   }
 
   // Still exactly the start values, as Terug naar startwaarden left them.
   function atStart(): boolean {
-    return pct.every((p, i) => p === START[i]) && dim === "keep" && rhythm
+    return pct.every((p, i) => p === START[i]) && dim === "keep" && rhythm && keep === "stands"
       && JSON.stringify(colour) === JSON.stringify(START_COLOURS);
   }
 
@@ -185,12 +195,38 @@
     </div>
   {/if}
 
-  {#if can === "onoff"}
+  {#if levels.edit}
+    <!-- What HouseMind does with this lamp (E5.31): by its standen, always on, or always off. -->
+    <fieldset class="keep">
+      <legend>{t("ui.stands.keep.legend")}</legend>
+      {#each KEEPS as k (k)}
+        {@const key = k === "stands" && can === "onoff" ? "auto" : k}
+        <label class="choice"><input type="radio" name="keep-{lamp.id}" value={k} bind:group={keep} /> <span>{t(`ui.stands.keep.${key}`)}<small>{t(`ui.stands.keep.${key}_hint`)}</small></span></label>
+      {/each}
+      {#if keep === "on" && can !== "onoff"}
+        <div class="line keep-stand">
+          <span class="label">{t("ui.stands.keep.stand_label")}</span>
+          <div class="seg" role="group" aria-label={t("ui.stands.keep.stand_label")}>
+            {#each STANDS as stand, i (stand)}
+              <button type="button" aria-pressed={keepStand === i} onclick={() => (keepStand = i)}>{name(i)}</button>
+            {/each}
+          </div>
+        </div>
+      {/if}
+      {#if keep !== "stands"}<p class="note">{t("ui.stands.keep.safety")}</p>{/if}
+    </fieldset>
+  {/if}
+
+  {#if keep === "off"}
+    <!-- Altijd uit: no standen to set, HouseMind never puts it on (E5.31). -->
+  {:else if can === "onoff"}
+    {#if keep === "stands"}
     <fieldset>
       <legend>{t("ui.stands.plain.legend")}</legend>
       <label class="choice"><input type="radio" name="dim-{lamp.id}" value="keep" bind:group={dim} /> <span>{t("ui.stands.plain.keep")}<small>{t("ui.stands.plain.keep_hint")}</small></span></label>
       <label class="choice"><input type="radio" name="dim-{lamp.id}" value="off" bind:group={dim} /> <span>{t("ui.stands.plain.off")}<small>{t("ui.stands.plain.off_hint")}</small></span></label>
     </fieldset>
+    {/if}
   {:else}
     <div class="preview" role="status" aria-live="polite">
       <p>{trying !== null ? t("ui.stands.trying", { name: lamp.name, stand: name(trying) }) : t("ui.stands.proof_note")}</p>
@@ -251,7 +287,7 @@
     {/each}
   {/if}
 
-  {#if levels.offWait && levels.edit}
+  {#if levels.offWait && levels.edit && keep !== "on"}
     {@const ow = levels.offWait}
     <section class="wait" aria-label={t("ui.stands.wait.title")}>
       <h3>{t("ui.stands.wait.title")}</h3>
@@ -348,6 +384,8 @@
   .swatches { display: flex; gap: 8px; flex-wrap: wrap; padding-left: 126px; }
   .swatch { width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
   .swatch[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 2px var(--surface); }
+  .keep { gap: 6px; }
+  .keep-stand { padding-left: 0; grid-template-columns: 92px minmax(0, 1fr); }
   fieldset { border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
   .choice, .check { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--raised); cursor: pointer; }

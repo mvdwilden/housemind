@@ -1,5 +1,13 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.43":
+  one: "In het venster Standen kies je nu ook Altijd aan of Altijd uit, en alle vier de standen mogen op 100%."
+  list:
+    - "Alle vier de standen van een lamp mogen op 100% staan. Schuif je er één lager, dan gaan de standen eronder mee; schuif je er één hoger, dan gaan de standen erboven mee."
+    - "Bovenaan kies je Met standen, Altijd aan of Altijd uit. Altijd aan houdt de lamp aan op de stand die je kiest, ook in een lege ruimte; Altijd uit laat hem uit. Bij rook gaan alle lampen toch aan."
+    - "Het venster is eenvoudiger: de proef voor de hele ruimte is weg, en je bewaart alles met één keer Bewaren."
+    - "Kies je zelf Thuis of Slapen, dan geldt dat tot de nacht begint of eindigt. Daarna kijkt HouseMind weer zelf."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.42":
   one: "Een schakelaar voor een ventilator of kachel werkt nu ook mee."
   list:

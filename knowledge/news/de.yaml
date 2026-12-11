@@ -1,5 +1,13 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.43":
+  one: "Im Fenster Stufen wählst du jetzt auch Immer an oder Immer aus, und alle vier Stufen dürfen auf 100 % stehen."
+  list:
+    - "Alle vier Stufen einer Lampe dürfen auf 100 % stehen. Schiebst du eine niedriger, gehen die Stufen darunter mit; schiebst du eine höher, gehen die Stufen darüber mit."
+    - "Oben wählst du Mit Stufen, Immer an oder Immer aus. Immer an hält die Lampe an, auf der Stufe, die du wählst, auch in einem leeren Raum; Immer aus lässt sie aus. Bei Rauch gehen trotzdem alle Lampen an."
+    - "Das Fenster ist einfacher: Die Probe für den ganzen Raum ist weg, und du speicherst alles mit einem Speichern."
+    - "Wählst du selbst Zuhause oder Schlafen, gilt das, bis die Nacht beginnt oder endet. Danach schaut HouseMind wieder selbst."
+    - "Nach dem Update musst du nichts neu einrichten."
 "0.4.42":
   one: "Ein Schalter für einen Ventilator oder eine Heizung macht jetzt auch mit."
   list:

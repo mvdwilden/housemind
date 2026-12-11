@@ -51,6 +51,10 @@ KELVIN = (2200, 6500)  # what a lamp that does not say its range is taken to do
 COLOUR_MODES = frozenset({"hs", "rgb", "rgbw", "rgbww", "xy"})
 DIM_MODES = frozenset({"brightness", "white", "color_temp"}) | COLOUR_MODES
 SOURCES = ("own", "group", "start")
+# What HouseMind does with the lamp (E5.31): its standen, as it learns and the rules ask; always
+# on, on one of its standen, never off; or always off: never on by itself.
+KEEPS = ("stands", "on", "off")
+ALWAYS_ON = "always_on"  # the skill of putting a lamp on Altijd aan back on (E5.31)
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,14 +65,20 @@ class Standen:
     colour: tuple[dict[str, Any], ...] = START_COLOURS
     dim: str = "keep"  # a lamp that only goes on and off, at Gedimd: "keep" or "off" (E5.12)
     rhythm: bool = True  # follows HouseMind's own day's rhythm (E5.25)
+    keep: str = "stands"  # "stands", "on" (Altijd aan) or "off" (Altijd uit) (E5.31)
+    keep_stand: int = len(STANDS) - 1  # Altijd aan: on this stand, Maximaal unless chosen
 
     def to_json(self) -> dict[str, Any]:
-        return {
+        found: dict[str, Any] = {
             "pct": list(self.pct),
             "colour": [dict(c) for c in self.colour],
             "dim": self.dim,
             "rhythm": self.rhythm,
         }
+        if self.keep != "stands":
+            found["keep"] = self.keep
+            found["keep_stand"] = self.keep_stand
+        return found
 
 
 def _colour(raw: Any, low: int, high: int) -> dict[str, Any] | None:
@@ -87,7 +97,8 @@ def _colour(raw: Any, low: int, high: int) -> dict[str, Any] | None:
 
 def from_json(raw: Any, kelvin: tuple[int, int] = KELVIN) -> Standen | None:
     """Standen from the screen or the database, checked: four percentages from 1 to 100, each
-    higher than the one before, and colours this lamp can show. None when it does not fit."""
+    at least the one before – all four may be 100 (E5.11) –, colours this lamp can show, and
+    what HouseMind does with it (E5.31). None when it does not fit."""
     if not isinstance(raw, dict):
         return None
     pct = raw.get("pct", list(START))
@@ -98,7 +109,7 @@ def from_json(raw: Any, kelvin: tuple[int, int] = KELVIN) -> Standen | None:
     ):
         return None
     whole = tuple(round(p) for p in pct)
-    if whole[0] < 1 or whole[-1] > 100 or any(b <= a for a, b in pairwise(whole)):
+    if whole[0] < 1 or whole[-1] > 100 or any(b < a for a, b in pairwise(whole)):
         return None
     colours = raw.get("colour", [dict(c) for c in START_COLOURS])
     if not isinstance(colours, list) or len(colours) != len(STANDS):
@@ -109,8 +120,22 @@ def from_json(raw: Any, kelvin: tuple[int, int] = KELVIN) -> Standen | None:
     dim = raw.get("dim", "keep")
     if dim not in ("keep", "off"):
         return None
+    keep = raw.get("keep", "stands")
+    stand = raw.get("keep_stand", len(STANDS) - 1)
+    if (
+        keep not in KEEPS
+        or isinstance(stand, bool)
+        or not isinstance(stand, int)
+        or not 0 <= stand < len(STANDS)
+    ):
+        return None
     return Standen(
-        whole, tuple(c for c in checked if c is not None), dim, raw.get("rhythm") is not False
+        whole,
+        tuple(c for c in checked if c is not None),
+        dim,
+        raw.get("rhythm") is not False,
+        keep,
+        stand,
     )
 
 
@@ -267,6 +292,17 @@ class LightLevels:
     def dim_off(self, entity_id: str) -> bool:
         return self.standen(entity_id).dim == "off"
 
+    def kept(self, entity_id: str) -> str | None:
+        """Altijd aan ("on") or Altijd uit ("off") for this lamp, its own or its group's
+        (E5.31); None when HouseMind goes by its standen."""
+        keep = self.standen(entity_id).keep
+        return keep if keep != "stands" else None
+
+    def kept_on(self) -> dict[str, int]:
+        """The lamps on Altijd aan, each with its stand (E5.31): the lamps and groups that have
+        their own standen – a lamp a group steers goes with its group."""
+        return {e: s.keep_stand for e, s in sorted(self.own.items()) if s.keep == "on"}
+
     # -- the working out ------------------------------------------------------------------
 
     def real(self, entity_id: str, felt: float) -> int:
@@ -278,10 +314,15 @@ class LightLevels:
         return max(1, min(100, round(value)))
 
     def felt(self, entity_id: str, real: float) -> float:
-        """What this lamp's own percentage feels like on the scale of the brain."""
+        """What this lamp's own percentage feels like on the scale of the brain. Standen with
+        the same percentage: the brightest of them, so a lamp at 100% with all four at 100%
+        is Maximaal, not Gedimd (E5.11)."""
         pct = self.standen(entity_id).pct
         if pct == START:
             return float(real)
+        for index in range(len(pct) - 1, -1, -1):
+            if abs(float(real) - pct[index]) < 0.5:
+                return FELT[index]
         return round(_line((0.0, *(float(p) for p in pct)), (0.0, *FELT), float(real)), 1)
 
     def colour_data(

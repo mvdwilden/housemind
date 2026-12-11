@@ -946,8 +946,19 @@ ui:
     rhythm_ha_ours: "Couleur : le rythme du jour du groupe « {name} », que je fais maintenant moi-même."
     rhythm_own: "Suit le rythme du jour"
     rhythm_own_hint: "Activé : au fil de la journée, le rythme choisit l'un des quatre niveaux. Désactivé : à un simple allumage, cette lampe reçoit le niveau de la règle."
-    room_try: "Essayer un niveau"
-    room_try_label: "Essayer un niveau dans {room} : toutes les lampes à la fois, chacune à sa façon"
+    keep:  # what HouseMind does with the lamp (E5.31)
+      legend: "Que fait HouseMind avec cette lampe ?"
+      stands: "Selon ses niveaux"
+      stands_hint: "HouseMind allume et éteint la lampe quand cela convient, au niveau qui va avec le moment."
+      auto: "Tout seul"
+      auto_hint: "HouseMind allume et éteint la lampe quand cela convient."
+      "on": "Toujours allumée"
+      on_hint: "HouseMind garde la lampe allumée et ne l’éteint jamais. Si tu l’éteins toi-même, HouseMind la rallume après une demi-heure."
+      "off": "Toujours éteinte"
+      off_hint: "HouseMind n’allume jamais la lampe tout seul. Tu peux toujours l’allumer ; dans une pièce vide, HouseMind l’éteint ensuite."
+      stand_label: "Au niveau"
+      line_on: "Toujours allumée · {stand}"
+      safety: "En cas de fumée, de monoxyde de carbone ou d’intrusion, toutes les lampes s’allument quand même à fond."
     wait:
       title: "Éteinte quand il n'y a plus personne"
       label: "Minutes avant extinction"
@@ -959,7 +970,7 @@ ui:
       line_start: "Éteinte après {minutes} sans mouvement · valeur de départ"
       line_none: "Ne s'éteint pas toute seule : ici, aucun capteur ne voit s'il y a quelqu'un"
       hint: "Compté à partir du moment où la pièce est vide. À 0, la lampe s'éteint tout de suite. Sinon, elle passe d'abord un instant sur Tamisé."
-      yours: "Ton choix. Enregistré tout de suite."
+      yours: "Ton choix. Enregistrer le garde."
       learned: "Maintenant l'attente que HouseMind a apprise ici : {minutes}."
       start: "Maintenant la valeur de départ pour cette pièce : {minutes}. HouseMind continue d'apprendre de ta maison."
       learn: "Laisser HouseMind l'apprendre"
@@ -2423,6 +2434,8 @@ gate:
     in_test: "Un administrateur teste cet appareil en ce moment dans Tester la maison."  # Doe het echt runs on it (E17.5)
     signal: "Un signal utilise cette lampe en ce moment, comme la couleur de l'alarme ou de la sonnette."  # E3.52
     setting_stands: "Un administrateur règle en ce moment les niveaux de cette lampe. Tant que cette fenêtre est ouverte, je la laisse tranquille."  # E5.17
+    always_on: "Cette lampe est sur Toujours allumée : je ne l’éteins pas et je ne la change pas."  # E5.31
+    always_off: "Cette lampe est sur Toujours éteinte : je ne l’allume pas moi-même."  # E5.31
     other_system: "Un autre système ou une automatisation commande cet appareil. Je l'observe seulement."
     automation: "L'automatisation « {name} » commande cet appareil. Je n'y touche pas et j'apprends d'elle."
     rate_limit: "Cet appareil vient tout juste d'être modifié."
@@ -2698,6 +2711,7 @@ reason:
   test: "un administrateur l'a essayé dans Tester la maison"  # Essayer maintenant (E17.5)
   test_back: "le test était terminé"
   stand_try: "un administrateur essayait les niveaux de la lampe"  # E5.17
+  always_on: "un administrateur a mis cette lampe sur Toujours allumée"  # E5.31
   light_on_person_outside: "il fait sombre et une caméra a vu quelqu'un dans la zone {area}"
   light_outside_evening: "la nuit tombe"
   light_outside_evening_away: "la nuit tombe ; aussi maintenant que personne n’est à la maison, pour que la maison paraisse habitée"
@@ -3872,7 +3886,7 @@ help:
     q27: "Comment tester HouseMind dans ma propre maison ?"  # Test het huis (E17.4)
     a27: "En tant qu'administrateur en Expert, touche la fiole en haut à droite, ‘Tester la maison’ ; sur un téléphone, c'est l'onglet ‘Tester’. Choisis une pièce, et sous ‘Rejouer’ ce qui se passe, par exemple quelqu'un qui entre dans le noir, ou le soir. HouseMind montre alors ce qu'il ferait, et pour chaque ligne comment cela irait pour de vrai : le faire lui-même, demander d'abord, seulement observer, ou non et pourquoi. Rien n'est encore commandé. Avec ‘Le faire pour de vrai’, HouseMind le fait vraiment dans ta maison : la lampe s'allume, le rideau se ferme, et la ligne circule dans le réseau. Après une minute, il remet tout, sauf si tu choisis ‘Laisser ainsi’ ; avec ‘Remettre’, c'est tout de suite. Si une règle de la maison dit non, si une automatisation pilote l'appareil, ou si cela ne peut pas revenir, le test ne le fait pas, et la raison est indiquée. Le soir apporte la lumière de ce soir-là : en novembre, il fait nuit. Avec ‘Fais le tour toi-même’, un domaine passe un moment en Autonome avec les vrais capteurs, et tu traverses toi-même la pièce. Sous ‘Ce qui vient de se passer’, tu vois ce que HouseMind a décidé, quel contrôle a dit non, et à quelle vitesse. Ce que tu testes ne compte pas pour l'apprentissage. S'il est dit que quelqu'un a utilisé l'appareil à la main, quelqu'un vient de le faire lui-même ; une courte absence du réseau ne compte pas."
     q28: "Comment régler les niveaux d’une lampe ?"  # Standen voor lampen (E5.11)
-    a28: "Chaque lampe varie autrement : 40 % est encore fort sur une lampe et déjà pénombre sur une autre. C’est pourquoi chaque lampe a quatre niveaux : Tamisé, Normal, Vif et Maximal. En tant qu’administrateur en Expert, ouvre dans Cerveau l’onglet Appareils et entités, et touche ‘Niveaux’ à côté d’une lampe. Règle chaque niveau sur le pourcentage qui convient à cette lampe, et choisis sa couleur : elle suit le rythme du jour, ou tu la fixes, du chaud au blanc. Avec ‘Essayer’, la lampe elle-même passe à ce niveau ; ‘Montrer les quatre’ les parcourt. Tant que la fenêtre est ouverte, HouseMind laisse la lampe tranquille. Avec ‘Terminé’ ou quand tu fermes la fenêtre, elle est de nouveau comme elle était. Touche ‘Enregistrer’ : cela ne vaut que pour cette lampe. Avec ‘Essayer un niveau’ à côté d’une pièce, tu vois si toutes les lampes y vont ensemble. HouseMind parle ensuite en niveaux : ‘Puis-je mettre la salle à manger sur Tamisé ?’"
+    a28: "Chaque lampe varie autrement : 40 % est encore fort sur une lampe et déjà pénombre sur une autre. C’est pourquoi chaque lampe a quatre niveaux : Tamisé, Normal, Vif et Maximal. En tant qu’administrateur en Expert, ouvre dans Cerveau l’onglet Appareils et entités, et touche ‘Niveaux’ à côté d’une lampe. Règle chaque niveau sur le pourcentage qui convient à cette lampe, et choisis sa couleur : elle suit le rythme du jour, ou tu la fixes, du chaud au blanc. Avec ‘Essayer’, la lampe elle-même passe à ce niveau ; ‘Montrer les quatre’ les parcourt. Tant que la fenêtre est ouverte, HouseMind laisse la lampe tranquille. Avec ‘Terminé’ ou quand tu fermes la fenêtre, elle est de nouveau comme elle était. Touche ‘Enregistrer’ : cela ne vaut que pour cette lampe. En haut, tu peux aussi choisir ‘Toujours allumée’ ou ‘Toujours éteinte’ : HouseMind garde alors la lampe allumée, ou ne l’allume jamais lui-même. HouseMind parle ensuite en niveaux : ‘Puis-je mettre la salle à manger sur Tamisé ?’"
 daily_words:
   hazard: "fumée, fumee, incendie, gaz, monoxyde, fuite, inondation, intrusion, sirène, sirene"  # a danger in a sensor's name: what it starts never goes off by itself (E3.52)
   storm: "vent, rafale, rafales, tempête, tempete, orage, pluie, précipitations, precipitations, gel, grêle, grele"  # bad weather, the same

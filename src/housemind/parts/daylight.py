@@ -26,6 +26,7 @@ from housemind.brain.daylight import (
     request_data,
     with_transition,
 )
+from housemind.brain.levels import ALWAYS_ON
 from housemind.brain.notify import Kind
 from housemind.brain.skills import ARRIVAL, EVENING
 from housemind.core.model import Source, StateChange, daypart
@@ -36,6 +37,7 @@ from housemind.safety.gate import ActionRequest, Layer, watched
 
 if TYPE_CHECKING:
     from housemind.brain.learning import Learning
+    from housemind.brain.levels import LightLevels
     from housemind.brain.skills import SkillEngine
     from housemind.core.clock import Clock
     from housemind.core.model import HouseModel
@@ -75,6 +77,7 @@ class DaylightPart(Part):
         gate: SafetyGate | None
         ha: HomeAssistant
         learning: Learning | None
+        light_levels: LightLevels
         model: HouseModel
         parts_off: dict[str, dict[str, str]]
         skills: SkillEngine | None
@@ -577,6 +580,35 @@ class DaylightPart(Part):
                 book.following.pop(lamp, None)
                 continue
             await self._daylight_send(lamp, rhythm, rhythm.transition_s, snapshot)
+
+    async def _always_on_round(self, snapshot: WorldState) -> None:
+        """Altijd aan (E5.31): a lamp an administrator keeps on goes back on, on its stand,
+        when it is off – through the gate like everything HouseMind does, so not while
+        someone's hand holds it (half an hour), during a pause or while its standen are being
+        set. Only what was done goes into the Logboek: a lamp that may not go on yet is no new
+        line every round."""
+        if self.gate is None or self.world is None or not self.activated:
+            return
+        levels = self.light_levels
+        for lamp, stand in levels.kept_on().items():
+            state = self.world.states.get(lamp)
+            if state is None or state.state != "off":
+                continue  # on already, or not there: nothing to do
+            area = self.model.area_of(lamp)
+            decision = await self.gate.submit(
+                ActionRequest(
+                    Layer.HOUSE_RULE,
+                    lamp,
+                    "light.turn_on",
+                    levels.stand_data(lamp, stand, self._daylight_may_tell(lamp)),
+                    reason=ALWAYS_ON,
+                    skill=ALWAYS_ON,
+                    area_id=area.id if area is not None else None,
+                    created_at=snapshot.now,
+                )
+            )
+            if decision.executed:
+                await self._record(decision)
 
     def _daylight_hand_holds(self, unit: str) -> timedelta:
         """How long someone's own choice for a lamp holds before the rhythm takes it again: as

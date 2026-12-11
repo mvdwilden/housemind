@@ -171,6 +171,9 @@ class GateState:
     # The same for one device, when an administrator may set a step for it (20.10).
     device_step: Callable[[str, str | None, str], Step] | None = None
     house_rule_veto: Callable[[ActionRequest], str | None] = field(default=lambda request: None)
+    # Altijd aan ("on") or Altijd uit ("off") of a lamp (E5.31): HouseMind's own doing never
+    # puts a lamp on Altijd uit on, nor a lamp on Altijd aan off or elsewhere.
+    kept: Callable[[str], str | None] = field(default=lambda entity_id: None)
     # The part of a request when that part is off (E4.3): then nothing of it, but emergencies.
     part_off: Callable[[ActionRequest], str | None] = field(default=lambda request: None)
     # Test het huis, the testkwartier (E17.8, B-391): per (part, room) until when it stands on
@@ -256,6 +259,10 @@ _EVERYDAY = frozenset({Layer.REFLEX, Layer.LEARNING, Layer.PLANNER, Layer.TRIAL}
 # HouseMind's own doing: what waits while an administrator sets a lamp's standen (E5.17).
 _OWN_DOING = _EVERYDAY | {Layer.AI, Layer.HOUSE_RULE}
 _RESTORE_ACTION = "automation.turn_on"
+# What a lamp on Altijd aan or Altijd uit is kept from (E5.31): a lamp, or a switch that is one.
+_LAMP_ON = frozenset({"light.turn_on", "switch.turn_on", "light.toggle", "switch.toggle"})
+_LAMP_ACTIONS = _LAMP_ON | {"light.turn_off", "switch.turn_off"}
+_ALWAYS_ON = "always_on"  # levels.ALWAYS_ON: back on, on its stand (E5.31)
 CLOUD_GAP = timedelta(minutes=1)  # E-340: via the cloud at most once a minute, all together
 FLASH_GAP_S = 300.0  # a device that wears its memory: at least five minutes between writes
 
@@ -490,6 +497,15 @@ class SafetyGate:
             if request.layer in _OWN_DOING and any(self.state.setting(one, now) for one in whole):
                 # The administrator is setting its standen (E5.17): HouseMind's own doing waits.
                 return deny("3_now", "setting_stands")
+            if request.layer in _OWN_DOING and request.action in _LAMP_ACTIONS:
+                # Altijd aan or Altijd uit (E5.31): only putting a lamp on Altijd aan back on
+                # is HouseMind's own; emergencies and a person's hand go as always.
+                for one in whole:
+                    keep = self.state.kept(one)
+                    if keep == "off" and request.action in _LAMP_ON:
+                        return deny("3_now", "always_off")
+                    if keep == "on" and request.skill != _ALWAYS_ON:
+                        return deny("3_now", "always_on")
             if request.layer in _EVERYDAY and any(self.state.testing(one, now) for one in whole):
                 # Doe het echt runs on it (E17.5): the everyday rules wait for the minute.
                 return deny("3_now", "in_test")

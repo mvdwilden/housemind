@@ -13,6 +13,16 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.43 – 11-12-2026
+
+In the Levels window you can now also choose Always on or Always off, and all four levels may be at 100%.
+
+- All four levels of a lamp may be at 100%. Slide one lower and the levels below it come along; slide one higher and the levels above it come along.
+- At the top you choose By its levels, Always on or Always off. Always on keeps the lamp on at the level you choose, also in an empty room; Always off leaves it off. With smoke all lamps still go on.
+- The window is simpler: the try for the whole room is gone, and you keep everything with one Save.
+- If you choose Home or Sleep yourself, it holds until the night begins or ends. Then HouseMind looks for itself again.
+- After the update you do not need to set anything up again.
+
 ## 0.4.42 – 11-12-2026
 
 A switch for a fan or heater now joins in too.

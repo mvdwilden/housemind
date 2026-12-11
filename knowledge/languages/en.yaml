@@ -946,8 +946,19 @@ ui:
     rhythm_ha_ours: "Colour: the day's rhythm of the group ‘{name}’, which I now do myself."
     rhythm_own: "Follows the day's rhythm"
     rhythm_own_hint: "On: through the day the rhythm picks one of the four levels. Off: on a plain ‘on’ this lamp gets the rule's level."
-    room_try: "Try a level"
-    room_try_label: "Try a level in {room}: all lamps at once, each its own way"
+    keep:  # what HouseMind does with the lamp (E5.31)
+      legend: "What does HouseMind do with this lamp?"
+      stands: "By its levels"
+      stands_hint: "HouseMind turns the lamp on and off when it fits, at the level that suits the moment."
+      auto: "By itself"
+      auto_hint: "HouseMind turns the lamp on and off when it fits."
+      "on": "Always on"
+      on_hint: "HouseMind keeps the lamp on and never turns it off. If you turn it off yourself, HouseMind turns it on again after half an hour."
+      "off": "Always off"
+      off_hint: "HouseMind never turns the lamp on by itself. You can always turn it on; in an empty room HouseMind turns it off again."
+      stand_label: "At level"
+      line_on: "Always on · {stand}"
+      safety: "With smoke, carbon monoxide or a break-in, all lamps still go fully on."
     wait:
       title: "Off when nobody is there"
       label: "Minutes until off"
@@ -959,7 +970,7 @@ ui:
       line_start: "Off after {minutes} without movement · start value"
       line_none: "Does not go off by itself: no sensor here sees whether someone is there"
       hint: "Counted from the moment the room is empty. At 0 the lamp goes off at once. Otherwise it first dims to Dimmed for a moment."
-      yours: "Your choice. Saved straight away."
+      yours: "Your choice. Save keeps it."
       learned: "Now the wait HouseMind learned here: {minutes}."
       start: "Now the start value for this room: {minutes}. HouseMind learns more from your home."
       learn: "Let HouseMind learn it"
@@ -2423,6 +2434,8 @@ gate:
     in_test: "An administrator is testing this device now in Test the house."  # Doe het echt runs on it (E17.5)
     signal: "A signal is using this lamp now, like the colour of the alarm or the doorbell."  # E3.52
     setting_stands: "An administrator is setting this lamp's levels now. Until that window is closed, I leave it alone."  # E5.17
+    always_on: "This lamp is set to Always on: I do not turn it off or change it."  # E5.31
+    always_off: "This lamp is set to Always off: I do not turn it on myself."  # E5.31
     other_system: Another system or an automation controls this device. I only watch it.
     automation: 'The automation "{name}" controls this device. I leave it alone and learn from it.'
     rate_limit: This device was changed only a moment ago.
@@ -2698,6 +2711,7 @@ reason:
   test: "an administrator tried it in Test the house"  # Try it now (E17.5)
   test_back: "the test was over"
   stand_try: "an administrator tried the levels of the lamp"  # E5.17
+  always_on: "an administrator set this lamp to Always on"  # E5.31
   light_on_person_outside: "it is dark and a camera saw someone at {area}"
   light_outside_evening: "it is getting dark"
   light_outside_evening_away: "it is getting dark; also now that nobody is home, so the house looks lived in"
@@ -3872,7 +3886,7 @@ help:
     q27: "How do I test HouseMind in my own house?"  # Test het huis (E17.4)
     a27: "As an administrator on Expert, tap the flask at the top right, ‘Test the house’; on a phone it is the tab ‘Test’. Choose a room, and under ‘Play it out’ what happens, such as someone coming in in the dark, or the evening. HouseMind then shows what it would do, and per line how that goes for real: do it itself, ask first, only watch, or not and why. Nothing is switched yet. With ‘Do it for real’ HouseMind really does it in your house: the lamp goes on, the curtain closes, and the line flows in the network. After a minute it puts everything back, unless you choose ‘Keep it’; with ‘Put back’ it goes at once. If a house rule says no, an automation steers the device, or it cannot go back, the test does not do it, and the reason is shown. Evening brings the light of that evening: in November it is dark. With ‘Walk around yourself’ a part is on Autonomous for a while with the real sensors, and you walk through the room yourself. Under ‘What just happened’ you see what HouseMind decided, which check said no, and how fast it was. What you test does not count for learning. If it says someone operated the device by hand, someone just did that themselves; a moment off the network does not count."
     q28: "How do I set the levels of a lamp?"  # Standen voor lampen (E5.11)
-    a28: "Every lamp dims differently: 40% is still bright on one lamp and dusk on another. That is why every lamp has four levels: Dimmed, Normal, Bright and Full. As an administrator on Expert, open the Devices and entities tab in Brain, and tap ‘Levels’ at a lamp. Move each level to the percentage that feels right on that lamp, and choose its colour: it follows the day's rhythm, or you fix it from warm to white. With ‘Try’ the lamp itself goes to that level; ‘Show all four’ goes through them. While the window is open, HouseMind leaves the lamp alone. With ‘Done’ or when you close the window, it is back as it was. Tap ‘Save’: that is only for this lamp. With ‘Try a level’ at a room you see whether all lamps there match. HouseMind then speaks in levels: ‘Shall I set the dining room to Dimmed?’"
+    a28: "Every lamp dims differently: 40% is still bright on one lamp and dusk on another. That is why every lamp has four levels: Dimmed, Normal, Bright and Full. As an administrator on Expert, open the Devices and entities tab in Brain, and tap ‘Levels’ at a lamp. Move each level to the percentage that feels right on that lamp, and choose its colour: it follows the day's rhythm, or you fix it from warm to white. With ‘Try’ the lamp itself goes to that level; ‘Show all four’ goes through them. While the window is open, HouseMind leaves the lamp alone. With ‘Done’ or when you close the window, it is back as it was. Tap ‘Save’: that is only for this lamp. At the top you can also choose ‘Always on’ or ‘Always off’: HouseMind then keeps the lamp on, or never turns it on itself. HouseMind then speaks in levels: ‘Shall I set the dining room to Dimmed?’"
 daily_words:
   hazard: "smoke, gas, monoxide, leak, flood, burglary, intrusion, siren"  # a danger in a sensor's name: what it starts never goes off by itself (E3.52)
   storm: "wind, gust, gusts, storm, rain, rainfall, precipitation, frost, freeze, hail"  # bad weather, the same

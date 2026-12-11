@@ -129,10 +129,14 @@ async def test_at_home_they_go_out_when_the_house_goes_to_sleep(tmp_path: Path) 
     latest time."""
     hm, clock, ha = await _garden(tmp_path, HouseMode.HOME)
     assert hm.world is not None
+    # Someone in the living room all evening: Home chosen by day ends when the night begins
+    # (E3.39), and the house stays awake because someone is still up.
+    await ha.simulate("binary_sensor.living_presence", "on")
     await _until(hm, clock, AFTERNOON + timedelta(hours=1), step=30)
     assert ha.states[LAMP].state == "on"
     await _until(hm, clock, AFTERNOON + timedelta(hours=6, minutes=30), step=300)  # 22:30
     assert ha.states[LAMP].state == "on"
+    await ha.simulate("binary_sensor.living_presence", "off")
     hm.world.modes.set_manual(HouseMode.SLEEP, clock.now())
     await _until(hm, clock, clock.now() + timedelta(minutes=1), step=30)
     assert ha.states[LAMP].state == "off"

@@ -259,6 +259,7 @@ class ThinkingPart(Part):
         _sensor_thought: dict[str, datetime]
 
         async def _daylight_round(self, snapshot: WorldState) -> None: ...
+        async def _always_on_round(self, snapshot: WorldState) -> None: ...
         def _daylight_saw(self, change: StateChange, now: datetime) -> None: ...
         def _daylight_lit(self, request: ActionRequest, now: datetime) -> None: ...
 
@@ -378,6 +379,7 @@ class ThinkingPart(Part):
             ("rhythm", lambda: self._follow_rhythm(snapshot)),
             ("think", lambda: self._think(snapshot)),
             ("day_rhythm", lambda: self._daylight_round(snapshot)),  # E5.21
+            ("always_on", lambda: self._always_on_round(snapshot)),  # E5.31
             ("lived_in", lambda: self._lived_in(snapshot)),
             ("greet", lambda: self._greet(snapshot)),
             ("morning", lambda: self._morning(snapshot)),

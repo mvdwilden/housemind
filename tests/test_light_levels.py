@@ -295,19 +295,6 @@ async def test_proef_shows_what_the_screen_shows_before_saving(tmp_path: Path) -
     await hm.stop()
 
 
-async def test_a_room_tries_one_stand_on_all_its_lamps(tmp_path: Path) -> None:
-    hm, _clock, ha = await start(local(19, 20, 0), tmp_path)
-    await hm.levels_save("light.living_reading", STEEP.to_json())
-    lamps = hm.stand_lamps("living")
-    assert {"light.living_ceiling", "light.living_reading"} <= set(lamps)
-    await hm.levels_try("nl", lamps, 1, "demo-user-1")
-    assert pct(ha, "light.living_reading") == 9
-    assert pct(ha, "light.living_ceiling") == 35
-    await hm.levels_back(lamps)
-    assert ha.states["light.living_reading"].state == "off"
-    await hm.stop()
-
-
 # -- what the screen shows (B-413) ----------------------------------------------------------
 
 

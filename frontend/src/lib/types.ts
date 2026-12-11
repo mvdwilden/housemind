@@ -582,6 +582,8 @@ export interface LevelsView {
   pct: number[];
   colour: { rhythm?: boolean; kelvin?: number; name?: string }[];
   dim: "keep" | "off";
+  keep?: "stands" | "on" | "off"; // Altijd aan or Altijd uit (E5.31)
+  keepStand?: number; // Altijd aan: on this stand, 0 – 3
   source: "own" | "group" | "start";
   sourceName: string;
   kelvin: [number, number];

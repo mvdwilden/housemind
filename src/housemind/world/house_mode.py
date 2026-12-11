@@ -7,7 +7,9 @@ Rules (simple, explainable, tunable later by learning):
   someone unexpected, so it is reported, and treated carefully (E2.8);
 - sleep: at night, residents home, no activity in living areas for 20 minutes and the
   bedroom lights off; wake-up on activity outside bedrooms after 05:00;
-- a person may set the mode by hand; that holds until the next clear transition;
+- a person may set the mode by hand; that holds until the next clear transition: who is
+  home changes, 12 hours pass, or – for home or sleep – the night begins or ends, so
+  that 'home' chosen in the afternoon does not keep the house awake all night;
 - the alarm (E9.10, 16.6): armed away is a strong sign for away – at once, without the ten
   minutes – and armed night for sleep; while it is armed for the night the house stays
   asleep.
@@ -18,6 +20,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
+
+
+def _night(local: datetime) -> bool:
+    """The house's night by the clock: from 21:00 until 05:00."""
+    return local.hour >= 21 or local.hour < 5
 
 
 class HouseMode(StrEnum):
@@ -55,8 +62,9 @@ class HouseModeMachine:
     vacation_declined: bool = False
 
     def set_manual(self, mode: HouseMode, now: datetime) -> None:
-        """A person chose the mode; it holds until who is home changes (or 12 hours).
-        Vacation then lasts until a resident comes home (E3.40)."""
+        """A person chose the mode; it holds until who is home changes (or 12 hours), and
+        home or sleep also until the night begins or ends (E3.39). Vacation then lasts until
+        a resident comes home (E3.40)."""
         self.mode, self.since, self.manual = mode, now, True
         self.guests_unconfirmed = False
         self._manual_residents = None
@@ -98,7 +106,14 @@ class HouseModeMachine:
             expired = self.since is not None and now - self.since.astimezone(
                 now.tzinfo
             ) >= timedelta(hours=12)
-            if i.residents_home == self._manual_residents and not expired:
+            # Home or sleep chosen by day ends when the night begins, chosen at night when it
+            # ends: the house goes on by itself from there.
+            turned = (
+                self.mode in (HouseMode.HOME, HouseMode.SLEEP)
+                and self.since is not None
+                and _night(self.since.astimezone(now.tzinfo)) != _night(now)
+            )
+            if i.residents_home == self._manual_residents and not expired and not turned:
                 return False
             self.manual = False
         anyone_inside = bool(i.occupied_areas)
@@ -137,7 +152,7 @@ class HouseModeMachine:
             self.guests_unconfirmed = False
             return self._switch(HouseMode.HOME, now)
         hour = now.hour
-        night = hour >= 21 or hour < 5
+        night = _night(now)
         quiet = i.living_activity is None or now - i.living_activity >= timedelta(minutes=20)
         if self.mode is HouseMode.HOME and i.alarm == "armed_night":
             return self._switch(HouseMode.SLEEP, now)  # armed for the night: asleep (16.6)

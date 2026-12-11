@@ -100,6 +100,35 @@ def _inputs(
     return ModeInputs(now, residents, frozenset(areas), activity, bed)
 
 
+def test_home_chosen_by_day_ends_when_the_night_begins() -> None:
+    """'Home' chosen in the afternoon does not keep the house awake all night: once the night
+    begins the house goes to sleep by itself again. 'Home' chosen at night holds until the
+    morning, and 'sleep' chosen at night ends in the morning (E3.39)."""
+    m = HouseModeMachine()
+    afternoon = datetime(2026, 12, 9, 16, 49, tzinfo=UTC)
+    m.set_manual(HouseMode.HOME, afternoon)
+    evening = datetime(2026, 12, 9, 20, 30, tzinfo=UTC)
+    assert not m.update(_inputs(evening, 1, set(), activity=evening - timedelta(hours=1)))
+    assert m.manual
+    night = datetime(2026, 12, 9, 23, 45, tzinfo=UTC)
+    assert m.update(_inputs(night, 1, set(), activity=night - timedelta(minutes=25)))
+    assert m.mode is HouseMode.SLEEP and not m.manual
+    late = datetime(2026, 12, 9, 23, 0, tzinfo=UTC)
+    m2 = HouseModeMachine()
+    m2.set_manual(HouseMode.HOME, late)
+    later = late + timedelta(hours=2)
+    assert not m2.update(_inputs(later, 1, set(), activity=later - timedelta(hours=1)))
+    assert m2.mode is HouseMode.HOME and m2.manual
+    m3 = HouseModeMachine()
+    m3.set_manual(HouseMode.SLEEP, datetime(2026, 12, 9, 22, 0, tzinfo=UTC))
+    four = datetime(2026, 12, 10, 4, 0, tzinfo=UTC)
+    assert not m3.update(_inputs(four, 1, {"living"}, activity=four))
+    assert m3.mode is HouseMode.SLEEP and m3.manual
+    morning = datetime(2026, 12, 10, 5, 30, tzinfo=UTC)
+    assert m3.update(_inputs(morning, 1, {"living"}, activity=morning))
+    assert m3.mode is HouseMode.HOME and not m3.manual
+
+
 def test_house_mode_away_guests_home_sleep() -> None:
     m = HouseModeMachine()
     t = T0

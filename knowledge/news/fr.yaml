@@ -1,5 +1,13 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.43":
+  one: "Dans la fenêtre Niveaux, tu choisis maintenant aussi Toujours allumée ou Toujours éteinte, et les quatre niveaux peuvent être à 100 %."
+  list:
+    - "Les quatre niveaux d'une lampe peuvent être à 100 %. Baisse-en un et les niveaux en dessous suivent ; monte-en un et les niveaux au-dessus suivent."
+    - "En haut, tu choisis Selon ses niveaux, Toujours allumée ou Toujours éteinte. Toujours allumée garde la lampe allumée au niveau que tu choisis, même dans une pièce vide ; Toujours éteinte la laisse éteinte. En cas de fumée, toutes les lampes s'allument quand même."
+    - "La fenêtre est plus simple : l'essai pour toute la pièce a disparu, et tu enregistres tout d'un seul Enregistrer."
+    - "Si tu choisis toi-même À la maison ou Sommeil, cela vaut jusqu'au début ou à la fin de la nuit. Ensuite, HouseMind regarde de nouveau lui-même."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.42":
   one: "Un interrupteur pour un ventilateur ou un chauffage participe maintenant aussi."
   list:

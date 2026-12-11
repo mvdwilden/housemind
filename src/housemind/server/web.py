@@ -2122,7 +2122,7 @@ class Session:
     async def on_levels(self, data: dict[str, Any]) -> None:
         """Standen voor lampen (E5.11, E5.12, E5.13, E5.17,
         B-413): an administrator on Expert saves, puts
-        back or tries the standen of a lamp, or tries one stand in a whole room. While the
+        back or tries the standen of a lamp, with Altijd aan or Altijd uit (E5.31). While the
         window of a lamp is open, HouseMind keeps off it (E5.17). Never on a wall tablet, as
         Test het huis."""
         if not await self._tester():
@@ -2163,24 +2163,18 @@ class Session:
             key = "ui.stands.wait.saved" if ok else "ui.stands.wait.not_saved"
             self._answered = True
             await self.send({"type": "saved", "text": hm.languages.text(self.lang, key)})
-        elif do in ("try", "try_room") and isinstance(stand, int) and not isinstance(stand, bool):
-            area = data.get("area")
-            if do == "try_room" and isinstance(area, str) and area in hm.model.areas:
-                lamps = hm.stand_lamps(area)
-            elif do == "try" and isinstance(lamp, str) and lamp in hm.model.entities:
-                lamps = [lamp]
-            else:
+        elif do == "try" and isinstance(stand, int) and not isinstance(stand, bool):
+            if not isinstance(lamp, str) or lamp not in hm.model.entities:
                 return
+            lamps = [lamp]
             said = await hm.levels_try(self.lang, lamps, stand, self.user_id, data.get("levels"))
             if said is not None:
                 self._answered = True
                 await self.send({"type": "saved", "text": said, "brief": False})
             return  # the lamp itself shows it; the list follows by itself (E11.49)
         elif do == "back":
-            ids, area = data.get("ids"), data.get("area")
-            if isinstance(area, str) and area in hm.model.areas:
-                await hm.levels_back(hm.stand_lamps(area))
-            elif isinstance(ids, list):
+            ids = data.get("ids")
+            if isinstance(ids, list):
                 await hm.levels_back([str(x) for x in ids])
             return
         else:

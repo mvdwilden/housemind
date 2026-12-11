@@ -946,8 +946,19 @@ ui:
     rhythm_ha_ours: "Farbe: der Tagesrhythmus der Gruppe ‚{name}‘, den ich jetzt selbst mache."
     rhythm_own: "Folgt dem Tagesrhythmus"
     rhythm_own_hint: "An: über den Tag wählt der Tagesrhythmus eine der vier Stufen. Aus: beim einfachen Einschalten bekommt diese Lampe die Stufe der Regel."
-    room_try: "Eine Stufe ausprobieren"
-    room_try_label: "Eine Stufe in {room} ausprobieren: alle Lampen zugleich, jede auf ihre Art"
+    keep:  # what HouseMind does with the lamp (E5.31)
+      legend: "Was macht HouseMind mit dieser Lampe?"
+      stands: "Mit Stufen"
+      stands_hint: "HouseMind schaltet die Lampe ein und aus, wenn es passt, auf der Stufe, die zum Moment gehört."
+      auto: "Von selbst"
+      auto_hint: "HouseMind schaltet die Lampe ein und aus, wenn es passt."
+      "on": "Immer an"
+      on_hint: "HouseMind hält die Lampe an und schaltet sie nie aus. Schaltest du sie selbst aus, schaltet HouseMind sie nach einer halben Stunde wieder ein."
+      "off": "Immer aus"
+      off_hint: "HouseMind schaltet die Lampe nie selbst ein. Du kannst sie jederzeit einschalten; in einem leeren Raum schaltet HouseMind sie dann wieder aus."
+      stand_label: "Auf Stufe"
+      line_on: "Immer an · {stand}"
+      safety: "Bei Rauch, Kohlenmonoxid oder Einbruch gehen trotzdem alle Lampen voll an."
     wait:
       title: "Aus, wenn niemand mehr da ist"
       label: "Minuten bis aus"
@@ -959,7 +970,7 @@ ui:
       line_start: "Aus nach {minutes} ohne Bewegung · Startwert"
       line_none: "Geht nicht von selbst aus: hier sieht kein Sensor, ob jemand da ist"
       hint: "Gerechnet ab dem Moment, in dem der Raum leer ist. Bei 0 geht die Lampe sofort aus. Sonst wird sie zuerst kurz auf Gedimmt gestellt."
-      yours: "Deine Wahl. Wird sofort gespeichert."
+      yours: "Deine Wahl. Speichern behält sie."
       learned: "Jetzt die Wartezeit, die HouseMind hier gelernt hat: {minutes}."
       start: "Jetzt der Startwert für diesen Raum: {minutes}. HouseMind lernt weiter von eurem Zuhause."
       learn: "HouseMind lernen lassen"
@@ -2423,6 +2434,8 @@ gate:
     in_test: "Ein Administrator testet dieses Gerät gerade bei Haus testen."  # Doe het echt runs on it (E17.5)
     signal: "Ein Signal nutzt diese Lampe gerade, etwa die Farbe des Alarms oder der Türklingel."  # E3.52
     setting_stands: "Ein Administrator stellt gerade die Stufen dieser Lampe ein. Bis dieses Fenster zu ist, lasse ich sie in Ruhe."  # E5.17
+    always_on: "Diese Lampe steht auf Immer an: Ich schalte sie nicht aus und ändere sie nicht."  # E5.31
+    always_off: "Diese Lampe steht auf Immer aus: Ich schalte sie nicht selbst ein."  # E5.31
     other_system: "Ein anderes System oder eine Automatisierung steuert dieses Gerät. Ich schaue nur zu."
     automation: "Die Automatisierung „{name}“ steuert dieses Gerät. Ich lasse es in Ruhe und lerne davon."
     rate_limit: "Dieses Gerät wurde gerade erst geändert."
@@ -2699,6 +2712,7 @@ reason:
   test: "ein Administrator es bei Haus testen ausprobiert hat"  # Jetzt ausprobieren (E17.5)
   test_back: "der Test vorbei war"
   stand_try: "ein Administrator die Stufen der Lampe ausprobierte"  # E5.17
+  always_on: "ein Administrator diese Lampe auf Immer an stellte"  # E5.31
   light_on_person_outside: "es dunkel ist und eine Kamera jemanden im Raum {area} gesehen hat"
   light_outside_evening: "es dunkel wird"
   light_outside_evening_away: "es dunkel wird; auch jetzt, wo niemand zu Hause ist, damit das Haus bewohnt aussieht"
@@ -3873,7 +3887,7 @@ help:
     q27: "Wie teste ich HouseMind in meinem eigenen Haus?"  # Test het huis (E17.4)
     a27: "Tippe als Administrator auf Experte oben rechts auf den Kolben, ‘Haus testen’; auf einem Telefon ist es der Tab ‘Testen’. Wähle einen Raum und bei ‘Nachspielen’, was passiert, etwa dass jemand im Dunkeln hereinkommt, oder den Abend. HouseMind zeigt dann, was es tun würde, und pro Zeile, wie das echt ginge: selbst tun, erst fragen, nur zusehen, oder nicht und warum. Es wird noch nichts geschaltet. Mit ‘Echt ausführen’ tut HouseMind es wirklich in deinem Haus: die Lampe geht an, der Vorhang zu, und im Netzwerk fließt die Linie. Nach einer Minute setzt es alles zurück, außer du wählst ‘So lassen’; mit ‘Zurücksetzen’ geht es sofort. Sagt eine Hausregel nein, steuert eine Automatisierung das Gerät oder kann es nicht zurück, dann tut der Test es nicht, und der Grund steht dabei. Abend bringt das Licht dieses Abends mit: im November ist es dunkel. Mit ‘Selbst herumgehen’ steht ein Bereich eine Weile auf Selbstständig mit den echten Sensoren, und du gehst selbst durch den Raum. Unter ‘Was gerade passiert ist’ siehst du, was HouseMind entschieden hat, welche Prüfung nein sagte und wie schnell es ging. Was du testest, zählt nicht fürs Lernen. Steht da, dass jemand das Gerät von Hand bedient hat, dann hat es gerade jemand selbst bedient; kurz aus dem Netzwerk zu fallen zählt nicht."
     q28: "Wie stelle ich die Stufen einer Lampe ein?"  # Standen voor lampen (E5.11)
-    a28: "Jede Lampe dimmt anders: 40 % ist bei der einen Lampe noch hell und bei der anderen schon Dämmerung. Darum hat jede Lampe vier Stufen: Gedimmt, Normal, Hell und Maximal. Öffne als Administrator auf Experte im Gehirn den Reiter Geräte und Entitäten und tippe bei einer Lampe auf ‘Stufen’. Schiebe jede Stufe auf den Prozentwert, der sich bei dieser Lampe richtig anfühlt, und wähle die Farbe: Sie folgt dem Tagesrhythmus, oder du legst sie fest, von warm bis weiß. Mit ‘Ausprobieren’ geht die Lampe selbst auf diese Stufe; ‘Alle vier zeigen’ geht sie nacheinander durch. Solange das Fenster offen ist, lässt HouseMind die Lampe in Ruhe. Mit ‘Fertig’ oder wenn du das Fenster schließt, ist sie wieder, wie sie war. Tippe auf ‘Speichern’: Das gilt nur für diese Lampe. Mit ‘Eine Stufe ausprobieren’ bei einem Raum siehst du, ob alle Lampen dort zusammenpassen. HouseMind spricht danach in Stufen: ‘Darf ich das Esszimmer auf Gedimmt stellen?’"
+    a28: "Jede Lampe dimmt anders: 40 % ist bei der einen Lampe noch hell und bei der anderen schon Dämmerung. Darum hat jede Lampe vier Stufen: Gedimmt, Normal, Hell und Maximal. Öffne als Administrator auf Experte im Gehirn den Reiter Geräte und Entitäten und tippe bei einer Lampe auf ‘Stufen’. Schiebe jede Stufe auf den Prozentwert, der sich bei dieser Lampe richtig anfühlt, und wähle die Farbe: Sie folgt dem Tagesrhythmus, oder du legst sie fest, von warm bis weiß. Mit ‘Ausprobieren’ geht die Lampe selbst auf diese Stufe; ‘Alle vier zeigen’ geht sie nacheinander durch. Solange das Fenster offen ist, lässt HouseMind die Lampe in Ruhe. Mit ‘Fertig’ oder wenn du das Fenster schließt, ist sie wieder, wie sie war. Tippe auf ‘Speichern’: Das gilt nur für diese Lampe. Oben wählst du auch ‘Immer an’ oder ‘Immer aus’: HouseMind hält die Lampe dann an oder schaltet sie nie selbst ein. HouseMind spricht danach in Stufen: ‘Darf ich das Esszimmer auf Gedimmt stellen?’"
 daily_words:
   hazard: "rauch, rauchmelder, brand, feuer, gas, kohlenmonoxid, leck, wasserleck, einbruch, sirene"  # a danger in a sensor's name: what it starts never goes off by itself (E3.52)
   storm: "wind, windgeschwindigkeit, böe, böen, sturm, regen, niederschlag, frost, hagel"  # bad weather, the same

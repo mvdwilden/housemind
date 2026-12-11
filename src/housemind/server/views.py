@@ -1873,6 +1873,8 @@ def _levels_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any]:
         "pct": list(standen.pct),
         "colour": [dict(c) for c in standen.colour],
         "dim": standen.dim,
+        "keep": standen.keep,  # Altijd aan or Altijd uit (E5.31)
+        "keepStand": standen.keep_stand,
         "source": source,
         "sourceName": name(origin) if source == "group" else "",
         "kelvin": [low, high],

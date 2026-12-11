@@ -39,20 +39,11 @@
     ontemps?: (message: Record<string, unknown>) => void; // Temperaturen per ruimte (E7.2)
   }
   let { devices, isAdmin, lang, name = "Vesta", t, onexclude, onwhynot, why, onlevels = () => {}, ontemps = () => {} }: Props = $props();
-  // The lamp whose standen are open, and the room where a stand is being tried (E5.17).
+  // The lamp whose standen are open (E5.17).
   let levelsOf = $state<string | null>(null);
   let tempsOf = $state<string | null>(null);
   const tempsDevice = $derived(tempsOf ? (devices ?? []).find((d) => d.id === tempsOf) : undefined);
   const levelsLamp = $derived(levelsOf ? (devices ?? []).find((d) => d.id === levelsOf) : undefined);
-  let roomTry = $state<{ area: string; stand: number | null } | null>(null);
-  function tryRoom(area: string, stand: number): void {
-    roomTry = { area, stand };
-    onlevels({ do: "try_room", area, stand });
-  }
-  function roomDone(): void {
-    if (roomTry) onlevels({ do: "back", area: roomTry.area });
-    roomTry = null;
-  }
   let asked = $state<string | null>(null);
   let filter = $state("");
 
@@ -195,6 +186,11 @@
 <!-- A lamp's four standen: how full, its percentage and its colour (E5.11). -->
 {#snippet stands(device: DeviceRow)}
   {@const lv = device.levels!}
+  <!-- Altijd aan or Altijd uit (E5.31): what HouseMind does with it, before its standen. -->
+  {#if lv.keep === "on" || lv.keep === "off"}
+    <span class="keep">{lv.keep === "off" ? t("ui.stands.keep.off") : lv.can === "onoff" ? t("ui.stands.keep.on")
+      : t("ui.stands.keep.line_on", { stand: t(`stands.stand.${STANDS[lv.keepStand ?? 3]}`) })}</span>
+  {/if}
   {#if lv.can === "onoff"}
     <span class="muted">{lv.dim === "off" ? t("ui.stands.plain.line_off") : t("ui.stands.plain.line_keep")}</span>
   {:else if !lv.edit}
@@ -281,19 +277,8 @@
 {/if}
 
 {#if levelsLamp?.levels}
-  <Sheet title={t("ui.stands.title", { name: levelsLamp.name })} closeLabel={t("ui.close")} onclose={() => { roomDone(); levelsOf = null; }}>
+  <Sheet title={t("ui.stands.title", { name: levelsLamp.name })} closeLabel={t("ui.close")} onclose={() => (levelsOf = null)}>
     {#key levelsLamp.id}<LightLevels lamp={levelsLamp} {t} onsend={onlevels} />{/key}
-    <!-- Proef een stand for every lamp of the room, here where you set the standen (QA 3). -->
-    {@const area = levelsLamp.areaId}
-    {#if area && levelsLamp.levels.can !== "onoff"}
-      <div class="roomtry" role="group" aria-label={t("ui.stands.room_try_label", { room: levelsLamp.area })}>
-        <span class="muted">{t("ui.stands.room_try")}:</span>
-        {#each STANDS as stand, i (stand)}
-          <button aria-pressed={roomTry?.area === area && roomTry.stand === i} onclick={() => tryRoom(area, i)}>{t(`stands.stand.${stand}`)}</button>
-        {/each}
-        {#if roomTry?.area === area}<button class="done" onclick={roomDone}>{t("ui.stands.done")}</button>{/if}
-      </div>
-    {/if}
   </Sheet>
 {/if}
 
@@ -301,6 +286,7 @@
   .devices { display: flex; flex-direction: column; gap: 10px; }
   .group { border-top: 1px solid var(--line); padding: 4px 0; }
   .group summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; }
+  .keep { color: var(--accent); font-weight: 600; font-size: calc(13px * var(--text-scale)); }
   .count { color: var(--muted); font-weight: 400; font-family: var(--font-mono); font-size: calc(13px * var(--text-scale)); }
   h4 { margin: 10px 0 6px; font-size: calc(14px * var(--text-scale)); color: var(--muted); font-weight: 600; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -341,8 +327,4 @@
   .swatch { width: 11px; height: 11px; border-radius: 3px; border: 1px solid var(--edge); }
   .swatch.rhythm { border-radius: 50%; background: conic-gradient(from 200deg, #ffa652, #ffe4ce, #f8f8ff, #ffa652); }
   .side button.levels { border-color: var(--accent); color: var(--accent); }
-  .roomtry { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 8px; }
-  .roomtry button { min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--edge); background: var(--raised); cursor: pointer; font-size: calc(14px * var(--text-scale)); }
-  .roomtry button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
-  .roomtry button.done { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
 </style>

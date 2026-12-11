@@ -724,6 +724,7 @@ class HouseMind(
         self.gate.state.device_step = self._skill_step  # with a device's own step (20.10)
         self.gate.state.inactive = not self.activated
         self.gate.state.house_rule_veto = self._rule_veto
+        self.gate.state.kept = self.light_levels.kept  # Altijd aan or Altijd uit (E5.31)
         self.gate.state.part_off = self.part_off  # a part that is off (E4.3)
         self.gate.state.part_of = self._part_of  # a testkwartier is per part (E17.8)
         self.gate.state.conditions = self._start_conditions
