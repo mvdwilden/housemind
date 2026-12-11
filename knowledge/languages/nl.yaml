@@ -1591,6 +1591,8 @@ ui:
       outside: "Buiten"
     switch:
       light: "een lamp"
+      fan: "een ventilator of afzuiging"  # E3.55
+      heater: "een kachel of verwarming"
       cooking_off: "de stroomschakelaar van een kookapparaat"
       appliance_start: "de startknop van een apparaat"
       other: "een ander apparaat"
@@ -1614,6 +1616,9 @@ ui:
     why:
       appliance: "Draaide {runs} keer ongeveer {hours} uur op ongeveer {kw} kW. Dat is waarschijnlijk een wasmachine of vaatwasser."
       with_lamp: "Ging {pct}% van de {times} keer tegelijk aan en uit met {lamp}."
+      warms: "De ruimte werd {pct}% van de {times} keer warmer terwijl hij aanstond, meer dan in het uur ervoor."  # E3.55
+      damp: "Ging {pct}% van de {times} keer aan als de lucht vochtig was, wat ze hier anders meestal niet is."
+      stuffy: "Ging {pct}% van de {times} keer aan als de lucht benauwd was, wat ze hier anders meestal niet is."
       sunset: "Werd op {days} van de {of} dagen donker bij zonsondergang."
       temperature: "Deze ruimte heeft meer dan één temperatuursensor, of alleen een sensor die zelf warm wordt. De regels kozen {sensor}."
       opening_yes: "Dit contact zit in de keuken of bijkeuken en kan ook van een apparaat zijn, zoals een vaatwasser. De regels houden het voor een deur of raam."
@@ -1622,6 +1627,8 @@ ui:
       one_door_yes: "Hier is geen sensor die mensen ziet, maar wel één deur, en het is een toilet of badkamer. Is het een kleine ruimte met één deur, dan zie ik aan de deur of er iemand is: dicht na binnengaan is iemand binnen, weer open en dicht is weg."  # E3.26
     is:  # in Vesta's question (B-360)
       light: "een lamp"
+      fan: "een ventilator of afzuiging"
+      heater: "een kachel of verwarming"
       cooking_off: "de stroomschakelaar van een kookapparaat"
       appliance_start: "de startknop van een apparaat"
   ready:
@@ -2729,6 +2736,7 @@ reason:
   heat_on_presence: "er iemand thuis is"
   heat_on_presence_reach: "het in de {area} nog niet warm genoeg is; de thermostaat meet warmer dan de ruimte zelf"
   heat_on_presence_ease: "het in de {area} warmer werd dan nodig"
+  heat_on_presence_cold: "het in de {area} kouder is dan je wilt"  # a heater on a switch (E3.55)
   cool_on_presence: "er iemand thuis is; ik houd het koel"
   keep_temperature: "je deze temperatuur zelf instelde"
   keep_temperature_warmer: "het in de {area} kouder is dan je wilt"

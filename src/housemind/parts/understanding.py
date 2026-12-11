@@ -846,7 +846,9 @@ class UnderstandingPart(Part):
     async def _derive_switch(
         self, switch: Entity, start: datetime, end: datetime
     ) -> tuple[dict[str, Any], float] | None:
-        """An appliance from its power sensor, or the lamp it goes on and off with."""
+        """An appliance from its power sensor, the lamp it goes on and off with, or the heater
+        or fan it powers by what the room's air does (E3.55) – each only where no label of Home
+        Assistant says it is something else."""
         power = next(
             (
                 e
@@ -870,32 +872,85 @@ class UnderstandingPart(Part):
                 certainty, ran = found
                 return {"role": "appliance_start", "rule": "appliance", "facts": ran}, certainty
         hint = entity_hint(self.model, self.label_hints, switch)
-        if hint is not None and hint[0] != "lighting":
-            return None  # Home Assistant's labels say it is something else, heating say (E3.13)
+        part = hint[0] if hint is not None else None  # labels that say heating: no lamp (E3.13)
         area = self.model.area_of(switch.entity_id)
         lamps = [
             e.entity_id
             for e in (self.model.entities.values() if area is None else self.model.in_area(area.id))
-            if e.domain == "light"
+            if part in (None, "lighting")
+            and e.domain == "light"
             and e.entity_id not in self.model.groups
             and not (e.hidden or e.disabled or e.entity_category)
         ]
-        if not lamps:
+        air = self._room_air(area.id, switch) if area is not None else {}
+        if part not in (None, "climate"):
+            air.pop("temperature", None)  # a heater only where no label says something else
+        if part not in (None, "air"):
+            air.pop("humidity", None)
+            air.pop("carbon_dioxide", None)
+        if not lamps and not air:
             return None
         rows: dict[str, list[tuple[datetime, str]]] = {}
-        async for changes in self._windows([switch.entity_id, *lamps], start, end):
+        async for changes in self._windows([switch.entity_id, *lamps, *air.values()], start, end):
             for change in changes:
                 rows.setdefault(change.entity_id, []).append((change.at, change.state))
         switched = behaviour.flips(rows.get(switch.entity_id, []), start)  # no restarts
         lit = {lamp: behaviour.changes_of(rows.get(lamp, []), start) for lamp in lamps}
-        together = behaviour.with_lamp(switched, lit)
-        if together is None:
-            return None
-        lamp, share, times = together
-        facts = {"lamp": lamp, "pct": round(share * 100), "times": times}
-        # "real": counted only real switching, so never looked at again (E3.13).
-        value = {"role": "light", "rule": "with_lamp", "facts": facts, "real": True}
-        return value, min(behaviour.SURE, share)
+        together = behaviour.with_lamp(switched, lit) if lamps else None
+        if together is not None:
+            lamp, share, times = together
+            facts = {"lamp": lamp, "pct": round(share * 100), "times": times}
+            # "real": counted only real switching, so never looked at again (E3.13).
+            value = {"role": "light", "rule": "with_lamp", "facts": facts, "real": True}
+            return value, min(behaviour.SURE, share)
+        values = {
+            what: [
+                (at, n) for at, state in rows.get(sensor, []) if (n := _number(state)) is not None
+            ]
+            for what, sensor in air.items()
+        }
+        if values.get("temperature"):  # it makes the room warmer: a heater (E3.55)
+            warmer = behaviour.warms_room(switched, values["temperature"], end)
+            if warmer is not None:
+                value = {"role": "heater", "rule": "warms", "facts": warmer[1], "real": True}
+                return value, warmer[0]
+        for what, limits, rule in (
+            ("humidity", behaviour.DAMP, "damp"),
+            ("carbon_dioxide", behaviour.STUFFY, "stuffy"),
+        ):
+            if values.get(what):  # on when the air is damp or stuffy: a fan (E3.55)
+                aired = behaviour.on_when_air_bad(switched, values[what], limits, start, end)
+                if aired is not None:
+                    value = {"role": "fan", "rule": rule, "facts": aired[1], "real": True}
+                    return value, aired[0]
+        return None
+
+    def _room_air(self, area_id: str, switch: Entity) -> dict[str, str]:
+        """The sensors of the room's air a switch's heater or fan would change (E3.55): its own
+        temperature sensor, one for humidity and one for CO₂ – never one on the switch itself,
+        which measures the switch."""
+        own = (
+            {e.entity_id for e in self.model.on_device(switch.device_id)}
+            if switch.device_id
+            else set()
+        )
+        out: dict[str, str] = {}
+        temps = [
+            e
+            for e in self.temperatures.room.get(area_id, [])
+            if not e.startswith("climate.") and e not in own
+        ]
+        if temps:
+            out["temperature"] = temps[0]
+        for what in ("humidity", "carbon_dioxide"):
+            found = sorted(
+                e
+                for e, a in self.model.air_sensors((what,)).items()
+                if a == area_id and e not in own
+            )
+            if found:
+                out[what] = found[0]
+        return out
 
     async def _windows(
         self, entity_ids: list[str], start: datetime, end: datetime

@@ -46,8 +46,8 @@ async def _said_lamp(tmp_path: Any) -> HouseMind:
 async def test_a_lamp_from_a_label_shows_in_wat_ik_weet_as_your_own_answer(tmp_path: Any) -> None:
     """A yes to 'Is het een lamp?' for a switch with the label Lights: Wat ik weet shows it, as
     the administrator's own answer, with 'Iets anders…' to choose what it drives instead – a
-    lamp, the start button of a device, the power switch of a cooking device, or another
-    device."""
+    lamp, a fan, a heater (E3.55), the start button of a device, the power switch of a cooking
+    device, or another device."""
     hm = await _said_lamp(tmp_path)
     row = _row(hm)
     assert row is not None
@@ -55,6 +55,8 @@ async def test_a_lamp_from_a_label_shows_in_wat_ik_weet_as_your_own_answer(tmp_p
     page = views.house_knowledge(hm, "nl")
     assert [c["id"] for c in page["switchRoles"]] == [
         "light",
+        "fan",
+        "heater",
         "appliance_start",
         "cooking_off",
         "other",
@@ -138,7 +140,7 @@ async def test_only_a_switch_gets_a_choice_of_what_it_drives(tmp_path: Any) -> N
     """'Iets anders…' with a switch's choice for something that is no switch, or a choice that
     is not on the list: nothing changes."""
     hm = await _said_lamp(tmp_path)
-    assert not await hm.answer_knowledge(KEY, True, "heater")
+    assert not await hm.answer_knowledge(KEY, True, "pump")  # not on the list
     light = next(e for e in hm.model.entities if e.startswith("light."))
     assert not await hm.answer_knowledge(f"entity:{light}:role", True, "other")
     assert _a_lamp(hm)

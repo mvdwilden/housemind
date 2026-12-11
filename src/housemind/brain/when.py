@@ -924,8 +924,10 @@ class When:
 
     def _heating(self, said: Said, area_id: str) -> list[Entity]:
         room = self.skills.room_climates
-        found = [
-            e for e in self._devices(area_id, "climate") if room is None or e.entity_id in room
+        found = [  # a heater on a switch is the room's own (E3.55)
+            e
+            for e in self._devices(area_id, "climate")
+            if room is None or e.entity_id in room or e.domain == "switch"
         ]
         said.devices = found
         said.fill["heating"] = self._things(found, "heating", area_id)

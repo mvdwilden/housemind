@@ -13,6 +13,15 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.42 – 11-12-2026
+
+A switch for a fan or heater now joins in too.
+
+- If a plug or switch powers a heater, HouseMind sees it in the room: it gets warmer while it is on. If it goes on when the air is damp or stuffy, it is a fan.
+- After That's right HouseMind works it like the heating or a fan: the heater on when it is too cold and off when it is warm enough, the fan on when the air is damp or stuffy.
+- You can choose it yourself too: Something else… now also has a fan or extractor and a heater.
+- A switch HouseMind does not know the purpose of, it still only watches.
+
 ## 0.4.41 – 10-12-2026
 
 A switch that powers a lamp now goes on too when someone comes in.

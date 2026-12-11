@@ -50,10 +50,16 @@ STEPS = ("autonomous", "propose", "observe", "measure", "left_alone")
 _BUTTON_WORDS = ("press", "button", "click", "tap", "action", "scene_", "rotate")
 
 
+# A switch's role as a part: what it powers (E5.30, E3.55).
+PARTS_BY_ROLE = {"light": "lighting", "fan": "air", "heater": "climate"}
+
+
 def part_of(entity_id: str, roles: Mapping[str, str]) -> str:
-    """Lighting for a lamp, also a switch with the role lamp; Other for what fits nowhere."""
-    if roles.get(entity_id) == "light":
-        return "lighting"
+    """Lighting for a lamp, also a switch with the role lamp – and so for a fan or a heater on a
+    switch; Other for what fits nowhere."""
+    part = PARTS_BY_ROLE.get(roles.get(entity_id, ""))
+    if part is not None:
+        return part
     return PARTS_BY_DOMAIN.get(entity_id.split(".", 1)[0], "other")
 
 

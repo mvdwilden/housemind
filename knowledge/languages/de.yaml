@@ -1592,6 +1592,8 @@ ui:
       outside: "Draußen"
     switch:
       light: "eine Lampe"
+      fan: "einen Ventilator oder Lüfter"  # E3.55
+      heater: "eine Heizung oder einen Heizlüfter"
       cooking_off: "den Stromschalter eines Kochgeräts"
       appliance_start: "die Starttaste eines Geräts"
       other: "ein anderes Gerät"
@@ -1615,6 +1617,9 @@ ui:
     why:
       appliance: "Lief {runs}-mal etwa {hours} Stunden mit etwa {kw} kW. Das ist wahrscheinlich eine Waschmaschine oder ein Geschirrspüler."
       with_lamp: "Ging bei {pct} % von {times} Malen zusammen mit {lamp} an und aus."
+      warms: "Der Raum wurde bei {pct} % von {times} Malen wärmer, solange er an war, mehr als in der Stunde davor."  # E3.55
+      damp: "Ging bei {pct} % von {times} Malen an, wenn die Luft feucht war, was sie hier sonst selten ist."
+      stuffy: "Ging bei {pct} % von {times} Malen an, wenn die Luft stickig war, was sie hier sonst selten ist."
       sunset: "Wurde an {days} von {of} Tagen bei Sonnenuntergang dunkel."
       temperature: "Dieser Raum hat mehr als einen Temperatursensor oder nur einen, der selbst warm wird. Die Regeln haben {sensor} gewählt."
       opening_yes: "Dieser Kontakt ist in der Küche oder im Hauswirtschaftsraum und kann auch zu einem Gerät gehören, etwa einem Geschirrspüler. Die Regeln halten ihn für eine Tür oder ein Fenster."
@@ -1623,6 +1628,8 @@ ui:
       one_door_yes: "Hier sieht nichts Menschen, aber es gibt eine Tür, und es ist ein WC oder Bad. Ist es ein kleiner Raum mit einer Tür, sehe ich an der Tür, ob jemand drin ist: nach dem Hineingehen geschlossen heißt jemand drin, wieder auf und zu heißt weg."  # E3.26
     is:  # in Vesta's question (B-360)
       light: "eine Lampe"
+      fan: "ein Ventilator oder Lüfter"
+      heater: "eine Heizung oder ein Heizlüfter"
       cooking_off: "der Stromschalter eines Kochgeräts"
       appliance_start: "die Starttaste eines Geräts"
   ready:
@@ -2734,6 +2741,7 @@ reason:
   heat_on_presence: "jemand ist zu Hause"
   heat_on_presence_reach: "es im Raum {area} noch nicht warm genug ist; das Thermostat misst wärmer als der Raum selbst"
   heat_on_presence_ease: "es im Raum {area} wärmer wurde als nötig"
+  heat_on_presence_cold: "es im Raum {area} kälter ist, als du willst"  # a heater on a switch (E3.55)
   cool_on_presence: "jemand ist zu Hause; ich halte es kühl"
   keep_temperature: "du diese Temperatur selbst eingestellt hast"
   keep_temperature_warmer: "es im Raum {area} kälter ist, als du willst"

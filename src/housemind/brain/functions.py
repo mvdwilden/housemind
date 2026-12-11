@@ -106,11 +106,16 @@ CONTROL_DOMAINS = {
     "alarm_control_panel": "other_control",
 }
 # A switch's role (the catalogue's, a label's, behaviour's) as a function.
-SWITCH_ROLES = {"light": "lamp", "appliance_start": "appliance_start"}
+SWITCH_ROLES = {
+    "light": "lamp",
+    "appliance_start": "appliance_start",
+    "fan": "fan",  # a fan or extractor on a switch (E3.55)
+    "heater": "room_climate",  # a heater on a switch (E3.55)
+}
 # What an administrator can say a switch drives in Wat ik weet (E3.19): the catalogue's roles,
 # or another device – then it is no lamp and no other role, an ordinary switch.
 OTHER_DEVICE = "other"
-SWITCH_CHOICES = ("light", "appliance_start", "cooking_off", OTHER_DEVICE)
+SWITCH_CHOICES = ("light", "fan", "heater", "appliance_start", "cooking_off", OTHER_DEVICE)
 STATUS_CLASSES = {
     "battery": "battery",
     "signal_strength": "signal",

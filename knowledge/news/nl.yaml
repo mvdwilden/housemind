@@ -1,5 +1,12 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.42":
+  one: "Een schakelaar voor een ventilator of kachel werkt nu ook mee."
+  list:
+    - "Zet een stekker of schakelaar een kachel aan, dan ziet HouseMind dat aan de ruimte: die wordt warmer als hij aanstaat. Gaat hij aan als de lucht vochtig of benauwd is, dan is het een ventilator."
+    - "Na Klopt bedient HouseMind hem zoals de verwarming of ventilator: de kachel aan als het te koud is en uit als het warm genoeg is, de ventilator aan bij vochtige of benauwde lucht."
+    - "Je kunt het ook zelf kiezen: bij Iets anders… staan nu ook een ventilator of afzuiging en een kachel of verwarming."
+    - "Een schakelaar waarvan HouseMind niet weet wat hij doet, blijft het alleen bekijken."
 "0.4.41":
   one: "Een schakelaar die een lamp aanzet, gaat nu ook aan als iemand binnenkomt."
   list:

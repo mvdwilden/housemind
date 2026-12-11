@@ -1592,6 +1592,8 @@ ui:
       outside: "Outside"
     switch:
       light: "a lamp"
+      fan: "a fan or extractor"  # E3.55
+      heater: "a heater"
       cooking_off: "the power switch of a cooking appliance"
       appliance_start: "the start button of an appliance"
       other: "another device"
@@ -1615,6 +1617,9 @@ ui:
     why:
       appliance: "Ran {runs} times for about {hours} hours at about {kw} kW. That is probably a washing machine or dishwasher."
       with_lamp: "Went on and off together with {lamp} {pct}% of {times} times."
+      warms: "The room got warmer while it was on {pct}% of {times} times, more than in the hour before."  # E3.55
+      damp: "Went on when the air was damp {pct}% of {times} times, which it otherwise rarely is here."
+      stuffy: "Went on when the air was stuffy {pct}% of {times} times, which it otherwise rarely is here."
       sunset: "Went dark at sunset on {days} of {of} days."
       temperature: "This room has more than one temperature sensor, or only one that warms itself. The rules chose {sensor}."
       opening_yes: "This contact is in the kitchen or utility room and could also belong to an appliance, such as a dishwasher. The rules take it for a door or window."
@@ -1623,6 +1628,8 @@ ui:
       one_door_yes: "Nothing here sees people, but there is one door, and it is a toilet or bathroom. If it is a small room with one door, I see from the door whether someone is in: shut after going in is someone in, open and shut again is gone."  # E3.26
     is:  # in Vesta's question (B-360)
       light: "a lamp"
+      fan: "a fan or extractor"
+      heater: "a heater"
       cooking_off: "the power switch of a cooking appliance"
       appliance_start: "the start button of an appliance"
   ready:
@@ -2733,6 +2740,7 @@ reason:
   heat_on_presence: "someone is home"
   heat_on_presence_reach: "the {area} is not warm enough yet; the thermostat measures warmer than the room itself"
   heat_on_presence_ease: "the {area} got warmer than needed"
+  heat_on_presence_cold: "the {area} is colder than you want"  # a heater on a switch (E3.55)
   cool_on_presence: "someone is home; I keep it cool"
   keep_temperature: "you set this temperature yourself"
   keep_temperature_warmer: "the {area} is colder than you want"

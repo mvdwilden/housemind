@@ -7,7 +7,11 @@ stays in the house (E15.4) –, as a suggestion with a certainty:
   2 kW, more than once, is probably a washing machine or dishwasher;
 - **with a lamp**: a switch that (almost) always goes on and off together with a lamp
   belongs to that light – counting only real switching, never a restart (E3.13);
-- **light**: a sensor that goes dark at sunset, day after day, measures light.
+- **light**: a sensor that goes dark at sunset, day after day, measures light;
+- **a heater**: a switch the room (almost) always gets warmer with while it is on, more than
+  in the hour before, powers a heater (E3.55);
+- **a fan**: a switch that (almost) always goes on when the room's air is damp or stuffy –
+  and that air is not what the room usually has – powers a fan (E3.55).
 
 Only what the catalogue knows comes out (a switch's role, the class of a sensor), with that
 kind's own limits (E9.2). The decisions stay with the core: a role nobody confirmed is watched
@@ -46,6 +50,19 @@ DAYS = 3
 MOST_DAYS = 0.8
 SAMPLE = timedelta(minutes=10)
 SURE = 0.95  # never quite sure: a person says Klopt
+# A heater (E3.55): on for at least HEAT_MIN_ON, the room at least WARMER_C warmer in the first
+# HEAT_LOOK than in as long before; at least SWITCH_TIMES times, and MOST of them.
+HEAT_MIN_ON = timedelta(minutes=20)
+HEAT_LOOK = timedelta(hours=1)
+WARMER_C = 0.5
+SWITCH_TIMES = 4
+MOST = 0.8
+# A fan (E3.55): on when the air is damp or stuffy – that high, or risen this much in the
+# RISE_LOOK before –, while at other hours it is so at most USUAL of the time.
+DAMP = (65.0, 8.0)  # % relative humidity
+STUFFY = (900.0, 200.0)  # ppm CO₂
+RISE_LOOK = timedelta(minutes=30)
+USUAL = 0.3
 
 
 @dataclass(slots=True)
@@ -189,3 +206,89 @@ def _mean(values: Sequence[tuple[datetime, float]], start: datetime, end: dateti
             seen.append(values[index][1])
         at += SAMPLE
     return sum(seen) / len(seen) if seen else None
+
+
+def _at(values: Sequence[tuple[datetime, float]], at: datetime) -> float | None:
+    """A sensor's value as it held at that moment (its last change before it)."""
+    index = bisect_right([when for when, _ in values], at) - 1
+    return values[index][1] if index >= 0 else None
+
+
+def _on_periods(
+    switch: Sequence[tuple[datetime, str]], end: datetime
+) -> list[tuple[datetime, datetime]]:
+    """From each real switching on to the next switching off (or the end)."""
+    periods: list[tuple[datetime, datetime]] = []
+    on: datetime | None = None
+    for at, state in switch:
+        if state == "on" and on is None:
+            on = at
+        elif state == "off" and on is not None:
+            periods.append((on, at))
+            on = None
+    if on is not None:
+        periods.append((on, end))
+    return periods
+
+
+def warms_room(
+    switch: Sequence[tuple[datetime, str]],
+    temperatures: Sequence[tuple[datetime, float]],
+    end: datetime,
+) -> tuple[float, dict[str, int]] | None:
+    """A switch the room (almost) always gets warmer with while it is on – more than in as
+    long before, so not the morning's central heating –: it powers a heater (E3.55).
+    (certainty, {pct, times}) or None. ``switch`` is its real switching (``flips``)."""
+    fit = seen = 0
+    for on, off in _on_periods(switch, end):
+        if off - on < HEAT_MIN_ON:
+            continue
+        until = min(off, on + HEAT_LOOK)
+        start, then, before = (
+            _at(temperatures, on),
+            _at(temperatures, until),
+            _at(temperatures, on - (until - on)),
+        )
+        if start is None or then is None or before is None:
+            continue
+        seen += 1
+        if (then - start) - max(0.0, start - before) >= WARMER_C:
+            fit += 1
+    if seen < SWITCH_TIMES or fit < MOST * seen:
+        return None
+    certainty = min(SURE, fit / seen * min(1.0, fit / 6))
+    return round(certainty, 2), {"pct": round(fit / seen * 100), "times": seen}
+
+
+def on_when_air_bad(
+    switch: Sequence[tuple[datetime, str]],
+    values: Sequence[tuple[datetime, float]],
+    limits: tuple[float, float],
+    start: datetime,
+    end: datetime,
+) -> tuple[float, dict[str, int]] | None:
+    """A switch that (almost) always goes on when the room's air is damp or stuffy (``limits``:
+    that high, or risen that much in the half hour before), while that air is not what the room
+    usually has: it powers a fan (E3.55). (certainty, {pct, times}) or None."""
+    high, rise = limits
+
+    def bad(at: datetime) -> bool | None:
+        now = _at(values, at)
+        if now is None:
+            return None
+        before = _at(values, at - RISE_LOOK)
+        return now >= high or (before is not None and now - before >= rise)
+
+    found = [b for at, state in switch if state == "on" and (b := bad(at)) is not None]
+    fit, seen = sum(found), len(found)
+    if seen < SWITCH_TIMES or fit < MOST * seen:
+        return None
+    periods = _on_periods(switch, end)  # every whole hour while it was off: the room's usual air
+    gaps = zip([start, *(o for _, o in periods)], [*(o for o, _ in periods), end], strict=True)
+    hour = timedelta(hours=1)
+    hours = [a + h * hour for a, b in gaps for h in range(1, int((b - a) / hour))]
+    usual = [b for at in hours if (b := bad(at)) is not None]
+    if usual and sum(usual) > USUAL * len(usual):
+        return None  # the air there is mostly like that: the switch says nothing about it
+    certainty = min(SURE, fit / seen * min(1.0, fit / 6))
+    return round(certainty, 2), {"pct": round(fit / seen * 100), "times": seen}

@@ -1,5 +1,12 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.42":
+  one: "Un interrupteur pour un ventilateur ou un chauffage participe maintenant aussi."
+  list:
+    - "Si une prise ou un interrupteur alimente un chauffage, HouseMind le voit à la pièce : elle se réchauffe pendant qu'il est allumé. S'il s'allume quand l'air est humide ou confiné, c'est un ventilateur."
+    - "Après C'est juste, HouseMind le commande comme le chauffage ou un ventilateur : le chauffage quand il fait trop froid et éteint quand il fait assez chaud, le ventilateur quand l'air est humide ou confiné."
+    - "Tu peux aussi le choisir toi-même : Autre chose… propose maintenant aussi un ventilateur ou une extraction et un chauffage."
+    - "Un interrupteur dont HouseMind ne sait pas à quoi il sert, il continue seulement à l'observer."
 "0.4.41":
   one: "Un interrupteur qui allume une lampe s'allume maintenant aussi quand quelqu'un entre."
   list:

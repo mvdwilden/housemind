@@ -222,6 +222,19 @@ def _words(text: str) -> str:
     return " ".join(re.findall(r"[^\W_]+", text.lower()))
 
 
+# A switch or plug that powers a device acts as that device (E5.30, E3.55): a lamp, a fan, a
+# heater – once HouseMind knows its role.
+ACTS_AS = {"switch.light": "light", "switch.fan": "fan", "switch.heater": "climate"}
+# A heater on a switch goes on this far under the wish and off this far over it (E3.55).
+HEATER_MARGIN_C = 0.3
+
+
+def acts_as(entity: Entity, kind: DeviceKind) -> str:
+    """The kind of device this entity is for the skills: its own domain, or what its switch
+    powers."""
+    return ACTS_AS.get(kind.key, entity.domain)
+
+
 # The parts that have a kind of device of their own in Home Assistant.
 PART_DEVICES = {"lighting": "light", "covers": "cover", "climate": "climate"}
 # What a rule that follows the devices of a room works on (E3.8, design 72.2): the same
@@ -425,8 +438,9 @@ class SkillEngine:
             kind = self._kind(entity)
             if kind is None or not kind.actions:
                 continue
-            if (domain == "light" and (entity.domain == "light" or kind.key == "switch.light")) or (
-                entity.domain == domain and kind.key.startswith(kind_prefix)
+            acts = acts_as(entity, kind)
+            if acts == domain and (
+                domain == "light" or entity.domain != domain or kind.key.startswith(kind_prefix)
             ):
                 found.append(entity)
         found.sort(key=lambda e: e.entity_id)
@@ -454,11 +468,7 @@ class SkillEngine:
             kind = self._kind(entity)
             if kind is None or not kind.actions:
                 continue
-            if (
-                skill in kind.skills
-                or entity.domain == device
-                or (device == "light" and kind.key == "switch.light")
-            ):
+            if skill in kind.skills or acts_as(entity, kind) == device:
                 found.append(entity)
         if self.entity_cache is not None:
             self.entity_cache[(area_id, skill, "*")] = list(found)
@@ -550,10 +560,10 @@ class SkillEngine:
             kind = self._kind(entity) if entity.domain in (domain, "switch") else None
             if kind is None:
                 continue
-            if domain == "light":
-                same = entity.domain == "light" or kind.key == "switch.light"
-            else:
-                same = entity.domain == domain and kind.key.startswith(prefix)
+            acts = acts_as(entity, kind)
+            same = acts == domain and (
+                domain == "light" or entity.domain != domain or kind.key.startswith(prefix)
+            )
             area = self.model.area_of(entity.entity_id) if same else None
             if area is not None and area.id == area_id:
                 found = True
@@ -1518,14 +1528,12 @@ class SkillEngine:
                 continue
             if wanted and state.state == "off":
                 self._air_on.add(fan.entity_id)
-                out.append(self._req(world, Layer.REFLEX, wanted, area_id, fan, "fan.turn_on", {}))
+                on = f"{fan.domain}.turn_on"  # also a switch that powers a fan (E3.55)
+                out.append(self._req(world, Layer.REFLEX, wanted, area_id, fan, on, {}))
             elif all_low and state.state == "on" and fan.entity_id in self._air_on:
                 skill = reasons[0][0]
-                out.append(
-                    self._req(
-                        world, Layer.REFLEX, skill, area_id, fan, "fan.turn_off", {}, done=True
-                    )
-                )
+                off = f"{fan.domain}.turn_off"
+                out.append(self._req(world, Layer.REFLEX, skill, area_id, fan, off, {}, done=True))
             elif state.state == "off":
                 self._air_on.discard(fan.entity_id)
         return out
@@ -2241,6 +2249,11 @@ class SkillEngine:
         window = self._window_open(world, states, area_id)
         for entity in thermostats:
             state = states.get(entity.entity_id)
+            if entity.domain == "switch":  # a heater on a switch (E3.55)
+                out += self._switch_heat(
+                    world, states, area_id, role, wake, entity, heat, long_away, window, own.heat
+                )
+                continue
             if self.room_climates is not None and entity.entity_id not in self.room_climates:
                 continue  # a pool, a wine cooler, a tank: not a room's thermostat
             if state is not None and state.state == "heat_cool" and one_setpoint(state):
@@ -2305,6 +2318,42 @@ class SkillEngine:
                 )
             )
         return out
+
+    def _switch_heat(
+        self,
+        world: WorldState,
+        states: dict[str, State],
+        area_id: str,
+        role: str,
+        wake: tuple[datetime, str] | None,
+        entity: Entity,
+        comfort: float,
+        long_away: bool,
+        window: bool,
+        own: Temps | None,
+    ) -> list[ActionRequest]:
+        """A heater on a switch (E3.55): on while the room is colder than its wish, off once it
+        is warm enough, with a small margin either way. The wish is the thermostat's – Thuis,
+        Slapen, Weg, an open window; the first hours away it keeps Thuis, as a thermostat keeps
+        its setting. Without a temperature of the room itself it only watches."""
+        state = states.get(entity.entity_id)
+        room = self.room_air(area_id, states)
+        if state is None or state.state not in ("on", "off") or room is None:
+            return []
+        found = self._heating(world, area_id, role, wake, comfort, long_away, window, own)
+        skill, target, extra = found if found is not None else ("heat_on_presence", comfort, {})
+        facts: dict[str, Any] = {"target": target, "room": round(room, 1), **extra}
+        if state.state == "off" and room < target - HEATER_MARGIN_C:
+            if skill == "heat_on_presence":
+                facts["variant"] = "cold"  # "het is kouder dan je wilt"
+            action = "switch.turn_on"
+        elif state.state == "on" and room > target + HEATER_MARGIN_C:
+            if skill == "heat_on_presence":
+                facts["variant"] = "ease"  # "het werd warmer dan nodig"
+            action = "switch.turn_off"
+        else:
+            return []
+        return [self._req(world, Layer.PLANNER, skill, area_id, entity, action, {}, **facts)]
 
     def _heat_cool(
         self,

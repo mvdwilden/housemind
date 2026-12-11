@@ -26,6 +26,9 @@ MONDAY = datetime(2026, 10, 19, 6, 0, tzinfo=UTC)
 NOT_SHOWN = {
     # HouseMind never decides by itself that a switch is a lamp: nothing to show.
     "switch.light": "a switch counts as a lamp only by hand",
+    # A switch is a fan or heater only after a Klopt (E3.55), as a lamp: nothing to show.
+    "switch.fan": "a switch counts as a fan only after a Klopt",
+    "switch.heater": "a switch counts as a heater only after a Klopt",
     # One charge point switches phases with a select or a number, never both.
     "number.charger_phases": "the charge point shows the select instead",
 }

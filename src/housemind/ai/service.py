@@ -137,6 +137,8 @@ SWITCH_ROLE_WORDS = {
     "light": "it powers a lamp or a light",
     "cooking_off": "the power switch of a cooking appliance (stove, oven, kettle, fryer)",
     "appliance_start": "it starts the program of an appliance (washing machine, dishwasher)",
+    "fan": "it powers a fan or an extractor (bathroom fan, kitchen hood, ventilation)",
+    "heater": "it powers a heater (electric heater, radiator, floor heating)",
 }
 WHY = {"type": "string", "maxLength": 200}
 CERTAINTY = {"type": "number", "minimum": 0, "maximum": 1}

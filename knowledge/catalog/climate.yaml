@@ -35,6 +35,37 @@ kinds:
     people_win_max_hours: 2
     skills: [ventilate_co2, ventilate_humidity, kitchen_hood]
 
+  # A switch or plug that powers a fan or an extractor: only once HouseMind knows that role
+  # (E3.55). Ventilated like a fan, on and off only.
+  - key: switch.fan
+    match: {domain: switch, role: fan}
+    safety_class: free
+    initiative: house
+    max_step: autonomous
+    actions:
+      - action: switch.turn_on
+      - action: switch.turn_off
+    min_interval_s: 120
+    people_win: until_situation_changes
+    people_win_max_hours: 2
+    skills: [ventilate_co2, ventilate_humidity]
+
+  # A switch or plug that powers a heater (E3.55): on while the room is colder than wished, off
+  # once it is warm enough – only in a room with a temperature of its own. Not too often.
+  - key: switch.heater
+    match: {domain: switch, role: heater}
+    safety_class: careful
+    initiative: house
+    max_step: autonomous
+    actions:
+      - action: switch.turn_on
+      - action: switch.turn_off
+    min_interval_s: 600
+    max_changes_per_day: 30
+    people_win: until_house_mode_changes
+    people_win_max_hours: 4
+    skills: [heat_on_presence, keep_temperature, setback_away, setback_sleep, wake_warmth, window_open_setback]
+
   - key: humidifier.any
     match: {domain: humidifier}
     safety_class: careful

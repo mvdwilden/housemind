@@ -1592,6 +1592,8 @@ ui:
       outside: "Dehors"
     switch:
       light: "une lampe"
+      fan: "un ventilateur ou une extraction"  # E3.55
+      heater: "un chauffage"
       cooking_off: "l'interrupteur d'un appareil de cuisson"
       appliance_start: "le bouton de départ d'un appareil"
       other: "un autre appareil"
@@ -1615,6 +1617,9 @@ ui:
     why:
       appliance: "A fonctionné {runs} fois environ {hours} heures à environ {kw} kW. C'est sans doute un lave-linge ou un lave-vaisselle."
       with_lamp: "S'est allumé et éteint en même temps que {lamp} {pct} % des {times} fois."
+      warms: "La pièce s'est réchauffée pendant qu'il était allumé {pct} % des {times} fois, plus que dans l'heure précédente."  # E3.55
+      damp: "S'est allumé quand l'air était humide {pct} % des {times} fois, ce qui est rare ici autrement."
+      stuffy: "S'est allumé quand l'air était confiné {pct} % des {times} fois, ce qui est rare ici autrement."
       sunset: "Est devenu sombre au coucher du soleil {days} jours sur {of}."
       temperature: "Cette pièce a plus d'un capteur de température, ou seulement un qui chauffe lui-même. Les règles ont choisi {sensor}."
       opening_yes: "Ce contact est dans la cuisine ou la buanderie et peut aussi appartenir à un appareil, comme un lave-vaisselle. Les règles le prennent pour une porte ou une fenêtre."
@@ -1623,6 +1628,8 @@ ui:
       one_door_yes: "Ici rien ne voit les personnes, mais il y a une porte, et ce sont des toilettes ou une salle de bain. Si c'est une petite pièce avec une porte, je vois à la porte si quelqu'un est dedans : fermée après être entré, quelqu'un est dedans ; rouverte et refermée, il est parti."  # E3.26
     is:  # in Vesta's question (B-360)
       light: "une lampe"
+      fan: "un ventilateur ou une extraction"
+      heater: "un chauffage"
       cooking_off: "l'interrupteur d'un appareil de cuisson"
       appliance_start: "le bouton de départ d'un appareil"
   ready:
@@ -2733,6 +2740,7 @@ reason:
   heat_on_presence: "quelqu'un est à la maison"
   heat_on_presence_reach: "la pièce {area} n'est pas encore assez chaude ; le thermostat mesure plus chaud que la pièce elle-même"
   heat_on_presence_ease: "la pièce {area} est devenue plus chaude que nécessaire"
+  heat_on_presence_cold: "la pièce {area} est plus froide que tu ne le veux"  # a heater on a switch (E3.55)
   cool_on_presence: "quelqu'un est à la maison ; je garde la fraîcheur"
   keep_temperature: "tu as réglé cette température toi-même"
   keep_temperature_warmer: "la pièce {area} est plus froide que tu ne le veux"

@@ -1,5 +1,12 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.42":
+  one: "Ein Schalter für einen Ventilator oder eine Heizung macht jetzt auch mit."
+  list:
+    - "Versorgt ein Stecker oder Schalter eine Heizung, sieht HouseMind das am Raum: Er wird wärmer, solange er an ist. Geht er an, wenn die Luft feucht oder stickig ist, ist es ein Ventilator."
+    - "Nach Stimmt bedient HouseMind ihn wie die Heizung oder einen Ventilator: die Heizung an, wenn es zu kalt ist, und aus, wenn es warm genug ist, den Ventilator an bei feuchter oder stickiger Luft."
+    - "Du kannst es auch selbst wählen: Bei Etwas anderes… stehen jetzt auch ein Ventilator oder Lüfter und eine Heizung."
+    - "Einen Schalter, von dem HouseMind nicht weiß, was er tut, beobachtet es weiter nur."
 "0.4.41":
   one: "Ein Schalter, der eine Lampe einschaltet, geht jetzt auch an, wenn jemand hereinkommt."
   list:
