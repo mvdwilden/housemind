@@ -1,5 +1,13 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.4.44":
+  one: "After an update the Check-up now shows more: also after an integration, an app or firmware, and beforehand what touches your home."
+  list:
+    - "After an update of an integration, an app or the firmware of a device, HouseMind looks at what no longer works, just as after an update of Home Assistant. Two updates shortly after each other count as one."
+    - "Automations and scripts that gave an error since the update are there too, with Open in Home Assistant to what went wrong."
+    - "After the last look one line in the Logbook says how it went. Below it you see the five updates before, with what went wrong then."
+    - "When a new version of Home Assistant is ready, Check-up › After the update shows which changes touch an integration of your home. HouseMind reads the public release notes for this; nothing about your home goes along."
+    - "After the update you do not need to set anything up again."
 "0.4.43":
   one: "In the Levels window you can now also choose Always on or Always off, and all four levels may be at 100%."
   list:

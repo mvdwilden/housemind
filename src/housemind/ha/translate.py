@@ -22,6 +22,7 @@ from housemind.core.model import (
 from housemind.ha.adapter import (
     HAAutomation,
     HAConfigEntry,
+    HAFailedRun,
     HALightRhythm,
     HAScript,
     HAStep,
@@ -690,6 +691,20 @@ def parse_light_rhythm(entry_id: str, title: str, options: dict[str, Any]) -> HA
         number("brightness_mode_time_dark", plain.time_dark_s),
         number("brightness_mode_time_light", plain.time_light_s),
     )
+
+
+def parse_failed_run(domain: str, raw: dict[str, Any]) -> HAFailedRun | None:
+    """A run from ``trace/list`` that ended in an error (E14.16): an error of its own, or a
+    stop with an error. Conditions that did not pass are no error."""
+    error = raw.get("error")
+    if not error and raw.get("script_execution") != "error":
+        return None
+    item = raw.get("item_id")
+    stamp = raw.get("timestamp")
+    started = _when(stamp.get("start")) if isinstance(stamp, dict) else None
+    if not item or started is None:
+        return None
+    return HAFailedRun(domain, str(item), started, str(error or "error")[:300])
 
 
 def parse_config_entry(raw: dict[str, Any]) -> HAConfigEntry | None:

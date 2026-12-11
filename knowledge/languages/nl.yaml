@@ -1295,9 +1295,19 @@ ui:
       seconds: "{n} seconden"
       minutes: "{n} minuten"
       hours: "{n} uur"
+    coming:  # before the next update of Home Assistant (E14.16)
+      title: "Vóór de volgende update"
+      touches:
+        one: "1 wijziging in deze versie raakt een koppeling van dit huis. Lees hem voordat je bijwerkt."
+        other: "{count} wijzigingen in deze versie raken koppelingen van dit huis. Lees ze voordat je bijwerkt."
+      none: "Geen wijziging die iets kan breken, raakt een koppeling van dit huis."
+      patch: "Dit is een kleine update binnen dezelfde maand. Zo'n update breekt zelden iets; HouseMind leest alleen de maandversies."
+      unread: "Niet te lezen: {list}. Daar kan ook iets in staan."
+      how: "HouseMind leest de openbare release-notes van Home Assistant en legt ze naast de koppelingen van dit huis. Er gaat niets over het huis naar buiten."
+      read: "Lees meer"
     update:
       title: "Na de laatste update"
-      none: "Nog geen update gezien. Na de volgende update van Home Assistant, het besturingssysteem of de Supervisor kijkt HouseMind wat er veranderde."
+      none: "Nog geen update gezien. Na de volgende update van Home Assistant, een koppeling, een app of de firmware van een apparaat kijkt HouseMind wat er veranderde."
       part:
         core: "Home Assistant"
         os: "Besturingssysteem"
@@ -1320,6 +1330,28 @@ ui:
         other: "{name}: {count} entiteiten"
       back: "Werkte even niet, werkt weer ({count})"
       all_well: "Alles werkt nog zoals vóór de update."
+      errors: "Automatiseringen en scripts met een fout sinds de update ({count})"
+      error_kind:
+        automation: "Automatisering"
+        script: "Script"
+      history: "Eerdere updates"
+      done:
+        well: "Laatste kijk gedaan: alles werkt nog zoals vóór de update."
+        lost:
+          one: "Laatste kijk gedaan: 1 ding werkt nog niet."
+          other: "Laatste kijk gedaan: {count} dingen werken nog niet."
+        errors:
+          one: "Laatste kijk gedaan: alles werkt nog, maar 1 automatisering of script gaf een fout."
+          other: "Laatste kijk gedaan: alles werkt nog, maar {count} automatiseringen of scripts gaven een fout."
+      was:
+        well: "alles bleef werken"
+        unknown: "niet nagekeken"
+        lost:
+          one: "1 ding werkte niet meer"
+          other: "{count} dingen werkten niet meer"
+        errors:
+          one: "1 automatisering of script gaf een fout"
+          other: "{count} automatiseringen of scripts gaven een fout"
     mark:
       title: "Bewust uit"
       button: "Bewust uit…"
@@ -1979,6 +2011,7 @@ ui:
       suggest_rules: "Huisregels voorstellen"
       names: "Namen voorstellen"
       image: "Een camerabeeld beschrijven"
+      release: "Release-notes in gewone woorden"
     alarm:  # the alarm in the Logboek (E9.12, E9.15)
       armed: "Het alarm ({name}) ging aan: {mode}."
       mode:
@@ -2160,7 +2193,7 @@ ui:
       house_language_failed: "Dat lukte niet."
     upkeep:
       title: "HouseMind bijhouden"
-      knowledge: "Zelf nieuwe kennis ophalen (apparaatsoorten, landen, talen)"
+      knowledge: "Zelf openbare kennis ophalen (apparaatsoorten, landen, talen, release-notes van Home Assistant)"
       knowledge_version: "Kennisbundel {version} is in gebruik."
       knowledge_none: "Nog geen extra kennisbundel; HouseMind gebruikt wat met de App meekwam."
       diagnostics: "Diagnosepakket downloaden"
@@ -2899,6 +2932,20 @@ notify:
       one: "Sinds de update van Home Assistant start de koppeling {name} niet. Daardoor werkt 1 entiteit niet."
       other: "Sinds de update van Home Assistant start de koppeling {name} niet. Daardoor werken {count} entiteiten niet."
     naming: "Ik zag {count} dingen in Home Assistant die duidelijker kunnen, zoals namen en ruimtes. ‘Bekijken’ laat ze zien."
+    update_well: "Na de update van {name} werkt alles nog zoals ervoor."
+    update_well_more: "Na de updates van {name} en nog {others} werkt alles nog zoals ervoor."
+    update_lost:
+      one: "Na de update van {name} werkt 1 ding nog niet. ‘Bekijken’ laat zien wat."
+      other: "Na de update van {name} werken {count} dingen nog niet. ‘Bekijken’ laat zien wat."
+    update_lost_more:
+      one: "Na de updates van {name} en nog {others} werkt 1 ding nog niet. ‘Bekijken’ laat zien wat."
+      other: "Na de updates van {name} en nog {others} werken {count} dingen nog niet. ‘Bekijken’ laat zien wat."
+    update_errors:
+      one: "Na de update van {name} werkt alles nog, maar 1 automatisering of script gaf een fout. ‘Bekijken’ laat zien welke."
+      other: "Na de update van {name} werkt alles nog, maar {count} automatiseringen of scripts gaven een fout. ‘Bekijken’ laat zien welke."
+    update_errors_more:
+      one: "Na de updates van {name} en nog {others} werkt alles nog, maar 1 automatisering of script gaf een fout. ‘Bekijken’ laat zien welke."
+      other: "Na de updates van {name} en nog {others} werkt alles nog, maar {count} automatiseringen of scripts gaven een fout. ‘Bekijken’ laat zien welke."
     overview:
       one: "In Home Assistant is 1 ding om naar te kijken. ‘Bekijken’ laat het zien."
       other: "In Home Assistant zijn {count} dingen om naar te kijken. ‘Bekijken’ laat ze zien."
@@ -3851,7 +3898,7 @@ help:
     q10: "Hoe leert HouseMind het ritme?"
     a10: "Uit de huisstand: wanneer het huis gaat slapen, wakker wordt, leeg raakt en weer thuis is, per soort dag. Een tijd telt pas na minstens drie dagen die dicht bij elkaar liggen. In Brein zie je het bij het tabje Ritme. Daar staat ook per ruimte wat HouseMind leerde. Met AI maakt die er één keer per dag een kort verhaal van; de tijden en getallen komen van HouseMind zelf."
     q11: "Kennisupdates"
-    a11: "HouseMind kan elke dag nieuwe kennis ophalen: apparaatsoorten, landen en talen. Alleen een bundel met een goede handtekening wordt gebruikt; de vorige blijft bewaard. Je kunt dit uitzetten in Huisinstellingen."
+    a11: "HouseMind kan elke dag nieuwe kennis ophalen: apparaatsoorten, landen en talen. Alleen een bundel met een goede handtekening wordt gebruikt; de vorige blijft bewaard. Vóór een update van Home Assistant leest het ook de openbare release-notes, voor Check-up. Er gaat niets over je huis mee. Je kunt dit uitzetten in Huisinstellingen."
     q13: "Het diagnosepakket"
     a13: "Eén knop in Huisinstellingen maakt een bestand om te delen als er iets mis is: versies, aantallen en de laatste waarschuwingen, met elke naam vervangen door een neutraal label."
     q14: "Zelfcontrole en geteste versies"
@@ -4164,7 +4211,7 @@ privacy:
   stored_title: "Wat HouseMind bewaart, en hoe lang"
   stored: "- Wat er in huis gebeurt: lampen, gordijnen, verwarming, wie er thuis is. Dat blijft 30 dagen. Daarna blijven alleen samenvattingen over, zoals geleerde gewoontes en dagtotalen.\n- Het Logboek: wat HouseMind deed en waarom, en je gesprekken met HouseMind, getypt of via de spraakassistent, als tekst. Nooit opnames. Dat blijft 7 dagen; van een vraag aan de AI blijven daarna alleen de kosten, 30 dagen.\n- Wat HouseMind leerde, je huisregels, momenten, instellingen en voorkeuren: tot je ze verwijdert.\n- Meldingen en voorstellen: een informatiemelding gaat na een week uit de lijst, afgehandelde meldingen worden na 30 dagen gewist en voorstellen na 90 dagen. Weekverslagen en energietotalen blijven 2 jaar.\n- Een sleutel voor een AI-dienst wordt versleuteld bewaard in de eigen opslag van de App. Wat hem opent, staat daar ook: wie die opslag of een back-up heeft, kan hem lezen. Hij komt nooit in een logboek of in het diagnosepakket.\nAlles staat in de eigen opslag van de App in Home Assistant en gaat mee in de back-ups van Home Assistant."
   out_title: "Wat er naar buiten gaat, en waarom"
-  out: "- Standaard alleen de kennisupdates hieronder; daarbij gaat niets over je huis mee. Verder werkt HouseMind zonder internet.\n- AI, alleen als een beheerder dat aanzet en toestemming geeft: een korte vraag met neutrale namen, zoals 'lamp 3' of 'slaapkamer 2'. Om je huis te begrijpen ook de soort, het merk en het type van een apparaat, hoe de integratie een entiteit zelf noemt (zoals 'Child Lock'; nooit een naam die jullie gaven), en de naam van een ruimte zonder namen van mensen. Bij een vraag aan {name} mag de AI ook opzoeken hoe het in een ruimte is, wat HouseMind deed en waarom, en een samenvatting van hooguit 7 dagen, ook met neutrale namen. Nooit namen van mensen, je adres, je locatie, agenda-inhoud of geluid. Alleen de AI van Home Assistant in huis mag een camerabeeld beschrijven, als een beheerder dat aanzet; het beeld blijft in huis. De gekozen AI-dienst verwerkt de vraag volgens zijn eigen voorwaarden. Op niveau Expert zie je elke verstuurde vraag.\n- Doorsturen in de spraakassistent, alleen met toestemming: een vraag die HouseMind niet zelf kan beantwoorden, gaat naar de AI of assistent die de beheerder koos.\n- Kennisupdates: HouseMind haalt nieuwe kennis op over apparaatsoorten, landen en talen. Er gaat niets over je huis mee. Een beheerder kan dit uitzetten.\n- Meldingen op je telefoon gaan via de meldingen van Home Assistant. De tekst gaat daarbij via de meldingsdienst van je telefoon.\n- Spraak: wat je tegen {name} zegt en wat zij zegt, gaat via de spraakassistent van Home Assistant. Werkt die met een clouddienst, dan gaat je stem naar die dienst; HouseMind zegt het als dat zo is. Met Piper, Whisper of een andere lokale spraakdienst blijft alles in huis.\n- De agenda: HouseMind leest de agenda van Home Assistant alleen na een ja van een beheerder, voor de afvalherinnering, de ochtendbriefing en dagen die anders zijn. Wat erin staat, blijft in huis.\n- Het diagnosepakket gaat alleen weg als je het zelf deelt. Namen en apparaten zijn daarin vervangen door neutrale labels."
+  out: "- Standaard alleen de kennisupdates hieronder; daarbij gaat niets over je huis mee. Verder werkt HouseMind zonder internet.\n- AI, alleen als een beheerder dat aanzet en toestemming geeft: een korte vraag met neutrale namen, zoals 'lamp 3' of 'slaapkamer 2'. Om je huis te begrijpen ook de soort, het merk en het type van een apparaat, hoe de integratie een entiteit zelf noemt (zoals 'Child Lock'; nooit een naam die jullie gaven), en de naam van een ruimte zonder namen van mensen. Bij een vraag aan {name} mag de AI ook opzoeken hoe het in een ruimte is, wat HouseMind deed en waarom, en een samenvatting van hooguit 7 dagen, ook met neutrale namen. Nooit namen van mensen, je adres, je locatie, agenda-inhoud of geluid. Alleen de AI van Home Assistant in huis mag een camerabeeld beschrijven, als een beheerder dat aanzet; het beeld blijft in huis. De gekozen AI-dienst verwerkt de vraag volgens zijn eigen voorwaarden. Op niveau Expert zie je elke verstuurde vraag.\n- Doorsturen in de spraakassistent, alleen met toestemming: een vraag die HouseMind niet zelf kan beantwoorden, gaat naar de AI of assistent die de beheerder koos.\n- Kennisupdates: HouseMind haalt nieuwe kennis op over apparaatsoorten, landen en talen, en vóór een update van Home Assistant de openbare release-notes van die versie. Er gaat niets over je huis mee. Een beheerder kan dit uitzetten.\n- Meldingen op je telefoon gaan via de meldingen van Home Assistant. De tekst gaat daarbij via de meldingsdienst van je telefoon.\n- Spraak: wat je tegen {name} zegt en wat zij zegt, gaat via de spraakassistent van Home Assistant. Werkt die met een clouddienst, dan gaat je stem naar die dienst; HouseMind zegt het als dat zo is. Met Piper, Whisper of een andere lokale spraakdienst blijft alles in huis.\n- De agenda: HouseMind leest de agenda van Home Assistant alleen na een ja van een beheerder, voor de afvalherinnering, de ochtendbriefing en dagen die anders zijn. Wat erin staat, blijft in huis.\n- Het diagnosepakket gaat alleen weg als je het zelf deelt. Namen en apparaten zijn daarin vervangen door neutrale labels."
   see_title: "Wie wat ziet"
   see: "- Elke bewoner kiest een eigen niveau. Hoe hoger het niveau, hoe meer details, zoals het beslisspoor op niveau Expert.\n- Huisinstellingen, AI en het diagnosepakket zijn alleen voor beheerders van Home Assistant.\n- HouseMind kijkt en luistert niet mee met camera's of microfoons. Alleen als een beheerder het aanzet en de AI van Home Assistant in huis werkt, beschrijft die AI bij een melding wat er op het beeld te zien is; het beeld blijft in huis.\n- Gasten, oppas en andere mensen in huis: vertel het ze. HouseMind ziet beweging en aanwezigheid per ruimte, geen namen; met de gastenstand houdt het daar rekening mee. Richt camera's niet op de straat of op de buren: HouseMind bewaart nooit beelden, maar de camera neemt ze wel op."
   rights_title: "Wat je zelf kunt"

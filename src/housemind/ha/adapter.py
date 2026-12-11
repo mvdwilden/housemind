@@ -185,6 +185,17 @@ class HAConfigEntry:
 
 
 @dataclass(frozen=True, slots=True)
+class HAFailedRun:
+    """One run of an automation or script that ended in an error, as Home Assistant keeps it
+    in its traces (E14.16), read only."""
+
+    domain: str  # "automation" or "script"
+    item_id: str  # the automation's id, or the script's own name
+    started: datetime
+    error: str  # Home Assistant's own words, often English
+
+
+@dataclass(frozen=True, slots=True)
 class Installation:
     """How Home Assistant is installed, as the Supervisor says (E13.3, B-293)."""
 
@@ -273,6 +284,11 @@ class HomeAssistant(Protocol):
     async def config_entries(self) -> list[HAConfigEntry]:
         """The integrations and how they are now, to see one that does not start (B-236).
         Reading only."""
+        ...
+
+    async def failed_runs(self) -> list[HAFailedRun]:
+        """The runs of automations and scripts Home Assistant still keeps that ended in an
+        error (E14.16). Reading only."""
         ...
 
     async def light_rhythms(self) -> list[HALightRhythm]:

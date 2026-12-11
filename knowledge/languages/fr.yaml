@@ -1296,9 +1296,19 @@ ui:
       seconds: "{n} secondes"
       minutes: "{n} minutes"
       hours: "{n} heures"
+    coming:  # before the next update of Home Assistant (E14.16)
+      title: "Avant la prochaine mise à jour"
+      touches:
+        one: "1 changement de cette version touche une intégration de cette maison. Lis-le avant de mettre à jour."
+        other: "{count} changements de cette version touchent des intégrations de cette maison. Lis-les avant de mettre à jour."
+      none: "Aucun changement qui pourrait casser quelque chose ne touche une intégration de cette maison."
+      patch: "C’est une petite mise à jour dans le même mois. Elle casse rarement quelque chose ; HouseMind ne lit que les versions mensuelles."
+      unread: "Illisible : {list}. Il peut aussi y avoir quelque chose là."
+      how: "HouseMind lit les notes de version publiques de Home Assistant et les met à côté des intégrations de cette maison. Rien sur la maison ne sort."
+      read: "Lire la suite"
     update:
       title: "Après la dernière mise à jour"
-      none: "Aucune mise à jour vue pour l’instant. Après la prochaine mise à jour de Home Assistant, du système d’exploitation ou du Supervisor, HouseMind regarde ce qui a changé."
+      none: "Aucune mise à jour vue pour l’instant. Après la prochaine mise à jour de Home Assistant, d’une intégration, d’une app ou du firmware d’un appareil, HouseMind regarde ce qui a changé."
       part:
         core: "Home Assistant"
         os: "Système d’exploitation"
@@ -1321,6 +1331,28 @@ ui:
         other: "{name} : {count} entités"
       back: "N’a pas marché un moment, marche à nouveau ({count})"
       all_well: "Tout marche encore comme avant la mise à jour."
+      errors: "Automatisations et scripts en erreur depuis la mise à jour ({count})"
+      error_kind:
+        automation: "Automatisation"
+        script: "Script"
+      history: "Mises à jour précédentes"
+      done:
+        well: "Dernier regard fait : tout marche encore comme avant la mise à jour."
+        lost:
+          one: "Dernier regard fait : 1 chose ne marche toujours pas."
+          other: "Dernier regard fait : {count} choses ne marchent toujours pas."
+        errors:
+          one: "Dernier regard fait : tout marche encore, mais 1 automatisation ou script a eu une erreur."
+          other: "Dernier regard fait : tout marche encore, mais {count} automatisations ou scripts ont eu une erreur."
+      was:
+        well: "tout a continué de marcher"
+        unknown: "pas vérifié"
+        lost:
+          one: "1 chose ne marchait plus"
+          other: "{count} choses ne marchaient plus"
+        errors:
+          one: "1 automatisation ou script a eu une erreur"
+          other: "{count} automatisations ou scripts ont eu une erreur"
     mark:
       title: "Éteint exprès"
       button: "Éteint exprès…"
@@ -1980,6 +2012,7 @@ ui:
       suggest_rules: "Proposer des règles de la maison"
       names: "Proposer des noms"
       image: "Décrire une image de caméra"
+      release: "Notes de version en mots simples"
     alarm:  # the alarm in the Logboek (E9.12, E9.15)
       armed: "L'alarme ({name}) a été activée : {mode}."
       mode:
@@ -2161,7 +2194,7 @@ ui:
       house_language_failed: "Cela n'a pas marché."
     upkeep:
       title: "Tenir HouseMind à jour"
-      knowledge: "Récupérer seul de nouvelles connaissances (types d'appareils, pays, langues)"
+      knowledge: "Récupérer seul des connaissances publiques (types d'appareils, pays, langues, notes de version de Home Assistant)"
       knowledge_version: "Le paquet de connaissances {version} est utilisé."
       knowledge_none: "Pas encore de paquet supplémentaire ; HouseMind utilise ce qui est venu avec l'App."
       diagnostics: "Télécharger le paquet de diagnostic"
@@ -2902,6 +2935,20 @@ notify:
       one: "Depuis la mise à jour de Home Assistant, l’intégration {name} ne démarre pas. À cause de cela, 1 entité ne marche pas."
       other: "Depuis la mise à jour de Home Assistant, l’intégration {name} ne démarre pas. À cause de cela, {count} entités ne marchent pas."
     naming: "J'ai vu {count} choses dans Home Assistant qui pourraient être plus claires, comme des noms et des pièces. « Voir » les montre."
+    update_well: "Après la mise à jour de {name}, tout marche encore comme avant."
+    update_well_more: "Après les mises à jour de {name} et encore {others}, tout marche encore comme avant."
+    update_lost:
+      one: "Après la mise à jour de {name}, 1 chose ne marche toujours pas. « Voir » montre quoi."
+      other: "Après la mise à jour de {name}, {count} choses ne marchent toujours pas. « Voir » montre quoi."
+    update_lost_more:
+      one: "Après les mises à jour de {name} et encore {others}, 1 chose ne marche toujours pas. « Voir » montre quoi."
+      other: "Après les mises à jour de {name} et encore {others}, {count} choses ne marchent toujours pas. « Voir » montre quoi."
+    update_errors:
+      one: "Après la mise à jour de {name}, tout marche encore, mais 1 automatisation ou script a eu une erreur. « Voir » montre lesquels."
+      other: "Après la mise à jour de {name}, tout marche encore, mais {count} automatisations ou scripts ont eu une erreur. « Voir » montre lesquels."
+    update_errors_more:
+      one: "Après les mises à jour de {name} et encore {others}, tout marche encore, mais 1 automatisation ou script a eu une erreur. « Voir » montre lesquels."
+      other: "Après les mises à jour de {name} et encore {others}, tout marche encore, mais {count} automatisations ou scripts ont eu une erreur. « Voir » montre lesquels."
     overview:
       one: "Il y a 1 chose à regarder dans Home Assistant. ‘Voir’ la montre."
       other: "Il y a {count} choses à regarder dans Home Assistant. ‘Voir’ les montre."
@@ -3854,7 +3901,7 @@ help:
     q10: "Comment HouseMind apprend-il le rythme ?"
     a10: "À partir du mode de la maison : quand la maison s'endort, se réveille, se vide et est de nouveau habitée, par type de jour. Une heure ne compte qu'après au moins trois jours proches les uns des autres. Dans Cerveau, tu le vois sous l'onglet Rythme. Tu y vois aussi, par pièce, ce que HouseMind a appris. Avec l'IA, celle-ci en fait une petite histoire une fois par jour ; les heures et les chiffres viennent de HouseMind lui-même."
     q11: "Mises à jour des connaissances"
-    a11: "HouseMind peut récupérer chaque jour de nouvelles connaissances : types d'appareils, pays et langues. Seul un paquet à la signature correcte est utilisé ; le précédent est conservé. Tu peux désactiver cela dans les paramètres de la maison."
+    a11: "HouseMind peut récupérer chaque jour de nouvelles connaissances : types d'appareils, pays et langues. Seul un paquet à la signature correcte est utilisé ; le précédent est conservé. Avant une mise à jour de Home Assistant, il lit aussi les notes de version publiques, pour le Check-up. Rien sur ta maison ne part avec. Tu peux désactiver cela dans les paramètres de la maison."
     q13: "Le paquet de diagnostic"
     a13: "Un bouton dans les paramètres de la maison crée un fichier à partager quand quelque chose ne va pas : versions, nombres et derniers avertissements, chaque nom remplacé par une étiquette neutre."
     q14: "Autocontrôle et versions testées"
@@ -4167,7 +4214,7 @@ privacy:
   stored_title: "Ce que HouseMind garde, et combien de temps"
   stored: "- Ce qui se passe à la maison : lumières, rideaux, chauffage, qui est là. Cela reste 30 jours. Ensuite, il ne reste que des résumés, comme les habitudes apprises et les totaux du jour.\n- Le Journal : ce que HouseMind a fait et pourquoi, et tes conversations avec HouseMind, tapées ou via l'assistant vocal, sous forme de texte. Jamais d'enregistrements. Cela reste 7 jours ; d'une question à l'IA, il ne reste ensuite que son coût, 30 jours.\n- Ce que HouseMind a appris, tes règles de la maison, tes moments, réglages et préférences : jusqu'à ce que tu les supprimes.\n- Messages et propositions : un message d'information quitte la liste après une semaine, les messages réglés sont effacés après 30 jours et les propositions après 90 jours. Les rapports de la semaine et les totaux d'énergie restent 2 ans.\n- Une clé pour un service d'IA est gardée chiffrée dans le stockage propre de l'App. Ce qui l'ouvre s'y trouve aussi : qui a ce stockage ou une sauvegarde peut la lire. Elle n'apparaît jamais dans un journal ni dans le paquet de diagnostic.\nTout se trouve dans le stockage propre de l'App dans Home Assistant et fait partie des sauvegardes de Home Assistant."
   out_title: "Ce qui sort, et pourquoi"
-  out: "- Par défaut, seulement les mises à jour de connaissances ci-dessous ; rien sur ta maison ne part avec. Pour le reste, HouseMind fonctionne sans internet.\n- L'IA, seulement si un administrateur l'active et donne son accord : une courte question avec des noms neutres, comme 'lampe 3' ou 'chambre 2'. Pour comprendre ta maison, aussi le type, la marque et le modèle d'un appareil, comment l'intégration nomme elle-même une entité (comme 'Child Lock' ; jamais un nom que vous avez donné), et le nom d'une pièce sans noms de personnes. Pour une question à {name}, l'IA peut aussi consulter l'état d'une pièce, ce que HouseMind a fait et pourquoi, et un résumé de 7 jours au plus, toujours avec des noms neutres. Jamais de noms de personnes, ton adresse, ta position, le contenu de ton agenda ou du son. Seule l'IA de Home Assistant dans la maison peut décrire une image de caméra, si un administrateur l'active ; l'image reste dans la maison. Le service d'IA choisi traite la question selon ses propres conditions. Au niveau Expert, tu vois chaque question envoyée.\n- Transmettre dans l'assistant vocal, seulement avec accord : une question à laquelle HouseMind ne sait pas répondre va à l'IA ou à l'assistant choisi par l'administrateur.\n- Mises à jour des connaissances : HouseMind récupère de nouvelles connaissances sur les types d'appareils, les pays et les langues. Rien sur ta maison ne part avec. Un administrateur peut désactiver cela.\n- Les messages sur ton téléphone passent par les notifications de Home Assistant. Le texte passe alors par le service de notifications de ton téléphone.\n- Parole : ce que tu dis à {name} et ce qu'elle dit passe par l'assistant vocal de Home Assistant. S'il utilise un service cloud, ta voix va à ce service ; HouseMind te le dit quand c'est le cas. Avec Piper, Whisper ou un autre service vocal local, tout reste dans la maison.\n- L'agenda : HouseMind ne lit l'agenda de Home Assistant qu'après un oui d'un administrateur, pour le rappel des poubelles, le briefing du matin et les jours différents. Ce qu'il contient reste dans la maison.\n- Le paquet de diagnostic ne part que si tu le partages toi-même. Les noms et les appareils y sont remplacés par des étiquettes neutres."
+  out: "- Par défaut, seulement les mises à jour de connaissances ci-dessous ; rien sur ta maison ne part avec. Pour le reste, HouseMind fonctionne sans internet.\n- L'IA, seulement si un administrateur l'active et donne son accord : une courte question avec des noms neutres, comme 'lampe 3' ou 'chambre 2'. Pour comprendre ta maison, aussi le type, la marque et le modèle d'un appareil, comment l'intégration nomme elle-même une entité (comme 'Child Lock' ; jamais un nom que vous avez donné), et le nom d'une pièce sans noms de personnes. Pour une question à {name}, l'IA peut aussi consulter l'état d'une pièce, ce que HouseMind a fait et pourquoi, et un résumé de 7 jours au plus, toujours avec des noms neutres. Jamais de noms de personnes, ton adresse, ta position, le contenu de ton agenda ou du son. Seule l'IA de Home Assistant dans la maison peut décrire une image de caméra, si un administrateur l'active ; l'image reste dans la maison. Le service d'IA choisi traite la question selon ses propres conditions. Au niveau Expert, tu vois chaque question envoyée.\n- Transmettre dans l'assistant vocal, seulement avec accord : une question à laquelle HouseMind ne sait pas répondre va à l'IA ou à l'assistant choisi par l'administrateur.\n- Mises à jour des connaissances : HouseMind récupère de nouvelles connaissances sur les types d'appareils, les pays et les langues, et avant une mise à jour de Home Assistant les notes de version publiques de cette version. Rien sur ta maison ne part avec. Un administrateur peut désactiver cela.\n- Les messages sur ton téléphone passent par les notifications de Home Assistant. Le texte passe alors par le service de notifications de ton téléphone.\n- Parole : ce que tu dis à {name} et ce qu'elle dit passe par l'assistant vocal de Home Assistant. S'il utilise un service cloud, ta voix va à ce service ; HouseMind te le dit quand c'est le cas. Avec Piper, Whisper ou un autre service vocal local, tout reste dans la maison.\n- L'agenda : HouseMind ne lit l'agenda de Home Assistant qu'après un oui d'un administrateur, pour le rappel des poubelles, le briefing du matin et les jours différents. Ce qu'il contient reste dans la maison.\n- Le paquet de diagnostic ne part que si tu le partages toi-même. Les noms et les appareils y sont remplacés par des étiquettes neutres."
   see_title: "Qui voit quoi"
   see: "- Chaque habitant choisit son propre niveau. Plus le niveau est élevé, plus il y a de détails, comme la trace des décisions au niveau Expert.\n- Les paramètres de la maison, l'IA et le paquet de diagnostic sont réservés aux administrateurs de Home Assistant.\n- HouseMind ne regarde ni n'écoute par des caméras ou des micros. Seulement si un administrateur l'active et que l'IA de Home Assistant fonctionne dans la maison, cette IA décrit dans un message ce qu'on voit sur l'image ; l'image reste dans la maison.\n- Invités, baby-sitter et autres personnes dans la maison : dis-le-leur. HouseMind voit les mouvements et la présence par pièce, pas les noms ; le mode invités en tient compte. N'oriente pas les caméras vers la rue ou les voisins : HouseMind ne garde jamais d'images, mais la caméra les enregistre."
   rights_title: "Ce que tu peux faire toi-même"

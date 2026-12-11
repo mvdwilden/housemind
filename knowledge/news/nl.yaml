@@ -1,5 +1,13 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.44":
+  one: "Na een update zie je in de Check-up nu meer: ook na een koppeling, een app of firmware, en vooraf wat jullie huis raakt."
+  list:
+    - "Na een update van een koppeling, een app of de firmware van een apparaat kijkt HouseMind net als na een update van Home Assistant wat er niet meer werkt. Twee updates kort na elkaar tellen als één."
+    - "Automatiseringen en scripts die sinds de update een fout gaven, staan er ook, met Openen in Home Assistant naar wat er misging."
+    - "Na de laatste kijk zegt één regel in het Logboek hoe het ging. Daaronder zie je de vijf updates ervoor, met wat er toen misging."
+    - "Staat er een nieuwe versie van Home Assistant klaar, dan zie je bij Check-up › Na de update welke wijzigingen een koppeling van jullie huis raken. HouseMind leest daarvoor de openbare release-notes; er gaat niets over je huis mee."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.43":
   one: "In het venster Standen kies je nu ook Altijd aan of Altijd uit, en alle vier de standen mogen op 100%."
   list:

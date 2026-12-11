@@ -34,11 +34,11 @@ FLOWS = (
     ),
     Flow(
         "updates",
-        "a request for new knowledge files (device kinds, countries, languages); nothing about "
-        "the house",
-        "at most once a day",
+        "a request for new knowledge files (device kinds, countries, languages), and before an "
+        "update of Home Assistant for its public release notes (E14.16); nothing about the house",
+        "at most once a day; release notes once for each new version of Home Assistant",
         "House settings › Upkeep and privacy › knowledge updates",
-        ("housemind.knowledge.updates",),
+        ("housemind.knowledge.updates", "housemind.knowledge.release_notes"),
         {
             "nl": "Kennisupdates",
             "en": "Knowledge updates",

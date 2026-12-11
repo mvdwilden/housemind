@@ -31,6 +31,7 @@ from housemind.ha.adapter import (
     HAAutomation,
     HAConfig,
     HAConfigEntry,
+    HAFailedRun,
     HALightRhythm,
     HAScript,
     HAStep,
@@ -285,6 +286,7 @@ class FakeHomeAssistant:
         self.automation_configs: dict[str, dict[str, Any]] = {}
         self.script_configs: dict[str, dict[str, Any]] = {}
         self.config_entries_list: list[HAConfigEntry] = []  # integrations and their state
+        self.failed: list[HAFailedRun] = []  # runs of automations and scripts that failed
         self.light_rhythm_list: list[HALightRhythm] = []  # light that follows the day (E5.20)
         self.energy_validation: dict[str, Any] = {}  # what HA finds in its energy settings
         self.health: dict[str, Any] = {}  # system_health/info by domain (B-241)
@@ -513,6 +515,9 @@ class FakeHomeAssistant:
 
     async def config_entries(self) -> list[HAConfigEntry]:
         return list(self.config_entries_list)
+
+    async def failed_runs(self) -> list[HAFailedRun]:
+        return list(self.failed)
 
     async def light_rhythms(self) -> list[HALightRhythm]:
         return list(self.light_rhythm_list)

@@ -13,7 +13,7 @@ from typing import Any
 
 from housemind.brain.tidy import Finding
 from housemind.core.model import HouseModel, State
-from housemind.ha.adapter import HAConfigEntry
+from housemind.ha.adapter import HAConfigEntry, HAFailedRun
 
 UNUSED_AFTER = timedelta(days=90)  # E14.7
 SEASON_AFTER = timedelta(days=365)  # a season's automation waits a year
@@ -35,7 +35,9 @@ UPDATE_CHECKS = (
     timedelta(hours=24),
 )
 UPDATE_KEEP = timedelta(days=30)
-PARTS = ("core", "os", "supervisor")  # what an update is of
+PARTS = ("core", "os", "supervisor")  # what an update is of; any other update: its entity
+HISTORY = 5  # earlier updates kept, with what went wrong then (E14.10)
+ERRORS = 20  # failing automations and scripts named at most (E14.16)
 _UNITS = {
     "B": 1.0,
     "KB": 1e3,
@@ -333,9 +335,38 @@ def loose(
 # -- after an update (B-242) -----------------------------------------------------------------
 
 
+def _part(state: State) -> str | None:
+    url = str(state.attributes.get("release_url") or "")
+    title = str(state.attributes.get("title") or "")
+    if "home-assistant/operating-system" in url or title == "Home Assistant Operating System":
+        return "os"
+    if "home-assistant/supervisor" in url or title == "Home Assistant Supervisor":
+        return "supervisor"
+    if (
+        title == "Home Assistant Core"
+        or "home-assistant.io/latest-release-notes" in url
+        or "home-assistant/core" in url
+    ):
+        return "core"
+    return None
+
+
+def waiting(states: dict[str, State]) -> tuple[str, str] | None:
+    """A new version of Home Assistant that is not installed yet (E14.16): from, to."""
+    for entity_id, state in states.items():
+        if not entity_id.startswith("update.") or _part(state) != "core" or state.state != "on":
+            continue
+        installed = state.attributes.get("installed_version")
+        latest = state.attributes.get("latest_version")
+        if installed and latest and installed != latest:
+            return str(installed), str(latest)
+    return None
+
+
 def versions(core: str | None, states: dict[str, State]) -> dict[str, str]:
-    """Home Assistant's version, and those of the operating system and the Supervisor from
-    their update entities (no extra question to Home Assistant)."""
+    """Home Assistant's version, those of the operating system and the Supervisor, and of
+    everything else with an update entity – an integration from HACS, an app, the firmware of
+    a device (E14.10) – from their update entities (no extra question to Home Assistant)."""
     found: dict[str, str] = {"core": core} if core else {}
     for entity_id, state in states.items():
         if not entity_id.startswith("update."):
@@ -343,18 +374,65 @@ def versions(core: str | None, states: dict[str, State]) -> dict[str, str]:
         installed = state.attributes.get("installed_version")
         if not installed:
             continue
-        url = str(state.attributes.get("release_url") or "")
-        title = str(state.attributes.get("title") or "")
-        if "home-assistant/operating-system" in url or title == "Home Assistant Operating System":
-            found["os"] = str(installed)
-        elif "home-assistant/supervisor" in url or title == "Home Assistant Supervisor":
-            found["supervisor"] = str(installed)
+        part = _part(state)
+        if part == "core":
+            continue  # Home Assistant's own version comes from Home Assistant itself
+        found[part or entity_id] = str(installed)
     return found
 
 
+def update_names(states: dict[str, State], keys: Iterable[str]) -> dict[str, str]:
+    """What an update entity is about, in Home Assistant's words: its title, else its name."""
+    out = {}
+    for key in keys:
+        state = states.get(key)
+        if key in PARTS or state is None:
+            continue
+        name = state.attributes.get("title") or state.attributes.get("friendly_name") or key
+        out[key] = str(name)
+    return out
+
+
 def changed(before: dict[str, str], now: dict[str, str]) -> list[str]:
-    """What was updated: a part whose version is known both times and differs."""
-    return [p for p in PARTS if before.get(p) and now.get(p) and before[p] != now[p]]
+    """What was updated: a part whose version is known both times and differs; Home
+    Assistant, its system and Supervisor first."""
+    keys = [*PARTS, *sorted(k for k in now if k not in PARTS)]
+    return [p for p in keys if before.get(p) and now.get(p) and before[p] != now[p]]
+
+
+def begin(
+    record: dict[str, Any] | None,
+    parts: list[str],
+    stored: dict[str, str],
+    found: dict[str, str],
+    names: dict[str, str],
+    before: dict[str, Any] | None,
+    at: datetime,
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """A new update. While HouseMind still looks after an earlier one, the two become one:
+    what worked before the first stays the measure, both are named, and the looks start again
+    from the new one. Otherwise the earlier one goes to the history. Returns the record, and
+    the earlier one to keep in the history, if any."""
+    if record is not None and next_check(record) is not None and record.get("before"):
+        merged = {
+            **record,
+            "from": {**{p: stored.get(p) for p in parts}, **(record.get("from") or {})},
+            "to": {**(record.get("to") or {}), **{p: found.get(p) for p in parts}},
+            "names": {**(record.get("names") or {}), **names},
+            "at": at.isoformat(),
+            "checks": [],
+        }
+        return merged, None
+    fresh = {
+        "from": {p: stored.get(p) for p in parts},
+        "to": {p: found.get(p) for p in parts},
+        "names": names,
+        "since": at.isoformat(),
+        "at": at.isoformat(),
+        "before": before if before and before.get("working") else None,
+        "checks": [],
+    }
+    return fresh, record
 
 
 def working(
@@ -429,6 +507,60 @@ def check(
     if len(checks) >= len(UPDATE_CHECKS):
         out.pop("before", None)
     return out
+
+
+def errors(
+    record: dict[str, Any], runs: list[HAFailedRun], known: dict[str, dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """The automations and scripts that ended in an error since the update (E14.16), one line
+    each with the newest error. ``known``: what earlier looks found, kept when Home Assistant no
+    longer has that run."""
+    since = datetime.fromisoformat(str(record.get("since") or record["at"]))
+    found = {f"{e['domain']}:{e['item']}": e for e in known.values()}
+    for run in sorted(runs, key=lambda r: r.started):
+        if run.started < since:
+            continue
+        found[f"{run.domain}:{run.item_id}"] = {
+            "domain": run.domain,
+            "item": run.item_id,
+            "error": run.error,
+            "at": run.started.isoformat(),
+        }
+    return sorted(found.values(), key=lambda e: str(e["at"]), reverse=True)[:ERRORS]
+
+
+def done_line(record: dict[str, Any]) -> str | None:
+    """After the last look (E14.10): 'well' when all works as before, 'lost' when something is
+    still away, 'errors' when only automations or scripts fail; None before the last look."""
+    if next_check(record) is not None or not record.get("checks"):
+        return None
+    if record.get("lost") or record.get("lost_entries"):
+        return "lost"
+    return "errors" if record.get("errors") else "well"
+
+
+def summary(record: dict[str, Any]) -> dict[str, Any]:
+    """An update for the history (E14.10): of what, when, and what went wrong then."""
+    return {
+        "from": record.get("from") or {},
+        "to": record.get("to") or {},
+        "names": record.get("names") or {},
+        "at": record.get("since") or record.get("at"),
+        "looked": len(record.get("checks") or []),
+        "lost": len(record.get("lost") or []) + len(record.get("lost_entries") or []),
+        "lostNames": sorted(record.get("ever") or [])[:3],
+        "errors": len(record.get("errors") or []),
+        "back": len(record.get("back") or []),
+    }
+
+
+def remember(history: list[dict[str, Any]], record: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """The history with this update at the top, at most HISTORY."""
+    if record is None or not record.get("to"):
+        return history
+    entry = summary(record)
+    rest = [h for h in history if h.get("at") != entry["at"]]
+    return [entry, *rest][:HISTORY]
 
 
 def next_check(record: dict[str, Any]) -> datetime | None:

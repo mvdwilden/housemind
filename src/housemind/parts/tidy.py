@@ -38,10 +38,11 @@ from dataclasses import asdict, replace
 from datetime import datetime, time, timedelta
 from typing import TYPE_CHECKING, Any
 
-from housemind.brain import tidy, tidy_system
+from housemind.brain import release_notes, tidy, tidy_system
 from housemind.brain.automations import TURN_OFF, TURN_ON, Status
 from housemind.brain.notify import Kind
 from housemind.brain.rhythm import daily_words
+from housemind.knowledge import release_notes as public_notes
 from housemind.parts import Part
 from housemind.safety.gate import ActionRequest, Decision, Layer
 from housemind.world.house_mode import HouseMode
@@ -50,6 +51,7 @@ from housemind.world.sun import elevation
 if TYPE_CHECKING:
     from collections.abc import Coroutine
 
+    from housemind.ai.service import AIService
     from housemind.brain.automations import Automations
     from housemind.core.clock import Clock
     from housemind.core.model import HouseModel, State, StateChange
@@ -78,6 +80,9 @@ KEEP_ALL_KEY = "backup_keep_all:home_assistant"  # 'Laat zo': Home Assistant kee
 LOOSE_KEY = "backup_loose:local"  # 'Bewust houden': the loose backups there are now (E14.9)
 DOWN_TELLS = timedelta(hours=1)  # an integration that does not start: important after this
 VIEW = (("view", "notify.answer.view"),)  # 'Bekijken' opens Home Assistant netjes (B-245)
+NOTES_AGAIN = timedelta(hours=6)  # release notes that could not be read: try again (E14.16)
+# What an update of Home Assistant itself is called in a message: the same in every language.
+PRODUCT = {"core": "Home Assistant", "os": "Home Assistant OS", "supervisor": "Supervisor"}
 
 
 class TidyPart(Part):
@@ -99,8 +104,10 @@ class TidyPart(Part):
         languages: Languages
         gate: SafetyGate | None
         energy: EnergyManager | None
+        ai: AIService
 
         def _followed(self) -> set[str]: ...
+        def _language(self) -> str: ...
         def _beside(self, work: Coroutine[Any, Any, Any], name: str) -> asyncio.Task[Any]: ...
         async def _record(self, decision: Decision, previous: Any = None) -> int: ...
         async def _raise(
@@ -135,6 +142,9 @@ class TidyPart(Part):
     _tidy_loaded: bool
     tidy_system: dict[str, Any] | None
     tidy_update: dict[str, Any] | None
+    tidy_history: list[dict[str, Any]]
+    tidy_coming: dict[str, Any] | None
+    _tidy_coming_tried: datetime | None
     _tidy_backups: list[dict[str, Any]] | None
     _tidy_backup_config: dict[str, Any] | None
     _tidy_health: dict[str, Any]
@@ -163,6 +173,9 @@ class TidyPart(Part):
         self._tidy_loaded = False
         self.tidy_system = None  # the three tiles, from the last night or 'Nu nakijken'
         self.tidy_update = None  # the last update and what changed (B-242)
+        self.tidy_history = []  # the updates before it, with what went wrong (E14.10)
+        self.tidy_coming = None  # a new version of Home Assistant, and what it changes (E14.16)
+        self._tidy_coming_tried = None
         self._tidy_backups = None
         self._tidy_backup_config = None  # only the schedule and what it keeps (E14.9)
         self._tidy_health = {}
@@ -233,6 +246,7 @@ class TidyPart(Part):
             self._tidy_fresh = False
             await self.tidy_round()
         await self._tidy_look_after_update(now)
+        await self._tidy_before_update(now)
 
     async def tidy_check(self) -> bool:
         """'Nu nakijken' (B-235): a round now, at most once a minute, with the system too.
@@ -551,6 +565,10 @@ class TidyPart(Part):
         self._tidy_c_loaded = True
         update = await self.db.get_setting("tidy_update")
         self.tidy_update = update if isinstance(update, dict) else None
+        history = await self.db.get_setting("tidy_history", [])
+        self.tidy_history = [h for h in history or [] if isinstance(h, dict)]
+        coming = await self.db.get_setting("tidy_coming")
+        self.tidy_coming = coming if isinstance(coming, dict) else None
         busy = await self.db.get_setting("tidy_busy", [])
         self._tidy_busy = [b for b in busy or [] if isinstance(b, dict)]
 
@@ -689,14 +707,16 @@ class TidyPart(Part):
         parts = tidy_system.changed(stored, found)
         if parts:
             before = await self.db.get_setting("tidy_before") or {}
-            self.tidy_update = {
-                "from": {p: stored.get(p) for p in parts},
-                "to": {p: found.get(p) for p in parts},
-                "at": (self._tidy_connected_at or now).isoformat(),
-                "before": before if before.get("working") else None,
-                "checks": [],
-            }
+            names = tidy_system.update_names(states, parts)
+            # Home Assistant, its system or Supervisor: counted from the new connection; an
+            # integration, an app or firmware is updated while Home Assistant runs on.
+            restarted = any(p in tidy_system.PARTS for p in parts)
+            at = (self._tidy_connected_at or now) if restarted else now
+            self.tidy_update, earlier = tidy_system.begin(
+                self.tidy_update, parts, stored, found, names, before, at
+            )
             await self.db.set_setting("tidy_update", self.tidy_update)
+            await self._tidy_remember(earlier)
         elif entries is not None:
             entities, loaded = tidy_system.working(self.model, states, entries)
             await self.db.set_setting(
@@ -708,11 +728,21 @@ class TidyPart(Part):
             self.tidy_update is not None
             and now - datetime.fromisoformat(str(self.tidy_update["at"])) >= tidy_system.UPDATE_KEEP
         ):
+            await self._tidy_remember(self.tidy_update)
             self.tidy_update = None
             await self.db.set_setting("tidy_update", None)
 
+    async def _tidy_remember(self, record: dict[str, Any] | None) -> None:
+        """An update in the short history (E14.10)."""
+        history = tidy_system.remember(self.tidy_history, record)
+        if history != self.tidy_history:
+            self.tidy_history = history
+            await self.db.set_setting("tidy_history", history)
+
     async def _tidy_look_after_update(self, now: datetime) -> None:
-        """A look at 30 minutes, 2, 6 and 24 hours after the update (B-242)."""
+        """A look at 30 minutes, 2, 6 and 24 hours after the update (B-242): what no longer
+        works, and which automations and scripts ended in an error since (E14.16). After the
+        last look one line in the Logboek, and the update goes in the history (E14.10)."""
         record = self.tidy_update
         if record is None or self.world is None or not tidy_system.check_due(record, now):
             return
@@ -720,12 +750,109 @@ class TidyPart(Part):
             entries = await self.ha.config_entries()
         except (ConnectionError, TimeoutError):
             return
+        try:
+            runs = await self.ha.failed_runs()
+        except (ConnectionError, TimeoutError):
+            runs = []  # traces are a help, not a must: the look goes on without them
         await self._tidy_load()
         lost, lost_entries = tidy_system.compare(
             record["before"], self.model, dict(self.world.states), entries, set(self._tidy_marks)
         )
-        self.tidy_update = tidy_system.check(record, lost, lost_entries, now)
-        await self.db.set_setting("tidy_update", self.tidy_update)
+        known = {f"{e['domain']}:{e['item']}": e for e in record.get("errors") or []}
+        looked = tidy_system.check(record, lost, lost_entries, now)
+        looked["errors"] = tidy_system.errors(looked, runs, known)
+        self.tidy_update = looked
+        await self.db.set_setting("tidy_update", looked)
+        line = tidy_system.done_line(looked)
+        if line is not None:
+            await self._tidy_remember(looked)
+            await self._tidy_done(looked, line, now)
+
+    async def _tidy_done(self, record: dict[str, Any], line: str, now: datetime) -> None:
+        """One line after the last look (E14.10): all works as before, or what is still away.
+        Its names are Home Assistant's own, the same in every language."""
+        assert self.world is not None
+        keys = [k for k in (record.get("to") or {}) if record["to"].get(k)]
+        if not keys:
+            return
+        first = keys[0]
+        name = PRODUCT.get(first) or (record.get("names") or {}).get(first) or first
+        params = {
+            "name": f"{name} {record['to'][first]}",
+            "others": len(keys) - 1,
+            # The number the sentence is about: what is still away, or the failing runs.
+            "count": len(record.get("errors") or [])
+            if line == "errors"
+            else len(record.get("lost") or []) + len(record.get("lost_entries") or []),
+        }
+        more = "_more" if len(keys) > 1 else ""
+        snapshot = self.world.snapshot(now)
+        topic = f"update_done:{record.get('since') or record.get('at')}"
+        await self._raise(
+            Kind.INFO, topic, f"notify.tidy.update_{line}{more}", params, snapshot, "admins", VIEW
+        )
+
+    async def _tidy_before_update(self, now: datetime) -> None:
+        """A new version of Home Assistant waits (E14.16): its public release notes, the changes
+        that may break something laid beside this house's integrations. Only fetching public
+        text, and only when the administrator lets HouseMind fetch public knowledge (E15.2).
+        The AI may word each change in the house's language; it decides nothing."""
+        if self.world is None:
+            return
+        waiting = tidy_system.waiting(dict(self.world.states))
+        if waiting is None:
+            if self.tidy_coming is not None:
+                self.tidy_coming = None
+                await self.db.set_setting("tidy_coming", None)
+            return
+        installed, latest = waiting
+        coming = self.tidy_coming
+        if coming is not None and coming.get("to") == latest and not coming.get("unread"):
+            return
+        if self._tidy_coming_tried is not None and now - self._tidy_coming_tried < NOTES_AGAIN:
+            return
+        if not await self.setting("knowledge_updates"):
+            return
+        self._tidy_coming_tried = now
+        versions = release_notes.months_between(installed, latest)
+        found, unread = await self._tidy_read_notes(versions) if versions else ([], [])
+        domains = {d for _, d in self.tidy_entry_names.values() if d}
+        domains |= {e.platform for e in self.model.entities.values() if e.platform}
+        touching = release_notes.touching(found, domains)
+        changes: list[dict[str, Any]] = [
+            {
+                "key": f"{c.version}:{c.title}",
+                "version": c.version,
+                "title": c.title,
+                "domains": [d for d in c.domains if d in domains],
+                "text": c.text,
+                "url": c.url,
+            }
+            for c in touching
+        ]
+        if changes and getattr(self, "ai", None) is not None:
+            sent = [{k: str(change[k]) for k in ("key", "title", "text")} for change in changes]
+            words = await self.ai.release_words(sent, self._language())
+            for change in changes:
+                said = words.answers.get(str(change["key"]))
+                if said:
+                    change["plain"] = said["text"]
+        self.tidy_coming = {
+            "from": installed,
+            "to": latest,
+            "versions": [".".join(v.split(".")[:2]) for v in versions],
+            "unread": [".".join(v.split(".")[:2]) for v in unread],
+            "all": len(found),
+            "changes": changes,
+            "at": now.isoformat(),
+        }
+        await self.db.set_setting("tidy_coming", self.tidy_coming)
+
+    async def _tidy_read_notes(
+        self, versions: list[str]
+    ) -> tuple[list[release_notes.Change], list[str]]:
+        """The public release notes (a test gives its own)."""
+        return await public_notes.read(versions)
 
     # -- marks, choices and switching off (B-239, B-243, B-244) ------------------------------
 

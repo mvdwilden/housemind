@@ -3,17 +3,20 @@ each with the place in Home Assistant where it can be opened. Only for administr
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
 from housemind.brain import tidy_system
 from housemind.brain.icons import DOMAIN_ICONS
 from housemind.brain.tidy import MARKABLE, Finding, shown_name
+from housemind.core.model import State
 
 if TYPE_CHECKING:
     from housemind.runtime import HouseMind
 
 LISTED = 30  # follow-ups named at most; the rest is a number
+_NO = State("", "", {}, datetime.min)  # no state: no attributes
 UNUSED = frozenset({"unused_on", "unused_off"})  # their own part of the page (B-240)
 
 
@@ -25,6 +28,7 @@ def tidy_view(hm: HouseMind) -> dict[str, Any]:
     unused = [f for f in hm.tidy_findings if f.kind in UNUSED]
     system = _system(hm)
     update = _update(hm)
+    coming = _coming(hm)
     return {
         "checkedAt": hm.tidy_checked.isoformat() if hm.tidy_checked else None,
         "startsAt": hm._tidy_count_from.isoformat() if hm._tidy_count_from else None,
@@ -32,11 +36,15 @@ def tidy_view(hm: HouseMind) -> dict[str, Any]:
         + sum(1 for t in ("backup", "database", "disk") if system and _looks(system[t]))
         + (1 if system and system["keepAll"] else 0)
         + (1 if system and system["loose"] else 0)
-        + (1 if update and update["lost"] else 0),
+        + (1 if update and update["lost"] else 0)
+        + (1 if update and update["errors"] else 0)
+        + (1 if coming and coming["changes"] else 0),
         "broken": [_finding(hm, f) for f in broken],
         "unused": [_finding(hm, f) for f in unused],
         "system": system,
         "update": update,
+        "coming": coming,
+        "history": _history(hm),
         "off": [
             {
                 "target": target,
@@ -130,16 +138,106 @@ def _update(hm: HouseMind) -> dict[str, Any] | None:
         if not group["down"] and group["count"] == 1 and group["entities"]:
             group["open"] = _entity_page(group["entities"][0]["entityId"])
     following = tidy_system.next_check(record)
+    names = record.get("names") or {}
     return {
         "from": record.get("from") or {},
         "to": record.get("to") or {},
+        "things": _things(record.get("from") or {}, record.get("to") or {}, names),
         "at": record.get("at"),
+        "since": record.get("since") or record.get("at"),
+        "errors": [_failed(hm, e) for e in record.get("errors") or []],
+        "done": tidy_system.done_line(record),
         "checks": record.get("checks") or [],
         "next": following.isoformat() if following else None,
         "lost": sorted(groups.values(), key=lambda g: (not g["down"], -g["count"], g["name"])),
         "back": [_entity(hm, e) for e in (record.get("back") or [])[:LISTED]],
         "backCount": len(record.get("back") or []),
         "known": bool(record.get("checks")) or bool(record.get("before")),
+    }
+
+
+def _things(
+    old: dict[str, Any], new: dict[str, Any], names: dict[str, str]
+) -> list[dict[str, Any]]:
+    """What was updated (E14.10): Home Assistant, its system and Supervisor by their part, the
+    rest – an integration, an app, firmware – by Home Assistant's own name for it."""
+    return [
+        {
+            "key": key,
+            "part": key if key in tidy_system.PARTS else None,
+            "name": names.get(key, key),
+            "from": old.get(key),
+            "to": new[key],
+        }
+        for key in new
+        if new.get(key)
+    ]
+
+
+def _failed(hm: HouseMind, error: dict[str, Any]) -> dict[str, Any]:
+    """An automation or script that ended in an error since the update (E14.16), with its
+    trace in Home Assistant."""
+    domain, item = str(error.get("domain")), str(error.get("item"))
+    states = hm.world.states if hm.world is not None else {}
+    if domain == "script":
+        entity_id: str | None = f"script.{item}"
+    else:  # an automation's id is its unique id, and an attribute of its state
+        entity_id = next(
+            (
+                e
+                for e, x in hm.model.entities.items()
+                if x.domain == "automation"
+                and (
+                    x.unique_id == item or str((states.get(e) or _NO).attributes.get("id")) == item
+                )
+            ),
+            None,
+        )
+    known = entity_id is not None and entity_id in hm.model.entities
+    return {
+        "domain": domain,
+        "name": _name(hm, entity_id) if known and entity_id else item,
+        "error": error.get("error"),
+        "at": error.get("at"),
+        "open": f"/config/{domain}/trace/{quote(item)}",
+    }
+
+
+def _history(hm: HouseMind) -> list[dict[str, Any]]:
+    """The updates before the last one, with what went wrong then (E14.10)."""
+    record = hm.tidy_update or {}
+    current = record.get("since") or record.get("at")
+    return [
+        {**h, "things": _things(h.get("from") or {}, h.get("to") or {}, h.get("names") or {})}
+        for h in hm.tidy_history
+        if h.get("at") != current
+    ]
+
+
+def _coming(hm: HouseMind) -> dict[str, Any] | None:
+    """A new version of Home Assistant that waits, and the changes in it that touch this
+    house's integrations (E14.16)."""
+    coming = hm.tidy_coming
+    if coming is None:
+        return None
+    titles = {d: t for t, d in hm.tidy_entry_names.values() if d}
+    return {
+        "from": coming.get("from"),
+        "to": coming.get("to"),
+        "versions": coming.get("versions") or [],
+        "unread": coming.get("unread") or [],
+        "all": coming.get("all") or 0,
+        "changes": [
+            {
+                "version": c.get("version"),
+                "title": c.get("title"),
+                "integrations": [titles.get(d, d) for d in c.get("domains") or []],
+                "text": c.get("plain") or c.get("text"),
+                "ai": bool(c.get("plain")),
+                "url": c.get("url"),
+            }
+            for c in coming.get("changes") or []
+        ],
     }
 
 

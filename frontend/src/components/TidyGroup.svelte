@@ -41,7 +41,7 @@
   import { openBeside } from "../lib/openha";
   import { checkedAfter, every, keepLine, size, tidyLines, tidyTitle, unusedLine } from "../lib/tidy";
   import { openTidyTab, systemWrong, TIDY_TABS, tidyCount, type TidyTab } from "../lib/tidytabs";
-  import type { NamingView, TidyView } from "../lib/types";
+  import type { NamingView, TidyHistory, TidyThing, TidyView } from "../lib/types";
   import type { T } from "../lib/ui";
 
   interface Props {
@@ -136,7 +136,20 @@
   const percent = (share: number) => share.toLocaleString(lang, { style: "percent", maximumFractionDigits: 0 });
   // Home Assistant's own words for a size ("40.7 GB"), with the number in the reader's way.
   const local = (text: string) => text.replace(/^[0-9]+(\.[0-9]+)?/, (n) => Number(n).toLocaleString(lang, { maximumFractionDigits: 1 }));
-  const PARTS = ["core", "os", "supervisor"];
+  // What was updated: Home Assistant, its system or Supervisor in the reader's words, the rest
+  // by Home Assistant's own name (E14.10).
+  const thing = (th: TidyThing) => (th.part ? t(`ui.tidy.update.part.${th.part}`) : th.name);
+  function doneLine(up: NonNullable<TidyView["update"]>): string {
+    const lost = up.lost.reduce((n, g) => n + (g.down ? 1 : g.count), 0);
+    if (up.done === "lost") return t("ui.tidy.update.done.lost", { count: lost }, lost);
+    if (up.done === "errors") return t("ui.tidy.update.done.errors", { count: up.errors.length }, up.errors.length);
+    return t("ui.tidy.update.done.well");
+  }
+  function historyLine(h: TidyHistory): string {
+    if (h.lost) return t("ui.tidy.update.was.lost", { count: h.lost }, h.lost);
+    if (h.errors) return t("ui.tidy.update.was.errors", { count: h.errors }, h.errors);
+    return h.looked ? t("ui.tidy.update.was.well") : t("ui.tidy.update.was.unknown");
+  }
   function busiest(list: NonNullable<NonNullable<TidyView["system"]>["database"]["busiest"]>): string {
     const names = list.map((b) => t("ui.tidy.system.db_every", { name: b.name, time: every(b.every, t, lang) }));
     return t("ui.tidy.system.db_busiest", { list: new Intl.ListFormat(lang, { type: "conjunction" }).format(names) });
@@ -432,22 +445,50 @@
       {#if unused.length || seasonal}<p class="muted">{t("ui.tidy.unused.season")}</p>{/if}
 
     {:else}
+      <!-- Before the next update (E14.16): what in it touches this house's integrations. -->
+      {#if tidy.coming}
+        {@const co = tidy.coming}
+        <h3>{t("ui.tidy.coming.title")}</h3>
+        <article class="card" class:heavy={co.changes.length > 0}>
+          <p class="title">{t("ui.tidy.update.line", { part: t("ui.tidy.update.part.core"), from: co.from, to: co.to })}</p>
+          {#if co.changes.length}
+            <p class="line">{t("ui.tidy.coming.touches", { count: co.changes.length }, co.changes.length)}</p>
+          {:else if !co.versions.length}
+            <p class="line">{t("ui.tidy.coming.patch")}</p>
+          {:else if co.unread.length < co.versions.length}
+            <p class="line">{t("ui.tidy.coming.none")}</p>
+          {/if}
+          {#if co.unread.length}<p class="muted">{t("ui.tidy.coming.unread", { list: co.unread.join(", ") })}</p>{/if}
+          <p class="muted">{t("ui.tidy.coming.how")}</p>
+        </article>
+        {#each co.changes as c (c.version + c.title)}
+          <article class="card">
+            <p class="title">{c.integrations.join(", ") || c.title}</p>
+            <p class="when">{c.version}{#if c.title !== c.integrations[0]} · {c.title}{/if}</p>
+            <p class="line" class:ai={c.ai}>{c.text}</p>
+            <div class="actions"><a class="button" href={c.url} target="_blank" rel="noopener noreferrer">{t("ui.tidy.coming.read")}</a></div>
+          </article>
+        {/each}
+      {/if}
       <!-- After the last update (B-242): what no longer works, and what came back. -->
       <h3>{t("ui.tidy.update.title")}</h3>
       {#if !tidy.update}
         <p class="muted">{t("ui.tidy.update.none")}</p>
       {:else}
         {@const up = tidy.update}
+        {#if up.done}
+          <p class="status done" class:bad={up.done !== "well"}>{doneLine(up)}</p>
+        {/if}
         <article class="card">
-          {#each PARTS.filter((p) => up.to[p]) as part (part)}
-            <p class="title">{t("ui.tidy.update.line", { part: t(`ui.tidy.update.part.${part}`), from: up.from[part] ?? "", to: up.to[part] })}</p>
+          {#each up.things as th (th.key)}
+            <p class="title">{t("ui.tidy.update.line", { part: thing(th), from: th.from ?? "", to: th.to })}</p>
           {/each}
-          <p class="when">{when(up.at)}</p>
+          <p class="when">{when(up.since)}</p>
           <p class="line">{up.checks.length ? checkedAfter(up.checks.length, t, lang) : t("ui.tidy.update.first")}</p>
           {#if up.next}<p class="muted">{t("ui.tidy.update.next", { when: when(up.next) })}</p>{/if}
           {#if !up.known}
             <p class="line">{t("ui.tidy.update.no_before")}</p>
-          {:else if up.checks.length && !up.lost.length && !up.backCount}
+          {:else if !up.done && up.checks.length && !up.lost.length && !up.backCount && !up.errors.length}
             <p class="line">{t("ui.tidy.update.all_well")}</p>
           {/if}
         </article>
@@ -470,10 +511,31 @@
             </article>
           {/each}
         {/if}
+        {#if up.errors.length}
+          <!-- Automations and scripts that ended in an error since the update (E14.16). -->
+          <p class="sub">{t("ui.tidy.update.errors", { count: up.errors.length })}</p>
+          {#each up.errors as e (e.open)}
+            <article class="card heavy">
+              <p class="title">{e.name}</p>
+              <p class="when">{t(`ui.tidy.update.error_kind.${e.domain}`)} · {when(e.at)}</p>
+              <p class="line">{e.error}</p>
+              <div class="actions"><button type="button" onclick={() => openBeside(e.open)}>{t("ui.tidy.open")}</button></div>
+            </article>
+          {/each}
+        {/if}
         {#if up.backCount}
           <p class="sub">{t("ui.tidy.update.back", { count: up.backCount })}</p>
           <ul class="rows">{#each up.back as e (e.entityId)}<li><span class="what"><b>{e.name}</b>{#if e.room}<span class="muted">{e.room}</span>{/if}</span></li>{/each}</ul>
         {/if}
+      {/if}
+      {#if tidy.history.length}
+        <!-- The updates before it, and what went wrong then (E14.10). -->
+        <p class="sub">{t("ui.tidy.update.history")}</p>
+        <ul class="rows history">
+          {#each tidy.history as h (h.at)}
+            <li><span class="what"><b>{h.things.map((th) => `${thing(th)} ${th.to}`).join(", ")}</b><span class="muted">{date(h.at)} · {historyLine(h)}</span></span></li>
+          {/each}
+        </ul>
       {/if}
     {/if}
     </div>
@@ -506,6 +568,10 @@
   button:disabled { opacity: 0.6; cursor: default; }
   button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
   button.link { border: none; background: none; color: var(--accent); font-weight: 600; padding: 0 4px; }
+  a.button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--edge); background: var(--raised); color: inherit; text-decoration: none; }
+  .line.ai { color: var(--ai); } /* worded by the AI (E12.15) */
+  .status.done { font-weight: 600; }
+  .status.done.bad { border-color: var(--important); }
   .chip { align-self: flex-start; margin: 2px 0; font-size: calc(13px * var(--text-scale)); border: 1px solid var(--learning); color: var(--learning); border-radius: 999px; padding: 2px 10px; }
   .strong { font-weight: 600; }
   .mark { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }

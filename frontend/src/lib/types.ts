@@ -987,16 +987,49 @@ export interface TidyKeep {
 }
 
 /** The last update and what changed since (B-242). */
+export interface TidyThing {
+  key: string;
+  part: "core" | "os" | "supervisor" | null; // else an integration, an app or firmware (E14.10)
+  name: string;
+  from: string | null;
+  to: string;
+}
+
 export interface TidyUpdate {
   from: Record<string, string>;
   to: Record<string, string>;
+  things: TidyThing[];
   at: string;
+  since: string;
+  errors: { domain: "automation" | "script"; name: string; error: string; at: string; open: string }[]; // E14.16
+  done: "well" | "lost" | "errors" | null; // the line after the last look (E14.10)
   checks: string[];
   next: string | null;
   lost: { source: string; name: string; down: boolean; count: number; entities: TidyEntity[]; open: string }[];
   back: TidyEntity[];
   backCount: number;
   known: boolean;
+}
+
+/** A new version of Home Assistant that waits, and what in it touches this house (E14.16). */
+export interface TidyComing {
+  from: string;
+  to: string;
+  versions: string[]; // the monthly versions read
+  unread: string[]; // could not be read: no changes there does not mean none
+  all: number; // changes in those versions, for any house
+  changes: { version: string; title: string; integrations: string[]; text: string; ai: boolean; url: string }[];
+}
+
+/** An earlier update, and what went wrong then (E14.10). */
+export interface TidyHistory {
+  at: string;
+  things: TidyThing[];
+  looked: number;
+  lost: number;
+  lostNames: string[];
+  errors: number;
+  back: number;
 }
 
 /** The last round of Home Assistant netjes (E14.1, B-245). */
@@ -1008,6 +1041,8 @@ export interface TidyView {
   unused: TidyItem[]; // B-240
   system: TidySystem | null; // B-241
   update: TidyUpdate | null; // B-242
+  coming: TidyComing | null; // E14.16
+  history: TidyHistory[]; // E14.10
   off: { target: string; name: string; kind: "entity" | "automation"; reason: string; at: string }[]; // B-243
   decided: { key: string; choice: string; name: string; at: string; count?: number }[]; // B-244
   marks: { target: string; name: string; how: string; start: string | null; end: string | null; until: string | null; reviewAt: string; at: string }[]; // B-239

@@ -20,6 +20,8 @@ const view = (over: Partial<TidyView> = {}): TidyView => ({
   unused: [],
   system: system(),
   update: null,
+  coming: null,
+  history: [],
   off: [],
   decided: [],
   marks: [],
@@ -57,6 +59,15 @@ describe("The Check-up in tabjes (E14.15)", () => {
     expect(tidyCount("update", tidy, naming)).toEqual({ count: 3, heavy: true });
     expect(tidyCount("naming", tidy, naming)).toEqual({ count: 3, heavy: false });
     expect(tidyCount("off", tidy, naming)).toEqual({ count: 1, heavy: false });
+    // An automation with an error since the update, and a change in the next version that
+    // touches this house, count too (E14.16); only what broke is important.
+    const after = view({
+      update: { lost: [], errors: [{}] } as unknown as TidyView["update"],
+      coming: { changes: [{}, {}] } as unknown as TidyView["coming"],
+    });
+    expect(tidyCount("update", after, naming)).toEqual({ count: 3, heavy: true });
+    const before = view({ coming: { changes: [{}] } as unknown as TidyView["coming"] });
+    expect(tidyCount("update", before, naming)).toEqual({ count: 1, heavy: false });
     // The system: an old backup and Home Assistant keeping every backup.
     expect(tidyCount("system", tidy, naming)).toEqual({ count: 2, heavy: true });
   });

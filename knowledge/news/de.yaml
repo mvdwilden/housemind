@@ -1,5 +1,13 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.44":
+  one: "Nach einem Update zeigt der Check-up jetzt mehr: auch nach einer Integration, einer App oder Firmware, und vorher, was euer Haus betrifft."
+  list:
+    - "Nach einem Update einer Integration, einer App oder der Firmware eines Geräts schaut HouseMind wie nach einem Update von Home Assistant, was nicht mehr funktioniert. Zwei Updates kurz nacheinander zählen als eines."
+    - "Automatisierungen und Skripte, die seit dem Update einen Fehler hatten, stehen auch dort, mit In Home Assistant öffnen zu dem, was schiefging."
+    - "Nach dem letzten Blick sagt eine Zeile im Logbuch, wie es lief. Darunter siehst du die fünf Updates davor, mit dem, was damals schiefging."
+    - "Steht eine neue Version von Home Assistant bereit, zeigt Check-up › Nach dem Update, welche Änderungen eine Integration eures Hauses betreffen. HouseMind liest dafür die öffentlichen Versionshinweise; über dein Haus geht nichts mit."
+    - "Nach dem Update musst du nichts neu einrichten."
 "0.4.43":
   one: "Im Fenster Stufen wählst du jetzt auch Immer an oder Immer aus, und alle vier Stufen dürfen auf 100 % stehen."
   list:

@@ -49,8 +49,12 @@ export function tidyCount(tab: TidyTab, tidy: TidyView | undefined, naming: Nami
   if (tab === "broken") return { count: tidy.broken.length, heavy: tidy.broken.some((i) => i.heavy) };
   if (tab === "unused") return { count: tidy.unused.length, heavy: false };
   if (tab === "update") {
+    // What no longer works, the automations and scripts with an error since (E14.16), and the
+    // changes in a waiting version that touch this house.
     const lost = (tidy.update?.lost ?? []).reduce((n, g) => n + (g.down ? 1 : g.count), 0);
-    return { count: lost, heavy: lost > 0 };
+    const errors = tidy.update?.errors?.length ?? 0;
+    const coming = tidy.coming?.changes.length ?? 0;
+    return { count: lost + errors + coming, heavy: lost + errors > 0 };
   }
   return { count: tidy.off?.length ?? 0, heavy: false };
 }

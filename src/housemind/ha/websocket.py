@@ -25,6 +25,7 @@ from housemind.ha.adapter import (
     HAAutomation,
     HAConfig,
     HAConfigEntry,
+    HAFailedRun,
     HALightRhythm,
     HAScript,
     HAUser,
@@ -41,6 +42,7 @@ from housemind.ha.translate import (
     form_values,
     parse_automation,
     parse_config_entry,
+    parse_failed_run,
     parse_history,
     parse_light_rhythm,
     parse_script,
@@ -695,6 +697,16 @@ class WebSocketHomeAssistant:
         """All integrations with their state (B-236), read only."""
         raw = await self._command({"type": "config_entries/get"})
         return [e for e in (parse_config_entry(r) for r in raw or [] if isinstance(r, dict)) if e]
+
+    async def failed_runs(self) -> list[HAFailedRun]:
+        """The kept runs of automations and scripts that ended in an error (E14.16)."""
+        found: list[HAFailedRun] = []
+        for domain in ("automation", "script"):
+            raw = await self._command({"type": "trace/list", "domain": domain})
+            for run in raw or []:
+                if isinstance(run, dict) and (failed := parse_failed_run(domain, run)):
+                    found.append(failed)
+        return found
 
     async def light_rhythms(self) -> list[HALightRhythm]:
         """Through the form of each group's options – the only place Home Assistant shows them,

@@ -1,5 +1,13 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.44":
+  one: "Après une mise à jour, le Check-up montre plus : aussi après une intégration, une app ou un firmware, et d'avance ce qui touche votre maison."
+  list:
+    - "Après une mise à jour d'une intégration, d'une app ou du firmware d'un appareil, HouseMind regarde ce qui ne marche plus, comme après une mise à jour de Home Assistant. Deux mises à jour proches comptent pour une."
+    - "Les automatisations et scripts en erreur depuis la mise à jour y sont aussi, avec Ouvrir dans Home Assistant vers ce qui s'est mal passé."
+    - "Après le dernier regard, une ligne dans le Journal dit comment ça s'est passé. En dessous, tu vois les cinq mises à jour d'avant, avec ce qui s'est mal passé alors."
+    - "Quand une nouvelle version de Home Assistant est prête, Check-up › Après la mise à jour montre quels changements touchent une intégration de votre maison. HouseMind lit pour cela les notes de version publiques ; rien sur ta maison ne part avec."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.43":
   one: "Dans la fenêtre Niveaux, tu choisis maintenant aussi Toujours allumée ou Toujours éteinte, et les quatre niveaux peuvent être à 100 %."
   list:

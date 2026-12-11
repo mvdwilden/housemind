@@ -374,11 +374,12 @@
       {:else if group === "upkeep"}
         <section data-section="upkeep">
           <h3>{t("ui.settings.upkeep.title")}</h3>
-          <!-- Fetching knowledge only once bundles are published: before that the tick did nothing (QA 3, schermen 19). -->
+          <!-- Fetching public knowledge: Home Assistant's release notes before an update (E14.16),
+               and knowledge bundles once they are published (QA 3, schermen 19). Always to turn off. -->
+          <label class="check"><input type="checkbox" checked={settings.knowledgeUpdates}
+            onchange={(e) => { setting("knowledge_updates", e.currentTarget.checked); setTimeout(() => get("settings"), 300); }} />
+            {t("ui.settings.upkeep.knowledge")}</label>
           {#if settings.updatesPublished}
-            <label class="check"><input type="checkbox" checked={settings.knowledgeUpdates}
-              onchange={(e) => { setting("knowledge_updates", e.currentTarget.checked); setTimeout(() => get("settings"), 300); }} />
-              {t("ui.settings.upkeep.knowledge")}</label>
             <p class="muted">{settings.knowledgeVersion ? t("ui.settings.upkeep.knowledge_version", { version: settings.knowledgeVersion }) : t("ui.settings.upkeep.knowledge_none")}</p>
           {/if}
           <label class="check"><input type="checkbox" checked={settings.calendar ?? false}

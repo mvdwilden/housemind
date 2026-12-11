@@ -1296,9 +1296,19 @@ ui:
       seconds: "{n} Sekunden"
       minutes: "{n} Minuten"
       hours: "{n} Stunden"
+    coming:  # before the next update of Home Assistant (E14.16)
+      title: "Vor dem nächsten Update"
+      touches:
+        one: "1 Änderung in dieser Version betrifft eine Integration dieses Hauses. Lies sie, bevor du aktualisierst."
+        other: "{count} Änderungen in dieser Version betreffen Integrationen dieses Hauses. Lies sie, bevor du aktualisierst."
+      none: "Keine Änderung, die etwas kaputt machen kann, betrifft eine Integration dieses Hauses."
+      patch: "Das ist ein kleines Update im selben Monat. So ein Update macht selten etwas kaputt; HouseMind liest nur die Monatsversionen."
+      unread: "Nicht lesbar: {list}. Auch dort kann etwas stehen."
+      how: "HouseMind liest die öffentlichen Versionshinweise von Home Assistant und legt sie neben die Integrationen dieses Hauses. Nichts über das Haus geht nach draußen."
+      read: "Mehr lesen"
     update:
       title: "Nach dem letzten Update"
-      none: "Noch kein Update gesehen. Nach dem nächsten Update von Home Assistant, dem Betriebssystem oder dem Supervisor schaut HouseMind, was sich geändert hat."
+      none: "Noch kein Update gesehen. Nach dem nächsten Update von Home Assistant, einer Integration, einer App oder der Firmware eines Geräts schaut HouseMind, was sich geändert hat."
       part:
         core: "Home Assistant"
         os: "Betriebssystem"
@@ -1321,6 +1331,28 @@ ui:
         other: "{name}: {count} Entitäten"
       back: "Ging kurz nicht, funktioniert wieder ({count})"
       all_well: "Alles funktioniert noch wie vor dem Update."
+      errors: "Automatisierungen und Skripte mit einem Fehler seit dem Update ({count})"
+      error_kind:
+        automation: "Automatisierung"
+        script: "Skript"
+      history: "Frühere Updates"
+      done:
+        well: "Letzter Blick erledigt: Alles funktioniert noch wie vor dem Update."
+        lost:
+          one: "Letzter Blick erledigt: 1 Ding funktioniert noch nicht."
+          other: "Letzter Blick erledigt: {count} Dinge funktionieren noch nicht."
+        errors:
+          one: "Letzter Blick erledigt: Alles funktioniert noch, aber 1 Automatisierung oder Skript hatte einen Fehler."
+          other: "Letzter Blick erledigt: Alles funktioniert noch, aber {count} Automatisierungen oder Skripte hatten einen Fehler."
+      was:
+        well: "alles lief weiter"
+        unknown: "nicht nachgesehen"
+        lost:
+          one: "1 Ding funktionierte nicht mehr"
+          other: "{count} Dinge funktionierten nicht mehr"
+        errors:
+          one: "1 Automatisierung oder Skript hatte einen Fehler"
+          other: "{count} Automatisierungen oder Skripte hatten einen Fehler"
     mark:
       title: "Absichtlich aus"
       button: "Absichtlich aus…"
@@ -1980,6 +2012,7 @@ ui:
       suggest_rules: "Hausregeln vorschlagen"
       names: "Namen vorschlagen"
       image: "Ein Kamerabild beschreiben"
+      release: "Versionshinweise in einfachen Worten"
     alarm:  # the alarm in the Logboek (E9.12, E9.15)
       armed: "Der Alarm ({name}) wurde eingeschaltet: {mode}."
       mode:
@@ -2161,7 +2194,7 @@ ui:
       house_language_failed: "Das hat nicht geklappt."
     upkeep:
       title: "HouseMind aktuell halten"
-      knowledge: "Neues Wissen selbst abholen (Gerätearten, Länder, Sprachen)"
+      knowledge: "Öffentliches Wissen selbst abholen (Gerätearten, Länder, Sprachen, Versionshinweise von Home Assistant)"
       knowledge_version: "Wissenspaket {version} ist in Gebrauch."
       knowledge_none: "Noch kein zusätzliches Wissenspaket; HouseMind nutzt, was mit der App kam."
       diagnostics: "Diagnosepaket herunterladen"
@@ -2903,6 +2936,20 @@ notify:
       one: "Seit dem Update von Home Assistant startet die Integration {name} nicht. Dadurch funktioniert 1 Entität nicht."
       other: "Seit dem Update von Home Assistant startet die Integration {name} nicht. Dadurch funktionieren {count} Entitäten nicht."
     naming: "Ich habe {count} Dinge in Home Assistant gesehen, die klarer sein könnten, wie Namen und Räume. ‚Ansehen‘ zeigt sie."
+    update_well: "Nach dem Update von {name} funktioniert alles noch wie vorher."
+    update_well_more: "Nach den Updates von {name} und {others} weiteren funktioniert alles noch wie vorher."
+    update_lost:
+      one: "Nach dem Update von {name} funktioniert 1 Ding noch nicht. ‚Ansehen‘ zeigt, was."
+      other: "Nach dem Update von {name} funktionieren {count} Dinge noch nicht. ‚Ansehen‘ zeigt, was."
+    update_lost_more:
+      one: "Nach den Updates von {name} und {others} weiteren funktioniert 1 Ding noch nicht. ‚Ansehen‘ zeigt, was."
+      other: "Nach den Updates von {name} und {others} weiteren funktionieren {count} Dinge noch nicht. ‚Ansehen‘ zeigt, was."
+    update_errors:
+      one: "Nach dem Update von {name} funktioniert alles noch, aber 1 Automatisierung oder Skript hatte einen Fehler. ‚Ansehen‘ zeigt, welche."
+      other: "Nach dem Update von {name} funktioniert alles noch, aber {count} Automatisierungen oder Skripte hatten einen Fehler. ‚Ansehen‘ zeigt, welche."
+    update_errors_more:
+      one: "Nach den Updates von {name} und {others} weiteren funktioniert alles noch, aber 1 Automatisierung oder Skript hatte einen Fehler. ‚Ansehen‘ zeigt, welche."
+      other: "Nach den Updates von {name} und {others} weiteren funktioniert alles noch, aber {count} Automatisierungen oder Skripte hatten einen Fehler. ‚Ansehen‘ zeigt, welche."
     overview:
       one: "In Home Assistant gibt es 1 Sache zum Anschauen. ‚Ansehen‘ zeigt sie."
       other: "In Home Assistant gibt es {count} Dinge zum Anschauen. ‚Ansehen‘ zeigt sie."
@@ -3855,7 +3902,7 @@ help:
     q10: "Wie lernt HouseMind den Rhythmus?"
     a10: "Aus dem Hausmodus: wann das Haus schlafen geht, aufwacht, leer wird und wieder bewohnt ist, je Art von Tag. Eine Zeit zählt erst nach mindestens drei Tagen, die nah beieinanderliegen. Im Gehirn siehst du es im Tab Rhythmus. Dort steht auch pro Raum, was HouseMind gelernt hat. Mit KI macht diese einmal am Tag eine kurze Geschichte daraus; die Zeiten und Zahlen kommen von HouseMind selbst."
     q11: "Wissensupdates"
-    a11: "HouseMind kann jeden Tag neues Wissen abholen: Gerätearten, Länder und Sprachen. Nur ein Paket mit richtiger Signatur wird genutzt; das vorige bleibt erhalten. Du kannst das in den Hauseinstellungen ausschalten."
+    a11: "HouseMind kann jeden Tag neues Wissen abholen: Gerätearten, Länder und Sprachen. Nur ein Paket mit richtiger Signatur wird genutzt; das vorige bleibt erhalten. Vor einem Update von Home Assistant liest es auch die öffentlichen Versionshinweise, für den Check-up. Über dein Haus geht nichts mit. Du kannst das in den Hauseinstellungen ausschalten."
     q13: "Das Diagnosepaket"
     a13: "Ein Knopf in den Hauseinstellungen erstellt eine Datei zum Teilen, wenn etwas nicht stimmt: Versionen, Anzahlen und die letzten Warnungen, jeder Name durch eine neutrale Bezeichnung ersetzt."
     q14: "Selbsttest und getestete Versionen"
@@ -4168,7 +4215,7 @@ privacy:
   stored_title: "Was HouseMind speichert, und wie lange"
   stored: "- Was im Haus passiert: Licht, Vorhänge, Heizung, wer zu Hause ist. Das bleibt 30 Tage. Danach bleiben nur Zusammenfassungen, etwa gelernte Gewohnheiten und Tagessummen.\n- Das Logbuch: was HouseMind getan hat und warum, und deine Gespräche mit HouseMind, getippt oder über den Sprachassistenten, als Text. Nie Aufnahmen. Das bleibt 7 Tage; von einer Frage an die KI bleiben danach nur die Kosten, 30 Tage.\n- Was HouseMind gelernt hat, deine Hausregeln, Momente, Einstellungen und Vorlieben: bis du sie löschst.\n- Meldungen und Vorschläge: Eine Infomeldung verschwindet nach einer Woche aus der Liste, erledigte Meldungen werden nach 30 Tagen gelöscht und Vorschläge nach 90 Tagen. Wochenberichte und Energiesummen bleiben 2 Jahre.\n- Ein Schlüssel für einen KI-Dienst wird verschlüsselt im eigenen Speicher der App gespeichert. Was ihn öffnet, liegt dort auch: Wer diesen Speicher oder ein Backup hat, kann ihn lesen. Er erscheint nie in einem Protokoll oder im Diagnosepaket.\nAlles liegt im eigenen Speicher der App in Home Assistant und ist Teil der Sicherungen von Home Assistant."
   out_title: "Was nach außen geht, und warum"
-  out: "- Standardmäßig nur die Wissensupdates unten; dabei geht nichts über dein Haus mit. Sonst funktioniert HouseMind ohne Internet.\n- KI, nur wenn ein Administrator sie einschaltet und zustimmt: eine kurze Frage mit neutralen Namen, etwa 'Lampe 3' oder 'Schlafzimmer 2'. Um dein Zuhause zu verstehen auch Art, Marke und Typ eines Geräts, wie die Integration eine Entität selbst nennt (etwa 'Child Lock'; nie ein Name, den ihr vergeben habt), und den Namen eines Raums ohne Namen von Menschen. Bei einer Frage an {name} darf die KI auch nachschauen, wie es in einem Raum ist, was HouseMind tat und warum, und eine Zusammenfassung von höchstens 7 Tagen, ebenfalls mit neutralen Namen. Nie Namen von Menschen, deine Adresse, dein Standort, Kalenderinhalte oder Ton. Nur die KI von Home Assistant im Haus darf ein Kamerabild beschreiben, wenn ein Administrator es einschaltet; das Bild bleibt im Haus. Der gewählte KI-Dienst verarbeitet die Frage nach seinen eigenen Bedingungen. Auf der Stufe Experte siehst du jede gesendete Frage.\n- Weiterleiten im Sprachassistenten, nur mit Zustimmung: Eine Frage, die HouseMind nicht selbst beantworten kann, geht an die KI oder den Assistenten, den der Administrator gewählt hat.\n- Wissensupdates: HouseMind holt neues Wissen über Gerätearten, Länder und Sprachen. Über dein Haus geht nichts mit. Ein Administrator kann das ausschalten.\n- Meldungen auf deinem Telefon laufen über die Benachrichtigungen von Home Assistant. Der Text geht dabei über den Benachrichtigungsdienst deines Telefons.\n- Sprache: Was du zu {name} sagst und was sie sagt, läuft über den Sprachassistenten von Home Assistant. Nutzt er einen Cloud-Dienst, geht deine Stimme an diesen Dienst; HouseMind sagt dir, wenn das so ist. Mit Piper, Whisper oder einem anderen lokalen Sprachdienst bleibt alles im Haus.\n- Der Kalender: HouseMind liest den Kalender von Home Assistant nur nach einem Ja eines Administrators, für die Müllerinnerung, das Morgenbriefing und Tage, die anders sind. Was darin steht, bleibt im Haus.\n- Das Diagnosepaket geht nur raus, wenn du es selbst teilst. Namen und Geräte darin sind durch neutrale Bezeichnungen ersetzt."
+  out: "- Standardmäßig nur die Wissensupdates unten; dabei geht nichts über dein Haus mit. Sonst funktioniert HouseMind ohne Internet.\n- KI, nur wenn ein Administrator sie einschaltet und zustimmt: eine kurze Frage mit neutralen Namen, etwa 'Lampe 3' oder 'Schlafzimmer 2'. Um dein Zuhause zu verstehen auch Art, Marke und Typ eines Geräts, wie die Integration eine Entität selbst nennt (etwa 'Child Lock'; nie ein Name, den ihr vergeben habt), und den Namen eines Raums ohne Namen von Menschen. Bei einer Frage an {name} darf die KI auch nachschauen, wie es in einem Raum ist, was HouseMind tat und warum, und eine Zusammenfassung von höchstens 7 Tagen, ebenfalls mit neutralen Namen. Nie Namen von Menschen, deine Adresse, dein Standort, Kalenderinhalte oder Ton. Nur die KI von Home Assistant im Haus darf ein Kamerabild beschreiben, wenn ein Administrator es einschaltet; das Bild bleibt im Haus. Der gewählte KI-Dienst verarbeitet die Frage nach seinen eigenen Bedingungen. Auf der Stufe Experte siehst du jede gesendete Frage.\n- Weiterleiten im Sprachassistenten, nur mit Zustimmung: Eine Frage, die HouseMind nicht selbst beantworten kann, geht an die KI oder den Assistenten, den der Administrator gewählt hat.\n- Wissensupdates: HouseMind holt neues Wissen über Gerätearten, Länder und Sprachen, und vor einem Update von Home Assistant die öffentlichen Versionshinweise dieser Version. Über dein Haus geht nichts mit. Ein Administrator kann das ausschalten.\n- Meldungen auf deinem Telefon laufen über die Benachrichtigungen von Home Assistant. Der Text geht dabei über den Benachrichtigungsdienst deines Telefons.\n- Sprache: Was du zu {name} sagst und was sie sagt, läuft über den Sprachassistenten von Home Assistant. Nutzt er einen Cloud-Dienst, geht deine Stimme an diesen Dienst; HouseMind sagt dir, wenn das so ist. Mit Piper, Whisper oder einem anderen lokalen Sprachdienst bleibt alles im Haus.\n- Der Kalender: HouseMind liest den Kalender von Home Assistant nur nach einem Ja eines Administrators, für die Müllerinnerung, das Morgenbriefing und Tage, die anders sind. Was darin steht, bleibt im Haus.\n- Das Diagnosepaket geht nur raus, wenn du es selbst teilst. Namen und Geräte darin sind durch neutrale Bezeichnungen ersetzt."
   see_title: "Wer was sieht"
   see: "- Jede Bewohnerin und jeder Bewohner wählt eine eigene Stufe. Je höher die Stufe, desto mehr Einzelheiten, etwa die Entscheidungsspur auf der Stufe Experte.\n- Hauseinstellungen, KI und das Diagnosepaket sind nur für Administratoren von Home Assistant.\n- HouseMind schaut und hört nicht über Kameras oder Mikrofone mit. Nur wenn ein Administrator es einschaltet und die KI von Home Assistant im Haus arbeitet, beschreibt diese KI bei einer Meldung, was auf dem Bild zu sehen ist; das Bild bleibt im Haus.\n- Gäste, Babysitter und andere Menschen im Haus: sag es ihnen. HouseMind sieht Bewegung und Anwesenheit pro Raum, keine Namen; der Gästemodus berücksichtigt sie. Richte Kameras nicht auf die Straße oder die Nachbarn: HouseMind speichert nie Bilder, aber die Kamera zeichnet sie auf."
   rights_title: "Was du selbst tun kannst"

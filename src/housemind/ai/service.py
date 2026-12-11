@@ -80,6 +80,7 @@ MAX_TOKENS = {
     "report": 600,
     "unusual": 300,
     "suggest_rules": 900,
+    "release": 900,  # one sentence for each change that touches the house (E14.16)
 }
 # The newest models may think before they answer, and that counts towards the room for the
 # answer: room for that too, or a short answer is cut off mid-sentence. The answer itself stays
@@ -107,7 +108,16 @@ TASKS = {
     "vesta": ("vesta", "habits", "report", "unusual"),  # words for people: the cheapest model
     "ask": ("ask", "general"),
     "rule": ("rule", "suggest_rules"),
-    "analysis": ("roles", "functions", "switches", "automations", "doubts", "names", "image"),
+    "analysis": (
+        "roles",
+        "functions",
+        "switches",
+        "automations",
+        "doubts",
+        "names",
+        "image",
+        "release",
+    ),
 }
 TASK_OF = {purpose: task for task, purposes in TASKS.items() for purpose in purposes}
 VESTA_SHARE = 0.5  # Vesta's own sentences use at most half the monthly budget
@@ -1707,6 +1717,43 @@ class AIService:
             if label in own
         }
         return Found(out, log_id)
+
+    async def release_words(self, changes: list[dict[str, str]], language: str = "en") -> Found:
+        """Before an update of Home Assistant (E14.16): one short sentence in the house's
+        language for each change of the public release notes that touches an integration of
+        this house. Only the public text goes along. The AI reads and words; it decides
+        nothing, and the core shows the change without it as well."""
+        if not changes:
+            return Found()
+        own = {f"change_{i}": c for i, c in enumerate(changes, 1)}
+        sent = {label: {"title": c["title"], "text": c["text"]} for label, c in own.items()}
+        instruction = (
+            "Below are changes in a new version of Home Assistant, from its public release "
+            "notes; each is about an integration a home uses. For each, write one short, plain "
+            f"sentence in the language with code '{language}' for the person who looks after "
+            "the home: what changes, and what they may have to do. Keep names of integrations, "
+            "entities and settings as they are. Add nothing that is not in the text. "
+            'Reply as {"changes": {"<label>": "..."}}.'
+        )
+        form = {
+            "type": "object",
+            "properties": {"changes": _per_label(list(sent), {"type": "string"})},
+            "required": ["changes"],
+        }
+        parsed, reason, log_id = await self._ask(
+            "release", instruction, {"changes": sent}, form=_form(form)
+        )
+        if parsed is None:
+            return Found(reason=reason, log_id=log_id)
+        answers = parsed.get("changes")
+        if not isinstance(answers, dict):
+            return Found(reason="bad_answer", log_id=log_id)
+        out = {
+            label: " ".join(text.split())
+            for label, text in answers.items()
+            if label in own and isinstance(text, str) and 0 < len(text.strip()) <= 300
+        }
+        return Found({own[label]["key"]: {"text": text} for label, text in out.items()}, log_id)
 
     async def pick_doubts(self, doubts: dict[str, dict[str, Any]], language: str = "en") -> Found:
         """Where the rules are unsure (design 50.2, B-359): which sensor measures a room, is a
