@@ -13,6 +13,15 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.46 – 14-12-2026
+
+When HouseMind puts a lamp back on because it is on Always on, the lamp now says Always on too.
+
+- In Brain › Devices you see what happened to a lamp today. When HouseMind put the lamp back on because it is on Always on, an unreadable word stood there. Now it says Always on.
+- Wherever else HouseMind names a rule, this rule is now called Always on too.
+- This holds in Dutch, English, German and French.
+- After the update you do not need to set anything up again.
+
 ## 0.4.45 – 11-12-2026
 
 HouseMind now only ever closes a garage door, gate or door with a plain close, everywhere.

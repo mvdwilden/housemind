@@ -1,5 +1,12 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.46":
+  one: "Quand HouseMind rallume une lampe parce qu'elle est sur Toujours allumée, la lampe le dit maintenant aussi."
+  list:
+    - "Dans Cerveau › Appareils, tu vois ce qui est arrivé à une lampe aujourd'hui. Quand HouseMind rallumait la lampe parce qu'elle est sur Toujours allumée, un mot illisible s'affichait. Maintenant on lit Toujours allumée."
+    - "Partout où HouseMind nomme une règle, celle-ci s'appelle maintenant Toujours allumée."
+    - "C'est valable en néerlandais, anglais, allemand et français."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.45":
   one: "Partout, HouseMind ne ferme désormais une porte de garage, un portail ou une porte que par une simple fermeture."
   list:

@@ -3381,6 +3381,7 @@ skills:
   light_on_person_outside: "Außenlicht, wenn eine Kamera jemanden sieht"
   light_outside_evening: "Außenlicht am Abend"
   light_outside_arrival: "Außenlicht beim Heimkommen"
+  always_on: "immer an"
   media_off_empty: "Fernseher aus, wenn niemand schaut"
   vacuum_when_away: "saugen, wenn niemand zu Hause ist"
   mower_when_dry: "mähen an einem trockenen Tag"

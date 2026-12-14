@@ -1,5 +1,12 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.46":
+  one: "Schaltet HouseMind eine Lampe wieder ein, weil sie auf Immer an steht, steht jetzt auch Immer an bei der Lampe."
+  list:
+    - "In Gehirn › Geräte siehst du bei einer Lampe, was heute mit ihr geschah. Schaltete HouseMind die Lampe wieder ein, weil sie auf Immer an steht, stand dort ein unlesbares Wort. Jetzt steht dort Immer an."
+    - "Auch an anderen Stellen, an denen HouseMind eine Regel beim Namen nennt, heißt diese Regel jetzt Immer an."
+    - "Das gilt auf Niederländisch, Englisch, Deutsch und Französisch."
+    - "Nach dem Update musst du nichts neu einrichten."
 "0.4.45":
   one: "HouseMind schließt ein Garagentor, Tor oder eine Tür jetzt überall nur noch mit einem einfachen Schließen."
   list:

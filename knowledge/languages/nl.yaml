@@ -3377,6 +3377,7 @@ skills:
   light_on_person_outside: "buitenlicht als een camera iemand ziet"
   light_outside_evening: "buitenlicht in de avond"
   light_outside_arrival: "buitenlicht bij thuiskomen"
+  always_on: "altijd aan"
   media_off_empty: "tv uit als niemand kijkt"
   vacuum_when_away: "stofzuigen als niemand thuis is"
   mower_when_dry: "maaien op een droge dag"

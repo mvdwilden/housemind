@@ -1,5 +1,12 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.46":
+  one: "Zet HouseMind een lamp weer aan omdat hij op Altijd aan staat, dan staat er nu ook Altijd aan bij die lamp."
+  list:
+    - "In Brein › Apparaten zie je bij een lamp wat er vandaag mee gebeurde. Zette HouseMind de lamp weer aan omdat hij op Altijd aan staat, dan stond daar een onleesbaar woord. Nu staat er Altijd aan."
+    - "Ook op andere plekken waar HouseMind een regel bij naam noemt, heet deze regel nu Altijd aan."
+    - "Dat geldt in het Nederlands, Engels, Duits en Frans."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.45":
   one: "Een garagedeur, poort of deur doet HouseMind nu overal alleen dicht met een gewone opdracht om te sluiten."
   list:
