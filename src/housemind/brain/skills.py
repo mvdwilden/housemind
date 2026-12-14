@@ -1177,8 +1177,11 @@ class SkillEngine:
         return world.occupied(area_id) and (occupancy is None or occupancy.sensed)
 
     def _plain_off(self, lights: list[Entity], usual: set[str] | None) -> set[str]:
-        """The lamps that only go on and off and are set to 'off' at Gedimd, when a lamp here
-        that dims does go on (E5.12): never dark, never a full lamp for a soft light."""
+        """The lamps that only go on and off – a switch that powers a lamp too – when a lamp
+        here that dims does go on (E5.12): while the house sleeps never a full lamp for a soft
+        light, whatever its choice at Gedimd (an off lamp at 'as it is' stays off; the
+        administrator, 14-12-2026). Never dark: a lamp on Altijd uit does not count, and
+        without a lamp that dims they do go on."""
         levels = self.standen()
         dims, plain = [], set()
         for entity in lights:
@@ -1187,8 +1190,9 @@ class SkillEngine:
             kind = self._kind(entity)
             allowed = kind.allowed(f"{entity.domain}.turn_on") if kind else None
             if allowed is not None and "brightness_pct" in allowed.values:
-                dims.append(entity)
-            elif levels.dim_off(entity.entity_id):
+                if levels.kept(entity.entity_id) != "off":
+                    dims.append(entity)
+            else:
                 plain.add(entity.entity_id)
         return plain if dims else set()
 
@@ -1832,8 +1836,8 @@ class SkillEngine:
             if lit_at is not None and lit_at >= entered - ENTRY_WINDOW:
                 return out  # lit now, in this moment or just before: people chose their light
             usual = self.usual_lights(area_id) if key == area_id else None
-            # A night light is Gedimd: a lamp that only goes on and off and is set to 'off' at
-            # Gedimd stays off when a lamp that dims goes on here (E5.12).
+            # A night light is Gedimd: a lamp or switch that only goes on and off stays off
+            # when a lamp that dims goes on here (E5.12).
             stays_off = self._plain_off(lights, usual) if skill == "night_light" else set()
             # One situation for the place, whatever the number of lamps (learning counts it
             # once: a hit when any lamp goes on).

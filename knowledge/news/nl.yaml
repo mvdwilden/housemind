@@ -1,5 +1,12 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.47":
+  one: "Slaapt het huis, dan geeft een lamp of schakelaar die niet kan dimmen geen vol licht meer als er in de ruimte een lamp gedimd aangaat."
+  list:
+    - "Kwam je 's nachts in een ruimte, dan ging de lamp die dimt aan op Gedimd. Een schakelaar of lamp die alleen aan en uit kan, ging mee aan, met vol licht."
+    - "Nu blijft die uit zolang er in de ruimte een lamp gedimd aangaat."
+    - "Is er geen lamp die dimt, of staat die op Altijd uit, dan gaat hij wel aan. Zo sta je nooit in het donker."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.46":
   one: "Zet HouseMind een lamp weer aan omdat hij op Altijd aan staat, dan staat er nu ook Altijd aan bij die lamp."
   list:

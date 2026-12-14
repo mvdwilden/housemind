@@ -1,5 +1,12 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.47":
+  one: "Quand la maison dort, une lampe ou un interrupteur qui ne peut pas varier ne donne plus de pleine lumière quand une lampe de la pièce s'allume tamisée."
+  list:
+    - "Quand tu entrais dans une pièce la nuit, la lampe qui varie s'allumait sur Tamisé. Un interrupteur ou une lampe qui ne fait qu'allumer et éteindre s'allumait aussi, en pleine lumière."
+    - "Maintenant il reste éteint tant qu'une lampe de la pièce s'allume tamisée."
+    - "S'il n'y a pas de lampe qui varie, ou si elle est sur Toujours éteinte, il s'allume quand même. Ainsi tu n'es jamais dans le noir."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.46":
   one: "Quand HouseMind rallume une lampe parce qu'elle est sur Toujours allumée, la lampe le dit maintenant aussi."
   list:

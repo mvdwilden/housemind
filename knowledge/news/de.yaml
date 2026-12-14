@@ -1,5 +1,12 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.47":
+  one: "Schläft das Haus, gibt eine Lampe oder ein Schalter, der nicht dimmen kann, kein volles Licht mehr, wenn im Raum eine Lampe gedimmt angeht."
+  list:
+    - "Kamst du nachts in einen Raum, ging die Lampe, die dimmt, auf Gedimmt an. Ein Schalter oder eine Lampe, die nur an und aus kann, ging mit an, mit vollem Licht."
+    - "Jetzt bleibt er aus, solange im Raum eine Lampe gedimmt angeht."
+    - "Gibt es keine Lampe, die dimmt, oder steht sie auf Immer aus, geht er doch an. So stehst du nie im Dunkeln."
+    - "Nach dem Update musst du nichts neu einstellen."
 "0.4.46":
   one: "Schaltet HouseMind eine Lampe wieder ein, weil sie auf Immer an steht, steht jetzt auch Immer an bei der Lampe."
   list:

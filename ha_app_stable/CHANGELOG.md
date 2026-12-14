@@ -13,6 +13,15 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.47 – 14-12-2026
+
+While the house sleeps, a lamp or switch that cannot dim no longer gives full light when a lamp in the room goes on dimmed.
+
+- When you came into a room at night, the lamp that dims went on at Dimmed. A switch or lamp that only goes on and off went on with it, at full light.
+- Now it stays off as long as a lamp in the room goes on dimmed.
+- If there is no lamp that dims, or it is on Always off, it does go on. So you never stand in the dark.
+- After the update you don't need to set anything again.
+
 ## 0.4.46 – 14-12-2026
 
 When HouseMind puts a lamp back on because it is on Always on, the lamp now says Always on too.
