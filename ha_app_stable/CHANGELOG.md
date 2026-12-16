@@ -13,6 +13,16 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.49 – 16-12-2026
+
+The house goes to sleep at night again, and a pet in the hall no longer gets light when you go to bed.
+
+- A toilet door that closed behind someone who had already left made HouseMind think someone sat on the toilet all night. Then the house did not go to sleep. Now: closed and dark is nobody.
+- A lamp on Always on in a bedroom no longer counts as someone who is awake.
+- In a hall with a pet, no light goes on for the animal in the evening any more: at once with a camera that tells a person from an animal, otherwise as soon as nobody is in the living room. A person still gets light.
+- The pet no longer keeps the house awake either.
+- After the update you don't need to set anything again.
+
 ## 0.4.48 – 16-12-2026
 
 You switch the levels on or off per lamp, and the minutes until off now always go first, also when someone turned the lamp on by hand.

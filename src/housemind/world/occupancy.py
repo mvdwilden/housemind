@@ -14,10 +14,16 @@ sits still keeps the light by the wait of its lamp, not by being "present":
 - a door opening is weak evidence – except in a small room with one door an administrator
   confirmed (E3.26, E3.27): there the door says who is in. Closed after someone went in is
   someone there, for as long as it stays closed; open and closed again is nobody; an open door
-  or one that is offline is not sure;
+  or one that is offline is not sure. Closed and dark is nobody: its light going out behind the
+  shut door – by a hand, a timer or an automation – is nobody there, and put out at the open
+  door is someone on the way out (16-12-2026: a door shut behind someone who left kept a
+  toilet "in use" all night, and the house never went to sleep);
 - in areas where pets may be, while the house sleeps or nobody is home, what only a sensor
   sees – motion, and a presence sensor too, which sees a dog as well as a person – is perhaps
-  the pet: it counts much less, so it is no one there and wakes no one (E3.36). A sign of
+  the pet: it counts much less, so it is no one there and wakes no one (E3.36). In a hall where
+  pets may be that holds from the evening on, before the house sleeps: where a camera there
+  tells a person from an animal at once, else once everyone has left the living rooms – gone to
+  bed (16-12-2026: the dog kept the house awake, and the pet rule waited for its sleep). A sign of
   a person makes it someone: a camera that sees a person there, a hand on a switch there, new
   movement or a door in a room without pets just before (someone coming down the stairs), or
   a resident who just came home;
@@ -82,6 +88,8 @@ HAND_MOMENT_S = 30.0
 BOX_SURE = frozenset({"in", "empty"})
 BOX_OPENED = {"empty": "entering", "in": "leaving", "entering": "entering", "leaving": "leaving"}
 BOX_CLOSED = {"entering": "in", "leaving": "empty", "unsure": "in", "in": "in", "empty": "empty"}
+# Its last lamp put out (E3.27): behind the shut door nobody; at the open door on the way out.
+BOX_DARK = {"in": "empty", "entering": "leaving", "unsure": "leaving"}
 
 
 @dataclass(slots=True)
@@ -113,9 +121,11 @@ class AreaSignals:
     last_start: datetime | None = None
     # A room where pets may be (E3.36): until when what its sensors see is a person's.
     person_until: datetime | None = None
-    # A small room with one door (E3.27): what its door says, and since when.
+    # A small room with one door (E3.27): what its door says, and since when, and its lamps that
+    # are on – when the last goes out, nobody stays in the dark behind its door.
     box: str | None = None
     box_since: datetime | None = None
+    lit: set[str] = field(default_factory=set)
 
 
 @dataclass(frozen=True, slots=True)
@@ -353,17 +363,18 @@ class OccupancyModel:
         signals = self.areas.setdefault(area_id, AreaSignals())
         state = states.get(door)
         self._mark_offline(door, state.state if state is not None else "unknown")
+        signals.lit = {
+            e.entity_id
+            for e in self.model.entities.values()
+            if e.domain == "light"
+            and (area := self.model.area_of(e.entity_id)) is not None
+            and area.id == area_id
+            and getattr(states.get(e.entity_id), "state", None) == "on"
+        }
         if state is None or state.state != "off":
             box = "unsure"
         else:
-            lit = any(
-                e.domain == "light"
-                and (area := self.model.area_of(e.entity_id)) is not None
-                and area.id == area_id
-                and getattr(states.get(e.entity_id), "state", None) == "on"
-                for e in self.model.entities.values()
-            )
-            box = "in" if lit else "empty"
+            box = "in" if signals.lit else "empty"
         signals.box, signals.box_since = box, now
 
     def _box_door(self, signals: AreaSignals, state: str, now: datetime) -> None:
@@ -375,6 +386,25 @@ class OccupancyModel:
         else:
             box = BOX_CLOSED.get(signals.box or "unsure", "in")
         if box != signals.box:
+            signals.box, signals.box_since = box, now
+
+    def _box_lamp(
+        self, area_id: str, signals: AreaSignals, entity_id: str, state: str, now: datetime
+    ) -> None:
+        """A lamp in a small room with one door went on or off (E3.27). When the last one goes
+        out, nobody sits in the dark behind the shut door – closed and dark is nobody, as at
+        the start; put out while the door is open, someone is on the way out and the door shut
+        behind them is nobody. Whoever is still in puts the lamp on again: someone (a hand)."""
+        if state == "on":
+            signals.lit.add(entity_id)
+            return
+        if state != "off" or entity_id not in signals.lit:
+            return  # offline says nothing, nor a lamp that was off already
+        signals.lit.discard(entity_id)
+        if signals.lit or not self._box_door_works(area_id):
+            return
+        box = BOX_DARK.get(signals.box or "unsure")
+        if box is not None and box != signals.box:
             signals.box, signals.box_since = box, now
 
     def prime(self, states: Mapping[str, State], now: datetime) -> None:
@@ -552,6 +582,8 @@ class OccupancyModel:
             if signals.box == "empty" and change.new.state == "on":
                 # A lamp put on by hand while the door is shut: someone is in (E3.27).
                 signals.box, signals.box_since = "in", now
+        if entity.domain == "light" and area.id in self.boxes:
+            self._box_lamp(area.id, signals, eid, change.new.state, now)
 
     def _started(self, area_id: str, signals: AreaSignals, now: datetime) -> None:
         """A sensor here began to see someone. In a room where pets may be, while what its
@@ -563,6 +595,25 @@ class OccupancyModel:
             and now <= signals.person_until
         ):
             signals.person_until = now + timedelta(seconds=PET_PERSON_S)
+
+    def pets_quiet(
+        self,
+        area_id: str,
+        asleep: bool = False,
+        nobody_home: bool = False,
+        evening: bool = False,
+        gone_to_bed: bool = False,
+    ) -> bool:
+        """Whether what only a sensor sees in this room may be the pet now (E3.36): while the
+        house sleeps or nobody is home – and in a hall from the evening on (``evening``), before
+        the house sleeps: where a camera there tells a person from an animal at once, for it
+        decides; else once everyone has left the living rooms (``gone_to_bed``). Not in a living
+        room before the house sleeps: someone up late there is someone."""
+        if area_id not in self.pet_areas:
+            return False
+        if asleep or nobody_home:
+            return True
+        return evening and area_id in self.ways and (gone_to_bed or self.eyes_on(area_id))
 
     def pets_only(
         self,
@@ -731,10 +782,13 @@ class OccupancyModel:
         nobody_home: bool = False,
         arrived: datetime | None = None,
         indoors: frozenset[str] | None = None,
+        evening: bool = False,
+        gone_to_bed: bool = False,
     ) -> dict[str, AreaOccupancy]:
         """Who is where now. ``asleep``: the house sleeps; ``arrived``: when a resident last
-        came home; ``indoors``: the rooms where people live – for a room where pets may be
-        (E3.36)."""
+        came home; ``indoors``: the rooms where people live; ``evening``: the house may go to
+        sleep, and ``gone_to_bed``: everyone left the living rooms – for a room where pets may
+        be (E3.36)."""
         self._settle(now)
         result: dict[str, AreaOccupancy] = {}
         own_lamps = {z.entity_id for z in self.zones.zones.values() if z.bed or z.lamps}
@@ -752,7 +806,8 @@ class OccupancyModel:
                 s.last_motion = now  # someone in range, in none of its zones
             # Perhaps only the pet (E3.36): what the sensors see here counts much less –
             # also a presence sensor, which sees a dog as well as a person.
-            pets = self.pets_only(area_id, now, asleep or nobody_home, arrived, indoors)
+            quiet = self.pets_quiet(area_id, asleep, nobody_home, evening, gone_to_bed)
+            pets = self.pets_only(area_id, now, quiet, arrived, indoors)
             presence = set() if pets else s.presence_on | general
             in_range = {g for g in general if (area_id, self.zones.general[g]) not in room_zone}
             for_room = set() if pets else (s.presence_on - own_lamps) | in_range

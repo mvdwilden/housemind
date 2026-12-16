@@ -675,6 +675,8 @@ class HouseMind(
         self.world.bed_at = lambda local, today, tomorrow: self.rhythm.bed_tonight(
             local, today, tomorrow
         )
+        # A lamp on Altijd aan in a bedroom is nobody awake there (E5.31).
+        self.world.kept = self.light_levels.kept
         self._alarm_sensors = alarm_sensors(self.model, daily_words(self.languages, "alarm"))
         self._sort_temperatures()
         self._sort_openings()

@@ -22,7 +22,7 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 
 
-def _night(local: datetime) -> bool:
+def night_by_clock(local: datetime) -> bool:
     """The house's night by the clock: from 21:00 until 05:00."""
     return local.hour >= 21 or local.hour < 5
 
@@ -111,7 +111,7 @@ class HouseModeMachine:
             turned = (
                 self.mode in (HouseMode.HOME, HouseMode.SLEEP)
                 and self.since is not None
-                and _night(self.since.astimezone(now.tzinfo)) != _night(now)
+                and night_by_clock(self.since.astimezone(now.tzinfo)) != night_by_clock(now)
             )
             if i.residents_home == self._manual_residents and not expired and not turned:
                 return False
@@ -152,7 +152,7 @@ class HouseModeMachine:
             self.guests_unconfirmed = False
             return self._switch(HouseMode.HOME, now)
         hour = now.hour
-        night = _night(now)
+        night = night_by_clock(now)
         quiet = i.living_activity is None or now - i.living_activity >= timedelta(minutes=20)
         if self.mode is HouseMode.HOME and i.alarm == "armed_night":
             return self._switch(HouseMode.SLEEP, now)  # armed for the night: asleep (16.6)

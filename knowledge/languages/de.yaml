@@ -2210,7 +2210,7 @@ ui:
     private_names: "Ihre Vornamen"
     private_names_note: "Nur um sie bei der KI wegzulassen; sie gehen nie mit. Trenne sie mit einem Komma."
     private_names_found: "Auch in den Namen von Räumen erkannt: {names}."
-    pets_note: "Während das Haus schläft oder niemand zu Hause ist, zählt, was nur ein Sensor in diesen Räumen sieht, nicht als Person – auch ein Präsenzsensor, denn der sieht einen Hund genauso gut. Dafür geht dann keine Lampe an, und das Haus wacht davon nicht auf. Eine Kamera, die dort eine Person sieht, ein Schalter oder jemand, der gerade aus einem Raum ohne Haustiere kommt, zählt schon. Ein Saugroboter zählt im ganzen Haus nie als Person: Während er fährt und noch 2 Minuten danach zählt Bewegung nicht, und Anwesenheit, die dann beginnt, zählt nur wenig – gar nicht, wenn niemand zu Hause ist."
+    pets_note: "Während das Haus schläft oder niemand zu Hause ist, zählt, was nur ein Sensor in diesen Räumen sieht, nicht als Person – auch ein Präsenzsensor, denn der sieht einen Hund genauso gut. Dafür geht dann keine Lampe an, und das Haus wacht davon nicht auf. Im Flur gilt das schon ab dem Abend: mit einer Kamera, die Mensch und Tier unterscheidet, sofort, sonst sobald niemand mehr in den Wohnräumen ist. So hält das Haustier das Haus nicht wach. Eine Kamera, die dort eine Person sieht, ein Schalter oder jemand, der gerade aus einem Raum ohne Haustiere kommt, zählt schon. Ein Saugroboter zählt im ganzen Haus nie als Person: Während er fährt und noch 2 Minuten danach zählt Bewegung nicht, und Anwesenheit, die dann beginnt, zählt nur wenig – gar nicht, wenn niemand zu Hause ist."
     ai: "KI (optional)"
     ai_enable: "KI nutzen"
     ai_provider: Anbieter

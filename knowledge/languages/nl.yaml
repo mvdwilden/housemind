@@ -2209,7 +2209,7 @@ ui:
     private_names: "Hun voornamen"
     private_names_note: "Alleen om ze bij de AI weg te laten; ze gaan nooit mee. Scheid ze met een komma."
     private_names_found: "Ook herkend in de namen van ruimtes: {names}."
-    pets_note: "Terwijl het huis slaapt of er niemand thuis is, telt wat alleen een sensor in deze ruimtes ziet niet als een persoon – ook een aanwezigheidssensor, want die ziet een hond net zo goed. Er gaat dan geen lamp aan en het huis wordt er niet wakker van. Een camera die er een persoon ziet, een schakelaar, of iemand die net uit een ruimte zonder huisdieren komt, telt wel. Een stofzuigrobot telt in het hele huis nooit als persoon: terwijl hij rijdt en nog 2 minuten daarna telt beweging niet, en aanwezigheid die dan begint telt maar zwak – en helemaal niet als er niemand thuis is."
+    pets_note: "Terwijl het huis slaapt of er niemand thuis is, telt wat alleen een sensor in deze ruimtes ziet niet als een persoon – ook een aanwezigheidssensor, want die ziet een hond net zo goed. Er gaat dan geen lamp aan en het huis wordt er niet wakker van. In een hal geldt dat al vanaf de avond: met een camera die mens en dier onderscheidt meteen, anders zodra er niemand meer in de woonruimtes is. Zo houdt het huisdier het huis niet wakker. Een camera die er een persoon ziet, een schakelaar, of iemand die net uit een ruimte zonder huisdieren komt, telt wel. Een stofzuigrobot telt in het hele huis nooit als persoon: terwijl hij rijdt en nog 2 minuten daarna telt beweging niet, en aanwezigheid die dan begint telt maar zwak – en helemaal niet als er niemand thuis is."
     ai: AI (optioneel)
     ai_enable: AI gebruiken
     ai_provider: Aanbieder

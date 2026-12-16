@@ -20,7 +20,7 @@ from housemind.world.daylight_sense import (
     lamps_on,
     outside_dark,
 )
-from housemind.world.house_mode import HouseMode, HouseModeMachine, ModeInputs
+from housemind.world.house_mode import HouseMode, HouseModeMachine, ModeInputs, night_by_clock
 from housemind.world.occupancy import AreaOccupancy, OccupancyModel
 from housemind.world.shower import shower_sensors
 from housemind.world.sleep import SleepView, SleepWatch
@@ -33,8 +33,12 @@ if TYPE_CHECKING:
 # camera's night vision, a lamp's daylight sensor.
 LUX_NOT_ROOM = frozenset({"camera", "light", "media_player", "switch", "climate"})
 # A lamp in a bedroom that has been on this long without a break stands on day and night – a
-# cupboard's lighting – and is no sign that someone there is awake.
+# cupboard's lighting – and is no sign that someone there is awake; nor is a lamp on Altijd aan,
+# from the first minute (16-12-2026: after a restart such lamps kept a house up for 12 hours).
 ALWAYS_ON = timedelta(hours=12)
+# Nobody in the living rooms this long in the evening: everyone has gone to bed – in a hall where
+# pets may be, what only a sensor sees is perhaps the pet from then on (E3.36).
+GONE_TO_BED = timedelta(minutes=2)
 # Movement in a room where pets may be does not wake the house between its usual bedtime and
 # half an hour before it usually wakes up – the clock's 23:00 and 06:00 while those are not
 # learned (E3.36): then it is perhaps the dog. Before bedtime people are still up.
@@ -148,6 +152,8 @@ class World:
     wake_at: Callable[[date, DayType], time | None] | None = None
     # This evening's usual bedtime (the rhythm's ``bed_tonight``), set by the runtime (E3.36).
     bed_at: Callable[[datetime, DayType, DayType], datetime | None] | None = None
+    # Altijd aan or Altijd uit for a lamp (the standen, E5.31), set by the runtime; None: none.
+    kept: Callable[[str], str | None] | None = None
     woke: datetime | None = None
     _seen_mode: HouseMode | None = None
     # Who still sleeps in each bedroom (E6.2): its bed words come from every language file.
@@ -196,10 +202,9 @@ class World:
             and (self.area_roles.get(area.id) not in SLEEPING_ROLES)
         ):
             entity = self.model.entities.get(change.entity_id)
-            # The dog in the hall at five in the morning wakes no one (E3.36).
-            perhaps_pet = not self._pets_may_wake(now) and self.occupancy.pets_only(
-                area.id, now, self.modes.mode is HouseMode.SLEEP, self._arrived, self._indoor()
-            )
+            # The dog in the hall at five in the morning wakes no one, nor does it keep the
+            # house up in the evening (E3.36).
+            perhaps_pet = self._perhaps_pet(area.id, now)
             switched_on = (
                 change.new is not None
                 and change.new.state == "on"
@@ -223,6 +228,27 @@ class World:
                 )
             ):
                 self._living_activity = now
+
+    def _perhaps_pet(self, area_id: str, now: datetime) -> bool:
+        """Whether what a sensor sees here now is perhaps only the pet (E3.36): while the house
+        sleeps, between the usual bedtime and the morning; awake, in a hall from the evening
+        on – then the dog no longer keeps the house up."""
+        if self.modes.mode is HouseMode.SLEEP:
+            quiet = not self._pets_may_wake(now)
+        else:
+            evening, gone = self._evening(now)
+            quiet = self.occupancy.pets_quiet(area_id, evening=evening, gone_to_bed=gone)
+        return quiet and self.occupancy.pets_only(area_id, now, True, self._arrived, self._indoor())
+
+    def _evening(self, now: datetime) -> tuple[bool, bool]:
+        """Before the house sleeps (E3.36): whether it may go to sleep now – at home and awake,
+        at the time of night it may fall asleep – and whether everyone has left the living rooms
+        for a little while: gone to bed."""
+        local = now.astimezone(self.tz)
+        if self.modes.mode is not HouseMode.HOME or not night_by_clock(local):
+            return False, False
+        living = self._living_activity
+        return True, living is None or now - living >= GONE_TO_BED
 
     def _pets_may_wake(self, now: datetime) -> bool:
         """Whether movement in a room where pets may be wakes the house now (E3.36): not between
@@ -378,6 +404,8 @@ class World:
                 continue
             if entity_role(entity) is not EntityRole.MAIN or entity_id in self.status_led_ids:
                 continue
+            if self.kept is not None and self.kept(entity_id) == "on":
+                continue  # on Altijd aan: on day and night, nobody's sign of being awake
             if state.state == "off":
                 self.lamps_on_since.pop(entity_id, None)
             elif state.state == "on":
@@ -506,14 +534,28 @@ class World:
         # at a time of the clock: someone up late in the living room is someone (E3.36).
         asleep = self.modes.mode is HouseMode.SLEEP
         indoors = self._indoor()
+        # In a hall from the evening on as well: the dog no longer keeps the house up (E3.36).
+        evening, gone = self._evening(now)
         occupancy = self.occupancy.evaluate(
-            now, asleep=asleep, nobody_home=residents == 0, arrived=self._arrived, indoors=indoors
+            now,
+            asleep=asleep,
+            nobody_home=residents == 0,
+            arrived=self._arrived,
+            indoors=indoors,
+            evening=evening,
+            gone_to_bed=gone,
         )
         if update:
             self._move_mode(now, local, residents, occupancy)
             if asleep and self.modes.mode is not HouseMode.SLEEP:  # woke up just now
+                evening, gone = self._evening(now)
                 occupancy = self.occupancy.evaluate(
-                    now, nobody_home=residents == 0, arrived=self._arrived, indoors=indoors
+                    now,
+                    nobody_home=residents == 0,
+                    arrived=self._arrived,
+                    indoors=indoors,
+                    evening=evening,
+                    gone_to_bed=gone,
                 )
         sun = self._sun_elevation(now)
         dark = {}

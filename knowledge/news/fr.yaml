@@ -1,5 +1,13 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.49":
+  one: "La maison s'endort de nouveau la nuit, et un animal dans l'entrée n'a plus de lumière quand vous allez vous coucher."
+  list:
+    - "Une porte de toilettes fermée derrière quelqu'un qui était déjà parti faisait croire à HouseMind que quelqu'un était aux toilettes toute la nuit. La maison ne s'endormait donc pas. Désormais : fermé et sombre, c'est personne."
+    - "Une lampe sur Toujours allumée dans une chambre ne compte plus comme quelqu'un d'éveillé."
+    - "Dans une entrée avec un animal, aucune lumière ne s'allume plus le soir pour l'animal : tout de suite avec une caméra qui distingue une personne d'un animal, sinon dès qu'il n'y a plus personne au salon. Une personne a toujours de la lumière."
+    - "L'animal ne garde plus non plus la maison éveillée."
+    - "Après la mise à jour, tu n'as rien à régler de nouveau."
 "0.4.48":
   one: "Tu actives ou désactives les niveaux pour chaque lampe, et les minutes avant l’extinction passent maintenant toujours d’abord, même quand quelqu’un a allumé la lampe à la main."
   list:

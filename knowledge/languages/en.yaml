@@ -2210,7 +2210,7 @@ ui:
     private_names: "Their first names"
     private_names_note: "Only to leave them out at the AI; they never go along. Separate them with a comma."
     private_names_found: "Also found in the names of rooms: {names}."
-    pets_note: "While the house sleeps or nobody is home, what only a sensor sees in these rooms does not count as a person – a presence sensor too, as it sees a dog just as well. No lamp goes on for it then, and the house does not wake up from it. A camera that sees a person there, a switch, or someone who just came from a room without pets does count. A robot vacuum never counts as a person anywhere in the house: while it drives and for 2 minutes after, movement does not count, and presence that begins then counts only a little – not at all when nobody is home."
+    pets_note: "While the house sleeps or nobody is home, what only a sensor sees in these rooms does not count as a person – a presence sensor too, as it sees a dog just as well. No lamp goes on for it then, and the house does not wake up from it. In a hall this holds from the evening on: at once with a camera that tells a person from an animal, otherwise as soon as nobody is in the living rooms any more. So the pet does not keep the house awake. A camera that sees a person there, a switch, or someone who just came from a room without pets does count. A robot vacuum never counts as a person anywhere in the house: while it drives and for 2 minutes after, movement does not count, and presence that begins then counts only a little – not at all when nobody is home."
     ai: AI (optional)
     ai_enable: Use AI
     ai_provider: Provider

@@ -43,6 +43,9 @@ async def test_a_hall_that_stayed_dark_does_not_teach_itself_to_stay_dark(
     hm, clock, ha = await _house(tmp_path, located=True)
     assert hm.learning is not None and hm.world is not None
     hm.world.modes.manual = True  # the evening stays an evening at home
+    # Someone is still up in the living room: the walks run past 21:00, and in a hall where the
+    # dog may be, only someone who sat there is no dog once the house may sleep (E3.36).
+    await ha.simulate("binary_sensor.living_presence", "on")
     hm.learning.steps[("light_on_entry", "hall")] = Step.AUTONOMOUS
     await hm.pause(0)
     await _walk_through(hm, ha, clock, 8)

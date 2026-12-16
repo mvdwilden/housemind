@@ -1,5 +1,13 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.49":
+  one: "Das Haus schläft nachts wieder, und ein Haustier im Flur bekommt kein Licht mehr, wenn ihr ins Bett geht."
+  list:
+    - "Eine WC-Tür, die hinter jemandem zuging, der schon weg war, ließ HouseMind glauben, dass die ganze Nacht jemand auf dem WC saß. Dann schlief das Haus nicht. Jetzt gilt: zu und dunkel ist niemand."
+    - "Eine Lampe auf Immer an im Schlafzimmer zählt nicht mehr als jemand, der wach ist."
+    - "Im Flur mit einem Haustier geht abends kein Licht mehr für das Tier an: mit einer Kamera, die Mensch und Tier unterscheidet, sofort, sonst sobald niemand mehr im Wohnzimmer ist. Ein Mensch bekommt weiter Licht."
+    - "Das Haustier hält das Haus auch nicht mehr wach."
+    - "Nach dem Update musst du nichts neu einstellen."
 "0.4.48":
   one: "Du schaltest die Stufen pro Lampe ein oder aus, und die Minuten bis aus gehen jetzt immer vor, auch wenn jemand die Lampe von Hand eingeschaltet hat."
   list:
