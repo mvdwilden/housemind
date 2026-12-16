@@ -32,8 +32,6 @@ from housemind.brain.filters import PARTS as HOUSE_PARTS
 from housemind.brain.filters import causes_of, part_of, parts_of, rooms_of
 from housemind.brain.functions import FUNCTIONS, OTHER_DEVICE, SWITCH_CHOICES, UNKNOWN
 from housemind.brain.house_knowledge import CONFIRMED, REJECTED, SUGGESTED, Finding
-from housemind.brain.lampday import KEEP as LAMP_DAY_KEEP
-from housemind.brain.lampday import what_changed
 from housemind.brain.levels import COLOURS, WAIT_MAX
 from housemind.brain.names import sentence_case
 from housemind.brain.notify import (
@@ -1843,11 +1841,12 @@ def _cooling_now(hm: HouseMind, area_id: str) -> bool:
 
 
 def _levels_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any]:
-    """A lamp's standen for Brein › Apparaten (B-413): what it can, its four standen and their
-    colours, where they come from, and its day's rhythm."""
+    """A lamp's standen for Brein › Apparaten (B-413): on or off (16-12-2026), what it can, its
+    four standen and their colours, where they come from, and its day's rhythm. Switched off,
+    what was set is still shown, for the switch on again."""
     levels = hm.light_levels
     t = hm.languages.text
-    standen, source, origin = levels.of(entity_id)
+    standen, source, origin = levels.stored(entity_id)
     can = levels.can(entity_id)
     low, high = levels.kelvin(entity_id)
 
@@ -1869,6 +1868,7 @@ def _levels_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any]:
         elif book.known:  # HouseMind's own rhythm (E5.24): its own tick box
             rhythm = {"by": "own", "on": standen.rhythm}
     return {
+        "on": levels.active(entity_id),  # what was set goes before what HouseMind learned
         "can": can,
         "pct": list(standen.pct),
         "colour": [dict(c) for c in standen.colour],
@@ -1883,7 +1883,6 @@ def _levels_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any]:
         else [],
         "edit": not (steered and steered != entity_id),
         "rhythm": rhythm,
-        "today": _lamp_today(hm, lang, entity_id),
         "offWait": _off_wait_view(hm, lang, entity_id),
     }
 
@@ -1923,7 +1922,8 @@ def _off_wait_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any] |
         key = "line_learned" if learned else "line_start"
         line = t(lang, f"ui.stands.wait.{key}", minutes=minutes(room))
     return {
-        "minutes": own,  # None: what the room learned counts
+        "minutes": hm.light_levels.stored_wait(entity_id),  # what was set, also while off
+        "own": own is not None,  # None: what the room learned counts now
         "room": room,
         "roomText": minutes(room),
         "learned": learned,
@@ -1932,40 +1932,6 @@ def _off_wait_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any] |
         "motionOnly": sensed and not presence,
         "max": WAIT_MAX,
     }
-
-
-def _lamp_today(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any]:
-    """Vandaag met deze lamp (E5.19): per change the time, what it did and who went first,
-    and since when HouseMind saw it (its last start, when that was today)."""
-    t = hm.languages.text
-    now = hm.clock.now()
-    events = hm.lamp_day.today(entity_id, now)
-    rows: list[dict[str, Any]] = []
-    before = None
-    for event in events:
-        words = [t(lang, f"ui.stands.day.what.{w}") for w in what_changed(before, event)]
-        what = t(lang, "ui.stands.day.join").join(words)
-        rule = t(lang, f"skills.{event.skill}") if event.skill else ""
-        rule = rule[:1].upper() + rule[1:]
-        if event.who == "rule" and event.stand:
-            stand = t(lang, f"stands.stand.{event.stand}")
-            who = t(lang, "ui.stands.day.who.rule_stand", rule=rule, stand=stand)
-        else:
-            who = t(lang, f"ui.stands.day.who.{event.who}", rule=rule)
-        rows.append(
-            {
-                "time": _local(hm, event.at).strftime("%H:%M"),
-                "what": what[:1].upper() + what[1:],
-                "who": who,
-                "on": event.on,
-                "pct": round(event.pct) if event.pct is not None else None,
-                "kelvin": round(event.kelvin) if event.kelvin is not None else None,
-            }
-        )
-        before = event
-    started = hm.started_at
-    since = _local(hm, started).strftime("%H:%M") if now - started < LAMP_DAY_KEEP else None
-    return {"events": rows, "since": since}  # from early to late, as the day went
 
 
 def _group_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any] | None:

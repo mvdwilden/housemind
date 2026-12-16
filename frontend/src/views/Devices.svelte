@@ -24,6 +24,7 @@
   import { groupTree, type GroupTree } from "../lib/grouptree";
   import type { DeviceRow } from "../lib/types";
   import type { T } from "../lib/ui";
+  import { onDestroy, type Snippet } from "svelte";
 
   interface Props {
     devices: DeviceRow[] | undefined;
@@ -37,13 +38,19 @@
     why: Record<string, string>;
     onlevels?: (message: Record<string, unknown>) => void; // Standen voor lampen (E5.11)
     ontemps?: (message: Record<string, unknown>) => void; // Temperaturen per ruimte (E7.2)
+    brief?: Snippet; // "Bewaard." in the head of the open window (E11.25)
+    foot?: Snippet; // short messages at the foot of the open window (E11.3)
+    onsheet?: (open: boolean) => void; // a window here opens or closes
   }
-  let { devices, isAdmin, lang, name = "Vesta", t, onexclude, onwhynot, why, onlevels = () => {}, ontemps = () => {} }: Props = $props();
+  let { devices, isAdmin, lang, name = "Vesta", t, onexclude, onwhynot, why, onlevels = () => {}, ontemps = () => {}, brief, foot, onsheet }: Props = $props();
   // The lamp whose standen are open (E5.17).
   let levelsOf = $state<string | null>(null);
   let tempsOf = $state<string | null>(null);
   const tempsDevice = $derived(tempsOf ? (devices ?? []).find((d) => d.id === tempsOf) : undefined);
   const levelsLamp = $derived(levelsOf ? (devices ?? []).find((d) => d.id === levelsOf) : undefined);
+  // The app puts "Bewaard." and short messages into the window that is open here.
+  $effect(() => onsheet?.(Boolean(levelsLamp?.levels) || Boolean(tempsDevice?.temps)));
+  onDestroy(() => onsheet?.(false));
   let asked = $state<string | null>(null);
   let filter = $state("");
 
@@ -186,12 +193,17 @@
 <!-- A lamp's four standen: how full, its percentage and its colour (E5.11). -->
 {#snippet stands(device: DeviceRow)}
   {@const lv = device.levels!}
+  <!-- Standen off (16-12-2026): HouseMind goes by what it learned. -->
+  {#if lv.edit && !lv.on}
+    <span class="muted">{t("ui.stands.off_line")}</span>
   <!-- Altijd aan or Altijd uit (E5.31): what HouseMind does with it, before its standen. -->
-  {#if lv.keep === "on" || lv.keep === "off"}
+  {:else if lv.keep === "on" || lv.keep === "off"}
     <span class="keep">{lv.keep === "off" ? t("ui.stands.keep.off") : lv.can === "onoff" ? t("ui.stands.keep.on")
       : t("ui.stands.keep.line_on", { stand: t(`stands.stand.${STANDS[lv.keepStand ?? 3]}`) })}</span>
   {/if}
-  {#if lv.can === "onoff"}
+  {#if lv.edit && !lv.on}
+    <!-- nothing more: what was set waits for the switch -->
+  {:else if lv.can === "onoff"}
     <span class="muted">{lv.dim === "off" ? t("ui.stands.plain.line_off") : t("ui.stands.plain.line_keep")}</span>
   {:else if !lv.edit}
     <span class="muted">{t("ui.stands.group_follows", { name: device.partOf?.name || lv.sourceName })}</span>
@@ -206,7 +218,7 @@
     <span><span class="tag" class:own={lv.source === "own"} class:start={lv.source === "start"}>{t(`ui.stands.source.${lv.source}`, { name: lv.sourceName })}</span></span>
   {/if}
   <!-- Uit na … zonder beweging (E5.4): its own wait, or what the room learned. -->
-  {#if lv.offWait}<span class="muted off-wait" class:own={lv.offWait.minutes !== null}>{lv.offWait.line}</span>{/if}
+  {#if lv.offWait}<span class="muted off-wait" class:own={lv.offWait.own}>{lv.offWait.line}</span>{/if}
 {/snippet}
 
 <!-- A group with what is inside it (E3.28): smaller groups, then its own devices. -->
@@ -271,13 +283,13 @@
 </section>
 
 {#if tempsDevice?.temps}
-  <Sheet title={t("ui.temps.title", { room: tempsDevice.temps.room })} closeLabel={t("ui.close")} onclose={() => (tempsOf = null)}>
+  <Sheet title={t("ui.temps.title", { room: tempsDevice.temps.room })} closeLabel={t("ui.close")} onclose={() => (tempsOf = null)} {brief} {foot}>
     {#key tempsDevice.id}<RoomTemperatures temps={tempsDevice.temps} {lang} {t} onsend={ontemps} onclose={() => (tempsOf = null)} />{/key}
   </Sheet>
 {/if}
 
 {#if levelsLamp?.levels}
-  <Sheet title={t("ui.stands.title", { name: levelsLamp.name })} closeLabel={t("ui.close")} onclose={() => (levelsOf = null)}>
+  <Sheet title={t("ui.stands.title", { name: levelsLamp.name })} closeLabel={t("ui.close")} onclose={() => (levelsOf = null)} {brief} {foot}>
     {#key levelsLamp.id}<LightLevels lamp={levelsLamp} {t} onsend={onlevels} />{/key}
   </Sheet>
 {/if}

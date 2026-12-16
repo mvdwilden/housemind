@@ -64,7 +64,7 @@ async def test_one_bewaren_keeps_the_standen_and_the_wait_together(
     everything in the window is."""
     hm, ws = window
     said = await _save(ws, wait=4)
-    assert said == "Alles in dit venster is bewaard."
+    assert said == "Bewaard."
     assert hm.light_levels.own[LAMP].pct == (10, 30, 55, 90)
     assert hm.light_levels.off_wait(LAMP) == 4
 
@@ -127,7 +127,7 @@ async def test_back_to_the_start_values_counts_only_at_bewaren(
         "rhythm": True,
     }
     await ws.send_json({"type": "levels", "do": "save", "id": LAMP, "levels": start, "reset": True})
-    assert (await next_message(ws, "saved"))["text"] == "Alles in dit venster is bewaard."
+    assert (await next_message(ws, "saved"))["text"] == "Bewaard."
     assert LAMP not in hm.light_levels.own
 
 

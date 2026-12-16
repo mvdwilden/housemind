@@ -63,10 +63,9 @@ from housemind.brain.house_knowledge import HouseKnowledge
 from housemind.brain.household import EXPERIMENTAL, Household
 from housemind.brain.icons import Icons
 from housemind.brain.knowing import Knowing, load_settings
-from housemind.brain.lampday import LampDay
 from housemind.brain.learning import Learning, StepChange, Thresholds
+from housemind.brain.levels import OFF_SETTING, WAIT_SETTING, LightLevels
 from housemind.brain.levels import SETTING as LEVELS_SETTING
-from housemind.brain.levels import WAIT_SETTING, LightLevels
 from housemind.brain.library import Library, Piece, gist, good_name
 from housemind.brain.maintenance import PER_DAY as MAINTENANCE_PER_DAY
 from housemind.brain.maintenance import (
@@ -451,7 +450,6 @@ class HouseMind(
         self._recheck_at: datetime | None = None
         self.daylight = DaylightBook(self.model)  # the day's rhythm of the light (E5.20)
         self.light_levels = LightLevels(self.model)  # standen voor lampen (E5.11, design 73)
-        self.lamp_day = LampDay()  # vandaag met deze lamp (E5.19)
         self._daylight_plain: set[str] = set()
         self._daylight_task: asyncio.Task[Any] | None = None
         self._daylight_saving: set[asyncio.Task[Any]] = set()
@@ -657,6 +655,7 @@ class HouseMind(
         self.light_levels.model = self.model
         self.light_levels.load(await self.db.get_setting(LEVELS_SETTING))
         self.light_levels.load_waits(await self.db.get_setting(WAIT_SETTING))
+        self.light_levels.load_off(await self.db.get_setting(OFF_SETTING))
         self.skills.stands = self.light_levels
         self.daylight.stands = self.light_levels
         self.learning.felt = self.light_levels.felt
@@ -725,6 +724,7 @@ class HouseMind(
         self.gate.state.inactive = not self.activated
         self.gate.state.house_rule_veto = self._rule_veto
         self.gate.state.kept = self.light_levels.kept  # Altijd aan or Altijd uit (E5.31)
+        self.skills.hands = self.gate.state.hand_at  # a lamp's own wait counts from a hand
         self.gate.state.part_off = self.part_off  # a part that is off (E4.3)
         self.gate.state.part_of = self._part_of  # a testkwartier is per part (E17.8)
         self.gate.state.conditions = self._start_conditions
@@ -3245,6 +3245,7 @@ class HouseMind(
             kind = recognise(self.catalog, entity, self.gate.state.roles.get(entity.entity_id)).kind
             hours = kind.people_win_max_hours if kind is not None else 2
             self.gate.state.people_win_until[entity.entity_id] = now + timedelta(hours=hours)
+            self.gate.state.hand_at[entity.entity_id] = now
         if original.skill and original.area_id and self.learning_allowed:
             context = str(original.facts.get("context", ""))
             self.learning.corrected(original.skill, original.area_id, context, now)  # 20.9

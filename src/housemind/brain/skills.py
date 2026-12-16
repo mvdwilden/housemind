@@ -29,6 +29,7 @@ from housemind.knowledge.matcher import recognise
 from housemind.knowledge.roles import EntityRole, entity_role
 from housemind.safety.gate import ActionRequest, Layer
 from housemind.world.house_mode import HouseMode
+from housemind.world.occupancy import HAND_MOMENT_S
 from housemind.world.world import WorldState
 
 
@@ -263,6 +264,9 @@ class SkillEngine:
     prefs: Preferences = field(default_factory=NoPreferences)
     daylight: DaylightBook | None = None  # the day's rhythm of the light (E5.21)
     stands: LightLevels | None = None  # the standen of the lamps (E5.11, design 73)
+    # When a person's hand last changed each device (the gate's): a lamp's own minutes before
+    # off count from the hand too (16-12-2026).
+    hands: dict[str, datetime] = field(default_factory=dict)
     _dimmed: dict[str, tuple[datetime, dict[str, int]]] = field(default_factory=dict)
     # A lamp with a wait of its own (E5.4): its place, when its dim warning began, and its
     # brightness before it (None: nothing to dim) – apart from the room's warning above.
@@ -2003,13 +2007,19 @@ class SkillEngine:
     ) -> list[ActionRequest]:
         """Lamps with a wait of their own (E5.4): each goes off exactly that many minutes after
         its place is empty, its dim warning inside that time – half of it at most, never longer
-        than the room's warning; at 0 at once, without a warning."""
+        than the room's warning; at 0 at once, without a warning. A hand on it while the place
+        is empty is someone for a moment (E5.3): its minutes count from then, and then they go
+        before the hand (the administrator, 16-12-2026)."""
         out: list[ActionRequest] = []
         waits = self.standen()
-        empty_since = last_activity or world.now - timedelta(days=1)
         dim_felt = float(off_params.get("dim_to_pct", FELT[0]))
         for entity in lamps:
             lamp = entity.entity_id
+            empty_since = last_activity or world.now - timedelta(days=1)
+            for one in (lamp, *self.model.groups.get(lamp, ())):
+                hand = self.hands.get(one)
+                if hand is not None and hand + timedelta(seconds=HAND_MOMENT_S) > empty_since:
+                    empty_since = hand + timedelta(seconds=HAND_MOMENT_S)
             minutes = waits.off_wait(lamp) or 0
             wait = timedelta(minutes=minutes)
             warning = timedelta(

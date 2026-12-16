@@ -1,5 +1,13 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.48":
+  one: "Du schaltest die Stufen pro Lampe ein oder aus, und die Minuten bis aus gehen jetzt immer vor, auch wenn jemand die Lampe von Hand eingeschaltet hat."
+  list:
+    - "Oben im Fenster Stufen steht ein Schalter. An: Was du einstellst, geht vor dem, was HouseMind gelernt hat. Aus: HouseMind wählt selbst, so wie es gelernt hat. Was du eingestellt hast, bleibt gespeichert."
+    - "Hat jemand eine Lampe in einem leeren Raum von Hand eingeschaltet, blieb sie manchmal eine halbe Stunde an. Jetzt geht sie nach den Minuten aus, die du für die Lampe gewählt hast."
+    - "Das Fenster ist einfacher: Heute mit dieser Lampe, Alle vier zeigen und HouseMind lernen lassen sind weg. Unten stehen nur Zurück zu den Startwerten und Speichern."
+    - "Nach Speichern steht kurz Gespeichert oben rechts, wie überall."
+    - "Nach dem Update musst du nichts neu einstellen: Lampen, die du schon eingestellt hast, sind an."
 "0.4.47":
   one: "Schläft das Haus, gibt eine Lampe oder ein Schalter, der nicht dimmen kann, kein volles Licht mehr, wenn im Raum eine Lampe gedimmt angeht."
   list:

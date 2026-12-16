@@ -15,6 +15,7 @@
   import { brainTabs, openTab, tabCount, type BrainTab } from "../lib/braintabs";
   import type { DeviceRow, HouseKnowledgeView, Later, Snapshot } from "../lib/types";
   import type { T } from "../lib/ui";
+  import type { Snippet } from "svelte";
 
   interface Props {
     snap: Snapshot;
@@ -33,8 +34,11 @@
     get?: (what: string) => void;
     focus?: string | null; // where a jump lands inside a tab ("knowledge:area:music:role")
     onmore?: (id: string) => void; // Lees meer: the manual at that part (QA 3)
+    brief?: Snippet; // "Bewaard." in the head of a window of Brein (E11.25)
+    foot?: Snippet; // short messages at the foot of a window of Brein (E11.3)
+    onsheet?: (open: boolean) => void; // a window of Brein opens or closes
   }
-  let { snap, t, send, onlimit, devices, why, onwhynot, onexclude, later, ontest, tab, ontab, knowledge, get, focus = null, onmore }: Props =
+  let { snap, t, send, onlimit, devices, why, onwhynot, onexclude, later, ontest, tab, ontab, knowledge, get, focus = null, onmore, brief, foot, onsheet }: Props =
     $props();
   const tabs = $derived(brainTabs(snap.level, Boolean(snap.rhythm), snap.user.isAdmin));
   const current = $derived(openTab(tab, tabs));
@@ -88,7 +92,7 @@
       <section class="col" aria-label={t("tabs.devices")}>
         <Devices {devices} isAdmin={snap.user.isAdmin} lang={snap.language} name={snap.vesta?.name} excluded={[]} {t} {onexclude} {onwhynot} {why}
           onlevels={(message) => send({ type: "levels", ...message })}
-          ontemps={(message) => send({ type: "temperatures", ...message })} />
+          ontemps={(message) => send({ type: "temperatures", ...message })} {brief} {foot} {onsheet} />
       </section>
     {/if}
   </div>

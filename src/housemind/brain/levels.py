@@ -24,6 +24,9 @@ SETTING = "lamp_stands"  # not "light_levels": that is when it is dark enough (E
 # How long each lamp waits before it goes off once its room is empty (E5.4): its own, not
 # with the standen, as a group's lamps share its standen but never a wait.
 WAIT_SETTING = "lamp_off_wait"
+# The lamps whose standen are switched off (the administrator, 16-12-2026): HouseMind goes by
+# what it learned, and what was set waits until the switch goes on again.
+OFF_SETTING = "lamp_stands_off"
 WAIT_MAX = 30  # minutes, as the learned wait (E5.2)
 STANDS = ("dim", "normal", "bright", "full")
 FELT = (15.0, 35.0, 60.0, 100.0)  # where the four standen sit on the felt scale
@@ -201,6 +204,7 @@ class LightLevels:
         self.model = model
         self.own: dict[str, Standen] = dict(own or {})
         self.waits: dict[str, int] = dict(waits or {})  # lamp → minutes (E5.4)
+        self.off: set[str] = set()  # lamps and groups whose standen are switched off
 
     # -- the database ---------------------------------------------------------------------
 
@@ -227,18 +231,44 @@ class LightLevels:
     def dump_waits(self) -> dict[str, int]:
         return dict(sorted(self.waits.items()))
 
+    def load_off(self, raw: Any) -> None:
+        self.off = {str(e) for e in raw if isinstance(e, str)} if isinstance(raw, list) else set()
+
+    def dump_off(self) -> list[str]:
+        return sorted(self.off)
+
+    # -- standen on or off, per lamp ------------------------------------------------------
+
+    def _owner(self, entity_id: str) -> str:
+        """Whose settings count for this lamp: the group that steers it, or the lamp itself."""
+        group = self.model.steered_by.get(entity_id)
+        return group if group is not None and group != entity_id else entity_id
+
+    def active(self, entity_id: str) -> bool:
+        """The standen of this lamp are on: what was set for it – its standen, Altijd aan or
+        uit, its minutes before off – goes before what HouseMind learned. A lamp nobody set has
+        them off; one switched off keeps what was set for later."""
+        owner = self._owner(entity_id)
+        if owner in self.off:
+            return False
+        return owner in self.own or owner in self.waits or entity_id in self.waits
+
     # -- how long a lamp waits before it goes off (E5.4) ---------------------------------
 
     def off_wait(self, entity_id: str) -> int | None:
         """The minutes this lamp waits once its room is empty, when someone set them: its own,
         or those of the group that steers it. None: the room's learned wait counts."""
+        if self._owner(entity_id) in self.off:
+            return None  # its standen are off: the room's learned wait counts
+        return self.stored_wait(entity_id)
+
+    def stored_wait(self, entity_id: str) -> int | None:
+        """The minutes set for this lamp, also while its standen are off."""
         found = self.waits.get(entity_id)
         if found is not None:
             return found
-        group = self.model.steered_by.get(entity_id)
-        if group is not None and group != entity_id:
-            return self.waits.get(group)
-        return None
+        owner = self._owner(entity_id)
+        return self.waits.get(owner) if owner != entity_id else None
 
     # -- what a lamp is -------------------------------------------------------------------
 
@@ -268,7 +298,14 @@ class LightLevels:
         else the start (B-406, B-507). Never another lamp's: a lamp of the same make does not
         lend its standen (the administrator's choice of 29-11-2026). Only a lamp that a group
         steers has the standen of that group, whatever they are: HouseMind switches the group,
-        never that lamp by itself (E3.29)."""
+        never that lamp by itself (E3.29). Standen switched off count as none."""
+        found, source, origin = self.stored(entity_id)
+        if source != "start" and self._owner(entity_id) in self.off:
+            return Standen(), "start", origin
+        return found, source, origin
+
+    def stored(self, entity_id: str) -> tuple[Standen, str, str | None]:
+        """As ``of``, also while the standen are off: what the window shows and keeps."""
         group = self.model.steered_by.get(entity_id)
         if group is not None and group != entity_id:
             found = self.own.get(group)
@@ -301,7 +338,11 @@ class LightLevels:
     def kept_on(self) -> dict[str, int]:
         """The lamps on Altijd aan, each with its stand (E5.31): the lamps and groups that have
         their own standen – a lamp a group steers goes with its group."""
-        return {e: s.keep_stand for e, s in sorted(self.own.items()) if s.keep == "on"}
+        return {
+            e: s.keep_stand
+            for e, s in sorted(self.own.items())
+            if s.keep == "on" and e not in self.off
+        }
 
     # -- the working out ------------------------------------------------------------------
 

@@ -578,6 +578,7 @@ export interface DeviceRow extends IconLook {
 
 /** A lamp's standen in Brein › Apparaten (B-413). */
 export interface LevelsView {
+  on: boolean; // standen on: what was set goes before what HouseMind learned (16-12-2026)
   can: "onoff" | "dim" | "white" | "colour";
   pct: number[];
   colour: { rhythm?: boolean; kelvin?: number; name?: string }[];
@@ -590,13 +591,13 @@ export interface LevelsView {
   colours: { key: string; name: string }[];
   edit: boolean;
   rhythm: { by: "ha"; name: string | null; ours?: boolean } | { by: "own"; on: boolean } | null;
-  today?: { events: LampEventView[]; since: string | null }; // vandaag met deze lamp (E5.19)
   offWait?: OffWaitView | null; // uit na … zonder beweging (E5.4); null: never by itself (outside)
 }
 
 /** How long a lamp waits once its room is empty (E5.4). */
 export interface OffWaitView {
-  minutes: number | null; // its own wait; null: what the room learned counts
+  minutes: number | null; // the minutes set for it, also while its standen are off; null: none
+  own: boolean; // its own minutes count now; false: what the room learned counts
   room: number; // the room's learned or start wait, in minutes
   roomText: string; // "5 min", "1,5 min"
   learned: boolean;
@@ -604,15 +605,6 @@ export interface OffWaitView {
   sensed: boolean; // a sensor can tell nobody is there (E4.18)
   motionOnly: boolean; // only motion: someone sitting still is not seen
   max: number;
-}
-
-export interface LampEventView {
-  time: string;
-  what: string; // "Aan", "Zachter en warmer", "Uit"
-  who: string; // "Het dagritme", "Jij, met de hand", "Rustige avond voor het slapen: Gedimd"
-  on: boolean;
-  pct: number | null;
-  kelvin: number | null;
 }
 
 export interface AutomationView {

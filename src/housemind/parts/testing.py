@@ -20,7 +20,15 @@ from zoneinfo import ZoneInfo
 
 from housemind.brain import security
 from housemind.brain.icons import Icons, area_icon
-from housemind.brain.levels import FELT, STANDS, WAIT_SETTING, LightLevels, from_json, wait_from
+from housemind.brain.levels import (
+    FELT,
+    OFF_SETTING,
+    STANDS,
+    WAIT_SETTING,
+    LightLevels,
+    from_json,
+    wait_from,
+)
 from housemind.brain.levels import SETTING as LEVELS_SETTING
 from housemind.brain.notify import Kind, Person
 from housemind.brain.pretend import (
@@ -1037,6 +1045,24 @@ class TestingPart(Part):
                 return False
             levels.waits[lamp] = minutes
         await self.db.set_setting(WAIT_SETTING, levels.dump_waits())
+        return True
+
+    async def levels_use(self, lamp: str, on: bool) -> bool:
+        """Standen aan of uit (the administrator, 16-12-2026): on, what was set for this lamp
+        goes before what HouseMind learned; off, HouseMind goes by what it learned and keeps
+        what was set for later. A lamp in a group that steers it follows its group."""
+        levels = self.light_levels
+        entity = self.model.entities.get(lamp)
+        steered = self.model.steered_by.get(lamp)
+        if entity is None or entity.domain != "light" or (steered and steered != lamp):
+            return False
+        if on == (lamp not in levels.off):
+            return True
+        if on:
+            levels.off.discard(lamp)
+        else:
+            levels.off.add(lamp)
+        await self.db.set_setting(OFF_SETTING, levels.dump_off())
         return True
 
     async def levels_reset(self, lamp: str) -> None:

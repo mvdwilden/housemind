@@ -1,5 +1,13 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.48":
+  one: "Tu actives ou désactives les niveaux pour chaque lampe, et les minutes avant l’extinction passent maintenant toujours d’abord, même quand quelqu’un a allumé la lampe à la main."
+  list:
+    - "En haut de la fenêtre Niveaux se trouve un seul interrupteur. Activé : ce que tu règles passe avant ce que HouseMind a appris. Désactivé : HouseMind choisit lui-même, comme il l’a appris. Ce que tu as réglé est gardé."
+    - "Si quelqu’un allumait une lampe à la main dans une pièce vide, elle restait parfois allumée une demi-heure. Maintenant, elle s’éteint après les minutes que tu as choisies pour la lampe."
+    - "La fenêtre est plus simple : Aujourd’hui avec cette lampe, Montrer les quatre et Laisser HouseMind l’apprendre ont disparu. En bas, il ne reste que Revenir aux valeurs de départ et Enregistrer."
+    - "Après Enregistrer, Enregistré s’affiche un instant en haut à droite, comme partout."
+    - "Après la mise à jour, tu n’as rien à régler de nouveau : les lampes que tu avais déjà réglées sont activées."
 "0.4.47":
   one: "Quand la maison dort, une lampe ou un interrupteur qui ne peut pas varier ne donne plus de pleine lumière quand une lampe de la pièce s'allume tamisée."
   list:

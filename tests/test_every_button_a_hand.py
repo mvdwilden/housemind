@@ -195,17 +195,6 @@ async def test_what_is_new_names_what_housemind_may_now_operate(
     await hm.stop()
 
 
-async def test_the_lamps_day_says_you_with_a_button(tmp_path: Path) -> None:
-    """Vandaag met deze lamp: the hall lamp switched on with the evening button says "Jij, met
-    een knop"; switched off on the wall itself, "Jij, met de hand"."""
-    hm, _clock, ha = await _start(tmp_path, {EVENING: EVENING_CONFIG})
-    await ha.press("on")
-    await ha.simulate("light.hall", "off", by=Source.PHYSICAL)
-    day = views._lamp_today(hm, "nl", "light.hall")["events"]
-    assert [e["who"] for e in day][-2:] == ["Jij, met een knop", "Jij, met de hand"]
-    await hm.stop()
-
-
 async def test_a_button_never_loosens_safety(tmp_path: Path) -> None:
     """A remote that arms and disarms the alarm and locks and unlocks the front door is the
     hand too – but HouseMind itself still never disarms the alarm and never opens the lock."""

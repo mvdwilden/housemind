@@ -13,6 +13,16 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.48 – 16-12-2026
+
+You switch the levels on or off per lamp, and the minutes until off now always go first, also when someone turned the lamp on by hand.
+
+- At the top of the Levels window is one switch. On: what you set goes before what HouseMind learned. Off: HouseMind chooses by itself, as it learned. What you set is kept.
+- If someone turned a lamp on by hand in an empty room, it sometimes stayed on for half an hour. Now it goes off after the minutes you chose for the lamp.
+- The window is simpler: Today with this lamp, Show all four and Let HouseMind learn it are gone. At the bottom are only Back to start values and Save.
+- After Save, Saved shows briefly at the top right, as everywhere.
+- After the update you don't need to set anything again: lamps you already set are on.
+
 ## 0.4.47 – 14-12-2026
 
 While the house sleeps, a lamp or switch that cannot dim no longer gives full light when a lamp in the room goes on dimmed.

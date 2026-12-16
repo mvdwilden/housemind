@@ -122,6 +122,9 @@ class GateState:
     paused_until: datetime | None = None
     paused_domains: dict[str, datetime] = field(default_factory=dict)
     people_win_until: dict[str, datetime] = field(default_factory=dict)
+    # When a person's hand last changed each device: a lamp with standen on and minutes of its
+    # own goes off that many minutes after the hand, once its room is empty (16-12-2026).
+    hand_at: dict[str, datetime] = field(default_factory=dict)
     # Lamps a signal uses (E3.52): the alarm's colour, the doorbell's blink. HouseMind keeps off
     # them while it lasts; nobody's doing, so it teaches nothing and holds no room.
     signal_until: dict[str, datetime] = field(default_factory=dict)
@@ -477,8 +480,10 @@ class SafetyGate:
                 win_until = self.state.people_win_until.get(one)
                 # A lamp on the day's rhythm that nobody chose a colour for (E5.9): switched
                 # on with a plain "on" it is someone's lamp, and still only gets the day's colour.
+                # A lamp with standen on and minutes of its own (E5.4): its wait goes before the
+                # hand – the rule counts those minutes from the hand too (16-12-2026).
                 released = (
-                    (leaving and one in self.state.released)
+                    (leaving and (one in self.state.released or "own_wait" in request.facts))
                     or (coming_in and one in self.state.come_in)
                     or bool(request.facts.get("day_rhythm"))
                     or goodnight

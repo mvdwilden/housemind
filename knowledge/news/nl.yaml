@@ -1,5 +1,13 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.48":
+  one: "Per lamp zet je de standen aan of uit, en de minuten tot uit gaan nu altijd voor, ook als iemand de lamp met de hand aandeed."
+  list:
+    - "Bovenaan het venster Standen staat één schakelaar. Aan: wat je instelt gaat voor wat HouseMind leerde. Uit: HouseMind kiest zelf, zoals hij leerde. Wat je instelde, blijft bewaard."
+    - "Deed iemand een lamp met de hand aan in een lege ruimte, dan bleef hij soms een half uur aan. Nu gaat hij uit na de minuten die je bij de lamp koos."
+    - "Het venster is eenvoudiger: Vandaag met deze lamp, Laat alle vier zien en Laat HouseMind het leren zijn weg. Onderaan staan alleen Terug naar startwaarden en Bewaren."
+    - "Na Bewaren staat kort Bewaard rechtsboven, zoals overal."
+    - "Na de update hoef je niets opnieuw in te stellen: lampen die je al instelde, staan aan."
 "0.4.47":
   one: "Slaapt het huis, dan geeft een lamp of schakelaar die niet kan dimmen geen vol licht meer als er in de ruimte een lamp gedimd aangaat."
   list:

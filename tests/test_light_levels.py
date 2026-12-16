@@ -377,26 +377,3 @@ async def test_the_card_asks_for_the_room_and_says_what_each_lamp_gets(tmp_path:
     assert pct(ha, "light.living_ceiling") == 15
     assert ha.states["light.living_plain"].state == "on"
     await hm.stop()
-
-
-# -- vandaag met deze lamp (E5.19) -----------------------------------------------------------
-
-
-async def test_the_lamps_day_says_what_happened_and_who_went_first(tmp_path: Path) -> None:
-    hm, clock, ha = await calm_evening(tmp_path)
-    await hm.levels_save("light.living_reading", STEEP.to_json())
-    await until(clock, hm, local(19, 22, 16))  # the calm evening: Gedimd, its own 4%
-    await clock.advance(60)
-    await ha.simulate("light.living_reading", "on", {"brightness": 23})  # by hand, about 9%
-    rows = {r["id"]: r for r in views.devices(hm, "nl")}
-    today = rows["light.living_reading"]["levels"]["today"]
-    events = today["events"]
-    assert [e["who"] for e in events] == [
-        "Jij, met de hand",
-        "Rustige avond voor het slapen: Gedimd",
-        "Jij, met de hand",
-    ], events
-    assert [e["what"] for e in events] == ["Aan", "Zachter", "Feller"]
-    assert events[1]["pct"] == 4 and events[2]["pct"] == 9
-    assert today["since"] is not None  # HouseMind started today: it says since when
-    await hm.stop()

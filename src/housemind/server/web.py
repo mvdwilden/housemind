@@ -2140,21 +2140,33 @@ class Session:
             await hm.levels_release(lamp)
             return
         if do == "save" and isinstance(lamp, str):
-            # One Bewaren for the whole window (E5.18): the standen – after Terug naar
-            # startwaarden back to where they come from – and the wait before off, if it
-            # changed. What could not be kept is said, never 'Bewaard.' for it.
-            if data.get("reset") is True and lamp in hm.model.entities:
-                await hm.levels_reset(lamp)
-                stands = True
+            # One Bewaren for the whole window (E5.18): standen on or off (16-12-2026) – off
+            # keeps what was set for later –, the standen and the wait before off. Only
+            # "Bewaard.", briefly at the top, as everywhere (E11.25); what could not be kept is
+            # said, never 'Bewaard.' for it.
+            on = data.get("on")
+            if on is False:
+                stands = await hm.levels_use(lamp, False)
+                wait = None
             else:
-                stands = await hm.levels_save(lamp, data.get("levels"))
-            wait = await hm.off_wait_save(lamp, data.get("wait")) if "wait" in data else None
-            if stands:
-                key = "ui.stands.saved_not_wait" if wait is False else "ui.stands.saved"
-            else:
-                key = "ui.stands.not_saved_wait_kept" if wait else "ui.stands.not_saved"
+                if data.get("reset") is True and lamp in hm.model.entities:
+                    await hm.levels_reset(lamp)  # a screen from before the switch
+                    stands = True
+                else:
+                    stands = await hm.levels_save(lamp, data.get("levels"))
+                wait = await hm.off_wait_save(lamp, data.get("wait")) if "wait" in data else None
+                if on is True and (stands or wait):
+                    await hm.levels_use(lamp, True)
             self._answered = True
-            await self.send({"type": "saved", "text": hm.languages.text(self.lang, key)})
+            if stands and wait is not False:
+                text = hm.languages.text(self.lang, "ui.saved")
+                await self.send({"type": "saved", "text": text, "brief": True})
+            else:
+                if stands:
+                    key = "ui.stands.saved_not_wait"
+                else:
+                    key = "ui.stands.not_saved_wait_kept" if wait else "ui.stands.not_saved"
+                await self.send({"type": "saved", "text": hm.languages.text(self.lang, key)})
         elif do == "reset" and isinstance(lamp, str):
             await hm.levels_reset(lamp)
         elif do == "wait" and isinstance(lamp, str):

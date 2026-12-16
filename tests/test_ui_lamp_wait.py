@@ -1,8 +1,9 @@
 """Uit na … zonder beweging, in a real browser (E5.4, E5.18): in Brein › Apparaten each lamp's
 row says how long it waits once nobody is there, and the lamp's window has a slider from 0 to
-30 minutes; "Laat HouseMind het leren" gives it back. Like everything in the window it is kept
-only with the one Bewaren; closing without it keeps nothing. Where the values and the colour
-come from is one short block at the top.
+30 minutes with the standen on; switching them off gives it back to what the room learned
+(16-12-2026). Like everything in the window it is kept only with the one Bewaren; closing
+without it keeps nothing. Where the values and the colour come from is one short block, before
+the four standen.
 
 Runs only on request, like tests/test_ui.py: ``uv run pytest -m ui tests/test_ui_lamp_wait.py``
 (needs a built frontend and ``uv run playwright install chromium`` once)."""
@@ -50,9 +51,10 @@ SLIDE = """async (minutes) => {
   input.dispatchEvent(new Event("input", { bubbles: true }));
   await new Promise((r) => setTimeout(r, 900));
 }"""
-LEARN = """async () => {
-  document.querySelector("div.levels .wait button").click();
-  await new Promise((r) => setTimeout(r, 900));
+# Standen gebruiken: the switch at the top of the window (16-12-2026).
+SWITCH = """async () => {
+  document.querySelector("div.levels .use input[role=switch]").click();
+  await new Promise((r) => setTimeout(r, 300));
 }"""
 SAVE = """async () => {
   document.querySelector("div.levels .buttons button.primary").click();
@@ -62,8 +64,9 @@ TOP = """() => {
   const levels = document.querySelector("div.levels");
   const from = levels.querySelector(".from");
   const kids = [...levels.children];
+  const first = kids.indexOf(levels.querySelector(".stand"));
   const last = levels.lastElementChild.classList.contains("buttons");
-  return [from?.textContent ?? "", kids.indexOf(from), last];
+  return [from?.textContent ?? "", kids.indexOf(from) < first, last];
 }"""
 
 
@@ -113,13 +116,15 @@ async def test_a_lamps_wait_is_set_with_a_slider_and_given_back(
         assert await page.evaluate(ROW, LAMP) == "Uit na 20 min zonder beweging · startwaarde"
 
         await page.evaluate(OPEN, LAMP)
+        await page.evaluate(SWITCH)  # a lamp nobody set: its standen on first
         await page.wait_for_selector("div.levels .wait input[type=range]")
         text = await page.evaluate(WAIT)
         assert "Uit als er niemand meer is" in text and "startwaarde voor deze ruimte" in text
+        assert "20 min" in text  # the slider starts at what the room has now
 
-        # One block at the top says where the values and the colour come from; nothing below.
-        top, place, last = await page.evaluate(TOP)
-        assert "Startwaarden: Gedimd 15% en warm" in top and place == 1, (top, place)
+        # One block says where the values and the colour come from, before the four standen.
+        top, before, last = await page.evaluate(TOP)
+        assert "Startwaarden: Gedimd 15% en warm" in top and before is True, (top, before)
         assert last is True, last
         if SHOTS:
             await page.screenshot(path=f"{SHOTS}/standen-boven.png")
@@ -128,7 +133,7 @@ async def test_a_lamps_wait_is_set_with_a_slider_and_given_back(
         await page.evaluate(SLIDE, 0)
         assert hm.light_levels.off_wait(LAMP) is None
         text = await page.evaluate(WAIT)
-        assert "Meteen" in text and "Laat HouseMind het leren" in text
+        assert "Meteen" in text and "Laat HouseMind het leren" not in text
         await page.evaluate(SAVE)
         assert hm.light_levels.off_wait(LAMP) == 0
         await page.evaluate(SLIDE, 4)
@@ -142,13 +147,6 @@ async def test_a_lamps_wait_is_set_with_a_slider_and_given_back(
             await page.wait_for_timeout(300)
             await page.screenshot(path=f"{SHOTS}/uit-na-minuten.png")
 
-        # Back to what the house teaches, with Bewaren.
-        await page.evaluate(LEARN)
-        assert "Laat HouseMind het leren" not in await page.evaluate(WAIT)
-        assert hm.light_levels.off_wait(LAMP) == 4
-        await page.evaluate(SAVE)
-        assert hm.light_levels.off_wait(LAMP) is None
-
         # On a phone the slider fits the window.
         await page.set_viewport_size({"width": 390, "height": 844})
         box = await page.evaluate(
@@ -156,4 +154,11 @@ async def test_a_lamps_wait_is_set_with_a_slider_and_given_back(
                          .getBoundingClientRect(); return [r.left, r.right, window.innerWidth]; }"""
         )
         assert box[0] >= 0 and box[1] <= box[2] and box[1] - box[0] > 100, box
+
+        # Back to what the house teaches: the standen off, with Bewaren.
+        await page.evaluate(SWITCH)
+        assert not await page.evaluate(WAIT)
+        assert hm.light_levels.off_wait(LAMP) == 4
+        await page.evaluate(SAVE)
+        assert hm.light_levels.off_wait(LAMP) is None
         await browser.close()

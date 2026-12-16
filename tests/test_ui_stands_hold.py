@@ -44,6 +44,11 @@ OPEN = """async (id) => {
   await new Promise((r) => setTimeout(r, 800));
 }"""
 TEXT = """() => document.querySelector("div.levels")?.textContent ?? \"\""""
+# Standen gebruiken: the switch at the top of the window (16-12-2026).
+SWITCH = """async () => {
+  document.querySelector("div.levels .use input[role=switch]").click();
+  await new Promise((r) => setTimeout(r, 300));
+}"""
 TRY = """async (stand) => {
   document.querySelectorAll("div.levels .stand .head button")[stand].click();
   await new Promise((r) => setTimeout(r, 800));
@@ -99,6 +104,7 @@ async def test_the_window_holds_its_lamp_until_it_closes(
         await page.evaluate(CLICK, ["nav button", t("tabs.brain")])
         await page.evaluate(CLICK, ["main button", t("ui.brain.tab.devices")])
         await page.evaluate(OPEN, LAMP)
+        await page.evaluate(SWITCH)  # a lamp nobody set: its standen on first
         await page.wait_for_selector(".levels .stand")
 
         # No tick box for the other lamp of the same type; what the window does, in words.

@@ -40,6 +40,11 @@ OPEN = """async (id) => {
   await new Promise((r) => setTimeout(r, 800));
 }"""
 TEXT = """() => document.querySelector("div.levels")?.textContent ?? \"\""""
+# Standen gebruiken: the switch at the top of the window (16-12-2026).
+SWITCH = """async () => {
+  document.querySelector("div.levels .use input[role=switch]").click();
+  await new Promise((r) => setTimeout(r, 300));
+}"""
 # Move the brightness slider of one stand, as a finger does.
 SLIDE = """async ([stand, value]) => {
   const row = document.querySelectorAll("div.levels .stand")[stand];
@@ -98,6 +103,7 @@ async def test_one_proef_sliders_to_100_and_always_on(house: tuple[str, HouseMin
         await page.evaluate(CLICK, ["nav button", t("tabs.brain")])
         await page.evaluate(CLICK, ["main button", t("ui.brain.tab.devices")])
         await page.evaluate(OPEN, LAMP)
+        await page.evaluate(SWITCH)  # a lamp nobody set: its standen on first
         await page.wait_for_selector(".levels .stand")
 
         # One kind of Proef: none for the whole room under the window.

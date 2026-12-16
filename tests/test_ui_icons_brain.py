@@ -111,6 +111,8 @@ async def test_brain_and_the_logbook_show_what_they_are_about(
         # Apparaten › Standen of a lamp: each stand the lamp with its percentage in it.
         await page.evaluate(CLICK, ["main button", t("ui.brain.tab.devices")])
         await page.evaluate(CLICK, ["main button", t("ui.stands.button")])
+        await page.wait_for_selector("div.levels .use input[role=switch]")
+        await page.click("div.levels .use input[role=switch]")  # its standen on first
         await page.wait_for_selector(".stand-lamp svg text")
         assert await page.evaluate(NUMBERS) == ["15", "35", "60", "100"]
         if SHOTS:

@@ -56,7 +56,6 @@ from housemind.world.occupancy import ZONE_SETTLE_S
 from housemind.world.world import World, WorldState
 
 if TYPE_CHECKING:
-    from housemind.brain.lampday import LampDay
     from housemind.runtime import ActionListener, Paths, Status
 
 _LOGGER = logging.getLogger(__name__)
@@ -139,7 +138,6 @@ class ThinkingPart(Part):
         _action_listeners: list[ActionListener]
         _reactions_unsaved: bool
         knows: int
-        lamp_day: LampDay
         _active: dict[str, Emergency]
 
         def _own_step(
@@ -636,10 +634,6 @@ class ThinkingPart(Part):
         if change.entity_id.startswith("climate."):
             await self._heat_cool_change(change, now)  # before: a setpoint is only a detail
         self._daylight_saw(change, now)  # before: a dimmer on the wall is only a detail (E5.9)
-        # Vandaag met deze lamp (E5.19): what it did and who went first.
-        self.lamp_day.saw(
-            change, (r.decision for r in self.recent.values()), now, self.model.groups
-        )
         if (
             change.source is Source.PHYSICAL
             and change.old is not None
@@ -1273,6 +1267,7 @@ class ThinkingPart(Part):
         self.gate.state.people_win_until[change.entity_id] = self.clock.now() + timedelta(
             hours=hours
         )
+        self.gate.state.hand_at[change.entity_id] = self.clock.now()
         self.gate.state.released.discard(change.entity_id)
         self.gate.state.come_in.discard(change.entity_id)
         # From afar, or a button that puts all lamps out: a presence sensor sees nobody here, so
@@ -1353,7 +1348,6 @@ class ThinkingPart(Part):
             ),
         )
         self.recent[decision_id] = Recent(decision_id, decision, previous, ms=ms)
-        self.lamp_day.decided(decision, self.model.groups)  # its lamp may have changed already
         if decision.executed and decision.request.facts.get("test"):
             await self._test_recorded(decision, previous)  # what a testkwartier puts back
         for old in list(self.recent)[:-50]:

@@ -58,6 +58,9 @@
 
   type SheetName = "none" | "preferences" | "pause" | "help" | "settings" | "about" | "room" | "readiness" | "orb" | "tidy" | "show";
   let sheet = $state<SheetName>("none");
+  // A window of Brein itself is open (Standen, Temperaturen): "Bewaard." and short messages go
+  // into it, as into the windows here (E11.3, E11.25).
+  let innerSheet = $state(false);
   let room = $state<Room | null>(null);
   let activeTab = $state("home");
   let view = $state<"cards" | "network">("cards"); // Huis opens with the cards, on every level (E11.29)
@@ -317,7 +320,7 @@
   const layers: Layers = $derived({
     emergency: snap?.orb === "emergency",
     vesta: conn.vesta.open,
-    sheet: sheet !== "none",
+    sheet: sheet !== "none" || innerSheet,
     introduction: Boolean(snap?.onboarding.person),
     tour: touring !== null,
     notices: notices.length,
@@ -661,6 +664,9 @@
               later={conn.data.later as Later | undefined}
               ontest={tabs.includes("test") ? () => { if (testAside) testOpen = true; else activeTab = "test"; } : undefined}
               tab={brainTab} ontab={pickBrainTab}
+              brief={briefShown && noticesAt === "sheet" && innerSheet ? brief : undefined}
+              foot={noticesAt === "sheet" && innerSheet && notices.length ? noticeStack : undefined}
+              onsheet={(opened) => (innerSheet = opened)}
               knowledge={conn.data.house_knowledge as HouseKnowledgeView | undefined} get={(w) => conn.get(w)} focus={brainFocus}
               onexclude={(ids) => { conn.send({ type: "house_setting", key: "excluded", value: ids }); setTimeout(() => conn.get("devices"), 300); }} />
           {:else if activeTab === "tidy"}
