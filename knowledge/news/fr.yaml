@@ -1,5 +1,13 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.51":
+  one: "Une lampe qui ne peut pas varier, comme un interrupteur, dit maintenant « allumée » au lieu de 100 %."
+  list:
+    - "Sur les cartes de Maison, une telle lampe dit « allumée » au lieu de « 100 % »."
+    - "Touche une pièce dans le réseau : il est écrit « lumière allumée » au lieu de « lumière 100 % »."
+    - "Si une lampe qui varie est aussi allumée, tu y vois son intensité."
+    - "Une lampe qui varie montre toujours son intensité, même à 100 %."
+    - "Après la mise à jour, tu n'as rien à reconfigurer."
 "0.4.50":
   one: "La lumière ne s'allume plus le matin pendant que tout le monde dort, le chien dans l'entrée n'a plus de lumière en journée non plus, et une lampe de placard sur Toujours allumée ne laisse plus une pièce dans le noir."
   list:

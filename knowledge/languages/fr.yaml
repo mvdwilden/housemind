@@ -661,6 +661,8 @@ ui:
     zone_bed: "n'allume jamais de lumière"
     empty: "Personne"
     light: "lumière {pct} %"
+    light_on: "lumière allumée"  # a lamp that cannot dim: on, not "100%" (18-12-2026)
+    lamp_on: "allumée"  # on a room's card, next to a lamp that cannot dim
     covers_closed: "rideaux fermés"
     lights_on: "Lumières allumées"
     more_lamps: "Encore {n} lampes allumées"

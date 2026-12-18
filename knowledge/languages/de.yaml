@@ -661,6 +661,8 @@ ui:
     zone_bed: "schaltet nie Licht ein"
     empty: Niemand da
     light: "Licht {pct} %"
+    light_on: "Licht an"  # a lamp that cannot dim: on, not "100%" (18-12-2026)
+    lamp_on: "an"  # on a room's card, next to a lamp that cannot dim
     covers_closed: "Vorhänge zu"
     lights_on: "Licht an"
     more_lamps: "Noch {n} Lampen an"

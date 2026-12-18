@@ -13,6 +13,16 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.51 – 18-12-2026
+
+A lamp that cannot dim, such as a switch, now says ‘on’ instead of 100%.
+
+- On the cards in Home such a lamp says ‘on’ instead of ‘100%’.
+- Tap a room in the network and it says ‘light on’ instead of ‘light 100%’.
+- If a lamp that dims is on as well, you see there how bright that one is.
+- A lamp that dims still shows how bright it is, also at 100%.
+- After the update you do not need to set anything up again.
+
 ## 0.4.50 – 18-12-2026
 
 The light no longer comes on in the morning while everyone sleeps, the dog in the hall no longer gets light by day either, and a closet lamp on Always on no longer keeps a room dark.

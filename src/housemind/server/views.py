@@ -606,7 +606,7 @@ def rooms(hm: HouseMind, lang: str, level: int) -> list[dict[str, Any]]:
         occupancy = snap.occupancy.get(area.id)
         occupied = bool(occupancy and occupancy.occupied)
         devices = []
-        lights_on: list[float] = []
+        lights_on: list[float | None] = []  # how bright; None: a lamp that is only on or off
         # Only what measures the room (E7.4): not a socket's or a chip's own warmth.
         temperature = hm.temperatures.of_room(area.id, hm.world.states)
         covers_closed = covers_total = 0
@@ -619,7 +619,11 @@ def rooms(hm: HouseMind, lang: str, level: int) -> list[dict[str, Any]]:
             if entity.domain == "light" and state.state == "on" and entity.entity_id not in leds:
                 brightness = state.attributes.get("brightness")
                 lights_on.append(
-                    float(brightness) * 100 / 255 if isinstance(brightness, int | float) else 100.0
+                    None
+                    if icons.only_on_off(entity, state)
+                    else float(brightness) * 100 / 255
+                    if isinstance(brightness, int | float)
+                    else 100.0
                 )
             if entity.domain == "cover" and entity.device_class not in NOT_WINDOW_COVERS:
                 covers_total += 1
@@ -657,7 +661,13 @@ def rooms(hm: HouseMind, lang: str, level: int) -> list[dict[str, Any]]:
         else:
             parts = [t(lang, "ui.room.occupied" if occupied else "ui.room.empty")]
         if lights_on:
-            parts.append(t(lang, "ui.room.light", pct=round(max(lights_on))))
+            # How bright, of the lamps that dim; a lamp that is only on or off says "on".
+            dimmed = [pct for pct in lights_on if pct is not None]
+            parts.append(
+                t(lang, "ui.room.light", pct=round(max(dimmed)))
+                if dimmed
+                else t(lang, "ui.room.light_on")
+            )
         if covers_total and covers_closed == covers_total:
             parts.append(t(lang, "ui.room.covers_closed"))
         if temperature is not None:
@@ -696,7 +706,7 @@ def _active(devices: list[dict[str, Any]]) -> list[dict[str, Any]]:
     what plays or runs – each as its icon and what that shows."""
     on = [d for d in devices if d["on"] and not d["kind"] and d["domain"] != "cover"]
     on.sort(key=lambda d: (d["icon"] != "lamp", -(d.get("pct") or 0), d["name"]))
-    keys = ("icon", "pct", "closed", "level")
+    keys = ("icon", "pct", "onOff", "closed", "level")
     return [{k: d[k] for k in keys if k in d} | {"name": d["name"]} for d in on]
 
 

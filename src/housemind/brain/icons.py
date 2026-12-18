@@ -250,16 +250,37 @@ def area_icon(area: Area, role: str | None) -> str:
     return from_ha(area.icon) or ROLE_ICONS.get(role or "", "room")
 
 
+def only_on_off(entity: Entity, state: Any) -> bool:
+    """Whether a lamp can only be on or off, not dim (18-12-2026): a switch or plug that is a
+    lamp, or a light without brightness – its own colour modes say so, or it is on without one.
+    A brightness it reports goes first. Then "100%" says nothing: it is simply on."""
+    if entity.domain != "light":
+        return True
+    attrs = state.attributes if state is not None else {}
+    if isinstance(attrs.get("brightness"), int | float):
+        return False
+    modes = attrs.get("supported_color_modes")
+    if isinstance(modes, list | tuple) and modes and all(m == "onoff" for m in modes):
+        return True
+    return state is not None and state.state == "on"
+
+
 def with_state(icon: str, entity: Entity, state: Any) -> dict[str, Any]:
-    """What the icon shows of the state now: a lamp's brightness in percent, a closed
-    curtain, a shutter's part closed, an open lock or door."""
+    """What the icon shows of the state now: a lamp's brightness in percent – or that it is on,
+    for a lamp that cannot dim (``onOff``) – a closed curtain, a shutter's part closed, an open
+    lock or door."""
     out: dict[str, Any] = {"icon": icon}
     if state is None:
         return out
     value, attrs = state.state, state.attributes
     if icon == "lamp" and value == "on":
         brightness = attrs.get("brightness")
-        out["pct"] = round(brightness * 100 / 255) if isinstance(brightness, int | float) else 100
+        if only_on_off(entity, state):
+            out.update(pct=100, onOff=True)  # full, and its word says "on" (18-12-2026)
+        else:
+            out["pct"] = (
+                round(brightness * 100 / 255) if isinstance(brightness, int | float) else 100
+            )
     elif icon == "curtains" and value == "closed":
         out["icon"] = "curtains_closed"
     elif icon == "shutter":

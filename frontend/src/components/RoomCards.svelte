@@ -1,7 +1,7 @@
 <script lang="ts">
   // The rooms as cards, per floor of Home Assistant (E11.29): a drawing of the room as it is now
   // – with its light, its curtains and someone in it (E11.55) – with its name, a lamp per lamp
-  // that is on with how bright (E11.14), and one line that says the same in words. Someone there
+  // that is on with how bright – or "aan" for one that cannot dim (18-12-2026) (E11.14), and one line that says the same in words. Someone there
   // gives the card a bright edge. The floor plan said this too; it is gone (139).
   import type { Floor, Room } from "../lib/types";
   import type { T } from "../lib/ui";
@@ -47,7 +47,7 @@
                   {#if lamps.length || room.lightsOn}
                     <span class="lamps">
                       {#each lamps.slice(0, LAMPS) as lamp, i (i)}
-                        <span class="lamp" title={lamp.name}><DeviceIcon name="lamp" size={16} pct={lamp.pct} />{#if lamp.pct != null}<span class="mono">{lamp.pct}%</span>{/if}</span>
+                        <span class="lamp" title={lamp.name}><DeviceIcon name="lamp" size={16} pct={lamp.pct} />{#if lamp.onOff}<span class="mono">{t("ui.room.lamp_on")}</span>{:else if lamp.pct != null}<span class="mono">{lamp.pct}%</span>{/if}</span>
                       {/each}
                       {#if lamps.length > LAMPS}
                         <span class="more mono" title={t("ui.room.more_lamps", { n: lamps.length - LAMPS })}>+{lamps.length - LAMPS}</span>

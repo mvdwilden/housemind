@@ -8,6 +8,7 @@ import type { Texts } from "./i18n";
 export interface IconLook {
   icon?: string;
   pct?: number;
+  onOff?: boolean; // a lamp that cannot dim: it says "on", not "100%" (18-12-2026)
   level?: number;
   closed?: number;
 }
