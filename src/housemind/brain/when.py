@@ -839,7 +839,7 @@ class When:
         self._lamps(said, area_id)
         ramp = float(params.get("ramp_minutes", 20))
         said.fill["ramp"] = self._minutes(ramp)
-        self._usual_times("wake", said, "when.on_day")
+        said.fill["time"] = ""  # only for a phone's alarm, never at the usual time (E3.46)
         steps = ", ".join(self._stand(float(p)) for p in params.get("steps_pct", []))
         said.note(lambda: self.t("when.detail.ramp", minutes=f"{ramp:g}", steps=steps))
         said.note(lambda: self.t("when.detail.alarm"))

@@ -73,6 +73,9 @@ ROBOT_RUNNING = frozenset({"cleaning", "returning"})
 PET_PERSON_S = 120.0
 PET_HAND_S = 900.0
 PET_ARRIVAL_S = 300.0
+# What a sensor saw only as the pet this long while it was quiet stays the pet when the house
+# wakes (18-12-2026); a presence that began just before is perhaps who woke the house.
+PET_HELD_S = 600.0
 OFFLINE = frozenset({"unavailable", "unknown"})
 # More people at home than phones say (30-11-2026): rooms each seen by a presence sensor of
 # their own, at the same time for this long, are each someone – longer than a sensor stays on
@@ -121,6 +124,10 @@ class AreaSignals:
     last_start: datetime | None = None
     # A room where pets may be (E3.36): until when what its sensors see is a person's.
     person_until: datetime | None = None
+    # Since when the presence here is only the pet's, while the house slept or nobody was home:
+    # when the house wakes it stays the pet's until the sensor sees nobody (18-12-2026: the dog
+    # kept the hall lit).
+    pet_since: datetime | None = None
     # A small room with one door (E3.27): what its door says, and since when, and its lamps that
     # are on – when the last goes out, nobody stays in the dark behind its door.
     box: str | None = None
@@ -626,17 +633,36 @@ class OccupancyModel:
         """Whether what the sensors see in this room is perhaps only the pet (E3.36): a
         room where pets may be, while the house sleeps or nobody is home (``quiet``), with no
         sign of a person. A sign makes the room a person's for two minutes, and longer while
-        someone keeps walking there."""
-        if area_id not in self.pet_areas or not quiet:
+        someone keeps walking there. The pet that lay here a while when it was quiet is still the
+        pet when the house wakes up: until its sensor sees nobody, only a sign of a person here
+        makes it someone. A presence that began just before the house woke is perhaps the one
+        who woke it: someone."""
+        if area_id not in self.pet_areas:
             return False
         signals = self.areas.get(area_id)
         if signals is None:
+            return False
+        seen = bool(signals.presence_on or signals.general_on)
+        if not seen:
+            signals.pet_since = None  # nobody there any more: who comes next is new
+        since = signals.pet_since
+        held = since is not None and (now - since).total_seconds() >= PET_HELD_S
+        if not quiet and held and self._person_sign(area_id, signals, now, arrived, indoors, True):
+            held = False  # a person here now: what the sensor sees is theirs too
+        if not quiet and not held:
+            signals.pet_since = None  # awake: a presence that just began is perhaps who woke
             return False
         if self._person_sign(area_id, signals, now, arrived, indoors):
             until = now + timedelta(seconds=PET_PERSON_S)
             if signals.person_until is None or signals.person_until < until:
                 signals.person_until = until
-        return signals.person_until is None or now > signals.person_until
+        only = signals.person_until is None or now > signals.person_until
+        if quiet:
+            if not (only and seen):
+                signals.pet_since = None
+            elif signals.pet_since is None:
+                signals.pet_since = now
+        return only
 
     def people_apart(self, now: datetime, indoors: frozenset[str] | None = None) -> int:
         """At least how many people are in the house now, by its sensors (30-11-2026): rooms
@@ -695,12 +721,14 @@ class OccupancyModel:
         now: datetime,
         arrived: datetime | None,
         indoors: frozenset[str] | None,
+        here: bool = False,
     ) -> bool:
         """A sign that a person is here, not a pet (E3.36): a camera saw a person here, or a
         person switched something here. Where a camera here tells a person from an animal and
         works, that is all: the camera decides. Without one only a strong sign counts: a
         resident just came home, a door or window opened, or someone began to move in a room
-        people walk through (coming down the stairs) – not someone stirring in another room."""
+        people walk through (coming down the stairs) – not someone stirring in another room.
+        ``here``: only a sign in this room itself, not someone walking elsewhere."""
 
         def within(at: datetime | None, seconds: float) -> bool:
             return at is not None and (now - at).total_seconds() <= seconds
@@ -717,7 +745,7 @@ class OccupancyModel:
             return False  # the camera here saw no person: only the pet
         if within(arrived, PET_ARRIVAL_S) or within(signals.last_door, PET_PERSON_S):
             return True
-        return any(
+        return not here and any(
             within(other.last_door, PET_PERSON_S)
             or (other_id in self.ways and within(other.last_start, PET_PERSON_S))
             for other_id, other in self.areas.items()

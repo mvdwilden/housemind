@@ -544,6 +544,7 @@ class HouseMind(
         self._briefing_data: tuple[datetime, list[dict[str, Any]], list[dict[str, Any]]] | None = (
             None
         )
+        self._briefing_weather: str | None = None  # the weather source the briefing tells
 
     # -- lifecycle ----------------------------------------------------------------------
 
@@ -2290,8 +2291,8 @@ class HouseMind(
         country = self.config.country if self.config else None
         alarm = next_alarm(self.model, self.world.states, self._alarm_sensors, snapshot.now)
         found = self.rhythm.wake_for(day, day_type(day, country), alarm, local.tzinfo)
-        if found is None:
-            return
+        if found is None or found[1] != "alarm":
+            return  # only for a real alarm: the usual time is a guess (E3.46)
         at, source = found
         params = self.skill_params.get("wake_light", {})
         for area_id, role in sorted(self.area_roles.items()):

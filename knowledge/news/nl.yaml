@@ -1,5 +1,13 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.50":
+  one: "Het licht gaat 's ochtends niet meer aan terwijl iedereen slaapt, de hond in de hal krijgt ook overdag geen licht meer, en een kastlamp op Altijd aan houdt een ruimte niet meer donker."
+  list:
+    - "Licht om rustig wakker te worden komt nu alleen voor een wekker op je telefoon. Zonder wekker gaat er geen licht aan, ook niet op jullie gewone tijd van opstaan."
+    - "Zag de sensor in de hal 's nachts alleen het huisdier, dan blijft dat het huisdier als het huis wakker wordt, tot de sensor niemand meer ziet of er een mens in de hal is."
+    - "Een lamp op Altijd aan telt niet meer als licht dat iemand koos. Kom je in het donker binnen, dan gaan de andere lampen gewoon aan."
+    - "Zijn er meer weerbronnen, dan noemt de ochtendbriefing het weer van een bron die met zichzelf klopt. Zware regen met 0 mm regen telt niet."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.49":
   one: "Het huis gaat 's nachts weer slapen, en een huisdier in de hal krijgt geen licht meer als jullie naar bed gaan."
   list:

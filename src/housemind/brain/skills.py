@@ -706,6 +706,7 @@ class SkillEngine:
                 (st := states.get(e.entity_id)) is not None
                 and st.state == "on"
                 and not self._signalling(e.entity_id, now)
+                and self.standen().kept(e.entity_id) is None  # Altijd aan is nobody's light
                 for e in self._entities(other, "light")
             )
         ]
@@ -832,7 +833,9 @@ class SkillEngine:
         matter); None: every room."""
         requests: list[ActionRequest] = []
         wake = self.wake_at(world)
-        progress = self._waking(world, wake)
+        # Light wakes someone only for a real alarm: the usual time is a guess, and a guess
+        # never puts the light on while everyone still sleeps (E3.46, 18-12-2026).
+        progress = self._waking(world, wake) if wake is not None and wake[1] == "alarm" else None
         for area_id in self.model.areas if rooms is None else rooms:
             if area_id not in self.model.areas:
                 continue
@@ -1647,13 +1650,17 @@ class SkillEngine:
         nearby = self._open_lamps(area_id) if room else []
         shared = {e.entity_id for e in self._shared_lamps(area_id, world.now)} if room else set()
         mine = {e.entity_id for e in lights} | shared
-        # The colour of the alarm or the blink of the doorbell is no light on in the room (E3.52).
+        # The colour of the alarm or the blink of the doorbell is no light on in the room (E3.52),
+        # and neither is a lamp on Altijd aan: it burns whoever comes in, so the room is still
+        # dark for them (E5.31, 18-12-2026: the closet lamp kept the bedroom dark).
+        stands = self.standen()
         lamps_now = {
             e.entity_id
             for e in [*lights, *nearby]
             if (st := states.get(e.entity_id))
             and st.state == "on"
             and not self._signalling(e.entity_id, world.now)
+            and stands.kept(e.entity_id) is None
         }
         if any(not self._burns_apart(lamp, states, world.now) for lamp in lamps_now & mine):
             self._own_lit_at[key] = world.now

@@ -21,9 +21,9 @@ from housemind.brain.air import AirWatch, ppm_text
 from housemind.brain.briefing import (
     PARTS,
     agenda_line,
+    believable,
     findings,
     findings_line,
-    weather_entity,
     weather_line,
 )
 from housemind.brain.explain import Explainer
@@ -119,6 +119,7 @@ class VestaPart(Part):
         _arrivals: dict[str, tuple[datetime, str | None]]
         _asked: dict[tuple[str | None, str], datetime]
         _briefing_data: tuple[datetime, list[dict[str, Any]], list[dict[str, Any]]] | None
+        _briefing_weather: str | None
         _air: AirWatch | None
 
         def _calendars(self) -> list[str]: ...
@@ -231,8 +232,17 @@ class VestaPart(Part):
         assert self.world is not None
         if self._briefing_data and snapshot.now - self._briefing_data[0] < timedelta(minutes=30):
             return self._briefing_data[1], self._briefing_data[2]
-        weather = weather_entity(self.model, self.world.states)
-        forecast = await self.ha.daily_forecast(weather) if weather else []
+        # With more than one weather source: the first whose forecast for today agrees with
+        # itself – not simply the first by name (18-12-2026: "heavy rain" every morning).
+        picked: tuple[str, list[dict[str, Any]]] | None = None
+        for entity_id in sorted(e for e in self.world.states if e.startswith("weather.")):
+            found = await self.ha.daily_forecast(entity_id)
+            if picked is None or believable(found, snapshot.local):
+                picked = (entity_id, found)
+            if believable(found, snapshot.local):
+                break
+        self._briefing_weather = picked[0] if picked else None
+        forecast = picked[1] if picked else []
         start = snapshot.local.replace(hour=0, minute=0, second=0, microsecond=0)
         events: list[dict[str, Any]] = []
         for entity_id in self._calendars():
@@ -250,7 +260,7 @@ class VestaPart(Part):
         forecast, events = await self._briefing_reads(snapshot)
         lines: list[str] = []
         if "weather" in parts:
-            weather = weather_entity(self.model, self.world.states)
+            weather = self._briefing_weather
             current = self.world.states.get(weather) if weather else None
             line = weather_line(t, lang, forecast, current, snapshot.local, self.languages.unit)
             if line:

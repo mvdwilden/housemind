@@ -3445,9 +3445,9 @@ when:
     ask: "Ich frage, ob ich {lamps} sanft einschalten darf, auf {stand}, wenn jemand kommt, während das Haus schläft"
     would: "Ich würde {lamps} sanft einschalten, auf {stand}, wenn jemand kommt, während das Haus schläft"
   wake_light:
-    do: "Ich lasse {lamps} vor dem Aufstehen in {ramp} langsam heller werden{time}"
-    ask: "Ich frage am Abend davor, ob ich {lamps} vor dem Aufstehen langsam heller werden lassen darf{time}"
-    would: "Ich würde {lamps} vor dem Aufstehen in {ramp} langsam heller werden lassen{time}"
+    do: "Ich lasse {lamps} vor dem Wecker deines Telefons in {ramp} langsam heller werden"
+    ask: "Ich frage am Abend davor, ob ich {lamps} vor dem Wecker deines Telefons langsam heller werden lassen darf"
+    would: "Ich würde {lamps} vor dem Wecker deines Telefons in {ramp} langsam heller werden lassen"
   bedtime_dim:
     do: "Ich stelle {lamps} auf {stand}, {before} vor dem Schlafengehen{time}"
     ask: "Ich frage, ob ich {lamps} auf {stand} stellen darf, {before} vor dem Schlafengehen{time}"
@@ -3659,7 +3659,7 @@ when:
     day_rhythm_theirs: "Tagesrhythmus ‘{name}’: {low}–{high} %, {warm}–{white} K; das macht diese Gruppe selbst"
     dim: "vorher {seconds} s auf {stand}"
     ramp: "{minutes} min Anstieg: {steps}"
-    alarm: "der Wecker eines Telefons geht vor der üblichen Zeit"
+    alarm: "nur für den Wecker eines Telefons; ohne Wecker tue ich nichts, auch nicht zur üblichen Zeit"
     source: "Quelle: {what}"
     sure: "{hits} von {total} Mal richtig"
     answers: "{yes} von {total} Mal ja"

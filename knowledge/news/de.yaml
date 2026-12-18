@@ -1,5 +1,13 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.50":
+  one: "Das Licht geht morgens nicht mehr an, während alle schlafen, der Hund im Flur bekommt auch tagsüber kein Licht mehr, und eine Schranklampe auf Immer an lässt einen Raum nicht mehr dunkel."
+  list:
+    - "Licht zum sanften Aufwachen kommt jetzt nur für einen Wecker auf deinem Telefon. Ohne Wecker geht kein Licht an, auch nicht zu eurer üblichen Aufstehzeit."
+    - "Sah der Sensor im Flur nachts nur das Haustier, bleibt das das Haustier, wenn das Haus aufwacht, bis der Sensor niemanden mehr sieht oder ein Mensch im Flur ist."
+    - "Eine Lampe auf Immer an zählt nicht mehr als Licht, das jemand gewählt hat. Kommst du im Dunkeln herein, gehen die anderen Lampen ganz normal an."
+    - "Gibt es mehrere Wetterquellen, nennt das Morgenbriefing das Wetter einer Quelle, die mit sich selbst übereinstimmt. Starkregen mit 0 mm Regen zählt nicht."
+    - "Nach dem Update musst du nichts neu einrichten."
 "0.4.49":
   one: "Das Haus schläft nachts wieder, und ein Haustier im Flur bekommt kein Licht mehr, wenn ihr ins Bett geht."
   list:

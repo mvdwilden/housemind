@@ -64,7 +64,8 @@ async def test_the_day_ahead_moment_by_moment(tmp_path: Path) -> None:
     (around 16:30), the house goes to sleep (23:10, as usual), getting up tomorrow (6:50, a
     workday) and it gets light (around 8:25), in that order. At dusk the curtains close and the
     garden lamp goes on; at bedtime the lamps in the living room go to Gedimd and then out, the
-    thermostat to 17 °C and the garden lamp out again; getting up, the bedroom lamp comes on. A
+    thermostat to 17 °C and the garden lamp out again; getting up, the heating warms – and no
+    lamp comes on, for there is no alarm on a phone, only the usual time (E3.46). A
     new house only watches: 'Zou ik'. Nothing is switched, learned or kept, the house mode
     stays, and today's wake-up time is not fixed by looking ahead."""
     hm = await _ahead(tmp_path)
@@ -90,7 +91,7 @@ async def test_the_day_ahead_moment_by_moment(tmp_path: Path) -> None:
     assert "Woonkamer plafondlamp uitdoen." in _texts(bed)
     assert "Woonkamer thermostaat op 17 °C zetten." in _texts(bed)
     assert "Tuin lamp uitdoen." in _texts(bed)  # what it did at dusk is how the night begins
-    assert "Slaapkamer lamp aandoen." in _texts(wake)
+    assert not any("lamp" in text for text in _texts(wake))  # no light on a guess
     assert "Woonkamer gordijnen openen." in _texts(light)
     lines = [line for m in view["moments"] for line in m["lines"]]
     assert {line["chip"] for line in lines} == {"Zou ik"}

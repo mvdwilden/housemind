@@ -1,5 +1,13 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.50":
+  one: "La lumière ne s'allume plus le matin pendant que tout le monde dort, le chien dans l'entrée n'a plus de lumière en journée non plus, et une lampe de placard sur Toujours allumée ne laisse plus une pièce dans le noir."
+  list:
+    - "La lumière pour se réveiller en douceur ne vient plus que pour un réveil sur ton téléphone. Sans réveil, aucune lumière ne s'allume, pas même à votre heure habituelle de lever."
+    - "Si le capteur de l'entrée ne voyait que l'animal la nuit, cela reste l'animal quand la maison se réveille, jusqu'à ce que le capteur ne voie plus personne ou qu'une personne soit dans l'entrée."
+    - "Une lampe sur Toujours allumée ne compte plus comme une lumière choisie. Si tu entres dans le noir, les autres lampes s'allument comme d'habitude."
+    - "S'il y a plusieurs sources météo, le point du matin donne la météo d'une source cohérente avec elle-même. Une forte pluie avec 0 mm de pluie ne compte pas."
+    - "Après la mise à jour, tu n'as rien à reconfigurer."
 "0.4.49":
   one: "La maison s'endort de nouveau la nuit, et un animal dans l'entrée n'a plus de lumière quand vous allez vous coucher."
   list:

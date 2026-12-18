@@ -3441,9 +3441,9 @@ when:
     ask: "Ik vraag of ik {lamps} zacht mag aandoen, op {stand}, als iemand er komt terwijl het huis slaapt"
     would: "Ik zou {lamps} zacht aandoen, op {stand}, als iemand er komt terwijl het huis slaapt"
   wake_light:
-    do: "Ik laat {lamps} in {ramp} langzaam lichter worden voor het opstaan{time}"
-    ask: "Ik vraag de avond ervoor of ik {lamps} langzaam lichter mag laten worden voor het opstaan{time}"
-    would: "Ik zou {lamps} in {ramp} langzaam lichter laten worden voor het opstaan{time}"
+    do: "Ik laat {lamps} in {ramp} langzaam lichter worden voor de wekker van je telefoon"
+    ask: "Ik vraag de avond ervoor of ik {lamps} langzaam lichter mag laten worden voor de wekker van je telefoon"
+    would: "Ik zou {lamps} in {ramp} langzaam lichter laten worden voor de wekker van je telefoon"
   bedtime_dim:
     do: "Ik zet {lamps} op {stand}, {before} voor het slapengaan{time}"
     ask: "Ik vraag of ik {lamps} op {stand} mag zetten, {before} voor het slapengaan{time}"
@@ -3655,7 +3655,7 @@ when:
     day_rhythm_theirs: "dagritme ‘{name}’: {low}–{high}%, {warm}–{white} K; dat doet die groep zelf"
     dim: "eerst {seconds} s op {stand}"
     ramp: "{minutes} min oplopen: {steps}"
-    alarm: "de wekker van een telefoon gaat voor de gewone tijd"
+    alarm: "alleen voor de wekker van een telefoon; zonder wekker doe ik niets, ook niet op de gewone tijd"
     source: "bron: {what}"
     sure: "{hits} van de {total} keer goed"
     answers: "{yes} van de {total} keer ja"

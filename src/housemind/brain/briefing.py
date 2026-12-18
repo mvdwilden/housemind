@@ -13,6 +13,7 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
+from housemind.brain.rain import RAIN
 from housemind.core import degrees
 from housemind.core.degrees import CELSIUS
 from housemind.core.model import HouseModel, State
@@ -27,6 +28,24 @@ GARAGE_COVERS = {"garage", "gate"}
 def weather_entity(model: HouseModel, states: dict[str, State]) -> str | None:
     found = sorted(e for e in states if e.startswith("weather."))
     return found[0] if found else None
+
+
+def _today(forecast: list[dict[str, Any]], local: datetime) -> dict[str, Any] | None:
+    return next(
+        (day for day in forecast if str(day.get("datetime", ""))[:10] == local.date().isoformat()),
+        forecast[0] if forecast else None,
+    )
+
+
+def believable(forecast: list[dict[str, Any]], local: datetime) -> bool:
+    """Today's forecast agrees with itself (E10.11): rain on a day the same source expects
+    no rain at all is no forecast to go by – one source said "pouring" every day, with 0 mm
+    (18-12-2026)."""
+    day = _today(forecast, local)
+    if day is None:
+        return False
+    amount = day.get("precipitation")
+    return not (day.get("condition") in RAIN and isinstance(amount, int | float) and amount <= 0)
 
 
 def _number(value: Any) -> int | None:
@@ -46,10 +65,7 @@ def weather_line(
     local: datetime,
     unit: str = CELSIUS,
 ) -> str | None:
-    today = next(
-        (day for day in forecast if str(day.get("datetime", ""))[:10] == local.date().isoformat()),
-        forecast[0] if forecast else None,
-    )
+    today = _today(forecast, local)
     condition = (today or {}).get("condition") or (current.state if current else None)
     if not condition or condition in ("unknown", "unavailable"):
         return None

@@ -3444,9 +3444,9 @@ when:
     ask: "I ask whether I may turn on {lamps} softly, on {stand}, when someone comes there while the house sleeps"
     would: "I would turn on {lamps} softly, on {stand}, when someone comes there while the house sleeps"
   wake_light:
-    do: "I let {lamps} slowly get brighter over {ramp} before getting up{time}"
-    ask: "I ask the evening before whether I may let {lamps} slowly get brighter before getting up{time}"
-    would: "I would let {lamps} slowly get brighter over {ramp} before getting up{time}"
+    do: "I let {lamps} slowly get brighter over {ramp} before your phone's alarm"
+    ask: "I ask the evening before whether I may let {lamps} slowly get brighter before your phone's alarm"
+    would: "I would let {lamps} slowly get brighter over {ramp} before your phone's alarm"
   bedtime_dim:
     do: "I set {lamps} to {stand}, {before} before bedtime{time}"
     ask: "I ask whether I may set {lamps} to {stand}, {before} before bedtime{time}"
@@ -3658,7 +3658,7 @@ when:
     day_rhythm_theirs: "day's rhythm ‘{name}’: {low}–{high}%, {warm}–{white} K; that group does it itself"
     dim: "first {seconds} s on {stand}"
     ramp: "{minutes} min ramp: {steps}"
-    alarm: "a phone's alarm goes before the usual time"
+    alarm: "only for a phone's alarm; without an alarm I do nothing, not at the usual time either"
     source: "source: {what}"
     sure: "right {hits} of {total} times"
     answers: "yes {yes} of {total} times"

@@ -75,15 +75,18 @@ INDOORS = frozenset({"hall", "landing"})
 
 def test_a_presence_sensor_in_a_pet_room_is_no_one_while_the_house_sleeps() -> None:
     """The presence sensor in the hall sees the dog: while the house sleeps, or nobody is home,
-    that is no one – also an hour later. Awake in the evening it is someone, as before: a
-    person up late is someone, whatever the clock says."""
+    that is no one – also an hour later. Awake in the evening a presence that begins is
+    someone, as before: a person up late is someone, whatever the clock says. (The dog that
+    lay there all night stays the dog when the house wakes: test_wake_dog_closet_weather.)"""
     occ = OccupancyModel(_model(), pet_areas={"hall"})
     occ.update(_change("binary_sensor.hall_presence", "on"), T0)
     assert not occ.evaluate(T0, asleep=True, indoors=INDOORS)["hall"].occupied
     later = T0 + timedelta(hours=1)
     assert not occ.evaluate(later, asleep=True, indoors=INDOORS)["hall"].occupied
     assert not occ.evaluate(later, nobody_home=True, indoors=INDOORS)["hall"].occupied
-    assert occ.evaluate(later, asleep=False, indoors=INDOORS)["hall"].occupied
+    awake = OccupancyModel(_model(), pet_areas={"hall"})
+    awake.update(_change("binary_sensor.hall_presence", "on"), later)
+    assert awake.evaluate(later, asleep=False, indoors=INDOORS)["hall"].occupied
     # A room without pets is as it was.
     plain = OccupancyModel(_model())
     plain.update(_change("binary_sensor.hall_presence", "on"), T0)

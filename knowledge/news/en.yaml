@@ -1,5 +1,13 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.4.50":
+  one: "The light no longer comes on in the morning while everyone sleeps, the dog in the hall no longer gets light by day either, and a closet lamp on Always on no longer keeps a room dark."
+  list:
+    - "Light to wake up slowly now only comes for an alarm on your phone. Without an alarm no light comes on, not at your usual time to get up either."
+    - "If the sensor in the hall saw only the pet at night, that stays the pet when the house wakes up, until the sensor sees nobody or a person is in the hall."
+    - "A lamp on Always on no longer counts as light someone chose. Come into the dark and the other lamps go on as usual."
+    - "With more than one weather source, the morning briefing tells the weather of a source that agrees with itself. Heavy rain with 0 mm of rain does not count."
+    - "After the update you do not need to set anything up again."
 "0.4.49":
   one: "The house goes to sleep at night again, and a pet in the hall no longer gets light when you go to bed."
   list:
