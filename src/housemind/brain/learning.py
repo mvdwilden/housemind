@@ -1099,9 +1099,10 @@ class Learning:
     def usual_lights(self, area_id: str) -> set[str] | None:
         """The lamps people use in this room, and the ones an automation switched on there for
         people coming in (E5.30); None: nothing seen yet, so every lamp. An automation only
-        adds: it never makes a room of every lamp a room of a few."""
-        used = self.lights_used.get(area_id)
-        return (set(used) | self.taught_lamps.get(area_id, set())) if used else None
+        adds: it never makes a room of every lamp a room of a few. What is no lamp any more –
+        the switch people work a lamp with (E5.32) – is not one of them."""
+        used = {e for e in self.lights_used.get(area_id, ()) if self.is_lamp(e)}
+        return (used | self.taught_lamps.get(area_id, set())) if used else None
 
     # -- when it is dark enough, per room (E4.7, B-118) ----------------------------------
 

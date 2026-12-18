@@ -677,6 +677,7 @@ ui:
     appliance_start: "startet ein Gerät"
     lock: "Schloss"
     other_control: "Bedienung"
+    own_switch: "euer eigener Schalter"  # they work another lamp with it (E5.32)
     air_temperature: "misst die Luft"
     humidity: "misst die Feuchte"
     co2: "misst CO₂"
@@ -1538,6 +1539,7 @@ ui:
     room_note: "Die Art eines Raums bestimmt, was HouseMind dort macht. Darum zählt sie erst nach Stimmt."
     switch_note: "Ich schaue zu und lerne daraus als {what}. Erst nach Stimmt schlage ich etwas vor oder mache es selbst."
     switch_note_other: "Keine Lampe: Ich behandle es als normalen Schalter."
+    switch_note_own: "Damit bedient ihr eine andere Lampe. Deshalb zeige ich ihn nicht als Lampe und schalte ihn nie selbst um. Hängt am Schalter selbst auch eine Lampe? Dann wähle ‚eine Lampe‘ bei Etwas anderes…"  # E5.32
     function_note: "Was HouseMind weniger tun lässt, etwa eine Einstellung oder eine Status-LED, zählt sofort. Eine Bedienung oder eine Messung des Raums zählt sofort zum Zuschauen und erst nach Stimmt, um etwas vorzuschlagen oder selbst zu tun."
     device_yes: "Stimmt, alles"
     choose_function: "Wähle, was es ist"

@@ -75,6 +75,7 @@ FUNCTION_ICONS = {
     "air_quality": "air", "light_level": "sun", "outside_light": "sun", "weather": "sun",
     "presence": "presence", "motion": "motion", "opening": "door", "safety": "smoke",
     "battery": "battery", "water_temperature": "boiler", "appliance_power": "plug",
+    "own_switch": "switch",
 }  # fmt: skip
 FINER = {
     "cover": {"blind": "shutter", "shade": "shutter", "shutter": "shutter", "awning": "shutter",
@@ -220,8 +221,8 @@ class Icons:
 
     def _choose(self, entity: Entity, function: str | None, device_name: str | None) -> Choice:
         chosen = from_ha(entity.icon)
-        if chosen is not None:
-            return Choice(chosen, "ha")
+        if chosen is not None and not (function == "own_switch" and chosen == "lamp"):
+            return Choice(chosen, "ha")  # never a lamp for a switch that gives no light (E5.32)
         domain, kind = entity.domain, entity.device_class
         named = None
         if (function in BY_NAME) or (function in (None, "unknown") and domain in NAMED_DOMAINS):

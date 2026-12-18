@@ -1,5 +1,14 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.53":
+  one: "Un interrupteur avec lequel vous commandez une autre lampe n'est plus montré comme une lampe."
+  list:
+    - "Si tu actionnes un interrupteur et qu'une automatisation commande alors une autre lampe, HouseMind sait maintenant que l'interrupteur lui-même n'éclaire pas."
+    - "Sur la carte, dans la ligne de la pièce et sur le dessin, il ne compte plus. Tu ne vois que la lampe vraiment allumée."
+    - "Dans les appareils et dans la fenêtre de la pièce, il s'appelle « votre propre interrupteur ». HouseMind ne l'actionne jamais lui-même et ne pose plus de question à son sujet."
+    - "Si tu dis à Vesta d'éteindre les lampes, elle ne touche pas à cet interrupteur."
+    - "Y a-t-il aussi une lampe sur l'interrupteur lui-même ? Choisis alors, dans Cerveau › Ce que je sais, « Autre chose… » puis « une lampe »."
+    - "Après la mise à jour, tu n'as rien à reconfigurer."
 "0.4.52":
   one: "Quand une lampe derrière un interrupteur est allumée dans une pièce, cette pièce dit maintenant aussi « lumière allumée »."
   list:

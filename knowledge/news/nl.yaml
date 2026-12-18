@@ -1,5 +1,14 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.53":
+  one: "Een schakelaar waarmee jullie een andere lamp bedienen, staat niet meer als lamp in HouseMind."
+  list:
+    - "Zet je een schakelaar om en bedient een automatisering dan een andere lamp, dan weet HouseMind nu dat de schakelaar zelf geen licht geeft."
+    - "Op de kaart, in de regel van de ruimte en op de tekening telt hij niet meer mee. Je ziet alleen de lamp die echt brandt."
+    - "Bij Apparaten en in het venster van de ruimte staat hij als ‘jullie eigen schakelaar’. HouseMind zet hem nooit zelf om en vraagt er niets meer over."
+    - "Zeg je tegen Vesta dat de lampen uit mogen, dan blijft ze van die schakelaar af."
+    - "Zit er ook een lamp op de schakelaar zelf? Kies dan bij Brein › Wat ik weet ‘Iets anders…’ en ‘een lamp’."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.52":
   one: "Brandt er in een ruimte een lamp achter een schakelaar, dan zegt die ruimte nu ook ‘licht aan’."
   list:

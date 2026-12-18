@@ -49,6 +49,7 @@ class LabelsPart(Part):
         knowledge: HouseKnowledge
         clock: Clock
         _raised: dict[str, Any]
+        lamp_switches: set[str]
 
         async def _raise(
             self,
@@ -64,6 +65,7 @@ class LabelsPart(Part):
         ) -> int | None: ...
         async def _resolve(self, topic: str) -> None: ...
         async def _notify(self) -> None: ...
+        def _index_functions(self) -> None: ...
         def _tracked(self, *prefixes: str) -> list[str]: ...
         async def set_house_setting(self, key: str, value: Any) -> bool: ...
 
@@ -158,6 +160,7 @@ class LabelsPart(Part):
             if (
                 entity.entity_id in self.gate.state.openers  # a door, never a lamp (QA 3)
                 or entity.entity_id in self.gate.state.excluded
+                or entity.entity_id in self.lamp_switches  # it works another lamp (E5.32)
                 or f"{LAMP}{entity.entity_id}" in answers
             ):
                 continue
@@ -287,6 +290,7 @@ class LabelsPart(Part):
                 await self.db.set_setting("label_roles", {**roles, entity_id: "light"})
                 self.gate.state.roles[entity_id] = "light"
                 await self._label_lamps_known()
+                self._index_functions()  # a lamp on every screen from now on
         elif topic.startswith(SYSTEM_TOPIC):
             label_id = topic[len(SYSTEM_TOPIC) :]
             if label_id not in self.model.labels:

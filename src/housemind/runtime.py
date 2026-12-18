@@ -425,6 +425,7 @@ class HouseMind(
         self.recent: dict[int, Recent] = {}
         self.automations = Automations(self.db)
         self._kept_off: set[str] = set()  # devices of automations that are on (E3.50)
+        self.lamp_switches: set[str] = set()  # people work another lamp with it (E5.32)
         # Automations an administrator wants kept off after a step back (E4.25).
         self._keep_off_chosen: set[str] = set()
         self._agreed: set[str] = set()  # off after a yes, though they do more (E4.25)
@@ -643,7 +644,10 @@ class HouseMind(
         self.learning.someone_there = self._someone_there
         # A switch or plug that powers a lamp is a lamp too (E5.30): its role, as it is now.
         roles = self.gate.state.roles
-        self.learning.is_lamp = lambda e: e.startswith("light.") or roles.get(e) == "light"
+        # Not the switch people work another lamp with (E5.32).
+        self.learning.is_lamp = lambda e: (
+            e.startswith("light.") or (roles.get(e) == "light" and not self.own_switch(e))
+        )
         # Nobody switching teaches nothing where HouseMind does it itself (01-12-2026).
         self.learning.acting = lambda skill, area: self._skill_step(skill, area) is Step.AUTONOMOUS
         await self._load_learning_settings()
@@ -3534,6 +3538,8 @@ class HouseMind(
             return self.languages.text(lang, "ui.room.status_led_why")  # no lamp (E3.18)
         if entity is not None and entity_role(entity) is EntityRole.SETTING:
             return self.languages.text(lang, "ui.room.setting_why")
+        if self.own_switch(entity_id):  # theirs, whatever HouseMind did before (E5.32)
+            return self.languages.text(lang, "gate.reason.hand_switch")
         ids = [entity_id, *(g for g, lamps in self.model.groups.items() if entity_id in lamps)]
         last: int | None = None
         for one in ids:  # the device itself, and each group it is in (index on entity_id, at)

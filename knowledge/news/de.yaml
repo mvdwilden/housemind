@@ -1,5 +1,14 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.53":
+  one: "Ein Schalter, mit dem ihr eine andere Lampe bedient, erscheint nicht mehr als Lampe."
+  list:
+    - "Legst du einen Schalter um und bedient eine Automatisierung dann eine andere Lampe, weiß HouseMind jetzt, dass der Schalter selbst kein Licht gibt."
+    - "Auf der Karte, in der Zeile des Raums und auf der Zeichnung zählt er nicht mehr mit. Du siehst nur die Lampe, die wirklich brennt."
+    - "Bei den Geräten und im Fenster des Raums heißt er „euer eigener Schalter“. HouseMind schaltet ihn nie selbst um und fragt nicht mehr danach."
+    - "Sagst du Vesta, dass die Lampen aus sollen, lässt sie diesen Schalter in Ruhe."
+    - "Hängt am Schalter selbst auch eine Lampe? Dann wähle bei Gehirn › Was ich weiß „Etwas anderes…“ und „eine Lampe“."
+    - "Nach dem Update musst du nichts neu einrichten."
 "0.4.52":
   one: "Brennt in einem Raum eine Lampe hinter einem Schalter, sagt der Raum jetzt auch „Licht an“."
   list:

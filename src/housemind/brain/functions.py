@@ -61,6 +61,9 @@ DEVICE = frozenset(
 STATUS = frozenset({"status_light", "fault", "battery", "signal", "update", "connectivity"})
 SETTING = frozenset({"setting"})
 UNKNOWN = "unknown"
+# A switch people work another lamp with (E5.32): theirs, no lamp. Only HouseMind's own rules say
+# so, from an automation that is on – no AI, and no choice in a list.
+OWN_SWITCH = "own_switch"
 FUNCTIONS = CONTROLS | ROOM | OUTSIDE | DEVICE | STATUS | SETTING | {UNKNOWN}
 # What makes HouseMind do less counts at once, also from AI; what makes it do more only after
 # Klopt for proposing and acting (E3.16).
@@ -159,6 +162,7 @@ class Context:
     water_words: tuple[str, ...] = ()  # daily_words.water_temperature
     outside_words: tuple[str, ...] = ()  # daily_words.outside
     not_room_words: tuple[str, ...] = ()  # daily_words.temperature_not_room
+    own_switches: set[str] = field(default_factory=set)  # they work another lamp with it (E5.32)
 
 
 def main_devices(model: HouseModel) -> set[str]:
@@ -200,6 +204,8 @@ def by_rules(entity: Entity, model: HouseModel, ctx: Context) -> str | None:
         return "status_light" if entity.entity_id in ctx.status_leds else "lamp"
     if domain == "switch":
         role = ctx.roles.get(entity.entity_id)
+        if entity.entity_id in ctx.own_switches and role in (None, "light"):
+            return OWN_SWITCH
         if role is None and entity.original_name and entity.device_id in ctx.main_devices:
             return "setting"  # next to the device's own switch or lamp (E3.29)
         return None if role is None else SWITCH_ROLES.get(role, "appliance_power")

@@ -956,12 +956,18 @@ class ThinkingPart(Part):
             if not left or age > timedelta(hours=10):
                 await self._resolve(topic)
 
+    def _a_lamp(self, entity_id: str) -> bool:
+        """A lamp, also a switch that is one – not the switch people work a lamp with: the
+        lamp itself says what happened (E5.32)."""
+        assert self.learning is not None
+        return self.learning.is_lamp(entity_id)
+
     def _counts(self, entity_id: str) -> bool:
         """Whether a change of this entity teaches HouseMind something of its own (E3.29): not
         what is left alone, and not a lamp a group steers – the group's own change counts, once
         for all its lamps – nor a group that only gathers."""
         assert self.gate is not None
-        lamp = entity_id.startswith("light.") or self.gate.state.roles.get(entity_id) == "light"
+        lamp = self._a_lamp(entity_id)
         if lamp:
             return self.model.unit(entity_id) == entity_id
         return entity_id not in self.model.left_alone
@@ -971,7 +977,7 @@ class ThinkingPart(Part):
         leaving" may work: one that goes off there counts for that skill."""
         assert self.gate is not None and self.world is not None
         entity_id = change.entity_id
-        lamp = entity_id.startswith("light.") or self.gate.state.roles.get(entity_id) == "light"
+        lamp = self._a_lamp(entity_id)
         area = self.model.area_of(entity_id)
         if (
             not lamp
@@ -996,7 +1002,7 @@ class ThinkingPart(Part):
         "light off when leaving" (E4.9)."""
         assert self.gate is not None and self.world is not None
         entity_id = change.entity_id
-        lamp = entity_id.startswith("light.") or self.gate.state.roles.get(entity_id) == "light"
+        lamp = self._a_lamp(entity_id)
         area = self.model.area_of(entity_id)
         if not lamp or area is None or self.model.unit(entity_id) != entity_id:
             return False
@@ -1124,9 +1130,7 @@ class ThinkingPart(Part):
                 continue
             if not self.world.occupancy.sensed(area.id):
                 continue  # without a sensor, someone lying still looks like nobody
-            if entity.domain in ("light", "media_player") or (
-                self.gate.state.roles.get(entity_id) == "light"
-            ):
+            if entity.domain == "media_player" or self._a_lamp(entity_id):
                 self.gate.state.released.add(entity_id)
                 self.gate.state.come_in.add(entity_id)
 
@@ -1278,7 +1282,7 @@ class ThinkingPart(Part):
             occupancy is not None
             and occupancy.presence
             and not occupancy.occupied
-            and (entity.domain == "light" or self.gate.state.roles.get(entity.entity_id) == "light")
+            and self._a_lamp(entity.entity_id)
         ):
             self.gate.state.come_in.add(change.entity_id)
 

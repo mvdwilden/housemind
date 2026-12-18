@@ -63,7 +63,7 @@ def part_of(entity_id: str, roles: Mapping[str, str]) -> str:
     return PARTS_BY_DOMAIN.get(entity_id.split(".", 1)[0], "other")
 
 
-def _targets(model: HouseModel, step: HAStep) -> list[str]:
+def targets_of(model: HouseModel, step: HAStep) -> list[str]:
     """The entities a step acts on, also through the devices it names."""
     found = list(step.entity_ids)
     for device_id in step.device_ids:
@@ -76,7 +76,7 @@ def rooms_of(model: HouseModel, steps: Iterable[HAStep], entities: Iterable[str]
     found: set[str] = set()
     for step in steps:
         found |= {a for a in step.area_ids if a in model.areas}
-        for entity_id in _targets(model, step):
+        for entity_id in targets_of(model, step):
             area = model.area_of(entity_id)
             if area is not None:
                 found.add(area.id)
@@ -94,7 +94,7 @@ def parts_of(model: HouseModel, roles: Mapping[str, str], steps: Iterable[HAStep
         domain = step.action.split(".", 1)[0]
         if domain in ("scene", "script"):
             continue  # what the scene or script does, it says itself
-        targets = _targets(model, step)
+        targets = targets_of(model, step)
         if targets:
             found |= {part_of(e, roles) for e in targets}
         else:

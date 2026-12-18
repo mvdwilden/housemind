@@ -676,6 +676,7 @@ ui:
     appliance_start: "start een apparaat"
     lock: "slot"
     other_control: "bediening"
+    own_switch: "jullie eigen schakelaar"  # they work another lamp with it (E5.32)
     air_temperature: "meet de lucht"
     humidity: "meet het vocht"
     co2: "meet CO₂"
@@ -1537,6 +1538,7 @@ ui:
     room_note: "De soort van een ruimte bepaalt wat HouseMind daar doet. Daarom telt die pas na Klopt."
     switch_note: "Ik kijk mee en leer ervan als {what}. Pas na Klopt stel ik iets voor of doe ik het zelf."
     switch_note_other: "Geen lamp: ik behandel het als een gewone schakelaar."
+    switch_note_own: "Hiermee bedienen jullie een andere lamp. Daarom toon ik hem niet als lamp en zet ik hem nooit zelf om. Zit er ook een lamp op de schakelaar zelf? Kies dan ‘een lamp’ bij Iets anders…"  # E5.32
     function_note: "Wat HouseMind minder laat doen, zoals een instelling of een status-LED, telt meteen. Een bediening of een meting van de ruimte telt meteen om mee te kijken, en pas na Klopt om iets voor te stellen of zelf te doen."
     device_yes: "Klopt, alles"
     choose_function: "Kies wat het is"

@@ -16,9 +16,11 @@ from housemind.brain.automations import (
     Reading,
     can_take_over,
     house_domain,
+    is_lamp,
     read_automation,
 )
 from housemind.brain.automations import Status as AutomationStatus
+from housemind.brain.filters import targets_of
 from housemind.brain.learning import Learning
 from housemind.brain.notify import (
     Kind,
@@ -80,6 +82,7 @@ class AutomationsPart(Part):
         clock: Clock
         db: Database
 
+        def _index_functions(self) -> None: ...
         def domain_cap(self, domain: str) -> Step | None: ...
         def domain_step(self, domain: str) -> Step: ...
 
@@ -88,6 +91,7 @@ class AutomationsPart(Part):
         hand_words: HandWords
         languages: Languages
         learning: Learning | None
+        lamp_switches: set[str]
         learning_allowed: Any
         model: HouseModel
         scripts: list[HAScript]
@@ -460,6 +464,32 @@ class AutomationsPart(Part):
         if self.skills is not None and self.skills.hand_switches != switches:
             self.skills.hand_switches = switches  # never one of its lamps
             self.skills.forget()
+        if self.lamp_switches_now() != self.lamp_switches:
+            self._index_functions()  # a lamp, or the residents' own switch (E5.32)
+
+    def lamp_switches_now(self) -> set[str]:
+        """The switches people work another lamp with (E5.32), from the automations that are
+        on – except where an administrator said there is a lamp on the switch as well."""
+        return {
+            e
+            for e in self.automations.lamp_switches(self._lamps_worked)
+            if not self._hm.lamp_too(e)
+        }
+
+    def _lamps_worked(self, reading: Reading) -> set[str]:
+        """The lamps an automation works: itself, or with a scene or script it starts."""
+        assert self.gate is not None
+        found = set(reading.controls)
+        for started in reading.automation.starts:
+            if started.startswith("scene."):
+                state = self.world.states.get(started) if self.world is not None else None
+                members = state.attributes.get("entity_id") if state is not None else None
+                found |= {m for m in members if isinstance(m, str)} if members else set()
+            for script in self.scripts:
+                if script.entity_id == started:
+                    found |= {e for step in script.steps for e in targets_of(self.model, step)}
+        leds = self.world.status_led_ids if self.world is not None else set()
+        return {e for e in found if is_lamp(e, self.gate.state.roles) and e not in leds}
 
     async def _sync_automations(self) -> None:
         """Read the existing automations again: what they control and what they teach."""

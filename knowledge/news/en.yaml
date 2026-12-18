@@ -1,5 +1,14 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.4.53":
+  one: "A switch you use to work another lamp is no longer shown as a lamp."
+  list:
+    - "If you flip a switch and an automation then works another lamp, HouseMind now knows that the switch itself gives no light."
+    - "On the card, in the line of the room and in the drawing it no longer counts. You only see the lamp that is really on."
+    - "In Devices and in the window of the room it is called ‘your own switch’. HouseMind never flips it itself and no longer asks about it."
+    - "If you tell Vesta to turn the lamps off, she leaves that switch alone."
+    - "Is there a lamp on the switch itself as well? Then at Brain › What I know choose ‘Something else…’ and ‘a lamp’."
+    - "After the update you do not need to set anything up again."
 "0.4.52":
   one: "When a lamp behind a switch is on in a room, that room now also says ‘light on’."
   list:

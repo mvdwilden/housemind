@@ -47,6 +47,7 @@ from housemind.brain.functions import (
     FUNCTIONS,
     LESS,
     OTHER_DEVICE,
+    OWN_SWITCH,
     SETTING,
     STATUS,
     SWITCH_CHOICES,
@@ -129,6 +130,7 @@ class UnderstandingPart(Part):
         ha: HomeAssistant
         knowledge: HouseKnowledge
         label_hints: LabelHints
+        lamp_switches: set[str]
         languages: Any
         openings: set[str]
         learning_allowed: Any
@@ -271,6 +273,17 @@ class UnderstandingPart(Part):
         boxes = {area_id: door for area_id, door in rooms.items() if said.get(area_id)}
         self.world.occupancy.set_boxes(boxes, self.world.states, self.clock.now())
 
+    def lamp_too(self, entity_id: str) -> bool:
+        """An administrator chose 'een lamp' for this switch themselves in Wat ik weet, so there
+        is one on it too, whatever else it works (E5.32). A yes to a label's question is not
+        that: HouseMind asked, before it knew what the switch does."""
+        found = self.knowledge.get("entity", entity_id, "role")
+        return found is not None and found.status == CONFIRMED and bool(found.value.get("lamp_too"))
+
+    def own_switch(self, entity_id: str) -> bool:
+        """A switch people work another lamp with: theirs, and no lamp itself (E5.32)."""
+        return self.world is not None and self.world.functions.get(entity_id) == OWN_SWITCH
+
     def _less_than_a_switch(self, entity_id: str) -> bool:
         """An entity's function, from AI or a person, says it makes HouseMind do less – a
         setting, a status, the device itself (E3.16)."""
@@ -285,6 +298,7 @@ class UnderstandingPart(Part):
         or behaviour gave is not the rules': it counts as theirs."""
         if self.world is None or self.gate is None:
             return
+        self.lamp_switches = self._hm.lamp_switches_now()  # E5.32
         state = self.gate.state
         guessed = state.from_ai | state.derived
         temps = self.temperatures
@@ -306,6 +320,7 @@ class UnderstandingPart(Part):
             water_words=tuple(daily_words(self.languages, "water_temperature")),
             outside_words=tuple(daily_words(self.languages, "outside")),
             not_room_words=tuple(daily_words(self.languages, "temperature_not_room")),
+            own_switches=self.lamp_switches,
         )
         functions: dict[str, str] = {}
         sources: dict[str, str] = {}
@@ -590,6 +605,7 @@ class UnderstandingPart(Part):
             and entity.entity_id not in self.gate.state.excluded
             and entity.entity_id not in self.model.groups
             and entity.entity_id not in asked
+            and entity.entity_id not in self.lamp_switches  # it is clear what it is for (E5.32)
             and not self.knowledge.known("entity", entity.entity_id, "role")
             and not self._less_than_a_switch(entity.entity_id)
         ]
@@ -1155,7 +1171,9 @@ class UnderstandingPart(Part):
             # Iets anders… for a switch (E3.19): what it drives, in the administrator's words.
             if role not in SWITCH_CHOICES or not subject.startswith("switch."):
                 return False
-            own_role = {"role": role, "why": None}
+            own_role: dict[str, Any] = {"role": role, "why": None}
+            if role == "light":
+                own_role["lamp_too"] = True  # also when it works another lamp (E5.32)
             if await self.knowledge.answer(kind, subject, field, True, now, own_role) is None:
                 return False
         elif kind == "entity" and subject in self.model.entities and role is None:
@@ -1302,6 +1320,8 @@ class UnderstandingPart(Part):
         if finding.kind == "area":
             return self.area_roles.get(finding.subject) == "other"
         if finding.kind == "entity" and finding.field == "role":
+            if self.own_switch(finding.subject):
+                return False  # what it does says it already: no lamp (E5.32)
             return finding.subject in self._knowledge_roles
         if finding.kind == "entity" and finding.field == "status_led":
             # What it is says it already (design 51): one question, not two.

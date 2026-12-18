@@ -30,7 +30,13 @@ from housemind.brain.briefing import PARTS
 from housemind.brain.care import CareSettings
 from housemind.brain.filters import PARTS as HOUSE_PARTS
 from housemind.brain.filters import causes_of, part_of, parts_of, rooms_of
-from housemind.brain.functions import FUNCTIONS, OTHER_DEVICE, SWITCH_CHOICES, UNKNOWN
+from housemind.brain.functions import (
+    FUNCTIONS,
+    OTHER_DEVICE,
+    OWN_SWITCH,
+    SWITCH_CHOICES,
+    UNKNOWN,
+)
 from housemind.brain.house_knowledge import CONFIRMED, REJECTED, SUGGESTED, Finding
 from housemind.brain.levels import COLOURS, WAIT_MAX
 from housemind.brain.names import sentence_case
@@ -685,7 +691,8 @@ def rooms(hm: HouseMind, lang: str, level: int) -> list[dict[str, Any]]:
                 "role": hm.area_roles.get(area.id, "other"),
                 "icon": icons.area_icon(area, hm.area_roles.get(area.id)),  # E11.14
                 "drawing": hm.room_drawings.of(area, hm.area_roles.get(area.id)),  # E11.55
-                "active": _active(devices),
+                # The residents' own switch is not something that is on (E5.32).
+                "active": _active([d for d in devices if not hm.own_switch(d["id"])]),
                 "occupied": occupied,
                 "dark": bool(snap.dark.get(area.id)),
                 "lightsOn": len(lights_on),
@@ -875,6 +882,9 @@ def _knowledge_row(hm: HouseMind, lang: str, finding: Finding) -> dict[str, Any]
         note = t(lang, "ui.knowledge.room_unknown_note") if open_ else ""
     elif field == "role" and area is not None:
         what, note = t(lang, f"ui.knowledge.room.{role}"), t(lang, "ui.knowledge.room_note")
+    elif field == "role" and finding.status != REJECTED and hm.own_switch(finding.subject):
+        role = OWN_SWITCH  # they work another lamp with it, whatever was said before (E5.32)
+        what, note = t(lang, f"ui.function.{role}"), t(lang, "ui.knowledge.switch_note_own")
     elif field == "role":
         what = t(lang, f"ui.knowledge.switch.{role}")
         if what == f"ui.knowledge.switch.{role}":  # a role the catalogue added later
@@ -1725,6 +1735,8 @@ def devices(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
             hint = None
         if entity.entity_id in hm.gate.state.excluded or entity.entity_id in hm.model.held:
             step = "left_alone"  # also what is in a group left alone (E3.29)
+        elif hm.own_switch(entity.entity_id):
+            step = "left_alone"  # the residents' own: HouseMind never flips it (E4.20, E5.32)
         elif not controls or kind is None:
             step = "measure"
         else:  # how far HouseMind goes with its part, as on the card (E4.27)

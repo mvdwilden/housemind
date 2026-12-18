@@ -677,6 +677,7 @@ ui:
     appliance_start: "starts an appliance"
     lock: "lock"
     other_control: "control"
+    own_switch: "your own switch"  # they work another lamp with it (E5.32)
     air_temperature: "measures the air"
     humidity: "measures humidity"
     co2: "measures CO₂"
@@ -1538,6 +1539,7 @@ ui:
     room_note: "The kind of a room decides what HouseMind does there. That is why it only counts after That's right."
     switch_note: "I watch it and learn from it as {what}. Only after That's right do I suggest something or do it myself."
     switch_note_other: "Not a lamp: I treat it as an ordinary switch."
+    switch_note_own: "You use this to work another lamp. So I do not show it as a lamp, and I never flip it myself. Is there a lamp on the switch itself as well? Then choose ‘a lamp’ at Something else…"  # E5.32
     function_note: "What makes HouseMind do less, such as a setting or a status LED, counts at once. A control or a measurement of the room counts at once for watching, and only after That's right for suggesting or doing something itself."
     device_yes: "All right"
     choose_function: "Choose what it is"

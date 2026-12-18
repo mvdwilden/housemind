@@ -677,6 +677,7 @@ ui:
     appliance_start: "démarre un appareil"
     lock: "serrure"
     other_control: "commande"
+    own_switch: "votre propre interrupteur"  # they work another lamp with it (E5.32)
     air_temperature: "mesure l'air"
     humidity: "mesure l'humidité"
     co2: "mesure le CO₂"
@@ -1538,6 +1539,7 @@ ui:
     room_note: "Le type d'une pièce décide de ce que HouseMind y fait. C'est pourquoi il ne compte qu'après C'est juste."
     switch_note: "Je l'observe et j'apprends en le prenant pour {what}. Ce n'est qu'après C'est juste que je propose quelque chose ou que je le fais moi-même."
     switch_note_other: "Pas une lampe : je le traite comme un interrupteur ordinaire."
+    switch_note_own: "Vous commandez une autre lampe avec lui. Je ne le montre donc pas comme une lampe et je ne l'actionne jamais moi-même. Y a-t-il aussi une lampe sur l'interrupteur lui-même ? Choisis alors « une lampe » sous Autre chose…"  # E5.32
     function_note: "Ce qui fait faire moins à HouseMind, comme un réglage ou une LED d'état, compte tout de suite. Une commande ou une mesure de la pièce compte tout de suite pour observer, et seulement après C'est juste pour proposer ou agir lui-même."
     device_yes: "Tout est juste"
     choose_function: "Choisis ce que c'est"

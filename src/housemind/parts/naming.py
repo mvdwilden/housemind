@@ -120,7 +120,9 @@ class NamingPart(Part):
 
     def naming_house(self) -> naming.House:
         language = self._language()
-        roles = self.gate.state.roles if self.gate is not None else {}
+        found = self.gate.state.roles if self.gate is not None else {}
+        # A switch people work a lamp with is no lamp: never named after one (E5.32).
+        roles = {e: r for e, r in found.items() if not self._hm.own_switch(e)}
         unsure = self.gate.state.from_ai | self.gate.state.derived if self.gate else set()
         text = self.languages.text
         return naming.House(

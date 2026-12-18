@@ -806,6 +806,20 @@ class Automations:
                 out |= reading.switches
         return out
 
+    def lamp_switches(self, lamps_of: Callable[[Reading], set[str]]) -> set[str]:
+        """The switches people work another lamp with (E5.32): flipped, a hand that is on
+        works a lamp somewhere else. Not one the same automation also works, and not two
+        switches that only follow each other – there is no other lamp at the end of it."""
+        hands = self.hand_switches()
+        out: set[str] = set()
+        for reading in self.readings.values():
+            if not reading.automation.enabled or reading.hand is None:
+                continue
+            switches = {e for e in reading.switches if e.startswith("switch.")}
+            if switches and (worked := lamps_of(reading)) - hands:
+                out |= switches - worked
+        return out
+
     def freed(self) -> set[str]:
         """What HouseMind may operate since a press counts as a person whatever it operates,
         and a device is no button of its own (E4.20): only what no other automation that is on
