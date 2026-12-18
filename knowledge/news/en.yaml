@@ -1,5 +1,13 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.4.52":
+  one: "When a lamp behind a switch is on in a room, that room now also says ‘light on’."
+  list:
+    - "A lamp that cannot dim, such as a switch, says ‘on’ on the card instead of ‘100%’."
+    - "The line below the room then says ‘light on’, also when you tap the room in the network. For a switch it did not say so yet."
+    - "In the drawing of the room the light is on as well."
+    - "A lamp that dims still shows how bright it is, also at 100%."
+    - "After the update you do not need to set anything up again."
 "0.4.51":
   one: "A lamp that cannot dim, such as a switch, now says ‘on’ instead of 100%."
   list:

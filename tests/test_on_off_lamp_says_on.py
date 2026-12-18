@@ -32,17 +32,38 @@ async def test_a_light_that_cannot_dim_says_on(tmp_path: Path) -> None:
 
 
 async def test_a_switch_that_is_a_lamp_says_on(tmp_path: Path) -> None:
-    """A wall socket in the bedroom that is the lamp there: on, it says it is on, not 100%."""
+    """A wall socket in the bedroom that is the lamp there: on, its card says it is on, not 100%,
+    the room's line says "licht aan" and its drawing is lit. Off, the line says nothing of light."""
 
     async def setup(ha: Any, clock: Any) -> None:
         plug = Entity("switch.bedroom_lamp", "reg-plug", "Lamp", area_id="bedroom")
         await ha.add_entity(plug, State(plug.entity_id, "on", {}, clock.now()))
 
-    hm, _clock, _ha = await _start(tmp_path, setup=setup)
+    hm, _clock, ha = await _start(tmp_path, setup=setup)
     hm.world.functions["switch.bedroom_lamp"] = "lamp"  # the switch is the room's lamp
     room = _room(hm, "bedroom")
     plug = next(d for d in room["devices"] if d["id"] == "switch.bedroom_lamp")
     assert plug["icon"] == "lamp" and plug.get("onOff") is True
+    assert "licht aan" in room["summary"] and room["lightsOn"] == 1, room["summary"]
+    await ha.simulate("switch.bedroom_lamp", "off")
+    await hm.settled()
+    hm.world.functions["switch.bedroom_lamp"] = "lamp"
+    room = _room(hm, "bedroom")
+    assert "licht" not in room["summary"] and room["lightsOn"] == 0, room["summary"]
+    await hm.stop()
+
+
+async def test_a_plug_that_is_no_lamp_says_nothing_of_light(tmp_path: Path) -> None:
+    """A socket with something else on it is on: the room's line says nothing of light."""
+
+    async def setup(ha: Any, clock: Any) -> None:
+        plug = Entity("switch.bedroom_lamp", "reg-plug", "Socket", area_id="bedroom")
+        await ha.add_entity(plug, State(plug.entity_id, "on", {}, clock.now()))
+
+    hm, _clock, _ha = await _start(tmp_path, setup=setup)
+    hm.world.functions["switch.bedroom_lamp"] = "outlet"
+    room = _room(hm, "bedroom")
+    assert "licht" not in room["summary"] and room["lightsOn"] == 0, room["summary"]
     await hm.stop()
 
 

@@ -1,5 +1,13 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.52":
+  one: "Brennt in einem Raum eine Lampe hinter einem Schalter, sagt der Raum jetzt auch „Licht an“."
+  list:
+    - "Eine Lampe, die nicht dimmen kann, etwa ein Schalter, sagt auf der Karte „an“ statt „100 %“."
+    - "Die Zeile unter dem Raum sagt dann „Licht an“, auch wenn du im Netzwerk auf den Raum tippst. Bei einem Schalter fehlte das noch."
+    - "Auf der Zeichnung des Raums brennt das Licht dann auch."
+    - "Eine Lampe, die dimmt, zeigt weiter, wie hell sie brennt, auch bei 100 %."
+    - "Nach dem Update musst du nichts neu einrichten."
 "0.4.51":
   one: "Eine Lampe, die nicht dimmen kann, etwa ein Schalter, sagt jetzt „an“ statt 100 %."
   list:

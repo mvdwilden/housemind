@@ -13,6 +13,16 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.52 – 18-12-2026
+
+When a lamp behind a switch is on in a room, that room now also says ‘light on’.
+
+- A lamp that cannot dim, such as a switch, says ‘on’ on the card instead of ‘100%’.
+- The line below the room then says ‘light on’, also when you tap the room in the network. For a switch it did not say so yet.
+- In the drawing of the room the light is on as well.
+- A lamp that dims still shows how bright it is, also at 100%.
+- After the update you do not need to set anything up again.
+
 ## 0.4.51 – 18-12-2026
 
 A lamp that cannot dim, such as a switch, now says ‘on’ instead of 100%.

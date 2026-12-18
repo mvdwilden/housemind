@@ -1,5 +1,13 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.52":
+  one: "Brandt er in een ruimte een lamp achter een schakelaar, dan zegt die ruimte nu ook ‘licht aan’."
+  list:
+    - "Een lamp die niet kan dimmen, zoals een schakelaar, zegt ‘aan’ op de kaart in plaats van ‘100%’."
+    - "De regel onder de ruimte zegt dan ‘licht aan’, ook als je in het netwerk op de ruimte tikt. Dat gebeurde bij een schakelaar nog niet."
+    - "Op de tekening van de ruimte brandt het licht dan ook."
+    - "Een lamp die dimt, toont gewoon hoe fel hij brandt, ook op 100%."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.51":
   one: "Een lamp die niet kan dimmen, zoals een schakelaar, zegt nu ‘aan’ in plaats van 100%."
   list:

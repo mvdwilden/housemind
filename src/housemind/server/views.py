@@ -653,6 +653,10 @@ def rooms(hm: HouseMind, lang: str, level: int) -> list[dict[str, Any]]:
                         **_members(hm, entity.entity_id),  # E11.32
                     }
                 )
+                item = devices[-1]
+                if entity.domain != "light" and item["icon"] == "lamp":
+                    if item["on"] and not item["kind"]:
+                        lights_on.append(None)  # a switch that is a lamp, as on the card
         zones = list(occupancy.zones) if occupancy else []
         # Someone in a part of the room says where (E3.24): "Someone there (Bed)".
         seen = [z.name for z in zones if z.on and z.part]
