@@ -268,7 +268,7 @@
           </label>
           <p class="note">{t("ui.stands.wait.hint")}</p>
           {#if ow.minutes === null}
-            <p class="note">{ow.learned ? t("ui.stands.wait.learned", { minutes: ow.roomText }) : t("ui.stands.wait.start", { minutes: ow.roomText })}</p>
+            <p class="note">{ow.along ? t("ui.stands.wait.along", { minutes: ow.roomText }) : ow.learned ? t("ui.stands.wait.learned", { minutes: ow.roomText }) : t("ui.stands.wait.start", { minutes: ow.roomText })}</p>
           {/if}
           {#if ow.motionOnly}<p class="note warn">{t("ui.stands.wait.motion_only")}</p>{/if}
         {/if}

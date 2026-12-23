@@ -270,6 +270,30 @@ class LightLevels:
         owner = self._owner(entity_id)
         return self.waits.get(owner) if owner != entity_id else None
 
+    def along(self, entity_id: str, place: Collection[str]) -> int | None:
+        """The minutes of the lamps around it, for a switch or plug that is a lamp and has none
+        of its own (E5.33): where someone set every lamp of the place – "at once" in a bathroom
+        –, the lamp behind the switch goes off with them, with the last one. It burned on for a
+        minute, and a room with a lamp on is lit for whoever comes back (23-12-2026). None: its
+        own minutes, or the room's learned wait. ``place``: the lamps of its room, or of the
+        part of the room it is in."""
+        if entity_id.startswith("light.") or self._owner(entity_id) in self.off:
+            return None
+        if self.off_wait(entity_id) is not None:
+            return None
+        waits = [
+            self.off_wait(lamp)
+            for lamp in place
+            if lamp.startswith("light.") and self.kept(lamp) is None
+        ]
+        found = [wait for wait in waits if wait is not None]
+        return max(found) if found and len(found) == len(waits) else None
+
+    def wait_of(self, entity_id: str, place: Collection[str]) -> int | None:
+        """The minutes that count for this lamp: its own, or those of the lamps around it."""
+        own = self.off_wait(entity_id)
+        return own if own is not None else self.along(entity_id, place)
+
     # -- what a lamp is -------------------------------------------------------------------
 
     def _modes(self, entity_id: str, states: Mapping[str, State] | None = None) -> list[str]:

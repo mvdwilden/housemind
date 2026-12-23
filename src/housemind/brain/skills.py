@@ -11,7 +11,7 @@ from __future__ import annotations
 import copy
 import random
 import re
-from collections.abc import Callable, Collection, Iterable
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field, fields
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -1565,12 +1565,7 @@ class SkillEngine:
             return out
         occ = world.occupancy.get(area_id)
         parts = [z for z in (occ.zones if occ else ()) if z.lamps]
-        part_of = {lamp: z for z in parts for lamp in z.lamps}
-        for zone in parts:  # a group whose lamps are all in the zone follows it too (E3.29)
-            for group in {self.model.unit(lamp) for lamp in zone.lamps} - {None}:
-                lamps = self.model.groups.get(str(group), ())
-                if lamps and set(lamps) <= set(zone.lamps):
-                    part_of.setdefault(str(group), zone)
+        part_of = self._part_of({z.entity_id: z.lamps for z in parts})
         room = [e for e in lights if e.entity_id not in part_of]
         if room:
             occupied = world.occupied(area_id)
@@ -1591,7 +1586,7 @@ class SkillEngine:
                 occ is not None and occ.presence,
             )
         for zone in parts:
-            own = [e for e in lights if part_of.get(e.entity_id) is zone]
+            own = [e for e in lights if part_of.get(e.entity_id) == zone.entity_id]
             if own:
                 key = f"{area_id}#{zone.entity_id}"
                 out += self._light_place(
@@ -1609,6 +1604,30 @@ class SkillEngine:
                     True,
                 )
         return out
+
+    def _part_of(self, parts: Mapping[str, tuple[str, ...]]) -> dict[str, str]:
+        """Lamp → the part of the room it follows, for those that follow one. ``parts``: zone →
+        its lamps."""
+        part_of = {lamp: zone for zone, lamps in parts.items() for lamp in lamps}
+        for zone, own in parts.items():  # a group whose lamps are all in it follows too (E3.29)
+            for group in {self.model.unit(lamp) for lamp in own} - {None}:
+                lamps = self.model.groups.get(str(group), ())
+                if lamps and set(lamps) <= set(own):
+                    part_of.setdefault(str(group), zone)
+        return part_of
+
+    def beside(
+        self, entity_id: str, area_id: str, parts: Mapping[str, tuple[str, ...]]
+    ) -> list[str]:
+        """The lamps that go off for the same reason as this one: those of its room, or of the
+        part of the room it is in (E5.33)."""
+        part_of = self._part_of(parts)
+        place = part_of.get(entity_id)
+        return [
+            e.entity_id
+            for e in self._entities(area_id, "light")
+            if e.entity_id != entity_id and part_of.get(e.entity_id) == place
+        ]
 
     def _light_place(
         self,
@@ -1911,8 +1930,16 @@ class SkillEngine:
                 if place == key and lamp not in lit_now
             ]:
                 del self._lamp_dimmed[lamp]  # out by hand during its warning: nothing to give back
-            own = [e for e in burning if waits.off_wait(e.entity_id) is not None]
-            out += self._own_wait_off(world, states, area_id, key, own, last_activity, off_params)
+            here = [e.entity_id for e in lights]
+            minutes_of = {
+                e.entity_id: after
+                for e in burning
+                if (after := waits.wait_of(e.entity_id, here)) is not None
+            }
+            own = [e for e in burning if e.entity_id in minutes_of]
+            out += self._own_wait_off(
+                world, states, area_id, key, own, minutes_of, last_activity, off_params
+            )
             on_lights = [e for e in burning if e not in own]
             if not on_lights:
                 # Out by hand during its warning: nothing to give back – else the next person
@@ -2009,6 +2036,7 @@ class SkillEngine:
         area_id: str,
         key: str,
         lamps: list[Entity],
+        minutes_of: dict[str, int],
         last_activity: datetime | None,
         off_params: dict[str, Any],
     ) -> list[ActionRequest]:
@@ -2016,9 +2044,9 @@ class SkillEngine:
         its place is empty, its dim warning inside that time – half of it at most, never longer
         than the room's warning; at 0 at once, without a warning. A hand on it while the place
         is empty is someone for a moment (E5.3): its minutes count from then, and then they go
-        before the hand (the administrator, 16-12-2026)."""
+        before the hand (the administrator, 16-12-2026). ``minutes_of``: the minutes of each,
+        its own or those of the lamps around it (E5.33)."""
         out: list[ActionRequest] = []
-        waits = self.standen()
         dim_felt = float(off_params.get("dim_to_pct", FELT[0]))
         for entity in lamps:
             lamp = entity.entity_id
@@ -2027,7 +2055,7 @@ class SkillEngine:
                 hand = self.hands.get(one)
                 if hand is not None and hand + timedelta(seconds=HAND_MOMENT_S) > empty_since:
                     empty_since = hand + timedelta(seconds=HAND_MOMENT_S)
-            minutes = waits.off_wait(lamp) or 0
+            minutes = minutes_of[lamp]
             wait = timedelta(minutes=minutes)
             warning = timedelta(
                 seconds=min(float(off_params.get("dim_warning_seconds", 60)), minutes * 30)

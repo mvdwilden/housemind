@@ -11,7 +11,8 @@ GIT=${GIT:-/Library/Developer/CommandLineTools/usr/bin/git}
 REF=${1:-HEAD}
 SHA=$($GIT -C $REPO rev-parse --short $REF)
 WORK=$(mktemp -d)
-trap 'rm -rf $WORK' EXIT
+LOG=$(mktemp)
+trap 'rm -rf $WORK $LOG' EXIT
 $GIT -C $REPO archive $REF | tar -x -C $WORK
 cd $WORK
 BIN=$REPO/.venv/bin
@@ -24,10 +25,23 @@ $BIN/ruff format --check .
 $BIN/mypy
 # No code that is certainly unused, as on GitHub (code QA, C3).
 ${UVX:-$HOME/.local/bin/uvx} vulture src --min-confidence 100
-# The fast suite in parallel (code QA, C5: 4 instead of 12 minutes); the slow one alone, as it
-# measures speed.
-echo "== $SHA: fast tests" && $BIN/python -m pytest -q -p no:cacheprovider -n auto
-echo "== $SHA: slow tests" && $BIN/python -m pytest -q -p no:cacheprovider -m slow
+# The fast suite in parallel (code QA, C5: 4 instead of 12 minutes), and next to it the slow tests
+# that do not measure speed (a year in the time machine). Those that do run after, alone.
+SPEED=(tests/test_speed.py tests/test_speed_big_house.py)
+echo "== $SHA: fast tests, and the slow ones that do not measure speed"
+$BIN/python -m pytest -q -p no:cacheprovider -m slow --ignore=${SPEED[1]} --ignore=${SPEED[2]} \
+  > $LOG 2>&1 &
+LONG=$!
+$BIN/python -m pytest -q -p no:cacheprovider -n ${HOUSEMIND_WORKERS:-8} || {
+  kill $LONG
+  exit 1
+}
+wait $LONG || {
+  cat $LOG
+  exit 1
+}
+tail -1 $LOG
+echo "== $SHA: the slow tests that measure speed" && $BIN/python -m pytest -q -p no:cacheprovider -m slow $SPEED
 echo "== $SHA: frontend"
 cp -R $REPO/frontend/node_modules frontend/node_modules  # a copy: vitest writes its cache there
 (cd frontend && npm run check && npx vitest run)

@@ -733,7 +733,9 @@ class When:
                 + (f" ({self.t('when.detail.learned')})" if learned else "")
             )
         )
-        self._own_waits(said, lamps)
+        self._own_waits(said, lamps, area_id)
+        if self.hm.world is not None and self.hm.world.occupancy.showers.sees(area_id):
+            said.note(lambda: self.t("when.detail.sees_shower"))
         said.fill["dim"] = ""
         if any(self._dims(e) for e in lamps):
             seconds = float(params.get("dim_warning_seconds", 60))
@@ -741,10 +743,17 @@ class When:
             said.fill["dim"] = self.t("when.dim", time=self._seconds(seconds))
             said.note(lambda: self.t("when.detail.dim", seconds=f"{seconds:g}", stand=stand))
 
-    def _own_waits(self, said: Said, lamps: list[Entity]) -> None:
-        """A lamp with a wait of its own goes on its own time (E5.4)."""
-        waits = self.hm.light_levels
-        own = [(e, w) for e in lamps if (w := waits.off_wait(e.entity_id)) is not None]
+    def _own_waits(self, said: Said, lamps: list[Entity], area_id: str) -> None:
+        """A lamp with a wait of its own goes on its own time (E5.4), and a lamp behind a switch
+        with the lamps around it (E5.33)."""
+        waits, skills, world = self.hm.light_levels, self.hm.skills, self.hm.world
+        parts = world.occupancy.lamp_parts(area_id) if world is not None else {}
+
+        def minutes(lamp: str) -> int | None:
+            around = skills.beside(lamp, area_id, parts) if skills is not None else []
+            return waits.wait_of(lamp, around)
+
+        own = [(e, w) for e in lamps if (w := minutes(e.entity_id)) is not None]
         if own:
             said.note(
                 lambda: self.t(
@@ -769,7 +778,7 @@ class When:
                 first=True, make=lambda: self.t("when.detail.cameras", names=", ".join(cameras))
             )
         said.note(lambda: self.t("when.detail.hold", minutes=f"{minutes:g}"))
-        self._own_waits(said, lamps)  # from the moment the camera sees no one (E5.4, E5.5)
+        self._own_waits(said, lamps, area_id)  # once the camera sees no one (E5.4, E5.5)
 
     def _say_light_outside_evening(self, said: Said, area_id: str, params: dict[str, Any]) -> None:
         self._lamps(said, area_id, usual=False)

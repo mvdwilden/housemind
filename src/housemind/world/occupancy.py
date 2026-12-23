@@ -40,7 +40,8 @@ sits still keeps the light by the wait of its lamp, not by being "present":
   in a room that has a zone of its own: there for that room, no reason for its light (E3.25);
 - in a bathroom where someone just was, humidity that climbs fast is a shower: someone is
   there, also when the sensor loses them behind the curtain, until it falls again
-  (world/shower.py, E3.37) – and a person, never a pet.
+  (world/shower.py, E3.37) – and a person, never a pet. A presence sensor that proved to see
+  someone under the shower is believed at once there too, when it sees no one any more.
 
 Only what senses people in a room counts, as for the room temperature: a camera's motion is a
 camera detection, not someone in the room; a hidden, setting or diagnostic sensor and one an
@@ -327,6 +328,14 @@ class OccupancyModel:
             self._offline.add(entity_id)
         else:
             self._offline.discard(entity_id)
+
+    def lamp_parts(self, area_id: str) -> dict[str, tuple[str, ...]]:
+        """The parts of this room with lamps of their own (E3.24): zone → its lamps."""
+        return {
+            z.entity_id: z.lamps
+            for z in self.zones.in_area(area_id)
+            if z.lamps and z.entity_id not in self.ignored
+        }
 
     def sensed(self, area_id: str) -> bool:
         """Whether a sensor can tell that this area is empty (not only fading evidence): one
@@ -739,7 +748,7 @@ class OccupancyModel:
             or within(signals.last_person_action, PET_HAND_S)
         ):
             return True
-        if self.showers.showering(area_id, now):
+        if self.showers.someone(area_id, now):
             return True  # no dog takes a shower (E3.37)
         if self.eyes_on(area_id):
             return False  # the camera here saw no person: only the pet
@@ -832,6 +841,10 @@ class OccupancyModel:
             }
             if general:
                 s.last_motion = now  # someone in range, in none of its zones
+            watched = self._watched(s)
+            # During a shower: does its presence sensor still see someone (E3.37)?
+            sees = bool(s.presence_on or s.general_on) if watched else None
+            self.showers.look(area_id, sees, now)
             # Perhaps only the pet (E3.36): what the sensors see here counts much less –
             # also a presence sensor, which sees a dog as well as a person.
             quiet = self.pets_quiet(area_id, asleep, nobody_home, evening, gone_to_bed)
@@ -862,7 +875,6 @@ class OccupancyModel:
             # A small room with one door whose door says it now (E3.27): "empty" is believed
             # like a presence sensor that sees nobody; "in" is someone, however long.
             box = s.box if area_id in self.boxes and self._box_door_works(area_id) else None
-            watched = self._watched(s)
             believed = watched or box == "empty"  # "nobody" is believed at once
             if believed:
                 # A working presence sensor that says "nobody" is believed at once: motion, a
@@ -885,7 +897,7 @@ class OccupancyModel:
                     other *= 0.35
                 other = max(other, seen)  # a camera that saw a person: no cat (E3.36)
             # Someone in the shower, out of the sensor's sight (E3.37).
-            showering = self.showers.showering(area_id, now)
+            showering = self.showers.someone(area_id, now)
             p = 0.97 if presence or box == "in" or showering else other
             p_room = 0.97 if for_room or box == "in" or showering else other
             gone = s.box_since if box == "empty" else None  # the door shut behind them

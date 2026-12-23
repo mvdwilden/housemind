@@ -1018,7 +1018,7 @@ class TestingPart(Part):
         levels = self.light_levels
         entity = self.model.entities.get(lamp)
         steered = self.model.steered_by.get(lamp)
-        if entity is None or entity.domain != "light" or (steered and steered != lamp):
+        if entity is None or not self._hm.is_lamp(lamp) or (steered and steered != lamp):
             return False
         found = from_json(raw, levels.kelvin(lamp))
         if found is None:
@@ -1034,7 +1034,7 @@ class TestingPart(Part):
         levels = self.light_levels
         entity = self.model.entities.get(lamp)
         steered = self.model.steered_by.get(lamp)
-        if entity is None or entity.domain != "light" or (steered and steered != lamp):
+        if entity is None or not self._hm.is_lamp(lamp) or (steered and steered != lamp):
             return False
         if raw is None:
             if levels.waits.pop(lamp, None) is None:
@@ -1054,7 +1054,7 @@ class TestingPart(Part):
         levels = self.light_levels
         entity = self.model.entities.get(lamp)
         steered = self.model.steered_by.get(lamp)
-        if entity is None or entity.domain != "light" or (steered and steered != lamp):
+        if entity is None or not self._hm.is_lamp(lamp) or (steered and steered != lamp):
             return False
         if on == (lamp not in levels.off):
             return True

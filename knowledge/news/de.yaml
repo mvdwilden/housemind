@@ -1,5 +1,14 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.54":
+  one: "Soll das Licht sofort ausgehen, tut das jetzt auch die Lampe hinter einem Schalter, auch nach dem Duschen."
+  list:
+    - "Eine Lampe hinter einem Schalter oder einer Steckdose hat jetzt auch ein Fenster Stufen, bei Gehirn › Geräte."
+    - "Stellst du nichts ein, geht diese Lampe mit den anderen Lampen an derselben Stelle aus, wenn die alle eine eigene Zeit haben. In ihrer Zeile steht dann „wie die anderen Lampen hier“."
+    - "Kommst du kurz danach zurück, gehen wieder alle Lampen an. Vorher blieben die anderen aus, weil die eine Lampe noch brannte."
+    - "Sieht ein Präsenzsensor im Bad dich auch unter der Dusche, lernt HouseMind das. Danach geht das Licht aus, sobald du weg bist."
+    - "Verliert der Sensor dich hinter dem Duschvorhang, bleibt das Licht an, wie bisher."
+    - "Nach dem Update musst du nichts neu einrichten."
 "0.4.53":
   one: "Ein Schalter, mit dem ihr eine andere Lampe bedient, erscheint nicht mehr als Lampe."
   list:

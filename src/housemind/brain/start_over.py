@@ -119,6 +119,8 @@ async def relearn(hm: HouseMind, user_id: str | None) -> dict[str, Any]:
     now = hm.clock.now()
     await hm.learning.forget_all(now)
     await hm.forget_all_proof()
+    if hm.world is not None:
+        hm.world.occupancy.showers.sight.clear()  # kept at the next look (E3.37)
     for table in LEARNED_ELSEWHERE:
         await hm.db.execute(f"DELETE FROM {table}")  # noqa: S608 – a fixed name
     await hm.db.execute("UPDATE proposals SET status = 'expired' WHERE status = 'open'")

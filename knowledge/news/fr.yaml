@@ -1,5 +1,14 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.54":
+  one: "Si la lumière doit s'éteindre tout de suite, la lampe derrière un interrupteur le fait maintenant aussi, même après une douche."
+  list:
+    - "Une lampe derrière un interrupteur ou une prise a maintenant aussi une fenêtre Niveaux, dans Cerveau › Appareils."
+    - "Si tu ne règles rien, cette lampe s'éteint avec les autres lampes du même endroit, quand elles ont toutes leur propre délai. Sa ligne dit alors « comme les autres lampes ici »."
+    - "Si tu reviens peu après, toutes les lampes se rallument. Avant, les autres restaient éteintes parce que cette lampe brûlait encore."
+    - "Si un capteur de présence dans la salle de bain te voit aussi sous la douche, HouseMind l'apprend. Ensuite, la lumière s'éteint dès que tu es parti."
+    - "Si le capteur te perd derrière le rideau de douche, la lumière reste allumée, comme avant."
+    - "Après la mise à jour, tu n'as rien à reconfigurer."
 "0.4.53":
   one: "Un interrupteur avec lequel vous commandez une autre lampe n'est plus montré comme une lampe."
   list:

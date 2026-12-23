@@ -190,6 +190,8 @@ from housemind.world.climate import Temperatures
 from housemind.world.daylight_sense import DaylightSense
 from housemind.world.daylight_sense import seed as daylight_from_history
 from housemind.world.house_mode import HouseMode
+from housemind.world.shower import SETTING as SHOWER_SIGHT
+from housemind.world.shower import sight_from
 from housemind.world.world import World, WorldState
 
 _LOGGER = logging.getLogger(__name__)
@@ -518,6 +520,7 @@ class HouseMind(
         self._last_snapshot_day: str | None = None  # what was learned, kept at 04:00 (20.13)
         self._kept_mode: dict[str, Any] | None = None  # vacation or guests, kept (E3.40)
         self._kept_lamps: dict[str, str] = {}  # when bedroom lamps went on, kept (E3.46)
+        self._kept_sight: dict[str, int] = {}  # which sensors see a shower, kept (E3.37)
         # A heat pump that heats and cools (E7.3): the wish a person set per device, the preset
         # it had before HouseMind chose "away", and what HouseMind itself sent last (its own
         # echo, through a cloud integration, is no person's wish).
@@ -740,6 +743,7 @@ class HouseMind(
         await self._load_knowledge()  # after every other role: what AI or a person said (E3.20)
         await self._restore_house_mode()  # vacation or guests, kept over a restart (E3.40)
         await self._restore_lamps()  # when bedroom lamps went on, kept over a restart (E3.46)
+        await self._restore_shower_sight()  # which presence sensors see a shower (E3.37)
         known = self._knowledge_said  # what HouseMind knows of the house, confirmed (E12.2)
         self.explainer = Explainer(self.languages, self.model, self.learning, known=known)
         self.explainer.rooms = self.names  # "de eetkamer" in a question about a stand (E5.16)
@@ -1097,6 +1101,21 @@ class HouseMind(
             except ValueError:
                 continue
         self._kept_lamps = {k: v.isoformat() for k, v in self.world.lamps_on_since.items()}
+
+    async def _remember_shower_sight(self) -> None:
+        """Whether the presence sensor of each bathroom sees someone under the shower, as the
+        showers showed it (E3.37): kept, so it is not learned again after a restart."""
+        assert self.world is not None
+        kept = {a: s for a, s in self.world.occupancy.showers.sight.items() if s}
+        if kept != self._kept_sight:
+            self._kept_sight = kept
+            await self.db.set_setting(SHOWER_SIGHT, kept)
+
+    async def _restore_shower_sight(self) -> None:
+        assert self.world is not None
+        raw = await self.db.get_setting(SHOWER_SIGHT)
+        self._kept_sight = sight_from(raw)
+        self.world.occupancy.showers.sight = dict(self._kept_sight)
 
     async def _lived_in(self, snapshot: WorldState) -> None:
         """Looking lived-in while on vacation (E9.13): every evening a new plan, each step

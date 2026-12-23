@@ -599,7 +599,7 @@ class DaylightPart(Part):
                 ActionRequest(
                     Layer.HOUSE_RULE,
                     lamp,
-                    "light.turn_on",
+                    f"{lamp.split('.')[0]}.turn_on",  # also a switch that is a lamp (E5.33)
                     levels.stand_data(lamp, stand, self._daylight_may_tell(lamp)),
                     reason=ALWAYS_ON,
                     skill=ALWAYS_ON,

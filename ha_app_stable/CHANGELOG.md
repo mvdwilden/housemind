@@ -13,6 +13,17 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.54 – 23-12-2026
+
+If the light is set to go off at once, the lamp behind a switch now does so too, also after a shower.
+
+- A lamp behind a switch or plug now has a Levels window too, at Brain › Devices.
+- If you set nothing, that lamp goes off with the other lamps in the same place, when those all have a time of their own. Its row then says ‘like the other lamps here’.
+- If you come back shortly after, all the lamps go on again. Before, the others stayed off because that one lamp was still on.
+- If a presence sensor in the bathroom sees you in the shower too, HouseMind learns that. From then on the light goes off as soon as you have left.
+- If the sensor loses you behind the shower curtain, the light stays on, as before.
+- After the update you do not need to set anything up again.
+
 ## 0.4.53 – 18-12-2026
 
 A switch you use to work another lamp is no longer shown as a lamp.

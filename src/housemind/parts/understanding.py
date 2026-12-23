@@ -284,6 +284,19 @@ class UnderstandingPart(Part):
         """A switch people work another lamp with: theirs, and no lamp itself (E5.32)."""
         return self.world is not None and self.world.functions.get(entity_id) == OWN_SWITCH
 
+    def is_lamp(self, entity_id: str) -> bool:
+        """A lamp HouseMind works with: a light, or a switch or plug that powers one (E5.30) –
+        not the switch people work another lamp with (E5.32), and not one it only thinks so of
+        until a Klopt. It has standen, a wait before off, and Altijd aan or uit (E5.33)."""
+        if entity_id.startswith("light."):
+            return True
+        if self.gate is None or self.own_switch(entity_id):
+            return False
+        state = self.gate.state
+        return state.roles.get(entity_id) == "light" and entity_id not in (
+            state.from_ai | state.derived
+        )
+
     def _less_than_a_switch(self, entity_id: str) -> bool:
         """An entity's function, from AI or a person, says it makes HouseMind do less – a
         setting, a status, the device itself (E3.16)."""

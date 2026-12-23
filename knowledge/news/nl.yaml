@@ -1,5 +1,14 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.54":
+  one: "Staat het licht op ‘meteen uit’, dan gaat nu ook de lamp achter een schakelaar meteen uit, en ook na het douchen."
+  list:
+    - "Een lamp achter een schakelaar of stekker heeft nu ook een venster Standen, bij Brein › Apparaten."
+    - "Stel je niets in, dan gaat die lamp uit met de andere lampen op die plek, als die allemaal een eigen tijd hebben. In zijn rij staat dan ‘zoals de andere lampen hier’."
+    - "Kom je kort daarna terug, dan gaan weer alle lampen aan. Eerst bleven de andere uit, omdat die ene lamp nog brandde."
+    - "Ziet een aanwezigheidssensor in de badkamer je ook onder de douche, dan leert HouseMind dat. Daarna gaat het licht uit zodra je weg bent."
+    - "Raakt de sensor je kwijt achter het douchegordijn, dan blijft het licht aan, zoals eerst."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.53":
   one: "Een schakelaar waarmee jullie een andere lamp bedienen, staat niet meer als lamp in HouseMind."
   list:

@@ -1753,7 +1753,7 @@ def devices(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
         if steered and steered != entity.entity_id:
             steering = hm.model.entities.get(steered)
             row["partOf"] = {"id": steered, "name": steering.name if steering else steered}
-        if entity.domain == "light" and controls:
+        if controls and hm.is_lamp(entity.entity_id):  # also behind a switch or plug (E5.33)
             # E5.8, E5.11, E5.12, E5.13, E5.14, E5.17, E5.25
             row["levels"] = _levels_view(hm, lang, entity.entity_id)
         if entity.domain == "climate" and controls and area is not None:
@@ -1934,6 +1934,11 @@ def _off_wait_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any] |
     room, learned = light_off_hold(params, skills.prefs, area.id, role, False, presence)
     room = round(room * 2) / 2  # to the half minute, as Brein says it
     own = hm.light_levels.off_wait(entity_id)
+    parts = occupancy.lamp_parts(area.id) if occupancy is not None else {}
+    # A lamp behind a switch goes off with the lamps around it, when all of those are set (E5.33).
+    along = hm.light_levels.along(entity_id, skills.beside(entity_id, area.id, parts))
+    if along is not None:
+        room = float(along)
 
     def minutes(value: float) -> str:
         return t(lang, "ui.stands.wait.minutes", n=hm.languages.number(lang, value))
@@ -1944,6 +1949,9 @@ def _off_wait_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any] |
         line = t(lang, "ui.stands.wait.line_now")
     elif own is not None:
         line = t(lang, "ui.stands.wait.line_own", minutes=minutes(own))
+    elif along is not None:
+        key = "line_along" if along else "line_along_now"
+        line = t(lang, f"ui.stands.wait.{key}", minutes=minutes(along))
     else:
         key = "line_learned" if learned else "line_start"
         line = t(lang, f"ui.stands.wait.{key}", minutes=minutes(room))
@@ -1951,8 +1959,9 @@ def _off_wait_view(hm: HouseMind, lang: str, entity_id: str) -> dict[str, Any] |
         "minutes": hm.light_levels.stored_wait(entity_id),  # what was set, also while off
         "own": own is not None,  # None: what the room learned counts now
         "room": room,
-        "roomText": minutes(room),
+        "roomText": minutes(room) if room else t(lang, "ui.stands.wait.now"),
         "learned": learned,
+        "along": along is not None,  # with the other lamps of the place (E5.33)
         "line": line,
         "sensed": sensed,
         "motionOnly": sensed and not presence,

@@ -602,6 +602,7 @@ export interface OffWaitView {
   room: number; // the room's learned or start wait, in minutes
   roomText: string; // "5 min", "1,5 min"
   learned: boolean;
+  along?: boolean; // a switch that is a lamp: with the other lamps here (E5.33)
   line: string; // the line in the lamp's row
   sensed: boolean; // a sensor can tell nobody is there (E4.18)
   motionOnly: boolean; // only motion: someone sitting still is not seen
