@@ -1,5 +1,13 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.56":
+  one: "Wat je bij Standen instelt, gaat nu altijd voor: hoe fel een lamp is, en dat het licht weer aangaat als je even weg was."
+  list:
+    - "Deed HouseMind het licht uit terwijl je even weg was, dan gaat het weer aan zodra je terugkomt. Eerst bleef het donker als je binnen twee minuten terug was."
+    - "Een lamp met Standen krijgt overdag minstens Helder, ’s avonds minstens Normaal en ’s nachts Gedimd. Eerst kon het oude dagritme hem de hele dag op Gedimd zetten."
+    - "Zetten jullie een lamp vaak zelf anders, dan leert HouseMind dat, zoals altijd."
+    - "Over een lamp op Altijd aan of Altijd uit staat niets meer in het Logboek. Bij de lamp zelf lees je waarom hij aan of uit blijft."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.55":
   one: "HouseMind begrijpt nu ook schakelaars die de lamp omzetten, en automatiseringen die zo'n schakelaar bedienen."
   list:

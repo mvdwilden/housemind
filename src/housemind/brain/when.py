@@ -550,13 +550,19 @@ class When:
         groups = self._day_groups(lamps)
         if groups:
             # The day's rhythm says it (E5.21): as it really goes, also on the card (E5.27).
-            said.fill["levels"] = self.t(
-                "when.day_rhythm",
-                high=round(max(r.max_brightness for r in groups)),
-                low=round(min(r.min_brightness for r in groups)),
-            )
+            set_here = self._stands_by_day(area_id, lamps, night)
+            if set_here:  # how bright, the standen say (E5.35)
+                said.fill["levels"] = self._said_levels(set_here)
+            else:
+                said.fill["levels"] = self.t(
+                    "when.day_rhythm",
+                    high=round(max(r.max_brightness for r in groups)),
+                    low=round(min(r.min_brightness for r in groups)),
+                )
             for rhythm in groups:
                 said.note(partial(self._detail_day_group, rhythm))
+            if set_here:
+                said.note(lambda: self.t("when.detail.day_rhythm_stands"))
         elif any(self._dims(e) for e in lamps):
             own = next(
                 (r for e in lamps if (r := self.hm.daylight.group_of(e.entity_id)) is not None),
@@ -635,6 +641,30 @@ class When:
             if book.is_on(rhythm) or book.ours(rhythm):
                 found[rhythm.entry_id] = rhythm
         return sorted(found.values(), key=lambda r: r.title)
+
+    def _stands_by_day(
+        self, area_id: str, lamps: list[Entity], night: bool
+    ) -> dict[str, tuple[float, bool]]:
+        """The stand the lamps with standen of this room get per part of the day, on a day's
+        rhythm that HouseMind does itself (E5.35); empty when there is no such lamp. Of more
+        than one group the brightest."""
+        book = self.hm.daylight
+        found: dict[str, int] = {}
+        for lamp in lamps:
+            rhythm = book.group_of(lamp.entity_id)
+            if (
+                rhythm is None
+                or is_own(rhythm)
+                or not book.ours(rhythm)
+                or not self.hm.light_levels.has_stands(lamp.entity_id)
+            ):
+                continue
+            for part, stand in book.stands_over_the_day(
+                rhythm, partial(self.learning.day_shift, area_id)
+            ).items():
+                if night or part != "night":
+                    found[part] = max(stand, found.get(part, 0))
+        return {part: (FELT[stand], False) for part, stand in found.items()}
 
     def _detail_own_rhythm(self, rhythm: HALightRhythm) -> str:
         return self.t(

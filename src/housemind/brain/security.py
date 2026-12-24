@@ -814,6 +814,8 @@ async def _outside_light(hm: HouseMind, detection: Detection, snapshot: WorldSta
     assert hm.world is not None
     for entity in _lamps(hm, detection.area_id):
         state = hm.world.states.get(entity.entity_id)
+        if hm.light_levels.kept(entity.entity_id) is not None:
+            continue  # on Altijd aan or Altijd uit (E5.31)
         if entity.entity_id in hm.security.lit:
             hm.security.lit[entity.entity_id] = detection.at  # stays on a little longer
             hm.security.lit_area[entity.entity_id] = detection.area_id

@@ -493,18 +493,17 @@ class DaylightPart(Part):
             if lamp in book.following:
                 book.following[lamp].at = now
             return book.following.get(lamp)  # the night keeps what it learned (E5.24)
-        pct, warm = book.level(
-            rhythm,
-            now,
-            lambda key: (
-                self.learning.day_shift(area.id, part, key)
-                if self.learning is not None and area is not None and not is_own(rhythm)
-                else None
-            ),
-        )
+
+        def shift(key: str) -> float | None:
+            if self.learning is None or area is None or is_own(rhythm):
+                return None
+            return self.learning.day_shift(area.id, part, key)
+
+        pct, warm = book.level(rhythm, now, shift)
         skill = (self._rhythm_skill(area.id) if area is not None else None) or "light_on_entry"
         allowed = self._daylight_may_tell(lamp)
-        stand = book.stand_data(lamp, allowed, pct, warm)  # one of its four standen (E5.15)
+        # One of its four standen (E5.15): which one, the part of the day says (E5.35).
+        stand = book.stand_data(lamp, allowed, book.for_stands(rhythm, now, part, shift), warm)
         warm = fitted(lamp, book.states, warm)
         if stand is not None:
             # Compared as the stand is: while the rhythm stays nearest the same stand, nothing.

@@ -1,5 +1,13 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.56":
+  one: "Ce que tu règles dans Niveaux passe maintenant toujours en premier : la force d'une lampe, et la lumière qui se rallume quand tu étais parti un instant."
+  list:
+    - "Si HouseMind a éteint la lumière pendant que tu étais parti un instant, elle se rallume dès que tu reviens. Avant, elle restait éteinte si tu revenais dans les deux minutes."
+    - "Une lampe avec des Niveaux reçoit au moins Vif le jour, au moins Normal le soir et Tamisé la nuit. Avant, l'ancien rythme du jour pouvait la garder sur Tamisé toute la journée."
+    - "Si vous réglez souvent une lampe autrement vous-mêmes, HouseMind l'apprend, comme toujours."
+    - "Le Journal ne dit plus rien d'une lampe sur Toujours allumée ou Toujours éteinte. À côté de la lampe, tu lis pourquoi elle reste allumée ou éteinte."
+    - "Après la mise à jour, tu n'as rien à reconfigurer."
 "0.4.55":
   one: "HouseMind comprend maintenant aussi les interrupteurs qui inversent la lampe, et les automatisations qui actionnent un tel interrupteur."
   list:

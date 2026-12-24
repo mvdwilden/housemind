@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from typing import TYPE_CHECKING, Any
 
-from housemind.brain.levels import nearest
+from housemind.brain.levels import FELT, nearest
 from housemind.core.model import HouseModel, State
 from housemind.ha.adapter import HALightRhythm
 
@@ -181,6 +181,23 @@ def brightness(
     return max(low, min(high, level))
 
 
+def asked(rhythm: HALightRhythm, pct: float, share: float, part: str, moved: float | None) -> float:
+    """How bright a lamp with standen is asked to be, on the felt scale (E5.35): the rhythm says
+    when it is day and when evening, the standen say how bright that is. By day at least
+    Helder, in the evening at least Normaal, at night at least Gedimd – a group that never
+    goes above 10% asked for Gedimd in the middle of the day (24-12-2026). A rhythm that is
+    brighter than that goes along, up to Maximaal. What people here chose by hand, often
+    enough, goes first (``moved``: how far they are from the rhythm), and HouseMind's own
+    rhythm lies between what they chose already."""
+    if moved is not None or is_own(rhythm):
+        return max(1.0, min(100.0, pct + (moved or 0.0)))
+    if part == "night":
+        return max(FELT[0], pct)
+    evening = max(FELT[1], rhythm.min_brightness)
+    day = max(FELT[2], rhythm.max_brightness)
+    return evening + max(0.0, min(1.0, share)) * (day - evening)
+
+
 @dataclass(slots=True)
 class Following:
     """A lamp on the rhythm: where HouseMind left it, and when it last looked."""
@@ -309,6 +326,41 @@ class DaylightBook:
             warm if on("color", True) else None,
         )
 
+    def for_stands(
+        self,
+        rhythm: HALightRhythm,
+        now: datetime,
+        part: str,
+        shift: Callable[[str], float | None] = lambda _: None,
+    ) -> float | None:
+        """What the group asks of a lamp with standen now, on the felt scale (E5.35) – also when
+        its settings leave the brightness alone: a stand always has one. None when the house has
+        no place."""
+        if self.place is None:
+            return None
+        switch = self.switches.get(rhythm.entry_id, {}).get("sleep")
+        state = self.states.get(switch) if switch is not None else None
+        if state is not None and state.state == "on":
+            return rhythm.sleep_brightness
+        pct = brightness(rhythm, *self.place, now, self.zone)
+        low, high = rhythm.min_brightness, rhythm.max_brightness
+        if high > low:
+            share = (pct - low) / (high - low)
+        else:  # one brightness all day: the sun says what part of the day it is
+            share = 1.0 if sun_position(rhythm, *self.place, now, self.zone) > 0 else 0.0
+        return asked(rhythm, pct, share, part, shift("brightness_pct"))
+
+    def stands_over_the_day(
+        self, rhythm: HALightRhythm, shift: Callable[[str, str], float | None]
+    ) -> dict[str, int]:
+        """The stand a lamp with standen gets by day, in the evening and at night (E5.35), for
+        the card. ``shift``: how far people moved the brightness, per part of the day."""
+        low, high = rhythm.min_brightness, rhythm.max_brightness
+        return {
+            part: nearest(asked(rhythm, pct, share, part, shift(part, "brightness_pct")))
+            for part, pct, share in (("day", high, 1.0), ("evening", low, 0.0), ("night", low, 0.0))
+        }
+
     def on_data(
         self,
         entity_id: str,
@@ -333,11 +385,12 @@ class DaylightBook:
         if not self.ours(rhythm):
             return None
         pct, warm = self.level(rhythm, now, shift)
-        if pct is None and warm is None:
-            return None
-        stand = self.stand_data(entity_id, allowed, pct, warm)
+        felt = self.for_stands(rhythm, now, part, shift)
+        stand = self.stand_data(entity_id, allowed, felt, warm)
         if stand is not None:
             return with_transition(stand, allowed, rhythm.initial_transition_s)
+        if pct is None and warm is None:
+            return None
         if pct is not None and self.stands is not None:
             pct = float(self.stands.real(entity_id, pct))  # its own standen (B-409)
         return request_data(
@@ -347,9 +400,9 @@ class DaylightBook:
     def stand_data(
         self, entity_id: str, allowed: Collection[str], pct: float | None, warm: float | None
     ) -> dict[str, Any] | None:
-        """A lamp with standen (E5.15): the rhythm only picks one of the four – the one nearest
-        its brightness – with that stand's own brightness and colour; a stand that follows the
-        day's rhythm takes the rhythm's colour. None for a lamp on the start values."""
+        """A lamp with standen (E5.15): one of the four – the one nearest what is asked now
+        (``for_stands``) – with that stand's own brightness and colour; a stand that follows the
+        day's rhythm takes the rhythm's colour. None for a lamp without standen."""
         stands = self.stands
         if stands is None or pct is None or not stands.has_stands(entity_id):
             return None

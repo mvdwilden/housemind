@@ -3670,6 +3670,7 @@ when:
     day_rhythm_own: "suit la journée : de {low} à {high}, {warm}–{white} K"
     day_rhythm_ours: "rythme du jour ‘{name}’ : {low}–{high} %, {warm}–{white} K ; je le fais moi-même maintenant"
     day_rhythm_theirs: "rythme du jour ‘{name}’ : {low}–{high} %, {warm}–{white} K ; ce groupe le fait lui-même"
+    day_rhythm_stands: "vos Niveaux disent avec quelle force les lampes s’allument ; le rythme du jour dit quand c’est le jour ou le soir"
     dim: "d’abord {seconds} s sur {stand}"
     ramp: "montée de {minutes} min : {steps}"
     alarm: "seulement pour le réveil d’un téléphone ; sans réveil je ne fais rien, pas même à l’heure habituelle"

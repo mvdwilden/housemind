@@ -3670,6 +3670,7 @@ when:
     day_rhythm_own: "follows the day: from {low} to {high}, {warm}–{white} K"
     day_rhythm_ours: "day's rhythm ‘{name}’: {low}–{high}%, {warm}–{white} K; I do that myself now"
     day_rhythm_theirs: "day's rhythm ‘{name}’: {low}–{high}%, {warm}–{white} K; that group does it itself"
+    day_rhythm_stands: "how bright the lamps go on, your Levels say; the day's rhythm says when it is day or evening"
     dim: "first {seconds} s on {stand}"
     ramp: "{minutes} min ramp: {steps}"
     alarm: "only for a phone's alarm; without an alarm I do nothing, not at the usual time either"

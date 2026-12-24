@@ -3667,6 +3667,7 @@ when:
     day_rhythm_own: "loopt mee met de dag: van {low} tot {high}, {warm}–{white} K"
     day_rhythm_ours: "dagritme ‘{name}’: {low}–{high}%, {warm}–{white} K; dat doe ik nu zelf"
     day_rhythm_theirs: "dagritme ‘{name}’: {low}–{high}%, {warm}–{white} K; dat doet die groep zelf"
+    day_rhythm_stands: "hoe fel de lampen aangaan, zeggen jullie Standen; het dagritme zegt wanneer het dag of avond is"
     dim: "eerst {seconds} s op {stand}"
     ramp: "{minutes} min oplopen: {steps}"
     alarm: "alleen voor de wekker van een telefoon; zonder wekker doe ik niets, ook niet op de gewone tijd"

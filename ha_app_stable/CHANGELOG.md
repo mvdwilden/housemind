@@ -13,6 +13,16 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.56 – 24-12-2026
+
+What you set at Levels now always goes first: how bright a lamp is, and that the light goes on again when you were away for a moment.
+
+- If HouseMind turned the light off while you were away for a moment, it goes on again as soon as you are back. It used to stay dark if you were back within two minutes.
+- A lamp with Levels gets at least Bright by day, at least Normal in the evening and Dimmed at night. The old day's rhythm could keep it on Dimmed all day.
+- If you often set a lamp differently yourselves, HouseMind learns that, as always.
+- The Logbook says nothing any more about a lamp on Always on or Always off. At the lamp itself you read why it stays on or off.
+- After the update you do not need to set anything up again.
+
 ## 0.4.55 – 24-12-2026
 
 HouseMind now also understands switches that switch the lamp over, and automations that flip such a switch.

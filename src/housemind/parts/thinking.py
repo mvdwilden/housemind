@@ -49,7 +49,14 @@ from housemind.memory import snapshots
 from housemind.memory.database import Database
 from housemind.parts import Part
 from housemind.safety.emergency import ALARMS, Emergency, EmergencyReactions
-from housemind.safety.gate import ActionRequest, Decision, Layer, Outcome, SafetyGate
+from housemind.safety.gate import (
+    KEPT_AS_SET,
+    ActionRequest,
+    Decision,
+    Layer,
+    Outcome,
+    SafetyGate,
+)
 from housemind.world.climate import Temperatures
 from housemind.world.house_mode import HouseMode
 from housemind.world.occupancy import ZONE_SETTLE_S
@@ -1152,6 +1159,8 @@ class ThinkingPart(Part):
         self._last_request[request.entity_id] = key
         previous = self.world.states.get(request.entity_id) if self.world else None
         decision = await self.gate.submit(request)
+        if decision.outcome is Outcome.DENIED and decision.reason in KEPT_AS_SET:
+            return decision  # Altijd aan or Altijd uit (E5.31): as it is set, so no news
         trial = False
         planned = bool(request.facts.get("planned"))
         # "Dim first, as a warning" (E5.3) is only a courtesy before HouseMind itself turns a

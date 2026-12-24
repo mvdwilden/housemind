@@ -1,9 +1,10 @@
-"""Altijd aan has a name (E5.31): when HouseMind puts a lamp on Altijd aan back on, the
-Logboek says so in the house's language, never an internal word such as 'Skills.always_on'.
-(The lamp's Vandaag list that showed it first is gone, 16-12-2026.)
+"""Altijd aan has a name (E5.31): HouseMind puts a lamp on Altijd aan back on. The Logboek has
+no line about it (the administrator, 24-12-2026: "vul het logboek niet met meldingen over
+apparaten dat altijd aan blijft"); whoever asks "Waarom?" at the lamp reads it in the house's
+language, never an internal word such as 'Skills.always_on'.
 
 Written from the administrator's side: they set a lamp on Altijd aan, it goes on, and they
-read the Logboek to see who did it."""
+read the Logboek and the lamp's own row."""
 
 from __future__ import annotations
 
@@ -26,7 +27,7 @@ LAMP = "light.living_reading"
 LANGS = ("nl", "en", "de", "fr")
 
 
-async def test_the_logbook_names_always_on_in_every_language(tmp_path: Path) -> None:
+async def test_the_lamp_says_always_on_and_the_logbook_does_not(tmp_path: Path) -> None:
     clock = SimulatedClock(datetime(2026, 10, 19, 21, 0, tzinfo=TZ).astimezone(UTC))
     house = load_demo_house("family_home", clock, "nl")
     hm = HouseMind(clock, house.ha, Paths([ROOT / "knowledge"], tmp_path))
@@ -50,11 +51,11 @@ async def test_the_logbook_names_always_on_in_every_language(tmp_path: Path) -> 
     for lang in LANGS:
         log = await logbook(hm, admin, "demo-user-1", lang)
         name = hm.model.entities[LAMP].name
-        done = [str(i["text"]) for i in log["items"] if i.get("outcome") == "executed"]
-        lines = [line for line in done if name in line]
+        assert not [i for i in log["items"] if name in str(i.get("text"))], lang
         chosen = hm.languages.text(lang, "ui.stands.keep.on")  # 'Altijd aan' in the window
-        assert lines and chosen.lower() in lines[0].lower(), (lang, lines)
-        assert "skills." not in lines[0].lower(), (lang, lines)
+        why = await hm.why_device(LAMP, lang)
+        assert chosen.lower() in why.lower(), (lang, why)
+        assert "skills." not in why.lower(), (lang, why)
         # The rule's own name, wherever HouseMind names a rule: never the key itself.
         assert hm.languages.text(lang, f"skills.{ALWAYS_ON}") != f"skills.{ALWAYS_ON}", lang
     await hm.stop()

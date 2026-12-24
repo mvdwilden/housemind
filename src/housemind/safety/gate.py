@@ -266,6 +266,9 @@ _RESTORE_ACTION = "automation.turn_on"
 _LAMP_ON = frozenset({"light.turn_on", "switch.turn_on", "light.toggle", "switch.toggle"})
 _LAMP_ACTIONS = _LAMP_ON | {"light.turn_off", "switch.turn_off"}
 _ALWAYS_ON = "always_on"  # levels.ALWAYS_ON: back on, on its stand (E5.31)
+# Refused because of what an administrator set for that lamp: no news, so never in the Logboek
+# (the administrator, 24-12-2026).
+KEPT_AS_SET = frozenset({"always_on", "always_off"})
 CLOUD_GAP = timedelta(minutes=1)  # E-340: via the cloud at most once a minute, all together
 FLASH_GAP_S = 300.0  # a device that wears its memory: at least five minutes between writes
 

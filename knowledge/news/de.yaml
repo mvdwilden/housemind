@@ -1,5 +1,13 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.56":
+  one: "Was du bei Stufen einstellst, geht jetzt immer vor: wie hell eine Lampe ist, und dass das Licht wieder angeht, wenn du kurz weg warst."
+  list:
+    - "Hat HouseMind das Licht ausgeschaltet, während du kurz weg warst, geht es wieder an, sobald du zurück bist. Vorher blieb es dunkel, wenn du innerhalb von zwei Minuten zurück warst."
+    - "Eine Lampe mit Stufen bekommt tagsüber mindestens Hell, abends mindestens Normal und nachts Gedimmt. Vorher konnte der alte Tagesrhythmus sie den ganzen Tag auf Gedimmt halten."
+    - "Stellt ihr eine Lampe oft selbst anders ein, lernt HouseMind das, wie immer."
+    - "Über eine Lampe auf Immer an oder Immer aus steht nichts mehr im Logbuch. Bei der Lampe selbst liest du, warum sie an oder aus bleibt."
+    - "Nach dem Update musst du nichts neu einrichten."
 "0.4.55":
   one: "HouseMind versteht jetzt auch Schalter, die die Lampe umschalten, und Automatisierungen, die so einen Schalter umlegen."
   list:

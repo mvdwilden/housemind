@@ -1184,6 +1184,8 @@ class HouseMind(
             whole = (entity_id, *self.model.groups.get(entity_id, ()))
             if entity_id in state.excluded or any(e in state.protected_entities for e in whole):
                 return False
+            if any(self.light_levels.kept(e) is not None for e in whole):
+                return False  # Altijd aan or Altijd uit (E5.31)
             return all(
                 caps.get(key, Step.AUTONOMOUS) is Step.AUTONOMOUS
                 for key in ("light", f"area:{area_id}", *whole)
@@ -3553,6 +3555,12 @@ class HouseMind(
         note = self.label_note(entity_id, lang)  # where a label gave the part (E3.14)
         return f"{said} {note}" if note else said
 
+    def _kept_line(self, entity_id: str, lang: str) -> str | None:
+        """A lamp on Altijd aan or Altijd uit says so when someone asks why (E5.31): HouseMind
+        tries nothing with it, so there is no thought to tell."""
+        keep = self.light_levels.kept(entity_id)
+        return self.languages.text(lang, f"gate.reason.always_{keep}") if keep else None
+
     async def why_device(self, entity_id: str, language: str) -> str:
         """'Waarom niet?' under a device (E11.39). When HouseMind itself last switched it – or a
         group it is in – after the last thing it left, it says that, with when: before, it said
@@ -3567,6 +3575,8 @@ class HouseMind(
             said = self.languages.text(lang, "gate.reason.hand_switch")
             line = self.switch_line(entity_id, lang)  # what a press does (E5.34)
             return f"{said} {line}" if line else said
+        if (kept := self._kept_line(entity_id, lang)) is not None:
+            return kept
         ids = [entity_id, *(g for g, lamps in self.model.groups.items() if entity_id in lamps)]
         last: int | None = None
         for one in ids:  # the device itself, and each group it is in (index on entity_id, at)
@@ -3805,6 +3815,8 @@ class HouseMind(
                 and (not domains or e.split(".", 1)[0] in domains)
             ]
             entity_id = max(candidates)[1] if candidates else None
+        if entity_id is not None and (kept := self._kept_line(entity_id, lang)) is not None:
+            return kept
         decision = self.last_not_done.get(entity_id or "")
         if decision is None:
             # Nothing tried or stopped there: she says when it does happen (E10.47).

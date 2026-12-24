@@ -184,6 +184,9 @@ def _plausible(device_class: str, value: float) -> bool:
 # Light on is about the moment of coming in or getting dark (B-116): HouseMind acts at once,
 # and no longer than this after it.
 ENTRY_WINDOW = timedelta(minutes=2)
+# A lamp HouseMind just put out: it may say so only seconds later, and it does not go on again
+# at once (the gate's least time between two changes). Whoever is back by then: a moment later.
+JUST_OUT = timedelta(seconds=3)
 # In a room where people mostly walk through, coming in counts after this long (E3.33); it was
 # 30 seconds, and then the next tick: up to a minute in the dark (E5.1).
 PASS_WAIT = timedelta(seconds=10)
@@ -287,6 +290,11 @@ class SkillEngine:
     # just before is no one's choice, and coming back is coming into the dark (QA 2, H-10).
     _own_off: dict[str, datetime] = field(default_factory=dict)
     _off_keys: dict[str, str] = field(default_factory=dict)  # lamp → its place, until it is done
+    # Each lamp HouseMind put out because nobody was there, and when; and per place, for whoever
+    # came back: since when it was empty, which lamps HouseMind put out in that time, and whether
+    # it was so short that it is still the same visit (E5.35).
+    _put_out: dict[str, datetime] = field(default_factory=dict)
+    _back: dict[str, tuple[datetime, frozenset[str], bool]] = field(default_factory=dict)
     # Since when a lamp of a place is on; and how dark it was, and how light, the last time
     # none was (E4.7: someone quicker than the sensor switched it on in the dark).
     _lit_since: dict[str, datetime] = field(default_factory=dict)
@@ -647,9 +655,37 @@ class SkillEngine:
     def turned_off(self, entity_id: str, at: datetime) -> None:
         """HouseMind itself turned this lamp off after nobody was there (the gate executed it;
         on Observe nothing happens and nothing is noted)."""
+        self._put_out[entity_id] = at
         key = self._off_keys.pop(entity_id, None)
         if key is not None:
             self._own_off[key] = at
+
+    def _put_out_since(self, lights: list[Entity], gone: datetime) -> frozenset[str]:
+        """The lamps HouseMind itself put out since this place was empty (E5.35): whoever comes
+        back had their light on, and nobody chose to have it off. Not one that someone's hand
+        was on since."""
+        return frozenset(
+            e.entity_id
+            for e in lights
+            if (at := self._put_out.get(e.entity_id)) is not None
+            and at >= gone
+            and not any(
+                (hand := self.hands.get(one)) is not None and hand > at
+                for one in (e.entity_id, *self.model.groups.get(e.entity_id, ()))
+            )
+        )
+
+    def _lit_since_gone(
+        self, key: str, lights: list[Entity], lamps_now: set[str], states: dict[str, State]
+    ) -> bool:
+        """Someone, or an automation, put another lamp of this place on since it was empty: they
+        chose their light, so what HouseMind put out stays out (E5.35)."""
+        gone, back, _ = self._back[key]
+        return any(
+            states[e.entity_id].last_changed >= gone
+            for e in lights
+            if e.entity_id in lamps_now and e.entity_id not in back
+        )
 
     def _signalling(self, entity_id: str, now: datetime) -> bool:
         return any(
@@ -913,6 +949,8 @@ class SkillEngine:
             state = states.get(entity.entity_id)
             if allowed is None or "brightness_pct" not in allowed.values or state is None:
                 continue  # only lights that can come up slowly
+            if self.standen().kept(entity.entity_id) is not None:
+                continue  # on Altijd aan or Altijd uit (E5.31)
             ours = self._wake_set.get(entity.entity_id) == today
             if state.state == "on" and not ours:
                 continue  # someone switched it on already
@@ -982,6 +1020,9 @@ class SkillEngine:
             kind = self._kind(entity)
             allowed = kind.allowed(f"{entity.domain}.turn_on") if kind else None
             if state is None or state.state != "on" or allowed is None:
+                continue
+            if levels.kept(entity.entity_id) is not None:
+                on_and_staying.append(entity)  # Altijd aan or uit: as it is (E5.31)
                 continue
             if "brightness_pct" not in allowed.values:
                 plain.append(entity)  # only on and off: as it is, or off (E5.12)
@@ -1054,6 +1095,7 @@ class SkillEngine:
                 if (s := states.get(e.entity_id)) is not None
                 and s.state == "on"
                 and not self._signalling(e.entity_id, world.now)
+                and self.standen().kept(e.entity_id) != "on"  # it stays on (E5.31)
             ]
             if lights and not on:
                 ids = [e.entity_id for e in lights]
@@ -1261,7 +1303,9 @@ class SkillEngine:
         params = self.params.get(EVENING)
         if not params or role not in params.get("only_in", ()):
             return []
-        lamps = self._entities(area_id, "light")
+        # What is on Altijd aan stays as it is, and Altijd uit does not go on by itself (E5.31).
+        kept = self.standen().kept
+        lamps = [e for e in self._entities(area_id, "light") if kept(e.entity_id) != "on"]
         if not lamps:
             return []
         if any(self._camera_lit(e.entity_id) for e in lamps):
@@ -1282,7 +1326,9 @@ class SkillEngine:
             and not sleeping
             and world.local < off_at
             and self._evening_done.get(f"on:{area_id}") != key
+            and any(kept(e.entity_id) is None for e in lamps)
         ):
+            off = [e for e in off if kept(e.entity_id) is None]
             self._evening_done[f"on:{area_id}"] = key
             for entity in arriving:
                 self._arrival_lit.pop(entity.entity_id, None)  # the evening light now
@@ -1406,7 +1452,11 @@ class SkillEngine:
             return out
         if evening_busy or not self.arrival_place(area_id):
             return out  # the evening light first: the next round, if it did not happen
-        lamps = self._entities(area_id, "light")
+        lamps = [
+            e
+            for e in self._entities(area_id, "light")
+            if self.standen().kept(e.entity_id) is None  # not Altijd aan or uit (E5.31)
+        ]
         if not lamps:
             return out
         self._arrival_done[area_id] = home_at
@@ -1707,6 +1757,15 @@ class SkillEngine:
         new_visit = False
         if lit:
             gone = self._gone.pop(key, None)
+            if gone is not None:
+                theirs = self._put_out_since(lights, gone)
+                short = key in self._visit and world.now - gone < ENTRY_WINDOW
+                self._back.pop(key, None)
+                if theirs:
+                    # HouseMind put their light out while they were away: coming back is a new
+                    # moment, however short it was (E5.35).
+                    self._back[key] = (gone, theirs, short)
+                    self._entered.pop(key, None)
             if key not in self._visit or (gone is not None and world.now - gone >= ENTRY_WINDOW):
                 self._visit[key] = world.now
                 self._entered.pop(key, None)
@@ -1717,6 +1776,7 @@ class SkillEngine:
                 self._present[key] = [0.0, None]
         else:
             gone = self._gone.setdefault(key, world.now)
+            self._back.pop(key, None)
             if not blinks or world.now - gone >= ENTRY_WINDOW:
                 # Gone – after a presence sensor lost someone for longer than a blink.
                 self._visit.pop(key, None)
@@ -1796,6 +1856,7 @@ class SkillEngine:
             self._entered.setdefault(key, world.now)
         elif lit and not dark:
             self._entered.pop(key, None)  # light now: getting dark again is a new moment
+            self._back.pop(key, None)
 
         # Coming back during a dim warning: restore the light (E5.3) – only a lamp that was
         # really dimmed: on Observe nothing is dimmed, and "turn it back on" for a lamp that is
@@ -1846,7 +1907,8 @@ class SkillEngine:
                 # Someone was still there, or came back: this room's wait was too short (E5.2).
                 minutes, _ = light_off_hold(off_params, self.prefs, area_id, role, False, blinks)
                 self.prefs.held_too_short(area_id, minutes, world.now)
-            return out
+            if key not in self._back:
+                return out
 
         if lit and dark:
             skill = "night_light" if sleep else "light_on_entry"
@@ -1866,9 +1928,15 @@ class SkillEngine:
                 return out  # in a room people mostly walk through: not yet 30 seconds (E3.33)
             if world.now - entered > ENTRY_WINDOW:
                 return out  # long after coming in or getting dark: it stays as people left it
+            # Back after HouseMind put lamps out (E5.35): after a moment away those, also while
+            # a lamp with a longer wait of its own still burns; after longer all, as always.
+            gone_for = self._back.get(key)
+            only = gone_for[1] if gone_for is not None and gone_for[2] else None
             lit_at = self._people_lit_at(key, own=True)
             if lit_at is not None and lit_at >= entered - ENTRY_WINDOW:
-                return out  # lit now, in this moment or just before: people chose their light
+                if gone_for is None or self._lit_since_gone(key, lights, lamps_now, states):
+                    return out  # lit in this moment or just before: people chose their light
+                only = gone_for[1]
             usual = self.usual_lights(area_id) if key == area_id else None
             # A night light is Gedimd: a lamp or switch that only goes on and off stays off
             # when a lamp that dims goes on here (E5.12).
@@ -1887,6 +1955,14 @@ class SkillEngine:
                     continue
                 if entity.entity_id in stays_off:
                     continue
+                if only is not None and entity.entity_id not in only:
+                    continue
+                out_at = self._put_out.get(entity.entity_id)
+                if out_at is not None and world.now - out_at < JUST_OUT:
+                    self._recheck[f"back:{entity.entity_id}"] = out_at + JUST_OUT
+                    continue  # put out a moment ago: asked again when it can go on (E5.35)
+                if stands.kept(entity.entity_id) is not None:
+                    continue  # Altijd aan has its own round, Altijd uit never goes on (E5.31)
                 if self._signalling(entity.entity_id, world.now):
                     continue  # the next look, when the signal is over
                 state = states.get(entity.entity_id)
@@ -1924,6 +2000,7 @@ class SkillEngine:
                 if states.get(e.entity_id)
                 and states[e.entity_id].state == "on"
                 and not self._signalling(e.entity_id, world.now)
+                and stands.kept(e.entity_id) != "on"  # never tried, so never in the Logboek (E5.31)
             ]
             # A lamp with a wait of its own goes on its own time (E5.4); the rest with the room.
             waits = self.standen()
@@ -2016,6 +2093,7 @@ class SkillEngine:
         dim_to = levels.real(entity.entity_id, dim_felt)
         if (
             turn_on is None
+            or levels.kept(entity.entity_id) == "off"  # on by hand: out at once, not dimmed (E5.31)
             or "brightness_pct" not in turn_on.values
             or not isinstance(brightness, int | float)
             or not brightness

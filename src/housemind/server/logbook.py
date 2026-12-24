@@ -18,12 +18,13 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from housemind.brain.filters import part_of
+from housemind.brain.levels import ALWAYS_ON
 from housemind.energy.money import sign as money_sign
 from housemind.ha.integration import FOREVER
 from housemind.knowledge.catalog import Step
 from housemind.memory.database import LOGBOOK_DAYS
 from housemind.runtime import DOMAINS, HouseMind
-from housemind.safety.gate import ActionRequest, Check, Decision, Layer, Outcome
+from housemind.safety.gate import KEPT_AS_SET, ActionRequest, Check, Decision, Layer, Outcome
 from housemind.server.views import (
     Viewer,
     _local,
@@ -291,6 +292,10 @@ async def logbook(
             continue  # an old row this version cannot read: left out, never a broken line
         if decision.request.facts.get("alarm") and not decision.request.facts.get("test"):
             continue  # the alarm's lamps are one line of the alarm (E9.12), not a hundred
+        if decision.request.skill == ALWAYS_ON or (
+            decision.outcome is Outcome.DENIED and decision.reason in KEPT_AS_SET
+        ):
+            continue  # a lamp that stays on or off as it is set is no news (E5.31)
         row_of[id(decision)] = int(row["id"])
         stored.append(decision)
     most = DONE.get(level, 50)

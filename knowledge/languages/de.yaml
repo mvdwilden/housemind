@@ -3671,6 +3671,7 @@ when:
     day_rhythm_own: "geht mit dem Tag mit: von {low} bis {high}, {warm}–{white} K"
     day_rhythm_ours: "Tagesrhythmus ‘{name}’: {low}–{high} %, {warm}–{white} K; das mache ich jetzt selbst"
     day_rhythm_theirs: "Tagesrhythmus ‘{name}’: {low}–{high} %, {warm}–{white} K; das macht diese Gruppe selbst"
+    day_rhythm_stands: "wie hell die Lampen angehen, sagen eure Stufen; der Tagesrhythmus sagt, wann es Tag oder Abend ist"
     dim: "vorher {seconds} s auf {stand}"
     ramp: "{minutes} min Anstieg: {steps}"
     alarm: "nur für den Wecker eines Telefons; ohne Wecker tue ich nichts, auch nicht zur üblichen Zeit"
