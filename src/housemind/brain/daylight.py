@@ -181,22 +181,19 @@ def brightness(
     return max(low, min(high, level))
 
 
-def asked(rhythm: HALightRhythm, pct: float, share: float, part: str, chose: float | None) -> float:
+def asked(share: float, part: str, chose: float | None) -> float:
     """How bright a lamp with standen is asked to be, on the felt scale (E5.35): the rhythm says
-    when it is day and when evening, the standen say how bright that is. By day at least
-    Helder, in the evening at least Normaal, at night at least Gedimd – a group that never
-    goes above 10% asked for Gedimd in the middle of the day (24-12-2026). A rhythm that is
-    brighter than that goes along, up to Maximaal. What people here chose by hand, often
-    enough, goes first (``chose``, on the felt scale, E5.36). HouseMind's own rhythm lies
-    between what lamps were on when they went on: that says nothing about how bright."""
+    when it is day and when evening (``share``: how far it is up its line), the standen say how
+    bright that is. By day Helder, in the evening Normaal, at night Gedimd, and in between from
+    the one to the other – also when the rhythm itself is softer or brighter: a group that
+    never went above 10% asked for Gedimd all day, and one that goes to 100% for Maximaal, in a
+    bathroom whose Helder is 25% (24-12-2026). Only what people here often chose by hand goes
+    before it (``chose``, on the felt scale, E5.36)."""
     if chose is not None:
         return chose
-    own = is_own(rhythm)
     if part == "night":
-        return FELT[0] if own else max(FELT[0], pct)
-    evening = FELT[1] if own else max(FELT[1], rhythm.min_brightness)
-    day = FELT[2] if own else max(FELT[2], rhythm.max_brightness)
-    return evening + max(0.0, min(1.0, share)) * (day - evening)
+        return FELT[0]
+    return FELT[1] + max(0.0, min(1.0, share)) * (FELT[2] - FELT[1])
 
 
 @dataclass(frozen=True, slots=True)
@@ -361,29 +358,26 @@ class DaylightBook:
         switch = self.switches.get(rhythm.entry_id, {}).get("sleep")
         state = self.states.get(switch) if switch is not None else None
         if state is not None and state.state == "on":
-            return rhythm.sleep_brightness
+            return FELT[0]  # someone put this group on its sleep mode
         pct = brightness(rhythm, *self.place, now, self.zone)
         low, high = rhythm.min_brightness, rhythm.max_brightness
         if high > low:
             share = (pct - low) / (high - low)
         else:  # one brightness all day: the sun says what part of the day it is
             share = 1.0 if sun_position(rhythm, *self.place, now, self.zone) > 0 else 0.0
-        return asked(rhythm, pct, share, part, chose)
+        return asked(share, part, chose)
 
     def chosen_here(self, lamp: str, part: str) -> float | None:
         """What people often chose themselves in this lamp's room (E5.36)."""
         area = self.model.area_of(lamp)
         return self.chose(area.id, part) if area is not None else None
 
-    def stands_over_the_day(
-        self, rhythm: HALightRhythm, chose: Callable[[str], float | None]
-    ) -> dict[str, int]:
+    def stands_over_the_day(self, chose: Callable[[str], float | None]) -> dict[str, int]:
         """The stand a lamp with standen gets by day, in the evening and at night (E5.35), for
         the card. ``chose``: what people often chose themselves, per part of the day."""
-        low, high = rhythm.min_brightness, rhythm.max_brightness
         return {
-            part: nearest(asked(rhythm, pct, share, part, chose(part)))
-            for part, pct, share in (("day", high, 1.0), ("evening", low, 0.0), ("night", low, 0.0))
+            part: nearest(asked(share, part, chose(part)))
+            for part, share in (("day", 1.0), ("evening", 0.0), ("night", 0.0))
         }
 
     def on_data(

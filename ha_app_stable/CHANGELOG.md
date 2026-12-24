@@ -13,6 +13,15 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.58 – 24-12-2026
+
+A bright day's rhythm no longer puts your lamps on Full: by day they simply get your Bright.
+
+- A lamp with Levels goes to Bright by day, Normal in the evening and Dimmed at night. How bright the old day's rhythm was no longer matters.
+- If the old day's rhythm went up to 100%, such a lamp jumped to Full by day. That is over.
+- If you choose another level yourselves three times, that still goes first.
+- After the update you do not need to set anything up again.
+
 ## 0.4.57 – 24-12-2026
 
 Your Levels now also go before what HouseMind learned earlier: a lamp goes on at the level that belongs to the part of the day.

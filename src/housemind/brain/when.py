@@ -672,7 +672,7 @@ class When:
                     if isinstance(start, dict) and isinstance(value := start.get(part), int | float)
                 }
             else:
-                over_the_day = book.stands_over_the_day(rhythm, chose)
+                over_the_day = book.stands_over_the_day(chose)
             for part, stand in over_the_day.items():
                 if night or part != "night":
                     found[part] = max(stand, found.get(part, 0))

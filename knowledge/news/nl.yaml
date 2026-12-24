@@ -1,5 +1,12 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.58":
+  one: "Een fel dagritme zet je lampen niet meer op Maximaal: overdag krijgen ze gewoon jouw Helder."
+  list:
+    - "Een lamp met Standen gaat overdag naar Helder, ’s avonds naar Normaal en ’s nachts naar Gedimd. Hoe fel het oude dagritme was, maakt niet meer uit."
+    - "Ging het oude dagritme tot 100%, dan sprong zo'n lamp overdag naar Maximaal. Dat is voorbij."
+    - "Kiezen jullie zelf drie keer een andere stand, dan gaat dat nog steeds voor."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.57":
   one: "Je Standen gaan nu ook voor wat HouseMind eerder leerde: een lamp gaat aan op de stand die bij het deel van de dag hoort."
   list:

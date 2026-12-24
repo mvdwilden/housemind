@@ -1,5 +1,12 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.58":
+  one: "Un rythme du jour très fort ne met plus tes lampes sur Maximal : le jour, elles reçoivent simplement ton Vif."
+  list:
+    - "Une lampe avec des Niveaux passe sur Vif le jour, sur Normal le soir et sur Tamisé la nuit. La force de l'ancien rythme du jour ne compte plus."
+    - "Si l'ancien rythme du jour montait à 100 %, une telle lampe sautait sur Maximal le jour. C'est fini."
+    - "Si vous choisissez vous-mêmes trois fois un autre niveau, cela passe toujours en premier."
+    - "Après la mise à jour, tu n'as rien à reconfigurer."
 "0.4.57":
   one: "Tes Niveaux passent maintenant aussi avant ce que HouseMind avait appris : une lampe s'allume au niveau qui va avec le moment de la journée."
   list:

@@ -1,5 +1,12 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.4.58":
+  one: "A bright day's rhythm no longer puts your lamps on Full: by day they simply get your Bright."
+  list:
+    - "A lamp with Levels goes to Bright by day, Normal in the evening and Dimmed at night. How bright the old day's rhythm was no longer matters."
+    - "If the old day's rhythm went up to 100%, such a lamp jumped to Full by day. That is over."
+    - "If you choose another level yourselves three times, that still goes first."
+    - "After the update you do not need to set anything up again."
 "0.4.57":
   one: "Your Levels now also go before what HouseMind learned earlier: a lamp goes on at the level that belongs to the part of the day."
   list:

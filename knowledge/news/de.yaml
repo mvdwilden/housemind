@@ -1,5 +1,12 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.58":
+  one: "Ein heller Tagesrhythmus stellt deine Lampen nicht mehr auf Maximal: Tagsüber bekommen sie einfach dein Hell."
+  list:
+    - "Eine Lampe mit Stufen geht tagsüber auf Hell, abends auf Normal und nachts auf Gedimmt. Wie hell der alte Tagesrhythmus war, spielt keine Rolle mehr."
+    - "Ging der alte Tagesrhythmus bis 100 %, sprang so eine Lampe tagsüber auf Maximal. Das ist vorbei."
+    - "Wählt ihr selbst dreimal eine andere Stufe, geht das weiterhin vor."
+    - "Nach dem Update musst du nichts neu einrichten."
 "0.4.57":
   one: "Deine Stufen gehen jetzt auch vor dem, was HouseMind früher gelernt hat: Eine Lampe geht auf der Stufe an, die zur Tageszeit gehört."
   list:

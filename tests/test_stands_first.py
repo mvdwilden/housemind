@@ -179,24 +179,40 @@ async def test_the_lamp_that_burns_goes_along_from_stand_to_stand(tmp_path: Path
     await hm.stop()
 
 
-async def test_a_bright_rhythm_still_goes_to_the_top_by_day(tmp_path: Path) -> None:
-    """Keeps it: a group that goes to 100% by day gives Maximaal, as it did."""
-    hm, _clock, ha = await _living(tmp_path, AFTERNOON, replace(RHYTHM, max_brightness=100))
-    assert _lamp(ha, GROUP)[:2] == ("on", 24)
+@pytest.mark.parametrize(("at", "pct"), [(AFTERNOON, 20), (LIVING_EVENING, 5)])
+async def test_a_bright_rhythm_does_not_make_every_stand_the_brightest(
+    tmp_path: Path, at: datetime, pct: int
+) -> None:
+    """A group that goes from 60% to 100%: still Helder by day and Normaal in the evening, as
+    that lamp has them. It was Maximaal by day, in a dining room that was set to 60%."""
+    bright = replace(RHYTHM, min_brightness=60, max_brightness=100)
+    hm, _clock, ha = await _living(tmp_path, at, bright)
+    assert _lamp(ha, GROUP)[:2] == ("on", pct)
+    await hm.stop()
+
+
+async def test_the_card_of_a_bright_rhythm_says_the_standen_too(tmp_path: Path) -> None:
+    """It said "overdag op Maximaal, ’s avonds en ’s nachts op Normaal"."""
+    bright = replace(RHYTHM, min_brightness=40, max_brightness=100)
+    hm, clock, _ha = await _living(tmp_path, LIVING_EVENING, bright)
+    assert hm.learning is not None
+    hm.learning.first_seen[("light_on_entry", "living")] = clock.now()
+    parts = await readiness(hm, "nl", 4, True)
+    rows = [s for p in parts for s in p.get("skills", [])]
+    card = next(r for r in rows if r["skill"] == "light_on_entry" and r["area"] == "living")
+    said = "overdag op Helder, ’s avonds op Normaal, ’s nachts op Gedimd"
+    assert said in card["when"], card["when"]
     await hm.stop()
 
 
 def test_which_stand_goes_with_the_part_of_the_day() -> None:
-    """Day at least Helder, evening at least Normaal, night at least Gedimd, never softer than
-    the rhythm asks; and what people often chose by hand goes before all of it."""
-    assert asked(SOFT, 10, 1.0, "day", None) == 60
-    assert asked(SOFT, 1, 0.0, "evening", None) == 35
-    assert asked(SOFT, 1, 0.0, "night", None) == 15
-    bright = replace(SOFT, min_brightness=50, max_brightness=100)
-    assert asked(bright, 100, 1.0, "day", None) == 100
-    assert asked(bright, 50, 0.0, "evening", None) == 50
-    assert asked(bright, 50, 0.0, "night", None) == 50
-    assert asked(SOFT, 1, 0.0, "evening", 15.0) == 15  # they put it on Gedimd every evening
+    """Day Helder, evening Normaal, night Gedimd, whatever the rhythm's own percentages; and
+    what people often chose by hand goes before it."""
+    assert asked(1.0, "day", None) == 60
+    assert asked(0.0, "evening", None) == 35
+    assert asked(0.5, "evening", None) == 47.5
+    assert asked(0.0, "night", None) == 15
+    assert asked(0.0, "evening", 15.0) == 15  # they put it on Gedimd every evening
 
 
 async def test_the_card_says_the_standen(tmp_path: Path) -> None:
