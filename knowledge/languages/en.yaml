@@ -1028,6 +1028,11 @@ ui:
       one: "1 not available"
       other: "{count} not available"
     label_hint: "Also recognised by the label {label}."
+    switch:  # what a press on your own switch does (E5.34)
+      over: "Every press switches {what} over, on or off. Whether the switch itself says on or off means nothing."
+      follows: "Works {what}: on is on, off is off."
+      follows_ours: "Works {what}. Every press counts: if the light is already like that, I switch it over."
+      state: "switches over"
     daylight:  # a light sensor that sees no daylight (E5.29)
       blind: "Sees no daylight. So here I look at {what}."
       sun: "the sun"
@@ -2789,6 +2794,7 @@ reason:
   alarm_self_away: "everyone has left, and you asked me to switch the alarm on then"  # E9.11
   alarm_self_night: "the house is asleep, and you asked me to switch the alarm on then"
   person: "you asked me to"
+  pressed: "you pressed the switch"  # a switch on the wall (E5.34)
   ai: "you asked me a question"
   take_over: "I can now do what this automation does myself"
   give_back: "I give everything back before I am removed"

@@ -831,6 +831,10 @@ class ThinkingPart(Part):
         ):
             await self._resolve(f"emergency:{change.entity_id}")  # the alarm outside stopped
             self.status.outside_alarms.discard(change.entity_id)
+        if change.entity_id in self._hm.switch_ways:
+            await self._hm._pressed(change, snapshot)  # every press does something (E5.34)
+        elif change.entity_id in self._hm._switched_over:
+            await self._hm._press_again(change)
         if change.source is not Source.HOUSEMIND:
             await self._think(snapshot, self._rooms_of(change.entity_id, mode_before, snapshot))
             await self._going_to_bed(change, snapshot)

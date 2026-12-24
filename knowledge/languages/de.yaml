@@ -1028,6 +1028,11 @@ ui:
       one: "1 nicht verfügbar"
       other: "{count} nicht verfügbar"
     label_hint: "Auch am Label {label} erkannt."
+    switch:  # what a press on your own switch does (E5.34)
+      over: "Jeder Druck schaltet {what} um, an oder aus. Ob der Schalter selbst auf an oder aus steht, sagt nichts."
+      follows: "Bedient {what}: an ist an, aus ist aus."
+      follows_ours: "Bedient {what}. Jeder Druck zählt: Ist das Licht schon so, schalte ich es um."
+      state: "schaltet um"
     daylight:  # a light sensor that sees no daylight (E5.29)
       blind: "Sieht kein Tageslicht. Deshalb achte ich hier auf {what}."
       sun: "die Sonne"
@@ -2790,6 +2795,7 @@ reason:
   alarm_self_away: "alle weg sind und ihr mich gebeten habt, die Alarmanlage dann selbst einzuschalten"  # E9.11
   alarm_self_night: "das Haus schläft und ihr mich gebeten habt, die Alarmanlage dann selbst einzuschalten"
   person: "du hast mich darum gebeten"
+  pressed: "du auf den Schalter gedrückt hast"  # a switch on the wall (E5.34)
   ai: "du hast mir eine Frage gestellt"
   take_over: "ich kann jetzt selbst tun, was diese Automatisierung macht"
   give_back: "ich alles zurückgebe, bevor ich entfernt werde"

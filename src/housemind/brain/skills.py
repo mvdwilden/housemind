@@ -734,6 +734,10 @@ class SkillEngine:
             facts={"context": world.context_key(), "mode": world.mode.value, **facts},
         )
 
+    def light_data(self, world: WorldState, area_id: str, entity: Entity) -> dict[str, Any]:
+        """How this lamp goes on here now, as for someone coming in: its stand (E5.34)."""
+        return self._light_data(world, area_id, entity, "light_on_entry")
+
     def _light_data(
         self, world: WorldState, area_id: str, entity: Entity, skill: str
     ) -> dict[str, Any]:

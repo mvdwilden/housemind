@@ -86,6 +86,16 @@ class HAStep:
 
 
 @dataclass(frozen=True, slots=True)
+class HAFlip:
+    """What an automation does when one of the switches that start it is flipped (E5.34): on, and
+    off again. An empty side: that way starts nothing. ``None``: not to be told beforehand."""
+
+    entity: str  # as the trigger names it: an entity id or a registry id
+    on: tuple[HAStep, ...] | None = ()
+    off: tuple[HAStep, ...] | None = ()
+
+
+@dataclass(frozen=True, slots=True)
 class HAAutomation:
     """An existing Home Assistant automation, read only (E1.12, E3.49)."""
 
@@ -114,6 +124,7 @@ class HAAutomation:
     # Whether all it does with lamps and switches is switch them over and back (E3.52).
     over_and_back: bool = False
     aims: tuple[str, ...] = ()  # the rooms, floors and labels it steers as a whole (E14.3)
+    flips: tuple[HAFlip, ...] = ()  # what each way of a switch that starts it does (E5.34)
 
 
 @dataclass(frozen=True, slots=True)

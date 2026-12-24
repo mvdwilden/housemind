@@ -25,7 +25,7 @@ from housemind.ai.service import AI_TASK_PER_DAY
 from housemind.brain import alarm_reaction, groups, icons, news, security, setting_up
 from housemind.brain import parts as part_list
 from housemind.brain.automations import Status as AutomationStatus
-from housemind.brain.automations import house_domain
+from housemind.brain.automations import SwitchWay, house_domain
 from housemind.brain.briefing import PARTS
 from housemind.brain.care import CareSettings
 from housemind.brain.filters import PARTS as HOUSE_PARTS
@@ -60,7 +60,7 @@ from housemind.brain.room_temps import AFTER_HOURS, MODES, MOMENTS, START_AFTER,
 from housemind.brain.rules import RULE_HEAT, rule_text
 from housemind.brain.skills import light_off_hold
 from housemind.core import degrees
-from housemind.core.model import Entity
+from housemind.core.model import Entity, State
 from housemind.energy.money import sign as money_sign
 from housemind.energy.tips import tips
 from housemind.knowledge import updates
@@ -636,6 +636,9 @@ def rooms(hm: HouseMind, lang: str, level: int) -> list[dict[str, Any]]:
                 covers_closed += state.state == "closed"
             if entity.domain in ROOM_DOMAINS and not entity.hidden:
                 state_text = t(lang, f"ui.state.{state.state}")
+                over = _switches_over(hm, entity.entity_id, state)  # on or off says nothing
+                if over:
+                    state_text = t(lang, "ui.devices.switch.state")
                 function = functions.get(entity.entity_id, UNKNOWN)
                 devices.append(
                     {
@@ -643,7 +646,7 @@ def rooms(hm: HouseMind, lang: str, level: int) -> list[dict[str, Any]]:
                         "name": entity.name,
                         "domain": entity.domain,
                         "state": state.state if state_text.startswith("ui.state.") else state_text,
-                        "on": state.state in ("on", "open", "heat", "playing"),
+                        "on": state.state in ("on", "open", "heat", "playing") and not over,
                         # A device's own light or one of its settings (E3.18): no lamp, and
                         # nothing HouseMind switches.
                         "kind": "status_led"
@@ -1760,6 +1763,8 @@ def devices(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
             temps = _temps_view(hm, lang, area.id, entity.entity_id)  # E7.2
             if temps is not None:
                 row["temps"] = temps
+        if (line := hm.switch_line(entity.entity_id, lang)) is not None:
+            row["works"] = line  # what a press on it does (E5.34)
         if entity.entity_id in day_blind:
             row["daylight"] = _no_daylight(hm, lang)  # E5.29
         out.append(
@@ -1780,7 +1785,11 @@ def devices(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
                 "maxStep": t(lang, f"steps.{kind.max_step.name.lower()}") if kind else None,
                 "controls": controls,
                 "excluded": entity.entity_id in hm.gate.state.excluded,
-                "state": state.state if state else "",
+                "state": t(lang, "ui.devices.switch.state")
+                if _switches_over(hm, entity.entity_id, state)
+                else state.state
+                if state
+                else "",
                 "detects": security.followed(hm, entity.entity_id, lang),  # level 4 (E9.25)
                 "labels": label_names(hm.model, entity),
                 "labelHint": hint[1] if hint else None,
@@ -1789,6 +1798,18 @@ def devices(hm: HouseMind, lang: str) -> list[dict[str, Any]]:
             }
         )
     return out
+
+
+def _switches_over(hm: HouseMind, entity_id: str, state: State | None) -> bool:
+    """A switch of which every press switches a lamp over (E5.34): whether it stands on or off
+    itself says nothing, so nowhere does it show as on."""
+    way = hm.switch_ways.get(entity_id)
+    return (
+        way is not None
+        and way[0] is SwitchWay.OVER
+        and state is not None
+        and state.state in ("on", "off")
+    )
 
 
 def _no_daylight(hm: HouseMind, lang: str) -> str:

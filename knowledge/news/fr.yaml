@@ -1,5 +1,14 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.55":
+  one: "HouseMind comprend maintenant aussi les interrupteurs qui inversent la lampe, et les automatisations qui actionnent un tel interrupteur."
+  list:
+    - "À côté d'un interrupteur à vous, il est maintenant écrit ce que fait un appui, dans Cerveau › Appareils : marche c'est allumé et arrêt c'est éteint, ou chaque appui inverse la lampe."
+    - "Si une automatisation actionne votre interrupteur, par exemple quand la porte des toilettes s'ouvre, HouseMind sait quelles lampes s'allument et s'éteignent à cause d'elle."
+    - "Si la lumière y est sur Autonome, HouseMind le fait maintenant lui-même, avec tes Niveaux. L'automatisation est désactivée. L'interrupteur reste le vôtre."
+    - "Chaque appui sur l'interrupteur compte, même si HouseMind a allumé ou éteint la lumière entre-temps."
+    - "Si chez vous la lumière ne pouvait brûler qu'un certain nombre de minutes, HouseMind s'y tient, même si la porte reste ouverte."
+    - "Après la mise à jour, tu n'as rien à reconfigurer."
 "0.4.54":
   one: "Si la lumière doit s'éteindre tout de suite, la lampe derrière un interrupteur le fait maintenant aussi, même après une douche."
   list:

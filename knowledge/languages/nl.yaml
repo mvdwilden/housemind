@@ -1027,6 +1027,11 @@ ui:
       one: "1 niet beschikbaar"
       other: "{count} niet beschikbaar"
     label_hint: "Ook herkend aan het label {label}."
+    switch:  # what a press on your own switch does (E5.34)
+      over: "Elke druk zet {what} om, aan of uit. Of de schakelaar zelf op aan of uit staat, zegt niets."
+      follows: "Bedient {what}: aan is aan, uit is uit."
+      follows_ours: "Bedient {what}. Elke druk werkt: is het licht al zo, dan zet ik het om."
+      state: "zet om"
     daylight:  # a light sensor that sees no daylight (E5.29)
       blind: "Ziet geen daglicht. Daarom kijk ik hier naar {what}."
       sun: "de zon"
@@ -2785,6 +2790,7 @@ reason:
   alarm_self_away: "iedereen weg is, en jullie vroegen het alarm dan zelf aan te zetten"  # E9.11
   alarm_self_night: "het huis slaapt, en jullie vroegen het alarm dan zelf aan te zetten"
   person: "je dat vroeg"
+  pressed: "je op de schakelaar drukte"  # a switch on the wall (E5.34)
   ai: "je me een vraag stelde"
   take_over: "ik nu zelf kan doen wat deze automatisering doet"
   give_back: "ik alles teruggeef voordat ik verwijderd word"

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
@@ -23,6 +24,7 @@ from housemind.ha.adapter import (
     HAAutomation,
     HAConfigEntry,
     HAFailedRun,
+    HAFlip,
     HALightRhythm,
     HAScript,
     HAStep,
@@ -39,6 +41,19 @@ _NO_EFFECT = frozenset(
 _MAY_STOP = frozenset({"condition", "stop", "wait_template", "wait_for_trigger", "choose", "if"})
 _TARGET_KEYS = ("entity_id", "area_id", "device_id", "floor_id", "label_id")
 _DIM = ("brightness_increase", "brightness_decrease")  # a lamp's device actions (E4.20)
+# What a switch does when it is flipped (E5.34).
+# "light.turn_{{ trigger.to_state.state }}": the word on or off comes from the switch itself.
+_AS_THE_SWITCH = re.compile(r"^(\w+\.turn_)\{\{\s*trigger\.to_state\.state\s*\}\}$")
+_TOLD_BY_STATE = re.compile(
+    r"^\{\{\s*trigger\.to_state\.state\s*(==|!=)\s*['\"](on|off)['\"]\s*\}\}$"
+)
+_TOLD_BY_ID = re.compile(r"^\{\{\s*trigger\.id\s*(==|!=)\s*['\"]([^'\"]+)['\"]\s*\}\}$")
+_FLIP_TYPES = {
+    "turned_on": ("on",),
+    "turned_off": ("off",),
+    "toggled": ("on", "off"),
+    "changed_states": ("on", "off"),
+}
 
 
 def parse_time(value: str | None) -> datetime:
@@ -410,6 +425,12 @@ def _walk(
         if starts is not None and isinstance(raw.get("scene"), str):
             starts.append(raw["scene"])  # the short form: {"scene": "scene.evening"}
         action = raw.get("action") or raw.get("service")
+        if isinstance(action, str) and _AS_THE_SWITCH.match(action.strip()):
+            for side in ("on", "off"):  # on or off, as the switch that starts it (E5.34)
+                both = {k: v for k, v in raw.items() if k not in ("action", "service")}
+                both["action"] = _AS_THE_SWITCH.sub(rf"\g<1>{side}", action.strip())
+                _walk(both, steps, other, starts, besides)
+            continue
         if starts is not None and isinstance(action, str):
             starts.extend(_started(action, raw))
         if isinstance(action, str) and "." in action:
@@ -549,6 +570,203 @@ def _action_over(raw: Any) -> Counter[str] | None:
     return Counter(lamps) if service == "toggle" and lamps else None
 
 
+# -- what a switch does when it is flipped (E5.34) ------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class _Flipped:
+    """One way of a switch, as the trigger that hears it names it."""
+
+    entity: str
+    side: str  # on, off
+    trigger_id: str
+
+
+def _sides(raw: dict[str, Any]) -> tuple[str, ...]:
+    """Which ways of a switch this trigger hears: on, off, or both."""
+    platform = str(raw.get("trigger") or raw.get("platform") or "")
+    if platform == "device":
+        return _FLIP_TYPES.get(str(raw.get("type")), ())
+    domain, _, what = platform.partition(".")
+    if what:
+        return _FLIP_TYPES.get(what, ()) if domain in ("switch", "input_boolean") else ()
+    if platform != "state" or raw.get("attribute"):
+        return ()
+    to = [str(v) for v in _as_list(raw.get("to")) if v is not None]
+    came = [str(v) for v in _as_list(raw.get("from")) if v is not None]
+    never = [str(v) for v in _as_list(raw.get("not_to")) if v is not None]
+    return tuple(
+        side
+        for side in ("on", "off")
+        if (not to or side in to) and side not in never and came != [side]
+    )
+
+
+def _told(condition: Any, when: _Flipped) -> bool | None:
+    """Whether a condition holds for this way of the switch; None: that depends on the house."""
+    if isinstance(condition, str):
+        text = condition.strip()
+        for told, value in ((_TOLD_BY_STATE, when.side), (_TOLD_BY_ID, when.trigger_id)):
+            if (match := told.match(text)) is not None:
+                return (value == match.group(2)) is (match.group(1) == "==")
+        return None
+    if not isinstance(condition, dict):
+        return None
+    if condition.get("enabled") is False:
+        return True
+    kind = condition.get("condition")
+    for group in ("and", "or", "not"):
+        if kind == group or (kind is None and group in condition):
+            parts = _as_list(condition.get("conditions", condition.get(group)))
+            inside = [_told(c, when) for c in parts]
+            if group == "and":
+                return _all(inside)
+            some = None if None in inside and True not in inside else True in inside
+            return some if group == "or" or some is None else not some
+    if kind == "trigger":
+        return when.trigger_id in [str(i) for i in _as_list(condition.get("id"))]
+    if kind == "template":
+        return _told(str(condition.get("value_template") or ""), when)
+    about = _ids(condition.get("entity_id")) == (when.entity,)
+    if about and not condition.get("for") and not condition.get("attribute"):
+        if kind == "state":
+            return when.side in [str(v) for v in _as_list(condition.get("state"))]
+        if kind == "device" and condition.get("type") in ("is_on", "is_off"):
+            return bool(condition["type"] == f"is_{when.side}")
+    return None
+
+
+def _all(told: list[bool | None]) -> bool | None:
+    if False in told:
+        return False
+    return None if None in told else True
+
+
+def _turned_over(raw: dict[str, Any]) -> list[HAStep] | None:
+    """ "Is the lamp on, then off, else on": that is switching it over, however it is written."""
+    ways = [
+        (o.get("conditions"), o.get("sequence"))
+        for o in _as_list(raw.get("choose"))
+        if isinstance(o, dict)
+    ]
+    if "if" in raw:
+        ways = [(raw["if"], raw.get("then"))]
+    lamps: set[str] = set()
+    does: dict[str, str] = {}
+    found: list[HAStep] = []
+    for conditions, sequence in [*ways, (None, raw.get("default", raw.get("else")))]:
+        if sequence is None and conditions is None:
+            continue
+        steps: list[HAStep] = []
+        other = [0]
+        _walk(sequence, steps, other)
+        if other[0] or len(steps) != 1 or len(steps[0].entity_ids) != 1:
+            return None
+        domain, _, service = steps[0].action.partition(".")
+        if service not in ("turn_on", "turn_off"):
+            return None
+        side = "off" if service == "turn_on" else "on"  # how the lamp is before it
+        if conditions is not None:
+            asked = _as_list(conditions)
+            if len(asked) != 1 or not isinstance(asked[0], dict):
+                return None
+            one = asked[0]
+            says = one.get("state") if one.get("condition") == "state" else None
+            if one.get("condition") == "device":
+                says = str(one.get("type") or "").removeprefix("is_")
+            if says != side or _ids(one.get("entity_id")) != steps[0].entity_ids:
+                return None
+        does[side] = domain
+        lamps |= set(steps[0].entity_ids)
+        found = [HAStep(f"{domain}.toggle", steps[0].entity_ids)]
+    return found if set(does) == {"on", "off"} and len(lamps) == 1 else None
+
+
+def _done_when(actions: Any, when: _Flipped) -> list[HAStep] | None:
+    """The device actions this way of the switch leads to, or None when that depends on
+    something else, or when it also does what HouseMind cannot follow."""
+    found: list[HAStep] = []
+    for raw in _as_list(actions):
+        if isinstance(raw, dict) and raw.get("enabled") is False:
+            continue
+        if isinstance(raw, str) or (isinstance(raw, dict) and "condition" in raw):
+            holds = _told(raw, when)
+            if holds is None:
+                return None
+            if not holds:
+                return found  # it stops here
+            continue
+        inside: Any = None
+        if isinstance(raw, list):
+            inside = raw
+        elif not isinstance(raw, dict) or "repeat" in raw:
+            return None
+        elif "choose" in raw or "if" in raw:
+            ways = [
+                (o.get("conditions"), o.get("sequence"))
+                for o in _as_list(raw.get("choose"))
+                if isinstance(o, dict)
+            ]
+            if "if" in raw:
+                ways = [(raw["if"], raw.get("then"))]
+            inside = raw.get("default", raw.get("else"))
+            for conditions, sequence in ways:
+                holds = _all([_told(c, when) for c in _as_list(conditions)])
+                if holds is None:
+                    if (over := _turned_over(raw)) is None:
+                        return None
+                    inside, found = [], found + over
+                    break
+                if holds:
+                    inside = sequence
+                    break
+        elif "sequence" in raw or "parallel" in raw:
+            inside = raw.get("sequence", raw.get("parallel"))
+        else:
+            step = dict(raw)
+            for key in ("action", "service"):
+                if isinstance(step.get(key), str):
+                    step[key] = _AS_THE_SWITCH.sub(rf"\g<1>{when.side}", step[key].strip())
+            other = [0]
+            one: list[HAStep] = []
+            starts: list[str] = []
+            _walk(step, one, other, starts)
+            if other[0] or starts:
+                return None
+            found += one
+            continue
+        deeper = _done_when(inside, when)
+        if deeper is None:
+            return None
+        found += deeper
+    return found
+
+
+def flips_of(triggers: list[Any], conditions: Any, actions: Any) -> tuple[HAFlip, ...]:
+    """What each way of every switch that starts this automation does (E5.34): a switch that is
+    on while the lamp is on, or one that switches the lamp over whichever way it goes."""
+    sides: dict[str, dict[str, list[HAStep] | None]] = {}
+    for number, raw in enumerate(triggers):
+        if not isinstance(raw, dict) or raw.get("enabled") is False:
+            continue
+        told = str(raw["id"]) if raw.get("id") is not None else str(number)
+        refs = _ids(raw.get("entity_id")) + _ids(_mapping(raw.get("target")).get("entity_id"))
+        for entity in refs:
+            for side in _sides(raw):
+                when = _Flipped(entity, side, told)
+                may = _all([_told(c, when) for c in _as_list(conditions)])
+                done = None if may is None else _done_when(actions, when) if may else []
+                known = sides.setdefault(entity, {})
+                before = known.get(side, [])
+                known[side] = None if before is None or done is None else before + done
+
+    def side_of(entity: str, side: str) -> tuple[HAStep, ...] | None:
+        done = sides[entity].get(side, [])
+        return None if done is None else tuple(done)
+
+    return tuple(HAFlip(e, side_of(e, "on"), side_of(e, "off")) for e in sides)
+
+
 def _longest_wait(actions: Any) -> float:
     """The longest wait in a sequence, in seconds; a wait with a template counts as a minute."""
     longest = 0.0
@@ -600,6 +818,7 @@ def parse_automation(state: State, config: dict[str, Any] | None) -> HAAutomatio
     actions = config.get("actions", config.get("action"))
     _walk(actions, steps, other, starts, besides)
     over = _switched_over(actions)
+    conditions = config.get("conditions", config.get("condition"))
     return HAAutomation(
         entity_id=state.entity_id,
         name=name,
@@ -612,10 +831,11 @@ def parse_automation(state: State, config: dict[str, Any] | None) -> HAAutomatio
         starts=tuple(dict.fromkeys(starts)),
         refs=refs_of(config),
         aims=aims_of(config),
-        conditions=tuple(parse_conditions(config.get("conditions", config.get("condition")))),
+        conditions=tuple(parse_conditions(conditions)),
         ends=_lamps_end(actions) is True,
         wait_s=_longest_wait(actions),
         over_and_back=_back(over) if over else False,
+        flips=flips_of(raw_triggers, conditions, actions),
     )
 
 

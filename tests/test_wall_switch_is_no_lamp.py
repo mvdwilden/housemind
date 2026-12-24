@@ -243,7 +243,10 @@ async def test_devices_says_whose_switch_it_is(tmp_path: Path) -> None:
     assert (row["icon"], row["step"], row["part"]) == ("switch", "left_alone", "lighting")
     assert "pct" not in row
     said = await hm.why_device(WALL, "nl")
-    assert said == "Met deze schakelaar bedienen jullie zelf de lamp. Die laat ik voor jullie."
+    assert said == (
+        "Met deze schakelaar bedienen jullie zelf de lamp. Die laat ik voor jullie."
+        " Bedient Keuken lamp: aan is aan, uit is uit."  # what a press does (E5.34)
+    )
     await hm.stop()
 
 

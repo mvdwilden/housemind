@@ -1,5 +1,14 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.55":
+  one: "HouseMind versteht jetzt auch Schalter, die die Lampe umschalten, und Automatisierungen, die so einen Schalter umlegen."
+  list:
+    - "Bei einem eigenen Schalter steht jetzt, was ein Druck macht, bei Gehirn › Geräte: an ist an und aus ist aus, oder jeder Druck schaltet die Lampe um."
+    - "Legt eine Automatisierung euren Schalter um, zum Beispiel wenn eine WC-Tür aufgeht, weiß HouseMind, welche Lampen dadurch an- und ausgehen."
+    - "Steht das Licht dort auf Autonom, macht HouseMind das jetzt selbst, mit deinen Stufen. Die Automatisierung geht aus. Der Schalter bleibt eurer."
+    - "Jeder Druck auf den Schalter zählt, auch wenn HouseMind das Licht inzwischen an- oder ausgeschaltet hat."
+    - "Durfte das Licht bei euch höchstens eine Anzahl Minuten brennen, hält HouseMind sich daran, auch wenn die Tür offen bleibt."
+    - "Nach dem Update musst du nichts neu einrichten."
 "0.4.54":
   one: "Soll das Licht sofort ausgehen, tut das jetzt auch die Lampe hinter einem Schalter, auch nach dem Duschen."
   list:

@@ -30,6 +30,10 @@ HouseMind never makes, changes or deletes an automation (E1.12). It reads them:
   lamp changes (``Reading.signal``).
 - **Along with its devices** (E3.52): an automation that only operates devices HouseMind has rules
   for goes off with those rules, also when it teaches none of them (``Reading.devices_only``).
+- **Through a switch** (E5.34): a switch people work a lamp with says how in its own automation:
+  on is on and off is off, or every flip switches the lamp over, whatever the switch itself says
+  (``Automations.ways``). An automation that flips such a switch – a door, a clock – works the
+  lamps behind it, and is read so (``through_switches``).
 - **Danger** (E3.52): smoke, gas, water, frost, storm, an alarm. What such a thing starts never
   goes off by itself (``Reading.danger``); when it only switches lamps it is a signal.
 
@@ -50,7 +54,7 @@ from typing import Any
 import yaml
 
 from housemind.core.model import Entity, HouseModel, Source, daypart
-from housemind.ha.adapter import HAAutomation, HAStep, HATrigger
+from housemind.ha.adapter import HAAutomation, HAFlip, HAStep, HATrigger
 from housemind.knowledge.catalog import Catalog
 from housemind.knowledge.matcher import recognise
 from housemind.memory.database import Database
@@ -126,6 +130,19 @@ _HAND_DOES = frozenset(
 _BUTTONS = frozenset({"input_boolean", "input_button", "button", "event"})
 # Turning anything on or off, by its own name: a hand when all it names may be operated.
 _ANY_ON_OFF = frozenset({"homeassistant.turn_on", "homeassistant.turn_off", "homeassistant.toggle"})
+
+
+PRESS_SETTLES = 10.0  # seconds: longer than this a switch stays as it is by itself (E5.34)
+_MESSAGES = frozenset({"notify", "persistent_notification", "tts"})  # along with a press
+# The switches of Home Assistant another automation can flip as well (E5.34).
+_FLIPPED = frozenset({"switch", "input_boolean"})
+
+
+class SwitchWay(StrEnum):
+    """How a switch works the lamps of its automation (E5.34)."""
+
+    FOLLOWS = "follows"  # on is on, off is off
+    OVER = "over"  # every flip switches them over, on or off itself says nothing
 
 
 class Status(StrEnum):
@@ -397,6 +414,8 @@ def _hand_trigger(
             return Source.PERSON
         return Source.PHYSICAL if trigger.to in words.buttons else None
     refs = [_entity(model, registry, ref) for ref in trigger.entity_ids]
+    if (trigger.for_s or 0.0) > PRESS_SETTLES:
+        return None  # a switch that has been on for ten minutes is a clock, no press (E5.34)
     if trigger.platform in ("state", "device") and refs:
         domains = {e.domain for e in refs if e is not None}
         known = all(e is not None for e in refs)
@@ -562,7 +581,18 @@ def read_automation(
         does = verb(step)
         if does is not None:
             acts |= {(entity_id, does) for entity_id in targets}
-        if not exact or not targets or does is None:
+        # On and off by turns, as a door that opens (E5.34): it does both with these lamps.
+        turns = (
+            step.action in ("light.toggle", "switch.toggle", "homeassistant.toggle")
+            and bool(kinds)
+            and all(trigger_kinds(t, model, registry) for t in automation.triggers)
+            and not automation.over_and_back
+            and all(is_lamp(e, roles) for e in targets)
+        )
+        if turns:
+            acts |= {(entity_id, word) for entity_id in targets for word in ("turn_on", "turn_off")}
+            whole = False
+        if not exact or not targets or (does is None and not turns):
             whole = False
             plain = False
             if not targets:
@@ -655,6 +685,122 @@ def read_automation(
         "hazard" in dangers or ("storm" in dangers and controls != lamps),
         frozenset(lit),
     )
+
+
+# -- a switch that works a lamp (E5.34) ----------------------------------------------------
+
+Refs = Callable[[HAStep], set[str]]
+
+
+def way_of(flip: HAFlip, targets: Refs, along: Iterable[str] = ()) -> SwitchWay | None:
+    """How this switch works its lamps, from what its automation does each way; None when that
+    is neither: only one way does something, a scene, a brightness, or it cannot be told."""
+    words: list[set[str]] = []
+    lamps: list[set[str]] = []
+    for steps in (flip.on, flip.off):
+        own = [s for s in steps or () if s.action.partition(".")[0] not in set(along)]
+        words.append({s.action.partition(".")[2] for s in own})
+        lamps.append(set().union(*(targets(s) for s in own)))
+    if not lamps[0] or lamps[0] != lamps[1]:
+        return None
+    if words == [{"turn_on"}, {"turn_off"}]:
+        return SwitchWay.FOLLOWS
+    return SwitchWay.OVER if words == [{"toggle"}, {"toggle"}] else None
+
+
+def through_switches(
+    found: Iterable[HAAutomation],
+    readings: Iterable[Reading],
+    model: HouseModel,
+    roles: dict[str, str],
+    words: HandWords,
+) -> list[HAAutomation]:
+    """The automations as they work out (E5.34): a step that flips a switch people work lamps
+    with, is a step on those lamps. Only where that is sure: the switch's automation is on, and
+    does nothing but work lamps. What starts with a hand stays as it is."""
+    registry = {e.registry_id: e for e in model.entities.values()}
+    ways: dict[str, tuple[SwitchWay, tuple[HAStep, ...], tuple[HAStep, ...]]] = {}
+    unsure: set[str] = set()
+    hands: set[str] = set()
+
+    def lamps(step: HAStep) -> set[str]:
+        targets, exact = _targets(step, model, registry)
+        return targets if exact and all(is_lamp(e, roles) for e in targets) else set()
+
+    for reading in readings:
+        if reading.hand is None:
+            continue
+        hands.add(reading.entity_id)
+        if not reading.automation.enabled:
+            continue
+        for flip in reading.automation.flips:
+            entity = _entity(model, registry, flip.entity)
+            if entity is None or entity.domain not in _FLIPPED:
+                continue
+            way = way_of(flip, lamps, words.along)
+            if way is None or entity.entity_id in ways:
+                unsure.add(entity.entity_id)  # more than lamps, or two that work with it
+                continue
+            sides = [
+                tuple(s for s in steps or () if s.action.partition(".")[0] not in words.along)
+                for steps in (flip.on, flip.off)
+            ]
+            ways[entity.entity_id] = (way, sides[0], sides[1])
+    ways = {e: way for e, way in ways.items() if e not in unsure}
+
+    def step_through(step: HAStep) -> list[HAStep]:
+        domain, _, service = step.action.partition(".")
+        if domain not in _FLIPPED | {"homeassistant"}:
+            return [step]
+        if service not in ("turn_on", "turn_off", "toggle"):
+            return [step]
+        targets, exact = _targets(step, model, registry)
+        flipped = targets & set(ways)
+        if not exact or not flipped:
+            return [step]
+        out = [
+            replace(step, entity_ids=tuple(sorted(targets - flipped)), device_ids=(), area_ids=())
+        ]
+        for switch in sorted(flipped):
+            way, on, off = ways[switch]
+            if way is SwitchWay.OVER or service == "toggle":
+                out += [
+                    replace(s, action=f"{s.action.partition('.')[0]}.toggle", data={}) for s in on
+                ]
+            else:
+                out += on if service == "turn_on" else off
+        return out if targets - flipped else out[1:]
+
+    return [
+        a
+        if a.entity_id in hands or not a.readable
+        else replace(a, steps=tuple(s for step in a.steps for s in step_through(step)))
+        for a in found
+    ]
+
+
+def read_automations(
+    found: Iterable[HAAutomation],
+    model: HouseModel,
+    catalog: Catalog,
+    roles: dict[str, str],
+    params: dict[str, dict[str, Any]],
+    area_roles: dict[str, str],
+    words: HandWords,
+) -> list[Reading]:
+    """Every automation of the house, each read with the others: one that flips a switch people
+    work a lamp with, works that lamp (E5.34)."""
+    found = list(found)
+
+    def read(automation: HAAutomation) -> Reading:
+        return read_automation(automation, model, catalog, roles, params, area_roles, words)
+
+    first = {a.entity_id: read(a) for a in found}
+    through = through_switches(found, first.values(), model, roles, words)
+    return [
+        first[a.entity_id] if a.steps == b.steps else replace(read(b), automation=a)
+        for a, b in zip(found, through, strict=True)
+    ]
 
 
 def can_take_over(
@@ -819,6 +965,102 @@ class Automations:
             if switches and (worked := lamps_of(reading)) - hands:
                 out |= switches - worked
         return out
+
+    def ways(self, model: HouseModel) -> dict[str, tuple[SwitchWay, tuple[str, ...]]]:
+        """How each switch people work a lamp with does that (E5.34), and what it works: the
+        lamps and groups as its automation names them. Not for one two automations work with in
+        a different way."""
+        registry = {e.registry_id: e for e in model.entities.values()}
+        out: dict[str, tuple[SwitchWay, tuple[str, ...]]] = {}
+        mixed: set[str] = set()
+        for reading in self.readings.values():
+            if not reading.automation.enabled or reading.hand is None:
+                continue
+            for flip in reading.automation.flips:
+                entity = _entity(model, registry, flip.entity)
+                if entity is None or entity.entity_id not in reading.switches:
+                    continue
+                named: list[str] = []
+                for step in flip.on or ():
+                    named += self._named(step, model, registry)
+                way = way_of(flip, lambda s: _targets(s, model, registry)[0], _MESSAGES)
+                before = out.get(entity.entity_id)
+                if way is None or (before is not None and before[0] is not way):
+                    mixed.add(entity.entity_id)
+                    continue
+                lamps = (before[1] if before is not None else ()) + tuple(named)
+                out[entity.entity_id] = (way, tuple(dict.fromkeys(lamps)))
+        return {e: found for e, found in out.items() if e not in mixed}
+
+    def _theirs(self) -> list[Reading]:
+        """What the residents have made: on, or off only because HouseMind does it now."""
+        return [
+            reading
+            for entity_id, reading in self.readings.items()
+            if reading.automation.enabled or self.status.get(entity_id) is Status.TURNED_OFF
+        ]
+
+    def by_door(self, model: HouseModel) -> tuple[set[str], set[str]]:
+        """The rooms where an automation puts the lamp on, and those where one puts it off, as
+        a door of that room opens (E5.34)."""
+        registry = {e.registry_id: e for e in model.entities.values()}
+        comes: set[str] = set()
+        goes: set[str] = set()
+        for reading in self._theirs():
+            if not reading.devices_only or not reading.acts:
+                continue
+            opening = [
+                t
+                for t in reading.automation.triggers
+                if "opening_on" in trigger_kinds(t, model, registry)
+            ]
+            doors = trigger_areas(tuple(opening), model, registry) if opening else set()
+            for entity_id, does in reading.acts:
+                area = model.area_of(entity_id)
+                if area is not None and area.id in doors:
+                    (comes if does == "turn_on" else goes).add(area.id)
+        return comes, goes
+
+    def burn_limits(self, model: HouseModel) -> dict[str, float]:
+        """How long the lamps of a room may burn (E5.34), in seconds: an automation that does
+        nothing but put them out once they have been on for so long – on, or switched off
+        because HouseMind does it now."""
+        registry = {e.registry_id: e for e in model.entities.values()}
+        out: dict[str, float] = {}
+        for reading in self._theirs():
+            automation = reading.automation
+            if not reading.devices_only or automation.conditions or not reading.acts:
+                continue
+            if any(does != "turn_off" for _, does in reading.acts):
+                continue
+            worked = {e for e, _ in reading.acts}
+            burning = worked | self.hand_switches()
+            long = [
+                t.for_s or 0.0
+                for t in automation.triggers
+                if t.platform in ("state", "device")
+                and t.to in ("on", "turned_on")
+                and (t.for_s or 0.0) >= 60
+                and t.entity_ids
+                and all(
+                    (e := _entity(model, registry, ref)) is not None and e.entity_id in burning
+                    for ref in t.entity_ids
+                )
+            ]
+            if not long or len(long) != len(automation.triggers):
+                continue
+            for area in {a.id for e in worked if (a := model.area_of(e)) is not None}:
+                out[area] = min(out.get(area, max(long)), max(long))
+        return out
+
+    @staticmethod
+    def _named(step: HAStep, model: HouseModel, registry: dict[str, Entity]) -> list[str]:
+        """What a step works, each lamp once: a group instead of the lamps in it."""
+        if step.action.partition(".")[0] in _MESSAGES:
+            return []
+        targets, _ = _targets(step, model, registry)
+        inside = {m for g in targets for m in model.groups.get(g, ())}
+        return sorted(targets - inside)
 
     def freed(self) -> set[str]:
         """What HouseMind may operate since a press counts as a person whatever it operates,

@@ -157,6 +157,7 @@
       {#if !device.kind}<span class="muted">{t("ui.devices.unknown")}</span>{/if}
       {#if isAdmin}<button class="link other-icon" onclick={() => openBeside(`/config/entities?search=${encodeURIComponent(device.id)}`)}>{t("ui.devices.open_in_ha")}</button>{/if}
       {#if device.detects}<span class="muted detects">{device.detects}</span>{/if}
+      {#if device.works}<span class="muted works">{device.works}</span>{/if}
       {#if device.daylight}<span class="muted daylight">{device.daylight}</span>{/if}
       {#if device.levels}{@render stands(device)}{/if}
       {#if device.temps}{@render temperatures(device)}{/if}

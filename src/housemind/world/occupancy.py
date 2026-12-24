@@ -94,6 +94,8 @@ BOX_OPENED = {"empty": "entering", "in": "leaving", "entering": "entering", "lea
 BOX_CLOSED = {"entering": "in", "leaving": "empty", "unsure": "in", "in": "in", "empty": "empty"}
 # Its last lamp put out (E3.27): behind the shut door nobody; at the open door on the way out.
 BOX_DARK = {"in": "empty", "entering": "leaving", "unsure": "leaving"}
+# Its door opened for someone coming in (E5.34): someone this long, until the door shuts.
+DOOR_IN_S = 120.0
 
 
 @dataclass(slots=True)
@@ -223,6 +225,16 @@ class OccupancyModel:
         # Rooms people walk through (a hall, the stairs): coming from there is a person's sign
         # in a room where pets may be (E3.36). Set by the runtime from the room roles.
         self.ways: set[str] = set()
+        # Switches that switch a lamp over with every press (E5.34): whether they stand on or
+        # off says nothing; the lamp says it.
+        self.over: set[str] = set()
+        # How long, in seconds, the lamps of a room may burn by an automation of the residents
+        # (E5.34): in a small room with one door nobody is in after that long without a sign.
+        self.burn_limits: dict[str, float] = {}
+        # Small rooms with one door where an automation of the residents works the lamp as that
+        # door opens (E5.34): on for who comes in, off for who goes out.
+        self.door_in: set[str] = set()
+        self.door_out: set[str] = set()
         self._steady: dict[str, datetime] = {}  # since when a presence sensor sees someone
         # Per room the entities of a camera that tells a person from an animal (E3.36): there,
         # while the house sleeps, that camera decides. Set from the camera index.
@@ -423,6 +435,18 @@ class OccupancyModel:
         if box is not None and box != signals.box:
             signals.box, signals.box_since = box, now
 
+    def _burnt_long(self, area_id: str, signals: AreaSignals, now: datetime) -> None:
+        """A small room with one door (E3.27) whose lamps an automation of the residents puts
+        out after so long: HouseMind does the same when it works them (E5.34). A door left open,
+        or shut by someone who only looked in, keeps no light on forever."""
+        limit = self.burn_limits.get(area_id)
+        if limit is None or area_id not in self.boxes or signals.box in (None, "empty"):
+            return
+        signs = (signals.box_since, signals.last_door, signals.last_person_action)
+        last = max((t for t in signs if t is not None), default=None)
+        if last is not None and (now - last).total_seconds() >= limit:
+            signals.box, signals.box_since = "empty", last
+
     def prime(self, states: Mapping[str, State], now: datetime) -> None:
         """What the sensors see right now, at the start and after the house was read again:
         someone already in a room is there before a sensor changes, so a lamp switched off
@@ -594,8 +618,9 @@ class OccupancyModel:
         elif self._person_switched(change, entity.domain):
             signals.last_person_action = now  # really switched, not only details reported
             # Switched on: someone for a moment; switched off: that moment is over (E5.3).
-            signals.last_hand_on = None if change.new.state in ("off", "closed") else now
-            if signals.box == "empty" and change.new.state == "on":
+            if eid not in self.over:  # one that switches over: its lamp says which (E5.34)
+                signals.last_hand_on = None if change.new.state in ("off", "closed") else now
+            if signals.box == "empty" and change.new.state == "on" and eid not in self.over:
                 # A lamp put on by hand while the door is shut: someone is in (E3.27).
                 signals.box, signals.box_since = "in", now
         if entity.domain == "light" and area.id in self.boxes:
@@ -872,9 +897,20 @@ class OccupancyModel:
             door = 0.4 * _fade(s.last_door, now, 120.0)
             robot = 0.0 if nobody_home or not s.robot_maybe else 0.3  # perhaps the robot
             seen = 0.9 if camera_person else 0.0
+            self._burnt_long(area_id, s, now)
             # A small room with one door whose door says it now (E3.27): "empty" is believed
             # like a presence sensor that sees nobody; "in" is someone, however long.
             box = s.box if area_id in self.boxes and self._box_door_works(area_id) else None
+            # The residents have the lamp go on and off as the door opens (E5.34): then opening
+            # it is coming in, or gone, without waiting for it to shut.
+            if box == "leaving" and area_id in self.door_out:
+                box = "empty"
+            here = box == "in" or (
+                box == "entering"
+                and area_id in self.door_in
+                and s.last_door is not None
+                and (now - s.last_door).total_seconds() < DOOR_IN_S
+            )
             believed = watched or box == "empty"  # "nobody" is believed at once
             if believed:
                 # A working presence sensor that says "nobody" is believed at once: motion, a
@@ -898,8 +934,8 @@ class OccupancyModel:
                 other = max(other, seen)  # a camera that saw a person: no cat (E3.36)
             # Someone in the shower, out of the sensor's sight (E3.37).
             showering = self.showers.someone(area_id, now)
-            p = 0.97 if presence or box == "in" or showering else other
-            p_room = 0.97 if for_room or box == "in" or showering else other
+            p = 0.97 if presence or here or showering else other
+            p_room = 0.97 if for_room or here or showering else other
             gone = s.box_since if box == "empty" else None  # the door shut behind them
             last = max(
                 (

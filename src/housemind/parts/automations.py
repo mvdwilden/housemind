@@ -17,7 +17,7 @@ from housemind.brain.automations import (
     can_take_over,
     house_domain,
     is_lamp,
-    read_automation,
+    read_automations,
 )
 from housemind.brain.automations import Status as AutomationStatus
 from housemind.brain.filters import targets_of
@@ -466,6 +466,7 @@ class AutomationsPart(Part):
             self.skills.forget()
         if self.lamp_switches_now() != self.lamp_switches:
             self._index_functions()  # a lamp, or the residents' own switch (E5.32)
+        self._hm._sort_switches()  # how each works its lamps (E5.34)
 
     def lamp_switches_now(self) -> set[str]:
         """The switches people work another lamp with (E5.32), from the automations that are
@@ -512,18 +513,15 @@ class AutomationsPart(Part):
                 )
         self.hand_words.hazard = set(daily_words(self.languages, "hazard"))
         self.hand_words.storm = set(daily_words(self.languages, "storm"))
-        readings = [
-            read_automation(
-                a,
-                self.model,
-                self.catalog,
-                self.gate.state.roles,
-                self.skill_params,
-                self.area_roles,
-                self.hand_words,
-            )
-            for a in found
-        ]
+        readings = read_automations(
+            found,
+            self.model,
+            self.catalog,
+            self.gate.state.roles,
+            self.skill_params,
+            self.area_roles,
+            self.hand_words,
+        )
         now = self.clock.now()
         await self.automations.update(readings, now)
         for entity_id in self.automations.turned_off():  # switched on while HouseMind was away

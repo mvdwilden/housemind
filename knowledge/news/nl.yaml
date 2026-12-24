@@ -1,5 +1,14 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.55":
+  one: "HouseMind begrijpt nu ook schakelaars die de lamp omzetten, en automatiseringen die zo'n schakelaar bedienen."
+  list:
+    - "Bij een schakelaar van jullie staat nu wat een druk doet, bij Brein › Apparaten: aan is aan en uit is uit, of elke druk zet de lamp om."
+    - "Zet een automatisering jullie schakelaar om, zoals bij een wc-deur die opengaat, dan weet HouseMind welke lampen daardoor aan- en uitgaan."
+    - "Staat het licht daar op Autonoom, dan doet HouseMind dat nu zelf, met jouw Standen. De automatisering gaat uit. De schakelaar blijft van jullie."
+    - "Elke druk op de schakelaar werkt, ook als HouseMind het licht intussen aan- of uitdeed."
+    - "Lieten jullie het licht hooguit een aantal minuten branden, dan houdt HouseMind zich daaraan, ook als de deur open blijft staan."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.54":
   one: "Staat het licht op ‘meteen uit’, dan gaat nu ook de lamp achter een schakelaar meteen uit, en ook na het douchen."
   list:

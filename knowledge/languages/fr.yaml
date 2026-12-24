@@ -1028,6 +1028,11 @@ ui:
       one: "1 non disponible"
       other: "{count} non disponibles"
     label_hint: "Aussi reconnu à l'étiquette {label}."
+    switch:  # what a press on your own switch does (E5.34)
+      over: "Chaque appui inverse {what}, allumé ou éteint. Que l'interrupteur soit lui-même sur marche ou arrêt ne dit rien."
+      follows: "Commande {what} : marche, c'est allumé ; arrêt, c'est éteint."
+      follows_ours: "Commande {what}. Chaque appui compte : si la lumière est déjà ainsi, je l'inverse."
+      state: "inverse"
     daylight:  # a light sensor that sees no daylight (E5.29)
       blind: "Ne voit pas la lumière du jour. Ici, je regarde donc {what}."
       sun: "le soleil"
@@ -2789,6 +2794,7 @@ reason:
   alarm_self_away: "tout le monde est parti, et vous m'avez demandé d'activer l'alarme dans ce cas"  # E9.11
   alarm_self_night: "la maison dort, et vous m'avez demandé d'activer l'alarme dans ce cas"
   person: "tu me l'as demandé"
+  pressed: "tu as appuyé sur l'interrupteur"  # a switch on the wall (E5.34)
   ai: "tu m'as posé une question"
   take_over: "je peux maintenant faire moi-même ce que fait cette automatisation"
   give_back: "je rends tout avant d'être supprimée"

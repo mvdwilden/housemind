@@ -13,6 +13,17 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.55 – 24-12-2026
+
+HouseMind now also understands switches that switch the lamp over, and automations that flip such a switch.
+
+- At a switch of your own it now says what a press does, at Brain › Devices: on is on and off is off, or every press switches the lamp over.
+- If an automation flips your switch, such as when a toilet door opens, HouseMind knows which lamps go on and off because of it.
+- If the light there is on Autonomous, HouseMind now does that itself, with your Levels. The automation goes off. The switch stays yours.
+- Every press on the switch works, also when HouseMind switched the light on or off in the meantime.
+- If you let the light burn for a number of minutes at most, HouseMind keeps to that, also when the door stays open.
+- After the update you do not need to set anything up again.
+
 ## 0.4.54 – 23-12-2026
 
 If the light is set to go off at once, the lamp behind a switch now does so too, also after a shower.

@@ -49,6 +49,7 @@ from housemind.brain import parts as part_list
 from housemind.brain.air import AIR_TOPIC, LOOK_EVERY, AirWatch, co2_by_room, ppm_text
 from housemind.brain.automations import (
     Automations,
+    SwitchWay,
     load_hand_words,
 )
 from housemind.brain.automations import Status as AutomationStatus
@@ -168,6 +169,7 @@ from housemind.parts.labels import LabelsPart
 from housemind.parts.naming import NamingPart
 from housemind.parts.proof import ProofPart
 from housemind.parts.rules_follow import RulesFollowPart
+from housemind.parts.switches import SwitchesPart
 from housemind.parts.testing import Play, Quarter, TestingPart, Try
 from housemind.parts.thinking import LEARN_SHOW, WAKE_SKILLS, Recent, ThinkingPart
 from housemind.parts.tidy import TidyPart
@@ -310,6 +312,7 @@ class HouseMind(
     AutomationsPart,
     ProofPart,
     RulesFollowPart,
+    SwitchesPart,
     HeatCoolPart,
     VestaPart,
     LabelsPart,
@@ -428,6 +431,9 @@ class HouseMind(
         self.automations = Automations(self.db)
         self._kept_off: set[str] = set()  # devices of automations that are on (E3.50)
         self.lamp_switches: set[str] = set()  # people work another lamp with it (E5.32)
+        # … and how: on is on, or every press switches over, and which lamps (E5.34).
+        self.switch_ways: dict[str, tuple[SwitchWay, tuple[str, ...]]] = {}
+        self._switched_over: dict[str, tuple[ActionRequest, datetime]] = {}  # just by a press
         # Automations an administrator wants kept off after a step back (E4.25).
         self._keep_off_chosen: set[str] = set()
         self._agreed: set[str] = set()  # off after a yes, though they do more (E4.25)
@@ -3558,7 +3564,9 @@ class HouseMind(
         if entity is not None and entity_role(entity) is EntityRole.SETTING:
             return self.languages.text(lang, "ui.room.setting_why")
         if self.own_switch(entity_id):  # theirs, whatever HouseMind did before (E5.32)
-            return self.languages.text(lang, "gate.reason.hand_switch")
+            said = self.languages.text(lang, "gate.reason.hand_switch")
+            line = self.switch_line(entity_id, lang)  # what a press does (E5.34)
+            return f"{said} {line}" if line else said
         ids = [entity_id, *(g for g, lamps in self.model.groups.items() if entity_id in lamps)]
         last: int | None = None
         for one in ids:  # the device itself, and each group it is in (index on entity_id, at)
