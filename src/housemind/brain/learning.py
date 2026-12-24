@@ -73,6 +73,11 @@ HOLD_MIN = 1.0
 HOLD_MAX = 30.0
 HOLD_TOO_SOON = timedelta(minutes=2)
 DAY_RHYTHM = "day_rhythm"  # what people choose beside the day's rhythm (E5.9)
+LIGHT_CHOSEN = "light_chosen"  # the stand people really chose, per room and part of the day (E5.36)
+CHOICES = (DAY_RHYTHM, LIGHT_CHOSEN)
+# Three choices go before what is set: one stays one choice. The older ones fade a little – three
+# evenings in a row weigh 2.9 – and two never weigh this much.
+OFTEN = 2.5
 # The evening light outside (E5.6): a lamp put out from this hour on ends the evening.
 EVENING_OFF_FROM = 21
 # stepping back (E1.7)
@@ -1082,19 +1087,45 @@ class Learning:
     def chose_light(self, area_id: str, part: str, key: str, off_by: float, now: datetime) -> None:
         """Someone chose another brightness or colour than the day's rhythm: how much, per room
         and part of the day. Fading like everything learned."""
+        self._chose((DAY_RHYTHM, area_id, part, key), off_by, now)
+
+    def _chose(self, slot: tuple[str, str, str, str], value: float, now: datetime) -> None:
         if self.asleep("light_on_entry"):
             return  # its part is off (E4.3)
-        slot = (DAY_RHYTHM, area_id, part, key)
-        mean, weight, updated = self.values.get(slot, (off_by, 0.0, now))
+        mean, weight, updated = self.values.get(slot, (value, 0.0, now))
         age = max(0.0, (now - updated).total_seconds())
         weight *= math.pow(0.5, age / self._half_life("light_on_entry"))
-        self.values[slot] = ((mean * weight + off_by) / (weight + 1.0), weight + 1.0, now)
+        self.values[slot] = ((mean * weight + value) / (weight + 1.0), weight + 1.0, now)
 
     def day_shift(self, area_id: str, part: str, key: str) -> float | None:
         """How far people here move the day's rhythm in this part of the day, once it is clear
         they do: a single choice stays a single choice."""
-        found = self.values.get((DAY_RHYTHM, area_id, part, key))
-        return round(found[0], 1) if found is not None and found[1] >= 3.0 - EPS else None
+        return self._often((DAY_RHYTHM, area_id, part, key))
+
+    def _often(self, slot: tuple[str, str, str, str]) -> float | None:
+        found = self.values.get(slot)
+        return round(found[0], 1) if found is not None and found[1] >= OFTEN else None
+
+    def chose_stand(self, area_id: str, part: str, felt: float, now: datetime) -> None:
+        """Someone put burning lamps with standen on another stand and left them there (E5.36):
+        how bright, on the felt scale, once per room and moment."""
+        self._chose((LIGHT_CHOSEN, area_id, part, "brightness_pct"), felt, now)
+
+    def chosen_stand(self, area_id: str, part: str) -> float | None:
+        """How bright people here put their lamps themselves in this part of the day, once they
+        did so often enough: only this goes before the standen that are set (E5.36). What a
+        lamp happened to be on when it went on is no choice."""
+        return self._often((LIGHT_CHOSEN, area_id, part, "brightness_pct"))
+
+    async def forget_choices(self, area_id: str) -> None:
+        """The standen of a lamp here were set anew, or the whole rule is forgotten: what people
+        chose beside them before no longer counts (E5.36)."""
+        for slot in [k for k in self.values if k[0] in CHOICES and k[1] == area_id]:
+            del self.values[slot]
+        for name in CHOICES:
+            await self.db.execute(
+                "DELETE FROM skill_values WHERE skill = ? AND area_id = ?", (name, area_id)
+            )
 
     def usual_lights(self, area_id: str) -> set[str] | None:
         """The lamps people use in this room, and the ones an automation switched on there for
@@ -1952,6 +1983,7 @@ class Learning:
             for cached in [k for k in self._tables if k[0] == area_id]:
                 del self._tables[cached]
             self.arrivals = [a for a in self.arrivals if a.area_id != area_id]
+            await self.forget_choices(area_id)
         for table in (
             "skill_counts",
             "skill_values",

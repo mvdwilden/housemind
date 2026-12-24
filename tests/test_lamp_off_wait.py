@@ -242,10 +242,11 @@ def test_the_nearest_stand_and_halfway_the_softer() -> None:
     ]
 
 
-async def test_what_the_house_learned_becomes_the_nearest_stand_with_its_colour(
+async def test_what_people_often_chose_becomes_the_nearest_stand_with_its_colour(
     tmp_path: Path,
 ) -> None:
-    """Learned 22% when someone comes in: on a lamp with standen that is Gedimd – purple."""
+    """People here put their lamps at about 22% themselves, often: on a lamp with standen that is
+    Gedimd – purple. A lamp without standen goes by the 22% it learned (E5.36)."""
     hm, clock, ha = await start(local(19, 20, 0), tmp_path, ("living",))
     assert hm.learning is not None
     assert await hm.levels_save(COLOUR, PURPLE)
@@ -254,6 +255,9 @@ async def test_what_the_house_learned_becomes_the_nearest_stand_with_its_colour(
         5.0,
         clock.now(),
     )
+    for part in ("evening", "day"):
+        for _ in range(3):
+            hm.learning.chose_stand("living", part, 22.0, clock.now())
     await ha.simulate(PRESENCE, "on")
     await clock.advance(11)
     await hm.tick()

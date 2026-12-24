@@ -1,5 +1,13 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.4.57":
+  one: "Tes Niveaux passent maintenant aussi avant ce que HouseMind avait appris : une lampe s'allume au niveau qui va avec le moment de la journée."
+  list:
+    - "Une lampe avec des Niveaux s'allume sur Vif le jour, sur Normal le soir et sur Tamisé la nuit. Avant, elle pouvait rester bloquée sur le niveau où elle se trouvait par hasard."
+    - "HouseMind n'apprend un autre niveau que si quelqu'un change une lampe allumée et la laisse ainsi une minute. Après trois fois, il commence là."
+    - "Si une automatisation allume une seule lampe d'un groupe, cela ne compte plus comme votre choix pour tout le groupe."
+    - "Si tu changes les Niveaux d'une lampe, ils comptent de nouveau tout de suite."
+    - "Après la mise à jour, tu n'as rien à reconfigurer."
 "0.4.56":
   one: "Ce que tu règles dans Niveaux passe maintenant toujours en premier : la force d'une lampe, et la lumière qui se rallume quand tu étais parti un instant."
   list:

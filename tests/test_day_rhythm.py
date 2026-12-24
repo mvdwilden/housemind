@@ -435,13 +435,15 @@ async def test_choosing_often_moves_the_rhythm_there(tmp_path: Path) -> None:
     part = hm.world.snapshot(clock.now()).part or "evening"  # type: ignore[union-attr]
     for count in range(3):
         await ha.simulate(LAMP, "on", {"brightness": 64}, by=Source.PERSON)
+        await clock.advance(61)
+        await hm.tick()  # it stays so for a minute: then it is a choice (E5.36)
         if count == 0:
             assert hm.learning.day_shift("living", part, "brightness_pct") is None
         await ha.simulate(LAMP, "off", by=Source.PERSON)
         await ha.simulate(SENSOR, "off")
-        await clock.advance(600)
+        await clock.advance(2400)  # a hand counts for half an hour
         await hm.tick()
-        await ha.simulate(LAMP, "on", by=Source.PHYSICAL)
+        await ha.simulate(LAMP, "on", {"brightness": 13}, by=Source.PHYSICAL)  # as the group is
         await _settled(hm, clock)
     assert abs((hm.learning.day_shift("living", part, "brightness_pct") or 0) - 20) < 1
     await hm.stop()

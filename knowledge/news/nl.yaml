@@ -1,5 +1,13 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.4.57":
+  one: "Je Standen gaan nu ook voor wat HouseMind eerder leerde: een lamp gaat aan op de stand die bij het deel van de dag hoort."
+  list:
+    - "Een lamp met Standen gaat overdag aan op Helder, ’s avonds op Normaal en ’s nachts op Gedimd. Eerst kon hij blijven hangen op de stand waarop hij toevallig stond."
+    - "HouseMind leert een andere stand alleen nog als iemand een lamp die brandt anders zet en dat een minuut zo laat. Na drie keer begint het daar."
+    - "Doet een automatisering één lamp van een groep aan, dan telt dat niet meer als jullie keuze voor de hele groep."
+    - "Verander je de Standen van een lamp, dan gelden die meteen weer."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.56":
   one: "Wat je bij Standen instelt, gaat nu altijd voor: hoe fel een lamp is, en dat het licht weer aangaat als je even weg was."
   list:

@@ -196,7 +196,7 @@ def test_which_stand_goes_with_the_part_of_the_day() -> None:
     assert asked(bright, 100, 1.0, "day", None) == 100
     assert asked(bright, 50, 0.0, "evening", None) == 50
     assert asked(bright, 50, 0.0, "night", None) == 50
-    assert asked(SOFT, 1, 0.0, "evening", 14.0) == 15  # they put it on Gedimd every evening
+    assert asked(SOFT, 1, 0.0, "evening", 15.0) == 15  # they put it on Gedimd every evening
 
 
 async def test_the_card_says_the_standen(tmp_path: Path) -> None:

@@ -17,7 +17,7 @@ HouseMind would do right now, this says when.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import time
 from functools import partial
 from typing import TYPE_CHECKING, Any
@@ -35,7 +35,7 @@ from housemind.brain.learning import (
     band,
     part_of_slot,
 )
-from housemind.brain.levels import FELT, STANDS, between, stand_of
+from housemind.brain.levels import FELT, STANDS, between, nearest, stand_of
 from housemind.brain.rules import CATEGORIES, HouseRule, rule_text
 from housemind.brain.skills import (
     ENTRY_WINDOW,
@@ -568,15 +568,22 @@ class When:
                 (r for e in lamps if (r := self.hm.daylight.group_of(e.entity_id)) is not None),
                 None,
             )
+            levels = self._stands_by_day(area_id, lamps, night)  # what is set (E5.36)
             if own is not None and is_own(own):
+                if levels:  # between its standen, not between what lamps happened to be on
+                    ends = sorted(levels[p][0] for p in ("evening", "day") if p in levels)
+                    own = replace(own, min_brightness=ends[0], max_brightness=ends[-1])
                 said.note(partial(self._detail_own_rhythm, own))  # E5.24
-            extra = self._in_part(skill, area_id, "brightness_pct")
-            parts = tuple(
-                p
-                for p in PARTS
-                if (p in ("evening", "night") or p in extra) and (night or p != "night")
-            )
-            levels = self._levels(skill, area_id, "brightness_pct", parts)
+            if levels:
+                parts = tuple(levels)
+            else:
+                extra = self._in_part(skill, area_id, "brightness_pct")
+                parts = tuple(
+                    p
+                    for p in PARTS
+                    if (p in ("evening", "night") or p in extra) and (night or p != "night")
+                )
+                levels = self._levels(skill, area_id, "brightness_pct", parts)
             said.fill["levels"] = self._said_levels(levels)
             said.note(
                 lambda: self._detail_levels(levels, self._kelvins(skill, area_id, lamps, parts))
@@ -645,26 +652,31 @@ class When:
     def _stands_by_day(
         self, area_id: str, lamps: list[Entity], night: bool
     ) -> dict[str, tuple[float, bool]]:
-        """The stand the lamps with standen of this room get per part of the day, on a day's
-        rhythm that HouseMind does itself (E5.35); empty when there is no such lamp. Of more
-        than one group the brightest."""
+        """The stand the lamps with standen of this room get per part of the day – by itself, or
+        on a day's rhythm that HouseMind does (E5.35, E5.36) – and whether people often chose it
+        so themselves; empty when there is no such lamp. Of more than one the brightest."""
         book = self.hm.daylight
+        chose = partial(self.learning.chosen_stand, area_id)
+        start = self.hm.skill_params.get("light_on_entry", {}).get("brightness_pct")
         found: dict[str, int] = {}
         for lamp in lamps:
-            rhythm = book.group_of(lamp.entity_id)
-            if (
-                rhythm is None
-                or is_own(rhythm)
-                or not book.ours(rhythm)
-                or not self.hm.light_levels.has_stands(lamp.entity_id)
-            ):
+            if not self._dims(lamp) or not self.hm.light_levels.has_stands(lamp.entity_id):
                 continue
-            for part, stand in book.stands_over_the_day(
-                rhythm, partial(self.learning.day_shift, area_id)
-            ).items():
+            rhythm = book.group_of(lamp.entity_id)
+            if rhythm is not None and not book.ours(rhythm):
+                continue  # the integration still does it
+            if rhythm is None or is_own(rhythm):
+                over_the_day = {
+                    part: nearest(chosen if (chosen := chose(part)) is not None else value)
+                    for part in ("day", "evening", "night")
+                    if isinstance(start, dict) and isinstance(value := start.get(part), int | float)
+                }
+            else:
+                over_the_day = book.stands_over_the_day(rhythm, chose)
+            for part, stand in over_the_day.items():
                 if night or part != "night":
                     found[part] = max(stand, found.get(part, 0))
-        return {part: (FELT[stand], False) for part, stand in found.items()}
+        return {part: (FELT[s], chose(part) is not None) for part, s in found.items()}
 
     def _detail_own_rhythm(self, rhythm: HALightRhythm) -> str:
         return self.t(

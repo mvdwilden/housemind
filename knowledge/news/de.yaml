@@ -1,5 +1,13 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.4.57":
+  one: "Deine Stufen gehen jetzt auch vor dem, was HouseMind früher gelernt hat: Eine Lampe geht auf der Stufe an, die zur Tageszeit gehört."
+  list:
+    - "Eine Lampe mit Stufen geht tagsüber auf Hell an, abends auf Normal und nachts auf Gedimmt. Vorher konnte sie auf der Stufe hängen bleiben, auf der sie zufällig stand."
+    - "HouseMind lernt eine andere Stufe nur noch, wenn jemand eine Lampe, die brennt, anders einstellt und das eine Minute so lässt. Nach drei Mal beginnt es dort."
+    - "Schaltet eine Automation eine Lampe einer Gruppe ein, zählt das nicht mehr als eure Wahl für die ganze Gruppe."
+    - "Änderst du die Stufen einer Lampe, gelten sie sofort wieder."
+    - "Nach dem Update musst du nichts neu einrichten."
 "0.4.56":
   one: "Was du bei Stufen einstellst, geht jetzt immer vor: wie hell eine Lampe ist, und dass das Licht wieder angeht, wenn du kurz weg warst."
   list:

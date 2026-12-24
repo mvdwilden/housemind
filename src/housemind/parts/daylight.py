@@ -12,10 +12,12 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from housemind.brain.daylight import (
+    OFF_BY_PCT,
     OWN,
     READ_EVERY,
     SAME_KELVIN,
     SAME_PCT,
+    Choice,
     DaylightBook,
     Following,
     Level,
@@ -26,7 +28,7 @@ from housemind.brain.daylight import (
     request_data,
     with_transition,
 )
-from housemind.brain.levels import ALWAYS_ON
+from housemind.brain.levels import ALWAYS_ON, nearest
 from housemind.brain.notify import Kind
 from housemind.brain.skills import ARRIVAL, EVENING
 from housemind.core.model import Source, StateChange, daypart
@@ -52,6 +54,11 @@ _LOGGER = logging.getLogger(__name__)
 SETTING = "day_rhythm"
 # The lamps of one "on" report one by one: look a moment later, and send one message.
 PLAIN_WAIT_S = 1.0
+# Someone chose a lamp's light (E5.36): it stayed so this long. What a lamp reports by itself so
+# soon after it came on, or after an automation switched it or its group, only follows that.
+SETTLED = timedelta(minutes=1)
+ECHO = timedelta(seconds=15)
+HANDS = (Source.PERSON, Source.PHYSICAL)
 ON_THE_RHYTHM = frozenset({"light_on_entry", EVENING, ARRIVAL})  # skills whose "on" follows it
 # A room's lamps are HouseMind's as soon as one of its light rules there is on Autonomous
 # (E5.22): from then on nothing else gives them their colour through the day.
@@ -91,6 +98,7 @@ class DaylightPart(Part):
         def autonomous_here(self, skill: str, area_id: str) -> bool: ...
         def _expect_followups(self, entity_id: str) -> None: ...
         def _learns_now(self) -> bool: ...
+        def in_test(self, entity_id: str, now: datetime) -> bool: ...
         async def _raise(
             self,
             kind: Kind,
@@ -111,6 +119,7 @@ class DaylightPart(Part):
         self.skills.daylight = book
         book.zone = self.world.tz
         book.own_for = self._daylight_own
+        book.chose = self._daylight_chose
         saved = await self.db.get_setting(SETTING) or {}
         book.taken = {str(e) for e in saved.get("taken", ())}
         book.kept_on = {str(e) for e in saved.get("kept_on", ())}
@@ -133,6 +142,9 @@ class DaylightPart(Part):
         if book.paused:
             # HouseMind stopped while a lamp was being set: no window holds it now.
             await self._daylight_resume(now, everything=True)
+
+    def _daylight_chose(self, area_id: str, part: str) -> float | None:
+        return self.learning.chosen_stand(area_id, part) if self.learning is not None else None
 
     def _daylight_own(self, lamp: str) -> HALightRhythm | None:
         """A house without that integration (E5.24, B-385): the same line over the day, between
@@ -224,6 +236,7 @@ class DaylightPart(Part):
         await self._daylight_hand_over(snapshot)
         if book.paused:
             await self._daylight_resume(now)
+        self._daylight_choices(snapshot)
         await self._daylight_keep_up(snapshot)
 
     def _rhythm_skill(self, area_id: str) -> str | None:
@@ -503,7 +516,8 @@ class DaylightPart(Part):
         skill = (self._rhythm_skill(area.id) if area is not None else None) or "light_on_entry"
         allowed = self._daylight_may_tell(lamp)
         # One of its four standen (E5.15): which one, the part of the day says (E5.35).
-        stand = book.stand_data(lamp, allowed, book.for_stands(rhythm, now, part, shift), warm)
+        felt = book.for_stands(rhythm, now, part, book.chosen_here(lamp, part))
+        stand = book.stand_data(lamp, allowed, felt, warm)
         warm = fitted(lamp, book.states, warm)
         if stand is not None:
             # Compared as the stand is: while the rhythm stays nearest the same stand, nothing.
@@ -542,6 +556,7 @@ class DaylightPart(Part):
                 left.at = now  # paused, a house rule, a signal: the next round looks again
             return left
         self._expect_followups(lamp)
+        self._daylight_left(lamp, data)
         followed = Following(data.get("brightness_pct", pct), data.get("color_temp_kelvin"), now)
         book.following[lamp] = followed
         return followed
@@ -662,6 +677,7 @@ class DaylightPart(Part):
         new = change.new
         assert new is not None
         lamp = change.entity_id
+        self._daylight_hand(change, now)
         if new.state != "on":
             if new.state == "off":
                 book.following.pop(lamp, None)
@@ -694,29 +710,127 @@ class DaylightPart(Part):
             if left is None or not chosen(level, (left.pct, left.kelvin)):
                 return
         # Someone chose: it stays – half an hour at most, or until the lamp goes out (E5.9,
-        # E4.17) – and it teaches.
+        # E4.17). Whether it teaches, a minute later says (``_daylight_choices``).
         book.following.pop(unit, None)
         book.chosen[unit] = now
         self._daylight_plain.discard(lamp)
-        if change.source in (Source.PERSON, Source.PHYSICAL):
-            self._daylight_learn(rhythm, lamp, level, now)
+
+    # -- what people really choose (E5.36) --------------------------------------------------------
+
+    def _daylight_left(self, lamp: str, data: dict[str, Any]) -> None:
+        """Where HouseMind itself puts a lamp: reporting that, also later, is no choice."""
+        old = self.daylight.left.get(lamp, (None, None))
+        pct, warm = data.get("brightness_pct"), data.get("color_temp_kelvin")
+        self.daylight.left[lamp] = (
+            float(pct) if isinstance(pct, int | float) else old[0],
+            float(warm) if isinstance(warm, int | float) else old[1],
+        )
+
+    def _daylight_hand(self, change: StateChange, now: datetime) -> None:
+        """Is someone putting a lamp that burns on another light? Not when it only comes on: a
+        lamp goes back where it was, or always to full. And not what follows an automation: a
+        group reports one switched lamp as its own, without saying who did it (24-12-2026: an
+        automation for one lamp of a group taught the whole room Maximaal)."""
+        book = self.daylight
+        new, lamp = change.new, change.entity_id
+        assert new is not None
+        unit = self.model.unit(lamp) or lamp
+        choice = book.choices.get(unit)
+        if change.source not in HANDS:
+            book.choices.pop(unit, None)
+            if change.source is not Source.HOUSEMIND:
+                for other in self._daylight_family(lamp):
+                    book.echo_until[other] = now + ECHO
+            return
+        if new.state != "on":
+            if lamp == unit or (choice is not None and choice.lamp == lamp):
+                book.choices.pop(unit, None)  # out again: nobody left it so
+            return
+        if change.old is None or change.old.state != "on":
+            book.echo_until[unit] = now + ECHO
+            return
+        until = book.echo_until.get(unit)
+        if change.source is Source.PHYSICAL and until is not None and now < until:
+            return
+        before = choice.before if choice is not None else book.last_seen.get(lamp)
+        level = lamp_now(new)
+        if before is None or self.in_test(lamp, now) or not self._other_light(lamp, level, before):
+            book.choices.pop(unit, None)
+            return
+        if choice is None or level != choice.level:
+            book.choices[unit] = Choice(lamp, before, level, now)
+
+    def _daylight_family(self, lamp: str) -> set[str]:
+        """This lamp and what reports along with it: the lamps of a group, the groups of a lamp."""
+        groups = self.model.groups
+        along = {lamp, *groups.get(lamp, ()), *(g for g, of in groups.items() if lamp in of)}
+        return {self.model.unit(e) or e for e in along}
+
+    def _other_stand(self, lamp: str, level: Level, than: Level) -> bool:
+        """Is this lamp with standen on another of them now?"""
+        if level[0] is None or than[0] is None:
+            return False
+        levels = self.light_levels
+        now_felt, was_felt = levels.felt(lamp, level[0]), levels.felt(lamp, than[0])
+        return nearest(now_felt) != nearest(was_felt) and abs(now_felt - was_felt) > OFF_BY_PCT
+
+    def _other_light(self, lamp: str, level: Level, than: Level) -> bool:
+        if not self.light_levels.has_stands(lamp):
+            return chosen(level, than)
+        return self._other_stand(lamp, level, than) or chosen((None, level[1]), (None, than[1]))
+
+    def _daylight_choices(self, snapshot: WorldState) -> None:
+        """What people chose and left so for a minute teaches how bright they want it here in
+        this part of the day: once per room, however many lamps they changed."""
+        book = self.daylight
+        now = snapshot.now
+        rooms: dict[str, list[tuple[str, Choice]]] = {}
+        for unit, choice in list(book.choices.items()):
+            area = self.model.area_of(unit)
+            if area is None:
+                del book.choices[unit]
+                continue
+            rooms.setdefault(area.id, []).append((unit, choice))
+        for area_id, choices in rooms.items():
+            if any(now - choice.at < SETTLED for _, choice in choices):
+                continue  # still choosing
+            for unit, _ in choices:
+                del book.choices[unit]
+            if self.learning is not None and self._learns_now():
+                part = snapshot.part or daypart(snapshot.local)
+                self._daylight_learn(area_id, part, choices, now)
 
     def _daylight_learn(
-        self, rhythm: HALightRhythm, lamp: str, level: Level, now: datetime
+        self, area_id: str, part: str, choices: list[tuple[str, Choice]], now: datetime
     ) -> None:
-        assert self.world is not None
-        area = self.model.area_of(lamp)
-        if area is None or self.learning is None or not self._learns_now():
-            return
-        snapshot = self.world.snapshot(now)
-        part = snapshot.part or daypart(snapshot.local)
-        pct, warm = self.daylight.level(rhythm, now)
-        if level[0] is not None and pct is not None:
-            stands = self.daylight.stands
-            felt = stands.felt(lamp, level[0]) if stands is not None else level[0]
-            self.learning.chose_light(area.id, part, "brightness_pct", felt - pct, now)
-        if level[1] is not None and warm is not None:
-            self.learning.chose_light(area.id, part, "color_temp_kelvin", level[1] - warm, now)
+        assert self.learning is not None
+        book, levels = self.daylight, self.light_levels
+        felt: list[float] = []
+        moved: dict[str, list[float]] = {"brightness_pct": [], "color_temp_kelvin": []}
+        for unit, choice in choices:
+            lamp, level = choice.lamp, choice.level
+            left = book.left.get(unit)
+            if left is not None and not self._other_light(lamp, level, left):
+                continue  # where HouseMind had put it
+            rhythm = book.group_of(lamp)
+            if rhythm is not None and not book.ours(rhythm):
+                continue  # the integration does it: what it changes looks the same
+            stands = levels.has_stands(lamp)
+            if stands and level[0] is not None:
+                if self._other_stand(lamp, level, choice.before):
+                    felt.append(levels.felt(lamp, level[0]))
+            if rhythm is None or is_own(rhythm):
+                continue
+            pct, warm = book.level(rhythm, now)
+            if not stands and level[0] is not None and pct is not None:
+                moved["brightness_pct"].append(levels.felt(lamp, level[0]) - pct)
+            if level[1] is not None and warm is not None:
+                moved["color_temp_kelvin"].append(level[1] - warm)
+        if felt:
+            self.learning.chose_stand(area_id, part, sum(felt) / len(felt), now)
+        for key, values in moved.items():
+            if values:
+                self.learning.chose_light(area_id, part, key, sum(values) / len(values), now)
 
     async def _daylight_plain_round(self) -> None:
         """The lamps that just went on plainly: their group as one message when all of it did,

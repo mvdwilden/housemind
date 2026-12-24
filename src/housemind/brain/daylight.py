@@ -181,21 +181,33 @@ def brightness(
     return max(low, min(high, level))
 
 
-def asked(rhythm: HALightRhythm, pct: float, share: float, part: str, moved: float | None) -> float:
+def asked(rhythm: HALightRhythm, pct: float, share: float, part: str, chose: float | None) -> float:
     """How bright a lamp with standen is asked to be, on the felt scale (E5.35): the rhythm says
     when it is day and when evening, the standen say how bright that is. By day at least
     Helder, in the evening at least Normaal, at night at least Gedimd – a group that never
     goes above 10% asked for Gedimd in the middle of the day (24-12-2026). A rhythm that is
     brighter than that goes along, up to Maximaal. What people here chose by hand, often
-    enough, goes first (``moved``: how far they are from the rhythm), and HouseMind's own
-    rhythm lies between what they chose already."""
-    if moved is not None or is_own(rhythm):
-        return max(1.0, min(100.0, pct + (moved or 0.0)))
+    enough, goes first (``chose``, on the felt scale, E5.36). HouseMind's own rhythm lies
+    between what lamps were on when they went on: that says nothing about how bright."""
+    if chose is not None:
+        return chose
+    own = is_own(rhythm)
     if part == "night":
-        return max(FELT[0], pct)
-    evening = max(FELT[1], rhythm.min_brightness)
-    day = max(FELT[2], rhythm.max_brightness)
+        return FELT[0] if own else max(FELT[0], pct)
+    evening = FELT[1] if own else max(FELT[1], rhythm.min_brightness)
+    day = FELT[2] if own else max(FELT[2], rhythm.max_brightness)
     return evening + max(0.0, min(1.0, share)) * (day - evening)
+
+
+@dataclass(frozen=True, slots=True)
+class Choice:
+    """Someone is changing a lamp that burns (E5.36): where it was, where it is now, since when.
+    It teaches once it stayed so for a minute."""
+
+    lamp: str
+    before: Level
+    level: Level
+    at: datetime
 
 
 @dataclass(slots=True)
@@ -223,6 +235,13 @@ class DaylightBook:
     following: dict[str, Following] = field(default_factory=dict)
     # Where a lamp last was, seen or sent: a plain "on" comes back there (E5.9).
     last_seen: dict[str, Level] = field(default_factory=dict)
+    # What people are choosing now, per unit (E5.36); where HouseMind itself last put a lamp; and
+    # until when what a lamp reports by itself only follows something else: it is still coming
+    # on, or an automation switched it or another lamp of its group.
+    choices: dict[str, Choice] = field(default_factory=dict)
+    left: dict[str, Level] = field(default_factory=dict)
+    echo_until: dict[str, datetime] = field(default_factory=dict)
+    chose: Callable[[str, str], float | None] = lambda _area, _part: None  # room, part of day
     read_at: datetime | None = None
     known: bool = False  # the settings could be read: no group then means no integration
     own_for: Callable[[str], HALightRhythm | None] | None = None  # E5.24
@@ -331,11 +350,12 @@ class DaylightBook:
         rhythm: HALightRhythm,
         now: datetime,
         part: str,
-        shift: Callable[[str], float | None] = lambda _: None,
+        chose: float | None = None,
     ) -> float | None:
         """What the group asks of a lamp with standen now, on the felt scale (E5.35) – also when
-        its settings leave the brightness alone: a stand always has one. None when the house has
-        no place."""
+        its settings leave the brightness alone: a stand always has one. ``chose``: what people
+        in that room often chose in this part of the day (E5.36). None when the house has no
+        place."""
         if self.place is None:
             return None
         switch = self.switches.get(rhythm.entry_id, {}).get("sleep")
@@ -348,16 +368,21 @@ class DaylightBook:
             share = (pct - low) / (high - low)
         else:  # one brightness all day: the sun says what part of the day it is
             share = 1.0 if sun_position(rhythm, *self.place, now, self.zone) > 0 else 0.0
-        return asked(rhythm, pct, share, part, shift("brightness_pct"))
+        return asked(rhythm, pct, share, part, chose)
+
+    def chosen_here(self, lamp: str, part: str) -> float | None:
+        """What people often chose themselves in this lamp's room (E5.36)."""
+        area = self.model.area_of(lamp)
+        return self.chose(area.id, part) if area is not None else None
 
     def stands_over_the_day(
-        self, rhythm: HALightRhythm, shift: Callable[[str, str], float | None]
+        self, rhythm: HALightRhythm, chose: Callable[[str], float | None]
     ) -> dict[str, int]:
         """The stand a lamp with standen gets by day, in the evening and at night (E5.35), for
-        the card. ``shift``: how far people moved the brightness, per part of the day."""
+        the card. ``chose``: what people often chose themselves, per part of the day."""
         low, high = rhythm.min_brightness, rhythm.max_brightness
         return {
-            part: nearest(asked(rhythm, pct, share, part, shift(part, "brightness_pct")))
+            part: nearest(asked(rhythm, pct, share, part, chose(part)))
             for part, pct, share in (("day", high, 1.0), ("evening", low, 0.0), ("night", low, 0.0))
         }
 
@@ -385,7 +410,7 @@ class DaylightBook:
         if not self.ours(rhythm):
             return None
         pct, warm = self.level(rhythm, now, shift)
-        felt = self.for_stands(rhythm, now, part, shift)
+        felt = self.for_stands(rhythm, now, part, self.chosen_here(entity_id, part))
         stand = self.stand_data(entity_id, allowed, felt, warm)
         if stand is not None:
             return with_transition(stand, allowed, rhythm.initial_transition_s)

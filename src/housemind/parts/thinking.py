@@ -265,6 +265,7 @@ class ThinkingPart(Part):
         _sensor_thought: dict[str, datetime]
 
         async def _daylight_round(self, snapshot: WorldState) -> None: ...
+        def _daylight_left(self, lamp: str, data: dict[str, Any]) -> None: ...
         async def _always_on_round(self, snapshot: WorldState) -> None: ...
         def _daylight_saw(self, change: StateChange, now: datetime) -> None: ...
         def _daylight_lit(self, request: ActionRequest, now: datetime) -> None: ...
@@ -1338,6 +1339,11 @@ class ThinkingPart(Part):
         entity_id = decision.request.entity_id
         if decision.executed:
             self._expect_followups(entity_id)
+            if (
+                decision.request.action == "light.turn_on"
+                and decision.request.layer is not Layer.PERSON  # asked of Vesta: their own hand
+            ):
+                self._daylight_left(entity_id, decision.request.data)  # nobody's choice (E5.36)
         self.status.decisions.append(decision)
         del self.status.decisions[:-100]
         self.knows += 1  # a decision counts in "Klaar voor autonomie?"

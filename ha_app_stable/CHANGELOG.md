@@ -13,6 +13,16 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.4.57 – 24-12-2026
+
+Your Levels now also go before what HouseMind learned earlier: a lamp goes on at the level that belongs to the part of the day.
+
+- A lamp with Levels goes on at Bright by day, Normal in the evening and Dimmed at night. It could get stuck on the level it happened to be on.
+- HouseMind only learns another level when someone changes a lamp that is on and leaves it that way for a minute. After three times it starts there.
+- If an automation turns on one lamp of a group, that no longer counts as your choice for the whole group.
+- If you change the Levels of a lamp, those count again at once.
+- After the update you do not need to set anything up again.
+
 ## 0.4.56 – 24-12-2026
 
 What you set at Levels now always goes first: how bright a lamp is, and that the light goes on again when you were away for a moment.

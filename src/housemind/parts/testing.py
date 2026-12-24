@@ -1023,9 +1023,19 @@ class TestingPart(Part):
         found = from_json(raw, levels.kelvin(lamp))
         if found is None:
             return False
+        anew = found != levels.own.get(lamp)
         levels.own[lamp] = found
         await self.db.set_setting(LEVELS_SETTING, levels.dump())
+        if anew:
+            await self._stands_anew(lamp)
         return True
+
+    async def _stands_anew(self, lamp: str) -> None:
+        """An administrator set the standen of this lamp: from now on those count (E5.36), until
+        people here often choose otherwise again."""
+        area = self.model.area_of(lamp)
+        if area is not None and self.learning is not None:
+            await self.learning.forget_choices(area.id)
 
     async def off_wait_save(self, lamp: str, raw: Any) -> bool:
         """Uit na … zonder beweging (E5.4): this lamp's own wait in whole minutes from 0 to 30,
@@ -1063,6 +1073,8 @@ class TestingPart(Part):
         else:
             levels.off.add(lamp)
         await self.db.set_setting(OFF_SETTING, levels.dump_off())
+        if on:
+            await self._stands_anew(lamp)
         return True
 
     async def levels_reset(self, lamp: str) -> None:
