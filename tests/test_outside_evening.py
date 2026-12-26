@@ -170,7 +170,10 @@ async def test_an_automation_that_does_this_teaches_its_light_and_time_and_can_b
     assert "‘Garden light in the evening’" in row["steer"]["text"]
     assert "uiterlijk om 23:45" in row["when"]
     await hm.set_admin_step(f"{EVENING}@garden", "autonomous", "demo-user-1")
-    assert ha.states["automation.garden_light"].state == "off"  # the step is the yes (E3.50)
+    # Only with this one of the three at home is its own: that takes a yes of its own (E4.25).
+    assert ha.states["automation.garden_light"].state == "on"
+    await hm.turn_off_automation("automation.garden_light", "demo-user-1", along=True)
+    assert ha.states["automation.garden_light"].state == "off"
     await hm.stop()
 
 

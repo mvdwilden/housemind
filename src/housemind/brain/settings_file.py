@@ -61,6 +61,7 @@ KNOWN_FIELDS = {
     "covering": "yes",
     "detector": "yes",
     "lamp": "yes",
+    "button": "yes",
 }
 
 
@@ -156,7 +157,8 @@ def _fit_knowledge(hm: HouseMind, raw: Any, skipped: list[str]) -> list[dict[str
         no_sensor = field == "temperature" and one[part] not in hm.model.entities
         no_alarm = field == "detector" and subject not in hm.detector_doubts()
         no_lamp = field == "lamp" and subject not in hm.lamp_doubts()
-        if no_door or no_cover or no_sensor or no_alarm or no_lamp:
+        no_button = field == "button" and subject not in hm.button_doubts()
+        if no_door or no_cover or no_sensor or no_alarm or no_lamp or no_button:
             skipped.append(subject)
             continue
         out.append(one)

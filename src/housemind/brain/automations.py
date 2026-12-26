@@ -28,6 +28,8 @@ HouseMind never makes, changes or deletes an automation (E1.12). It reads them:
   the switch of a lamp – does not light a room. It holds nothing, teaches nothing and stays on.
   HouseMind keeps off the lamp while the signal lasts; one that leaves the lamp on, until that
   lamp changes (``Reading.signal``).
+- **Everything off** (B-594): an automation that only puts lamps out, at a time or when everyone
+  leaves, is no other system for those lamps (``Reading.sweeps``).
 - **Along with its devices** (E3.52): an automation that only operates devices HouseMind has rules
   for goes off with those rules, also when it teaches none of them (``Reading.devices_only``).
 - **Through a switch** (E5.34): a switch people work a lamp with says how in its own automation:
@@ -52,11 +54,13 @@ from pathlib import Path
 from typing import Any
 
 from housemind.core.model import Entity, HouseModel, Source, daypart
-from housemind.ha.adapter import HAAutomation, HAFlip, HAStep, HATrigger
+from housemind.ha.adapter import HAAutomation, HAFlip, HAScript, HAStep, HATrigger
 from housemind.knowledge.catalog import Catalog
 from housemind.knowledge.matcher import recognise
 from housemind.knowledge.reading import forgiving, read_yaml
+from housemind.knowledge.words import listed_in
 from housemind.memory.database import Database
+from housemind.safety.hard_limits import OPENER_ROLES, PROTECTED_COVER_CLASSES
 
 TURN_OFF = "automation.turn_off"
 TURN_ON = "automation.turn_on"
@@ -79,6 +83,8 @@ HAZARDS = frozenset(
     ]
 )
 HAZARD_DOMAINS = frozenset({"alarm_control_panel", "siren"})
+# What keeps the house safe: an automation that works one of these stays on, also with a yes.
+GUARDS = frozenset({"alarm_control_panel", "siren", "lock", "valve"})
 STORMS = frozenset({"wind_speed", "precipitation", "precipitation_intensity"})
 FROST_C = 10.0  # a thermometer that starts something below this is a guard against frost
 # Device triggers name what happened instead of the new state.
@@ -131,6 +137,14 @@ _BUTTONS = frozenset({"input_boolean", "input_button", "button", "event"})
 _ANY_ON_OFF = frozenset({"homeassistant.turn_on", "homeassistant.turn_off", "homeassistant.toggle"})
 
 
+HOME = "zone.home"
+# What tells of the hour, the sun or who is home, not of what happens in a room (B-595).
+_OUTSIDE = frozenset({"time", "time_pattern", "sun", "zone", "calendar", "homeassistant"})
+_OUTSIDE_DOMAINS = frozenset(
+    {"zone", "person", "device_tracker", "sun", "schedule", "input_datetime", "calendar"}
+)
+SAME_DUSK_S = 45 * 60.0  # around sunset, as window_minutes of the evening light outside (E5.6)
+SHORT = 4  # letters: "pir", "was" and "nat" only as a whole word
 PRESS_SETTLES = 10.0  # seconds: longer than this a switch stays as it is by itself (E5.34)
 _MESSAGES = frozenset({"notify", "persistent_notification", "tts"})  # along with a press
 # The switches of Home Assistant another automation can flip as well (E5.34).
@@ -149,6 +163,17 @@ class Status(StrEnum):
     OFFERED = "offered"  # HouseMind asked whether it may switch it off
     DECLINED = "declined"  # someone said no or switched it on themselves: it stays on
     TURNED_OFF = "turned_off"  # HouseMind does it; goes back on when HouseMind no longer does
+
+
+@dataclass(frozen=True, slots=True)
+class Own:
+    """Something an automation has and HouseMind's rules do not (E4.26): ``what`` as in the
+    texts (``ui.ready.steer.own``), with a time or the entity it is about."""
+
+    # time, start, sun_up, sun_down, by, after, then, who, only_time, only_if, only, look
+    what: str
+    at: str | None = None
+    entity: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,19 +203,32 @@ class Reading:
     devices_only: bool = False
     acts: frozenset[tuple[str, str]] = frozenset()
     danger: bool = False  # smoke, water, a storm, an alarm can start it: never off by itself
+    # It keeps the house safe (E3.52, B-590): a danger can start it, or it works a lock, a door,
+    # the alarm or a valve HouseMind has no rule for. HouseMind never offers to switch it off.
+    guard: bool = False
     # The lamps it switches on for people coming in, per room (E5.30): (area, lamp) – also a
     # switch or plug that powers a lamp.
     lit: frozenset[tuple[str, str]] = frozenset()
     # A person may start it, but not only: a button besides a motion sensor, or a start
     # HouseMind cannot place. Off by itself, someone would stand at a dead button (E4.20).
     maybe_hand: bool = False
-    # What it does, HouseMind does at the same moment: its triggers teach the rules, and nothing
-    # but light, presence and people must be so. Else the administrators hear that too (E4.26).
-    same_moment: bool = False
+    # What is its own (E4.25, E4.26): a time, a start or a condition HouseMind's rules do not
+    # have. Switched off, that stops – so only after a yes of its own, which names it.
+    own: tuple[Own, ...] = ()
+    # What starts it and may be a wired button of theirs, until a person says so (E4.20).
+    buttons: frozenset[str] = frozenset()
+    # The lamps it only ever puts out, at a time or when they leave (B-594): "everything off at
+    # half past eleven" keeps HouseMind off no lamp.
+    sweeps: frozenset[str] = frozenset()
 
     @property
     def entity_id(self) -> str:
         return self.automation.entity_id
+
+    @property
+    def holds(self) -> frozenset[str]:
+        """The devices HouseMind keeps off while it is on (E3.50)."""
+        return self.controls - self.sweeps
 
 
 @dataclass(slots=True)
@@ -209,6 +247,13 @@ class HandWords:
     ends: set[str] = field(default_factory=set)  # the last word of what tells of a press
     known: set[str] = field(default_factory=set)  # triggers that are surely no person's act
     known_kinds: set[str] = field(default_factory=set)  # the same: "motion" of "motion.detected"
+    # An on/off sensor that may be a wired button: what Home Assistant calls it, the integrations
+    # that never have one, the words that say it is none, and what a person answered.
+    input_kinds: set[str] = field(default_factory=set)
+    calculated: set[str] = field(default_factory=set)
+    not_a_button: set[str] = field(default_factory=set)
+    a_button: set[str] = field(default_factory=set)  # "Schakelaar bij de voordeur": it says so
+    pressed: dict[str, bool] = field(default_factory=dict)
     # A danger or bad weather in a sensor's name (E3.52), in every language: no trigger of these
     # is everyday life.
     hazard: set[str] = field(default_factory=set)
@@ -238,6 +283,8 @@ def load_hand_words(directories: Iterable[Path]) -> HandWords:
         words.ends.update(str(w).lower() for w in raw.get("ends") or ())
         words.known.update(str(p) for p in raw.get("known") or ())
         words.known_kinds.update(str(k) for k in raw.get("known_kinds") or ())
+        words.input_kinds.update(str(k) for k in raw.get("input_kinds") or ())
+        words.calculated.update(str(p) for p in raw.get("calculated") or ())
     return words
 
 
@@ -279,7 +326,7 @@ def trigger_kinds(
     kinds: set[str] = set()
     if trigger.platform == "sun":
         kinds |= {"sunset": {"sun_down"}, "sunrise": {"sun_up"}}.get(to, set())
-    elif trigger.platform == "zone":
+    elif trigger.platform == "zone" and trigger.zone in (None, HOME):  # not work (B-595)
         kinds |= {"enter": {"people_arrive"}, "leave": {"people_leave"}}.get(to, set())
     elif trigger.platform == "time" and trigger.at:
         hour = _hour(trigger.at)
@@ -297,7 +344,9 @@ def trigger_kinds(
             domain = entity_id.split(".", 1)[0]
             on = to in _ON_TYPES if trigger.platform == "device" else to == "on"
             off = to in _OFF_TYPES if trigger.platform == "device" else to == "off"
-            if domain in ("person", "device_tracker"):
+            if entity_id == HOME and to == "0":  # the number of people at home
+                kinds.add("people_leave")
+            elif domain in ("person", "device_tracker"):
                 if to == "home":
                     kinds.add("people_arrive")
                 elif to in ("not_home", "away"):
@@ -437,22 +486,91 @@ def _placed(trigger: HATrigger, words: HandWords) -> bool:
     return family in words.known and (family != "device" or bool(trigger.entity_ids))
 
 
-def _natural(condition: HATrigger, model: HouseModel, registry: dict[str, Entity]) -> bool:
-    """What must be true for it says something HouseMind looks at too: the sun, the light in a
-    room, who is home, whether someone is there. A film mode or a time does not."""
-    if condition.platform in ("sun", "zone"):
-        return True
+@dataclass(frozen=True, slots=True)
+class _Asked:
+    """What the automation is about, for its conditions: its rooms, its lamps, and whether it
+    puts lamps on."""
+
+    areas: frozenset[str]
+    lamps: frozenset[str]
+    lights: bool
+
+
+def _natural(
+    condition: HATrigger,
+    asked: _Asked,
+    model: HouseModel,
+    registry: dict[str, Entity],
+    roles: dict[str, str],
+) -> bool:
+    """What must be true for it says something HouseMind looks at too: whether it is dark, how
+    its own lamps are, whether someone is in the room itself. A film mode, a time, another room
+    or another lamp does not, nor a light that is only for by day (B-595). Who is home:
+    ``_who_is_home``."""
+    if condition.worked_out or abs(condition.offset_s) > SAME_DUSK_S:
+        return False
+    turned = condition.group == "not"
+    if condition.platform == "sun":
+        return not asked.lights or condition.by_day is turned
     if condition.platform not in ("state", "numeric_state") or not condition.entity_ids:
         return False
     for ref in condition.entity_ids:
         entity = _entity(model, registry, ref)
-        domain = ref.split(".", 1)[0] if entity is None else entity.domain
-        kind = entity.device_class if entity is not None else None
-        if domain not in ("sun", "person", "device_tracker", "zone", "light") and not (
-            kind == "illuminance" or kind in PRESENCE or kind in OPENINGS
-        ):
+        if entity is None and ref != "sun.sun":
+            return False
+        if ref == "sun.sun":
+            high = condition.to == "above_horizon" or condition.by_day
+            elevation = condition.platform == "numeric_state" and condition.attribute == "elevation"
+            if not elevation and condition.to not in ("above_horizon", "below_horizon"):
+                return False
+            if asked.lights and high is not turned:
+                return False
+            continue
+        assert entity is not None
+        area, kind = model.area_of(entity.entity_id), entity.device_class
+        if is_lamp(entity.entity_id, roles):  # also a switch that is a lamp
+            mine = {entity.entity_id, *model.groups.get(entity.entity_id, ())}
+            if not mine & asked.lamps:
+                return False
+        elif kind == "illuminance":
+            if asked.lights and condition.by_day is not turned:
+                return False
+        elif kind in PRESENCE or kind in OPENINGS:
+            if turned or area is None or area.id not in asked.areas:
+                return False
+        else:
             return False
     return True
+
+
+def _perhaps_pressed(
+    automation: HAAutomation, model: HouseModel, registry: dict[str, Entity], words: HandWords
+) -> frozenset[str]:
+    """The on/off sensors without a kind that start this automation as a wall switch or a push
+    button would, while nobody said yet whether they are one (E4.20)."""
+    found: set[str] = set()
+    for trigger in automation.triggers:
+        if trigger.platform not in ("state", "device") or (trigger.for_s or 0.0) > PRESS_SETTLES:
+            continue
+        for ref in trigger.entity_ids:
+            entity = _entity(model, registry, ref)
+            if entity is None or entity.domain != "binary_sensor" or entity.entity_category:
+                continue
+            name = f"{entity.entity_id.partition('.')[2]} {entity.name}"
+            if (
+                entity.entity_id not in words.pressed
+                and (entity.device_class or "none") in words.input_kinds
+                and entity.platform not in words.calculated
+                and (
+                    listed_in(name, words.a_button, SHORT)
+                    or not listed_in(name, words.not_a_button, SHORT)
+                )
+            ):
+                found.add(entity.entity_id)
+    if not found:
+        return frozenset()
+    if_so = replace(words, pressed={**words.pressed, **dict.fromkeys(found, True)})
+    return frozenset(found) if _hand(automation, model, registry, if_so)[0] else frozenset()
 
 
 def _hand_trigger(
@@ -473,10 +591,12 @@ def _hand_trigger(
     if (trigger.for_s or 0.0) > PRESS_SETTLES:
         return None  # a switch that has been on for ten minutes is a clock, no press (E5.34)
     if trigger.platform in ("state", "device") and refs:
-        # A button that tells its presses with a sensor counts as a button.
+        # A button that tells its presses with a sensor counts as a button, and so does an on/off
+        # sensor of which a person said that they press it.
         domains = {
             "button"
-            if e.domain == "sensor" and _tells_a_press(e.entity_id.split(".", 1)[1], words)
+            if (e.domain == "sensor" and _tells_a_press(e.entity_id.split(".", 1)[1], words))
+            or words.pressed.get(e.entity_id)
             else e.domain
             for e in refs
             if e is not None
@@ -619,7 +739,7 @@ def read_automation(
         found_kinds = trigger_kinds(trigger, model, registry)
         kinds |= found_kinds
         if "presence_off" in found_kinds:
-            waits.append(trigger.for_s or 0.0)
+            waits.append((trigger.for_s or 0.0) + automation.first_wait_s)
         if trigger.platform == "time" and trigger.at and (after := _after_noon(trigger.at)):
             late.append(after)
     rooms = trigger_areas(automation.triggers, model, registry)
@@ -636,8 +756,12 @@ def read_automation(
     worked = {str(p.get("works_on")) for p in params.values()}  # a kind a rule names itself
     switched: dict[str, set[str]] = {}  # what it does with lamps and switches, and which (E3.52)
     lit: set[tuple[str, str]] = set()  # the lamps it puts on for people coming in (E5.30)
+    works: list[tuple[HAStep, Work]] = []
+    aside = {b[len("device:") :] for b in automation.besides if b.startswith("device:")}
+    kept_safe = bool(aside & GUARDS)
     for step in automation.steps:
         targets, exact = _targets(step, model, registry)
+        kept_safe = kept_safe or (not targets and step.action.partition(".")[0] in GUARDS)
         controls |= targets
         if step.action.startswith(("light.", "switch.")):
             switched.setdefault(step.action.partition(".")[2], set()).update(targets)
@@ -668,8 +792,11 @@ def read_automation(
             elif not is_lamp(entity_id, roles) and entity_id.split(".", 1)[0] not in worked:
                 plain = False  # a device HouseMind has no part for
             skills = []
-            if domain is not None and area is not None and does is not None:
+            if domain is not None and area is not None:
                 role = area_roles.get(area.id, "other")
+                verbs = ("turn_on", "turn_off") if turns else (does or step.action,)
+                works += [(step, (domain, area.id, role, word)) for word in verbs]
+            if domain is not None and area is not None and does is not None:
                 skills = [
                     s
                     for s, p in params.items()
@@ -681,6 +808,7 @@ def read_automation(
                 skills = []
             if domain is None or area is None or not skills:
                 whole = False  # HouseMind would not do this part
+                kept_safe = kept_safe or _keeps_safe(model.entities[entity_id], roles)
                 name = model.entities[entity_id].name
                 if name not in stops:
                     stops.append(name)
@@ -729,6 +857,9 @@ def read_automation(
         and (_gives_a_sign(automation, blinks) or all(d == "hazard" for d in dangers))
     )
     devices_only = plain and hand is None and not signal and bool(controls)
+    buttons: frozenset[str] = frozenset()
+    if words is not None and hand is None and controls:
+        buttons = _perhaps_pressed(automation, model, registry, words)
     maybe_hand = (
         words is not None
         and hand is None
@@ -736,7 +867,9 @@ def read_automation(
             _hand_trigger(t, model, registry, words) is not None or not _placed(t, words)
             for t in automation.triggers
         )
-    )
+    ) or bool(buttons)
+    # A lamp has nothing to fear from the weather.
+    dangerous = "hazard" in dangers or ("storm" in dangers and controls != lamps)
     return Reading(
         automation,
         frozenset(controls),
@@ -752,12 +885,322 @@ def read_automation(
         signal,
         devices_only,
         frozenset(acts),
-        # A lamp has nothing to fear from the weather.
-        "hazard" in dangers or ("storm" in dangers and controls != lamps),
+        dangerous,
+        (dangerous or kept_safe) and hand is None and not signal,
         frozenset(lit),
         maybe_hand,
-        own and all(_natural(c, model, registry) for c in automation.conditions),
+        () if hand or signal else _own(automation, works, lamps, params, model, registry, roles),
+        buttons,
+        _sweeps(automation, lamps, switched, model, registry) if hand is None else frozenset(),
     )
+
+
+def _sweeps(
+    automation: HAAutomation,
+    lamps: set[str],
+    switched: dict[str, set[str]],
+    model: HouseModel,
+    registry: dict[str, Entity],
+) -> frozenset[str]:
+    """The lamps it only puts out, at a time or when they leave. Not at a film, or as something
+    else in the house happens: then that is how these lamps should be."""
+
+    def outside(trigger: HATrigger) -> bool:
+        if trigger.platform in _OUTSIDE:
+            return True
+        found = [_entity(model, registry, ref) for ref in trigger.entity_ids]
+        domains = {
+            ref.partition(".")[0] if e is None else e.domain
+            for e, ref in zip(found, trigger.entity_ids, strict=True)
+        }
+        known = trigger.platform in ("state", "numeric_state") and bool(domains)
+        return known and domains <= _OUTSIDE_DOMAINS
+
+    if not automation.triggers or not all(outside(t) for t in automation.triggers):
+        return frozenset()
+    other = set().union(*(v for does, v in switched.items() if does != "turn_off"))
+    return frozenset((switched.get("turn_off", set()) & lamps) - other)
+
+
+def _keeps_safe(entity: Entity, roles: dict[str, str]) -> bool:
+    """A lock, a siren, the alarm, a valve, or a door or gate that opens by itself."""
+    return (
+        entity.domain in GUARDS
+        or (entity.domain == "cover" and entity.device_class in PROTECTED_COVER_CLASSES)
+        or roles.get(entity.entity_id) in OPENER_ROLES
+    )
+
+
+def guards_inside(
+    readings: Iterable[Reading],
+    scripts: Iterable[HAScript],
+    members: Callable[[str], Iterable[str]],
+    model: HouseModel,
+    roles: dict[str, str],
+) -> list[Reading]:
+    """An automation that locks up with a script or a scene keeps the house safe as well
+    (B-595): switched off, nobody would lock the door. ``members``: what a scene sets."""
+    registry = {e.registry_id: e for e in model.entities.values()}
+    known = {s.entity_id: s for s in scripts}
+
+    def safe(started: str, seen: set[str]) -> bool:
+        if started in seen:
+            return False
+        seen.add(started)
+        found = {e for e in members(started) if e in model.entities}
+        script = known.get(started)
+        for step in script.steps if script is not None else ():
+            if step.action.partition(".")[0] in GUARDS:
+                return True
+            found |= _targets(step, model, registry)[0]
+        if any(_keeps_safe(model.entities[e], roles) for e in found):
+            return True
+        return script is not None and any(safe(s, seen) for s in script.starts)
+
+    out = []
+    for reading in readings:
+        if not reading.guard and reading.hand is None and not reading.signal:
+            seen: set[str] = set()
+            if any(safe(started, seen) for started in reading.automation.starts):
+                reading = replace(reading, guard=True)
+        out.append(reading)
+    return out
+
+
+# What one step does: the part and room of a device, the kind of room, and the verb.
+Work = tuple[str, str, str, str]
+
+
+def _own(
+    automation: HAAutomation,
+    each: list[tuple[HAStep, Work]],
+    lamps: set[str],
+    params: dict[str, dict[str, Any]],
+    model: HouseModel,
+    registry: dict[str, Entity],
+    roles: dict[str, str],
+) -> tuple[Own, ...]:
+    """What is its own (E4.25, E4.26): each start HouseMind has no rule for, what it does
+    without such a start, and each condition HouseMind does not look at. A trigger with more
+    sensors is as many starts: a wall switch next to a motion sensor, the sensor upstairs that
+    also lights the hall below. And only for what this start leads to (B-595)."""
+    works = {work for _, work in each}
+
+    def theirs(trigger: HATrigger) -> set[Work]:
+        leads = trigger.leads
+        return works if leads is None else {work for step, work in each if step in leads}
+
+    found: list[Own] = []
+    done: set[Work] = set()
+    starts = [(t, automation.first_wait_s) for t in automation.triggers]
+    starts += [(t, 0.0) for t in automation.waits]
+    for trigger, waits in ((one, w) for t, w in starts for one in _one_by_one(t)):
+        mine = theirs(trigger)
+        shared = {w for w in mine if _same_start(trigger, w, params, model, registry)}
+        done |= shared
+        does = {(domain, verb) for domain, _, _, verb in shared}
+        elsewhere = {(domain, verb) for domain, _, _, verb in mine - shared} & does
+        if not shared or elsewhere:
+            found.append(_own_start(trigger, model, registry))
+            continue
+        if trigger.worked_out:  # a wait with a helper: HouseMind does not know it
+            found.append(_own_start(replace(trigger, for_s=PRESS_SETTLES + 1), model, registry))
+        elif _only_after_a_while(trigger, shared, waits, model, registry):
+            found.append(
+                _own_start(replace(trigger, for_s=(trigger.for_s or 0.0) + waits), model, registry)
+            )
+        if trigger.days:
+            found.append(Own("only_time"))
+    if done and works - done and not found:
+        found.append(Own("then"))  # "… and five minutes later out again"
+    if any(_one_of_them(t, theirs(t), automation, model, registry) for t in automation.triggers):
+        found.append(Own("who"))
+    asked = _Asked(
+        frozenset(area for _, area, _, _ in works),
+        frozenset(lamps),
+        any(domain == "lighting" and does == "turn_on" for domain, _, _, does in works),
+    )
+    conditions = (*automation.conditions, *automation.within)
+    homes = _who_is_home(conditions, asked.lights, model, registry)
+    for condition in conditions:
+        if condition not in homes and not _natural(condition, asked, model, registry, roles):
+            found.append(_own_condition(condition, model, registry))
+    if _look_of_its_own(automation):
+        found.append(Own("look"))
+    return tuple(dict.fromkeys(found))
+
+
+def _one_by_one(trigger: HATrigger) -> list[HATrigger]:
+    if len(trigger.entity_ids) < 2:
+        return [trigger]
+    return [replace(trigger, entity_ids=(ref,)) for ref in trigger.entity_ids]
+
+
+def _look_of_its_own(automation: HAAutomation) -> bool:
+    """It chooses the colour, or a template says how bright or how warm (B-595)."""
+    for step in automation.steps:
+        for key, value in step.data.items():
+            if key in _SIGN_DATA - {"flash", "effect"} and step.action.startswith("light."):
+                return True
+            if key in {*_VALUE_KEYS, "brightness"} and isinstance(value, str) and "{" in value:
+                return True
+    return False
+
+
+# -- who is home, in a trigger or a condition
+
+
+def _people(model: HouseModel) -> set[str]:
+    return {
+        e.entity_id
+        for e in model.entities.values()
+        if e.domain == "person" and not (e.hidden or e.disabled)
+    }
+
+
+def _one_of_them(
+    trigger: HATrigger,
+    works: set[Work],
+    automation: HAAutomation,
+    model: HouseModel,
+    registry: dict[str, Entity],
+) -> bool:
+    """It stops something as soon as one of them leaves; HouseMind only when everyone is gone
+    (B-595). Not where it then asks whether the others are gone too. Who comes home is no
+    difference: HouseMind does it for each of them. And a lamp outside goes out by itself, soon
+    after who came home."""
+    people = _people(model)
+    if len(people) < 2 or all(role == "outside" for _, _, role, _ in works):
+        return False
+    refs = {e.entity_id for r in trigger.entity_ids if (e := _entity(model, registry, r))}
+    leaves = refs and "people_leave" in trigger_kinds(trigger, model, registry)
+    return bool(leaves and refs <= people) and not any(
+        _says_home(c, model, registry) is False
+        for c in (*automation.conditions, *automation.within)
+    )
+
+
+def _says_home(condition: HATrigger, model: HouseModel, registry: dict[str, Entity]) -> bool | None:
+    """What a condition says of the people: someone is home, nobody is, or neither."""
+    refs = {e.entity_id if (e := _entity(model, registry, r)) else r for r in condition.entity_ids}
+    if condition.group == "not" or condition.worked_out:
+        return None
+    if refs == {HOME}:
+        if condition.platform == "numeric_state":
+            return condition.below is None
+        return condition.to != "0" if condition.to else None
+    if not refs or refs - _people(model):
+        return None
+    if condition.platform == "zone" and condition.zone == HOME:
+        return True
+    if condition.platform != "state" or condition.attribute:
+        return None
+    return {"home": True, "not_home": False}.get(condition.to or "")
+
+
+def _who_is_home(
+    conditions: tuple[HATrigger, ...],
+    lights: bool,
+    model: HouseModel,
+    registry: dict[str, Entity],
+) -> set[HATrigger]:
+    """The conditions on people that together say what HouseMind looks at as well: someone is
+    home – "or", of everyone – or nobody is, all of them away. Not a lamp that is only for when
+    nobody is home."""
+    people, out = _people(model), set()
+    for home in (True,) if lights else (True, False):
+        found = [c for c in conditions if _says_home(c, model, registry) is home]
+        of_all = [c for c in found if set(c.entity_ids) == {HOME}]
+        out |= set(of_all)
+        named = [c for c in found if c not in of_all]
+        refs = {
+            e.entity_id for c in named for r in c.entity_ids if (e := _entity(model, registry, r))
+        }
+        together = len(people) == 1 or not home or all(c.group == "or" for c in named)
+        if refs == people and together:
+            out |= set(named)
+    return out
+
+
+def _only_after_a_while(
+    trigger: HATrigger,
+    works: set[Work],
+    waits: float,
+    model: HouseModel,
+    registry: dict[str, Entity],
+) -> bool:
+    """It only starts something once someone has been there a while (B-591): who just passes gets
+    nothing. HouseMind does it at once. How long it waits before it stops something is learned
+    (``hold_minutes``); at an open window it waits a while itself before the heating goes down."""
+    kinds = trigger_kinds(trigger, model, registry)
+    if (trigger.for_s or 0.0) + waits <= PRESS_SETTLES:
+        return False
+    starts = {does for *_, does in works} & {"turn_on", "open", "start", "heat"}
+    if kinds & {"presence_on", "people_arrive"}:
+        return bool(starts)
+    return "opening_on" in kinds and bool(starts - {"heat"})
+
+
+def _same_start(
+    trigger: HATrigger,
+    work: Work,
+    params: dict[str, dict[str, Any]],
+    model: HouseModel,
+    registry: dict[str, Entity],
+) -> bool:
+    """A rule of HouseMind does this work when this happens: the trigger teaches it, or is what
+    the rule itself measures (the damp of ``needs``). A time only where the rule takes that time
+    over (``at_its_time``): else someone chose it (E4.25)."""
+    domain, area_id, role, does = work
+    kinds = trigger_kinds(trigger, model, registry)
+    rooms = trigger_areas((trigger,), model, registry)
+    if rooms and area_id not in rooms:
+        return False
+    timed = trigger.platform == "time"
+    if abs(trigger.offset_s) > SAME_DUSK_S:
+        return False  # two hours after sunset is a time of its own
+    late = not timed or _after_noon(trigger.at or "") is not None  # else no time to put out (E5.6)
+    entities = [_entity(model, registry, ref) for ref in trigger.entity_ids]
+    measured = {e.device_class for e in entities if e is not None}
+    places = {a.id for e in entities if e is not None and (a := model.area_of(e.entity_id))}
+    for rule in params.values():
+        if rule.get("domain") != domain:
+            continue
+        hint = rule.get("from_automations") or {}
+        at_its_time = does in hint.get("at_its_time", ()) and late
+        if _fits(rule, does, kinds, role) and (not timed or at_its_time):
+            return True
+        needs = set(rule.get("needs", ()))
+        verbs = rule.get("does") or hint.get("does") or ()
+        if needs and measured and measured <= needs and does in verbs and places <= {area_id}:
+            return True
+    return False
+
+
+def _own_start(trigger: HATrigger, model: HouseModel, registry: dict[str, Entity]) -> Own:
+    if trigger.platform == "time":
+        at = trigger.at or ""
+        if "." in at:
+            return Own("by", entity=at)  # a time someone sets themselves
+        return Own("time", at=at[:5]) if at else Own("start")
+    if trigger.platform == "sun":
+        return Own("sun_up" if trigger.to == "sunrise" else "sun_down")
+    if HOME in trigger.entity_ids:
+        return Own("who")
+    for ref in trigger.entity_ids:
+        entity = _entity(model, registry, ref)
+        name = entity.entity_id if entity is not None else ref
+        return Own("after" if (trigger.for_s or 0.0) > PRESS_SETTLES else "by", entity=name)
+    return Own("start")
+
+
+def _own_condition(condition: HATrigger, model: HouseModel, registry: dict[str, Entity]) -> Own:
+    if condition.platform == "time":
+        return Own("only_time")
+    for ref in condition.entity_ids:
+        entity = _entity(model, registry, ref)
+        return Own("only_if", entity=entity.entity_id if entity is not None else ref)
+    return Own("only")
 
 
 # -- a switch that works a lamp (E5.34) ----------------------------------------------------
@@ -779,6 +1222,18 @@ def way_of(flip: HAFlip, targets: Refs, along: Iterable[str] = ()) -> SwitchWay 
     if words == [{"turn_on"}, {"turn_off"}]:
         return SwitchWay.FOLLOWS
     return SwitchWay.OVER if words == [{"toggle"}, {"toggle"}] else None
+
+
+def _sides_together(flips: list[HAFlip]) -> list[HAFlip]:
+    """One automation for on and another for off is one switch that works a lamp: what only
+    does something one way goes together."""
+    whole = [f for f in flips if f.on != () and f.off != ()]
+    on = [f.on for f in flips if f.off == () and f.on]
+    off = [f.off for f in flips if f.on == () and f.off]
+    if on and off:
+        steps = [tuple(s for side in sides for s in side) for sides in (on, off)]
+        return [*whole, HAFlip(flips[0].entity, steps[0], steps[1])]
+    return flips
 
 
 def through_switches(
@@ -953,7 +1408,10 @@ class Automations:
                 "UPDATE automations SET name = ?, config_id = ? WHERE entity_id = ?",
                 (reading.automation.name, config_id, entity_id),
             )
-        for entity_id in known - set(fresh) - renamed:
+        # One HouseMind switched off may only be out of sight, with a mistake in Home Assistant's
+        # files: back again, it is still for HouseMind to switch on (B-595).
+        ours = {str(r["entity_id"]) for r in rows if r["status"] == Status.TURNED_OFF.value}
+        for entity_id in known - set(fresh) - renamed - ours:
             await self.db.execute("DELETE FROM automations WHERE entity_id = ?", (entity_id,))
         self.readings = fresh
         await self.load()
@@ -985,7 +1443,7 @@ class Automations:
         out: set[str] = set()
         for reading in self.readings.values():
             if reading.automation.enabled and reading.hand is None and not reading.signal:
-                out |= reading.controls
+                out |= reading.holds
         return out
 
     def signals(self) -> set[str]:
@@ -1008,7 +1466,7 @@ class Automations:
                 reading.automation.enabled
                 and reading.hand is None
                 and not reading.signal
-                and entity_id in reading.controls
+                and entity_id in reading.holds
             ):
                 return reading.automation.name
         return None
@@ -1034,7 +1492,8 @@ class Automations:
         for reading in self.readings.values():
             if not reading.automation.enabled or reading.hand is None:
                 continue
-            switches = {e for e in reading.switches if e.startswith("switch.")}
+            # Also an on/off sensor of which a person said that it is a button (E4.20).
+            switches = {e for e in reading.switches if e.startswith(("switch.", "binary_sensor."))}
             if switches and (worked := lamps_of(reading)) - hands:
                 out |= switches - worked
         return out
@@ -1046,24 +1505,27 @@ class Automations:
         registry = {e.registry_id: e for e in model.entities.values()}
         out: dict[str, tuple[SwitchWay, tuple[str, ...]]] = {}
         mixed: set[str] = set()
+        flips: dict[str, list[HAFlip]] = {}
         for reading in self.readings.values():
             if not reading.automation.enabled or reading.hand is None:
                 continue
             for flip in reading.automation.flips:
                 entity = _entity(model, registry, flip.entity)
-                if entity is None or entity.entity_id not in reading.switches:
-                    continue
+                if entity is not None and entity.entity_id in reading.switches:
+                    flips.setdefault(entity.entity_id, []).append(flip)
+        for switch, found in flips.items():
+            for flip in _sides_together(found):
                 named: list[str] = []
                 for step in flip.on or ():
                     named += self._named(step, model, registry)
                 way = way_of(flip, lambda s: _targets(s, model, registry)[0], _MESSAGES)
-                before = out.get(entity.entity_id)
+                before = out.get(switch)
                 if way is None or (before is not None and before[0] is not way):
-                    mixed.add(entity.entity_id)
+                    mixed.add(switch)
                     continue
                 lamps = (before[1] if before is not None else ()) + tuple(named)
-                out[entity.entity_id] = (way, tuple(dict.fromkeys(lamps)))
-        return {e: found for e, found in out.items() if e not in mixed}
+                out[switch] = (way, tuple(dict.fromkeys(lamps)))
+        return {e: way for e, way in out.items() if e not in mixed}
 
     def _theirs(self) -> list[Reading]:
         """What the residents have made: on, or off only because HouseMind does it now."""

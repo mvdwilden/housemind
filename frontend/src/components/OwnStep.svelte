@@ -30,6 +30,7 @@
   {#if picked}
     <div class="confirm" role="group" aria-label={t("ui.ready.own.button")}>
       <p>{cap(picked.step ? t("ui.ready.own.confirm", { what, step: picked.name }) : t("ui.ready.own.confirm_remove", { what }))}</p>
+      {#if picked.step === "autonomous" && own.goes}<p class="why">{own.goes}</p>{/if}
       <div class="buttons">
         <button class="primary" onclick={yes}>{t("ui.yes")}</button>
         <button onclick={() => (picked = null)}>{t("ui.no")}</button>

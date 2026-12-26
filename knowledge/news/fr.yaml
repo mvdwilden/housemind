@@ -1,5 +1,18 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.5.1":
+  one: "Vesta fait exactement ce que tu demandes, et HouseMind ne désactive plus une automatisation qui fait quelque chose à elle."
+  list:
+    - "Une question à Vesta, ou une phrase avec « pas », ne lance plus rien. « On cuisine quoi ? » allumait parfois la lumière de la cuisine."
+    - "Si tu nommes une pièce ou une lampe, Vesta ne fait que celle-là. « Éteins tout dans la cuisine », c’est seulement la cuisine. Si elle ne suit pas une partie de ta phrase, elle demande d’abord."
+    - "Si une automatisation a quelque chose à elle, comme une heure fixe, une couleur ou « pas pendant un film », HouseMind ne la désactive plus tout seul. Il demande une fois s’il peut, et dit ce qui s’arrête alors."
+    - "Une automatisation qui éteint seulement tout, à onze heures ou quand vous partez, n’empêche plus la lumière de marcher dans la maison."
+    - "Si une version précédente a déjà désactivé une telle automatisation, cela reste ainsi. HouseMind dit une fois comment la retrouver."
+    - "Une automatisation pour la fumée ou le gaz, ou qui commande une serrure ou l’alarme, reste toujours active. HouseMind ne pose plus la question non plus."
+    - "Un bouton ou un interrupteur au mur qui passe par un relais ou un autre module continue de marcher. Si HouseMind n’est pas sûr que c’est un bouton, il demande une fois."
+    - "Vous avez un animal, et quelqu’un sans téléphone dans Home Assistant habite avec vous ? La lumière s’allume maintenant simplement pour la personne seule à la maison. Elle peut donc encore s’allumer quatre heures pour le chien, quand tout le monde vient de partir."
+    - "Après un redémarrage ou une mise à jour, HouseMind sait encore qui est parti, et si tu as choisi toi-même Absent. Le chat n’a alors pas de lumière. Et un voisin qui le nourrit ne met pas fin aux vacances. Quand vous rentrez vous-mêmes, elles s’arrêtent bien, même sans téléphone dans Home Assistant."
+    - "Après la mise à jour, il n’y a rien à régler de nouveau."
 "0.5.0":
   one: "Une grande remise en état : plus rapide et plus sûr en cas d’urgence, plus honnête sur ce qui a marché, et meilleur dans les maisons différentes des autres."
   list:

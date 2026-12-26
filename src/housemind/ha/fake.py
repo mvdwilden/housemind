@@ -47,7 +47,14 @@ from housemind.ha.adapter import (
     Voice,
 )
 from housemind.ha.source import SourceTracker
-from housemind.ha.translate import _as_list, _walk, parse_automation, parse_script, parse_trigger
+from housemind.ha.translate import (
+    _all_triggers,
+    _as_list,
+    _walk,
+    parse_automation,
+    parse_script,
+    parse_trigger,
+)
 from housemind.ha.units import Units
 
 OWN_USER_ID = "housemind-app-user"
@@ -867,7 +874,7 @@ class FakeHomeAssistant:
             state = self.states.get(automation_id)
             if state is None or state.state != "on":
                 continue
-            for raw in _as_list(config.get("triggers", config.get("trigger"))):
+            for raw in _all_triggers(config.get("triggers", config.get("trigger"))):
                 trigger = parse_trigger(raw)
                 if trigger is not None and fires(trigger):
                     steps: list[HAStep] = []

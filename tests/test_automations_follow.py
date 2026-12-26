@@ -2,7 +2,8 @@
 07-12-2026): "als er een apparaat dat door HM wordt gebruikt als autonoom, dan ook de
 automatiseringen uitzetten wat door HA ook wordt gebruikt. En weer aanzetten mocht HM het niet
 meer gebruiken". What HouseMind does all of goes off by itself, also a new one and without a
-question; what it no longer does goes back on at once. One that does more stays on and HouseMind
+question; what it no longer does goes back on at once. One that does more, or has a time or a
+condition of its own (26-12-2026, tests/test_own_moment.py), stays on until a yes and HouseMind
 keeps off its devices; buttons, signals and what guards against danger always stay on; and what a
 person switches on or off themselves stays so. Each test fails without it, but for what was so
 already (what you switch off yourself)."""
@@ -46,7 +47,8 @@ def _act(action: str, entity_id: str, **data: Any) -> dict[str, Any]:
     return {"action": action, "target": {"entity_id": entity_id}, "data": data}
 
 
-# None of these teaches a rule: nothing of their hour is a moment HouseMind's rules know.
+# None of these teaches a rule: nothing of their hour is a moment HouseMind's rules know. Only the
+# damp is what its rule measures itself.
 TIMER_CONFIG = _config("Hall at nine", _at("09:00"), _act("light.turn_on", "light.hall"))
 CURTAIN_CONFIG = _config(
     "Curtain at four",
@@ -127,24 +129,29 @@ async def test_every_kind_of_device_off_on_autonomous_and_on_again_after_it(
     tmp_path: Path,
 ) -> None:
     """Lamps, curtains, heating and ventilation: Autonomous for the part switches off the
-    automations for those devices, at once and without a message – the administrator chose it
-    there – whatever moment starts them. Back to Voorstellen: on again at once."""
+    automations that do the same there, at once, and the administrators hear which – also the one
+    who chose it. Back to Voorstellen: on again at once."""
+    home = {"trigger": "state", "entity_id": "person.resident_1", "to": "home"}
     all_of_them = {
-        TIMER: TIMER_CONFIG,
-        CURTAIN: CURTAIN_CONFIG,
-        HEATING: HEATING_CONFIG,
+        TIMER: _config("Hall", HALL_CONFIG["triggers"][0], *TIMER_CONFIG["actions"]),
+        CURTAIN: _config(
+            "Curtain", {"trigger": "sun", "event": "sunset"}, *CURTAIN_CONFIG["actions"]
+        ),
+        HEATING: _config("Heating", home, *HEATING_CONFIG["actions"]),
         FAN: FAN_CONFIG,
     }
     hm, _clock, ha = await start(tmp_path, all_of_them)
     await _expert(hm)
     await _review(hm)
-    assert not any(hm.automations.readings[e].learned for e in all_of_them)
     parts = {TIMER: "lighting", CURTAIN: "covers", HEATING: "climate", FAN: "air"}
     for entity_id, part in parts.items():
         assert ha.states[entity_id].state == "on", part
         await hm.set_admin_step(part, "autonomous", ADMIN)
         assert ha.states[entity_id].state == "off", part
-    assert not any("staat nu uit" in x for x in await _texts(hm))
+        assert any(
+            f"‘{ha.automation_configs[entity_id]['alias']}’ staat nu uit" in x
+            for x in await _texts(hm)
+        )
     for entity_id, part in parts.items():
         await hm.set_admin_step(part, "propose", ADMIN)
         assert ha.states[entity_id].state == "on", part
@@ -154,12 +161,13 @@ async def test_every_kind_of_device_off_on_autonomous_and_on_again_after_it(
 
 async def test_not_until_every_rule_of_its_devices_is_on_autonomous(tmp_path: Path) -> None:
     """Putting the lamp on is HouseMind's, putting it out is not: an automation that does both
-    stays on, and goes off once both are."""
+    stays on, and goes off once both are. It waits for nobody there, as HouseMind does."""
+    motion = HALL_CONFIG["triggers"][0]
     both = _config(
-        "Hall at nine, out at ten",
-        _at("09:00"),
+        "Hall on and out again",
+        motion,
         _act("light.turn_on", "light.hall"),
-        {"delay": {"hours": 1}},
+        {"wait_for_trigger": [{**motion, "to": "off", "for": {"minutes": 5}}]},
         _act("light.turn_off", "light.hall"),
     )
     hm, _clock, ha = await start(tmp_path, {TIMER: both})
@@ -327,7 +335,8 @@ async def test_what_guards_against_danger_never_goes_off_by_itself(tmp_path: Pat
 async def test_the_phones_alarm_clock_and_the_weather_for_a_lamp_are_no_danger(
     tmp_path: Path,
 ) -> None:
-    """An alarm clock is everyday life, and a lamp has nothing to fear from the rain."""
+    """An alarm clock is everyday life, and a lamp has nothing to fear from the rain: HouseMind
+    asks whether they may go, as they start by something of their own (E4.25)."""
     clock_one = _config(
         "Light at the alarm clock",
         {"trigger": "state", "entity_id": "sensor.phone_1_next_alarm"},
@@ -338,10 +347,15 @@ async def test_the_phones_alarm_clock_and_the_weather_for_a_lamp_are_no_danger(
         {"trigger": "state", "entity_id": "weather.home", "to": "rainy"},
         _act("light.turn_on", "light.hall"),
     )
-    hm, _clock, ha = await start(tmp_path, {"automation.clock": clock_one, "automation.rain": rain})
+    hm, _clock, _ha = await start(
+        tmp_path, {"automation.clock": clock_one, "automation.rain": rain}
+    )
     await _autonomous(hm, ON)
     await _review(hm)
-    assert _on(ha, "automation.clock", "automation.rain") == [False, False]
+    both = [hm.automations.readings[e] for e in ("automation.clock", "automation.rain")]
+    assert not any(reading.danger for reading in both)
+    asked = " ".join(await _texts(hm))
+    assert all(f"‘{reading.automation.name}’" in asked for reading in both)
     await hm.stop()
 
 

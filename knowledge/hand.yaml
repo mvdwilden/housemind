@@ -32,6 +32,14 @@ known: [state, numeric_state, time, time_pattern, sun, zone, calendar, homeassis
 # The same for Home Assistant's own triggers by kind ("motion.detected", "sun.sunset"), also when
 # they are aimed at a room, a floor or a label instead of an entity. Not the kinds people press.
 known_kinds: [motion, occupancy, presence, door, window, garage_door, gate, opening, person, device_tracker, home, sun, zone, time, calendar, schedule, timer, weather, illuminance, temperature, humidity, moisture, air_quality, smoke, gas, carbon_monoxide, battery, power, energy, vibration, light, climate, cover, fan, media_player, humidifier, water_heater, vacuum, lawn_mower, lock, alarm_control_panel, valve, update]
+# A switch or push button wired to a relay, KNX or ESPHome often comes in as an on/off sensor, and
+# Home Assistant does not say that people press it. One that starts what a person could do by hand
+# may be a button: HouseMind asks once, and until then its automation stays on.
+# input_kinds: what Home Assistant calls such an input (none: nothing at all).
+# calculated: integrations whose on/off sensor is worked out or measured, never pressed. What a
+# name says is no button stands in each language file (daily_words.not_a_button).
+input_kinds: [none, power]
+calculated: [template, group, threshold, trend, tod, bayesian, workday, ping, schedule, season, statistics, history_stats, derivative, mobile_app, person, min_max, systemmonitor, uptime, version, housemind]
 device_words: [action, button, press, release, click, single, double, triple, long, hold, short, rotate, remote, tap, flip, slide, shake]
 not_words: [vibration, tilt, drop, fall, motion, occupancy, presence, door, window, contact, water, leak, smoke]
 domains: [switch, input_boolean, input_button, button, event]

@@ -1649,6 +1649,7 @@ class SkillEngine:
         lights = self._entities(area_id, "light")
         if not lights:
             return out
+        world = world.for_light()  # perhaps someone nobody can follow is still in (E3.36)
         occ = world.occupancy.get(area_id)
         parts = [z for z in (occ.zones if occ else ()) if z.lamps]
         part_of = self._part_of({z.entity_id: z.lamps for z in parts})

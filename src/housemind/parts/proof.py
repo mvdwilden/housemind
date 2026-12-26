@@ -38,7 +38,12 @@ PROOF_ACTIONS = (
     ("later", "notify.answer.later"),
     ("no", "notify.answer.not_ever"),
 )
-PROOF_KEYS = ("notify.proof_rule", "notify.proof_automation")
+PROOF_KEYS = (
+    "notify.proof_rule",
+    "notify.proof_automation",
+    "notify.automation_own",
+    "notify.automation_own_out",
+)
 
 
 def _done_by(params: dict[str, Any]) -> tuple[str, ...]:
@@ -142,7 +147,7 @@ class ProofPart(Part):
                 if reading.automation.enabled
                 and reading.hand is None
                 and not reading.signal
-                and reading.controls & devices
+                and reading.holds & devices
             ]
             every.update((r.entity_id, r) for r in here)
             kept = [r for r in here if not self.can_go(r)]
@@ -171,8 +176,9 @@ class ProofPart(Part):
         return reading.whole or bool(self.device_rules(reading))
 
     def can_go(self, reading: Reading) -> bool:
-        """HouseMind could do what this automation does, once its rules are proven."""
-        return bool(self.rules_of(reading))
+        """HouseMind could do what this automation does, once its rules are proven. Never what
+        keeps the house safe (B-590)."""
+        return bool(self.rules_of(reading)) and not reading.guard
 
     def forget_device_rules(self) -> None:
         self._device_rules = {}
@@ -320,6 +326,8 @@ class ProofPart(Part):
         rules = self.rules_of(reading)
         if reading.hand is not None or not reading.automation.enabled or not rules:
             return False
+        if reading.guard:
+            return False  # smoke, a lock, the alarm: that is no choice to put to anyone (B-590)
         if not self._may_ask(f"{AUTOMATION}{reading.entity_id}", now):
             return False
         if any(self.domain_cap(d) not in (None, Step.AUTONOMOUS) for d in reading.domains):
@@ -349,10 +357,15 @@ class ProofPart(Part):
         bundle = self.linked_automations(reading)
         if bundle is None or not all(self._can_offer(r, now, ours) for r in bundle):
             return None
+        if any(r.buttons for r in bundle):
+            return None  # first whether a button of theirs starts it (E4.20)
         if all(r.learned for r in bundle) and all(
             self.autonomous_here(*p) for r in bundle for p in r.learned
         ):
-            return None  # all on Autonomous already: off by itself, or the question in the row
+            # All on Autonomous already: off by itself, or the question in the row. One with a
+            # time or a condition of its own is asked about here too: it would go unseen (E4.25).
+            if not any(map(self._hm.own_of, bundle)):
+                return None
         return None if all(self.goes_off(r) for r in bundle) else bundle
 
     def goes_along(self, reading: Reading) -> list[tuple[str, str]]:
@@ -407,6 +420,8 @@ class ProofPart(Part):
         for reading in bundle:
             if reading.maybe_hand:
                 stops.append({"t": "ui.ready.steer.start"})  # perhaps a button (E4.20)
+            else:
+                stops.extend(w for w in self._hm.own_words(reading) if w not in stops)
             if self.device_rules(reading):
                 continue  # its devices are in the rules: it is named, and nothing else stops
             stops.extend(name for name in reading.stops if name not in stops)
@@ -505,7 +520,12 @@ class ProofPart(Part):
             await self._raise(
                 Kind.LEARNING,
                 f"{AUTOMATION}{head}",
-                "notify.proof_automation",
+                # Already on Autonomous: nothing was watched for this, only this one is left.
+                "notify.proof_automation"
+                if any(not self.autonomous_here(*p) for r in bundle for p in self.rules_of(r))
+                else "notify.automation_own"
+                if any(r.holds for r in bundle)
+                else "notify.automation_own_out",
                 self._bundle_params(bundle, now),
                 snapshot,
                 concerns="admins",

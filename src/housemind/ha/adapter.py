@@ -77,6 +77,17 @@ class HATrigger:
     at: str | None = None  # time trigger, "HH:MM[:SS]"
     for_s: float | None = None  # "for": how long it must hold first, in seconds (E5.2)
     subtype: str | None = None  # device trigger: which button of a remote (E4.20)
+    days: bool = False  # time trigger: only on some days of the week (E4.26)
+    offset_s: float = 0.0  # sun: so long after sunrise or sunset, or before (E4.26)
+    zone: str | None = None  # zone trigger or condition: which zone (B-595)
+    # Its wait, its level or whether it counts at all is worked out by a template: HouseMind
+    # cannot know it (B-595).
+    worked_out: bool = False
+    by_day: bool = False  # condition on the sun or a light level: only while it is light
+    group: str | None = None  # a condition inside "or" or "not"
+    # What it may lead to, where the automation asks which trigger it was; None: not known, so
+    # anything the automation does (B-595).
+    leads: tuple[HAStep, ...] | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,13 +130,18 @@ class HAAutomation:
     starts: tuple[str, ...] = ()  # the scenes and scripts it starts (E11.45)
     refs: tuple[str, ...] = ()  # all it points to: "entity:…", "device:…", "area:…" (B-236)
     # What must be true, in the same terms as a trigger ("state", "sun", "time" …), also
-    # inside and/or/not: only to say in plain words what it does (E12.13, B-346).
+    # inside and/or/not: to say in plain words what it does (E12.13, B-346) and what stops with
+    # it (E4.26). ``within``: the same, on the way through its actions (choose, if, a condition
+    # between two steps); ``waits``: what it waits for there, as a trigger.
     conditions: tuple[HATrigger, ...] = ()
+    within: tuple[HATrigger, ...] = ()
+    waits: tuple[HATrigger, ...] = ()
     # Whether every way through it ends with its lamps out or put back (a scene, or switched over
     # and back), and its longest wait in seconds: whether a signal is over by itself, and how
     # long it lasts (E3.52).
     ends: bool = False
     wait_s: float = 0.0
+    first_wait_s: float = 0.0  # how long it waits before the first thing it does (E4.26)
     # Whether all it does with lamps and switches is switch them over and back (E3.52).
     over_and_back: bool = False
     aims: tuple[str, ...] = ()  # the rooms, floors and labels it steers as a whole (E14.3)

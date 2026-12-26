@@ -30,10 +30,10 @@ orb:
   tap_hint: "Tippe auf mich, um etwas zu fragen"
   # Vesta as a housemate (E10.43–E10.48, B-535): the words she understands a sentence by.
   words:
-    polite: "kannst du, könntest du, können sie, könnten sie, würdest du, würden sie, bitte"
-    courtesy: "wenn du willst, wenn du magst, wenn du kannst, wenn sie möchten, wenn sie können, wenn es geht, wenn das geht, wenn möglich, falls möglich"  # a polite word, no condition
-    question: "wie, was, welche, welcher, welches, wo, wann, wer, wie viel, wie viele, ist, sind, brennt, brennen, hat, haben, läuft"
-    do_verbs: "mach, mache, schalte, schalt, stell, stelle, öffne, schließ, schließe, dimme, dreh, drehe, starte, stopp, stoppe, lass, spiel"
+    polite: "kannst du, könntest du, können sie, könnten sie, würdest du, würden sie, bitte, darf das, darf die, kannst du mir, würdest du mir, machst du, schaltest du, stellst du, kann es im, kannst du bitte, könntest du bitte"
+    courtesy: "wenn du willst, wenn du magst, wenn du kannst, wenn sie möchten, wenn sie können, wenn es geht, wenn das geht, wenn möglich, falls möglich, sei so lieb und, sei so nett und, sei so lieb, sei so nett"  # a polite word, no condition
+    question: "wie, was, welche, welcher, welches, wo, wann, wer, wie viel, wie viele, ist, sind, brennt, brennen, hat, haben, läuft, kommt, kommen, fahren, gehen, geht, habt, seid, bist, wieviel, wieviele, warum, wohin, woher, muss ich, müssen wir, soll ich, sollen wir"
+    do_verbs: "mach, mache, schalte, schalt, stell, stelle, öffne, schließ, schließe, dimme, dreh, drehe, starte, stopp, stoppe, lass, spiel, zieh, ziehe, fahr, fahre, heb, hebe, senk, senke, setz, setze, regle, regel, reduziere, erhöhe, dimm, lasse, spiele"
     "on": "einschalten, anschalten, anmachen, an, ein"
     "off": "ausschalten, ausmachen, aus"
     open: "aufmachen, öffnen, öffne, auf, hoch, rauf, nach oben"
@@ -44,26 +44,94 @@ orb:
     brighter: "heller"
     dimmer: "dunkler, dimmen, dimme, dimm, gedimmt"
     half: "halb, zur hälfte"
-    everywhere: "überall, das ganze haus, im ganzen haus, alle, alles"
+    everywhere: "überall, das ganze haus, im ganzen haus, alle, alles, jede, jedes, jeden, sämtliche, allen, aller"
     downstairs: "unten, erdgeschoss"
-    upstairs: "oben, obergeschoss, dachboden"
+    upstairs: "oben, obergeschoss"
     # What makes a command more than "do this now" (E10.43): not, except, later, when.
-    hold: "außer, ausser, bis auf, ausgenommen, ohne, nicht, kein, keine, keinen, nie, niemals, nichts, wenn, falls, sobald, solange, es sei denn, bis zum, nach dem, nachher, später, gleich, bald, danach, morgen, übermorgen, heute abend, heute nacht, heute nachmittag, jeden tag, jeden abend, jeden morgen, sekunde, sekunden, minute, minuten, stunde, stunden, viertelstunde, uhr, um halb, um viertel, um mitternacht, bleiben, bleibt, bleib, anbleiben, ausbleiben, offenbleiben, zubleiben"
+    hold: "außer, ausser, bis auf, ausgenommen, ohne, nicht, kein, keine, keinen, nie, niemals, nichts, wenn, falls, sobald, solange, es sei denn, bis zum, nach dem, nachher, später, gleich, bald, danach, morgen, übermorgen, heute abend, heute nacht, heute nachmittag, jeden tag, jeden abend, jeden morgen, sekunde, sekunden, minute, minuten, stunde, stunden, viertelstunde, uhr, um halb, um viertel, um mitternacht, bleiben, bleibt, bleib, anbleiben, ausbleiben, offenbleiben, zubleiben, montag, dienstag, mittwoch, donnerstag, freitag, samstag, sonntag, wochenende, montags, sonntags, morgens, mittags, abends, nachts, bevor, nachdem, demnächst, warte, zu ihm gesagt, zu ihr gesagt, ihm gesagt, ihr gesagt, sagte zu, gesagt zu, sagte meinem, sagte meiner"
     # Up and down from how it is now: "20% omhoog", "2 graden lager" (E10.44).
     up: "hoch, nach oben, rauf, höher"
     down: "runter, herunter, nach unten, niedriger"
     to: "auf, bis" # right before a number: this is what it becomes
     by: "um" # right before a number: this much more or less
     # Words around a command that say nothing about which device it is.
-    small: "der, die, das, den, dem, des, ein, eine, einen, im, in, von, für, bei, und, oder, mit, mal, mir, uns, mein, meine, unser, unsere, hier, dort, da, es, sie, dies, diese, zimmer, raum, etage, haus, wieder, dann, jetzt, sofort, schnell, ganz, völlig, etwas, bisschen, sehr, so, auch, beide, einfach, doch, vesta, housemind, hey, hallo, ok, okay, stufe, helligkeit, temperatur, du, wir, ich, will, möchte, soll, sollst, muss, kann, werden, sein, ist, sind, danke, am, zum, zur"
+    small: "der, die, das, den, dem, des, ein, eine, einen, im, in, von, für, bei, und, oder, mit, mal, mir, uns, mein, meine, unser, unsere, hier, dort, da, es, sie, dies, diese, zimmer, raum, etage, haus, wieder, dann, jetzt, sofort, schnell, ganz, völlig, etwas, bisschen, sehr, so, auch, beide, einfach, doch, vesta, housemind, hey, hallo, ok, okay, stufe, helligkeit, temperatur, du, wir, ich, will, möchte, soll, sollst, muss, kann, werden, sein, ist, sind, danke, am, zum, zur, haben, können, könnte, möchten, würde, darf, sollen, bitte, dich, dir, ihr, euch, unserem, meinem, einem, einer, mach, gern, gerne, dass, nur, ihn, ihm, ihre, dein, deine, eure, wohl, bitteschön, schön, einmal, komplett, schalten, machen, stellen, zurück, wäre, hätte, gerade, drin, aufs, ans, beim, vom, zimmern, räume, räumen, vielleicht, eben, halt, schon, noch, vielen, herzlichen, schatz, liebling, äh, ähm, werde, bin, also, nun, dank"
     and: "und, aber, dann"  # between two things in one sentence
     article: "der, die, das, den, dem, des, ein, eine, einen, einem, einer, mein, meine"
     warmth: "temperatur, grad, wärme"  # then it is about the heating
     doors: "tür, türen, haustür, eingangstür, hintertür, terrassentür, garagentor, garage, tor"
+    # A word for every lamp, curtain … of a place; another word (leeslamp, spots) names one (E10.43).
+    any: "licht, lichter, lampe, lampen, beleuchtung, leuchte, leuchten, heizung, sonnenschutz, musik, lüftung, heizungen, lämpchen, lichtlein"
+    # After "alle lampen": an exception, "alles uit maar laat de keuken aan".
+    contrast: "aber, sondern"
+    # Where a lamp stands: "de lamp boven het aanrecht".
+    near: "über, neben, unter, hinter, bei, beim, an, am, auf, vor, zwischen"
+    # What follows says why, and is no part of the command: "doe het licht aan, want …".
+    why: "weil, denn, da es"
+    # Someone tells how it is, without a word that asks for it: no command.
+    tells: "ist, sind, war, waren, bin, bist, geht, gehen, ging, gingen, habe, hab, hat, haben, hatte, hatten, brennt, brennen, brannte, blieb, blieben, steht, stehen, wurde"
+    # … these do ask for it: “ik wil dat het licht uit gaat”.
+    wish: "will, wollen, möchte, möchten, soll, sollen, sollte, muss, müssen, darf, dürfen, kann, können, würde, hätte, hätten, gern, gerne, bitte, lieber, lass, lassen"
+    # What was: starts no moment and no house mode.
+    past: "gestern, vorgestern, letzte, letzten, letztes, letzter, neulich, damals, war, waren, hatte, hatten, ging, gingen, gewesen"
+    others: "er, ihr, ihre, jemand, leute, nachbarn, man"  # what others do, neither
+    # Words around a moment or a house mode that is said now (E10.43).
+    begin: "geht, gehen, fahren, zeit, zeit für, zeit zum, zeit zu, modus, moment, beginn, beginnen, beginne, starten, heute, ab jetzt, zusammen, schauen, schaue, gucken, gucke, kommt, kommen, einen, aktiviere, aktivieren, gehe, endlich, los, ab, starte, nimm, komm"
+    # A greeting before or after a command is no part of it (E10.43).
+    greeting: "guten morgen, guten tag, guten abend, gute nacht, moin, servus, schlaf gut, schlaft gut, nein, ja"
+    # The same, only as a sentence of its own: “alle lampen uit, nacht!”.
+    bye: "nacht, abend, tschüss, tag"
+    # What it is for changes nothing: “alle lampen uit voor de nacht” is no night light.
+    purpose: "für die nacht, zur nacht, zum schlafen, für jetzt"
+    # What starts an exception, also after the reason for a command.
+    except: "außer, ausser, bis auf, ausgenommen"
+    # Who speaks: “…, ik ga slapen” beside a command is a remark.
+    i_we: "ich, wir"
+    # … and so is “…, het wordt al donker”.
+    it: "es, 's, jemand"
+    # … but these say something about the command itself.
+    meant: "ich meine, meine ich, meinte, eigentlich, nur, lieber, auch, behalte, behalten"
+    # “Ik zie niks, doe het licht aan”: that “niks” is not about the light.
+    nothing: "nichts"
+    # “Stop met uitdoen” is no “doe uit”.
+    quit: "hör auf, hör bitte auf, hört auf, hören sie auf, hör endlich auf, lass mich, hör … auf, hört … auf"
+    # “Kan het licht uit?” asks for it; with on, off, open or closed at the end.
+    may: "kann das, kann die, kann der, können die, darf das, darf die, darf der, dürfen die"
+    # “De oppas is er”: that starts something, “de oppas gaat naar huis” does not.
+    here: "da, hier, kommt, kommen, gekommen, angekommen"
+    # “Het is gezellig” says how it is, “het is filmavond” starts it (with a part of `occasion`).
+    it_is: "es ist, das ist, es war, es wird"
+    occasion: "zeit, abend"
+    # What a polite sentence needs before something starts: “kun je koken?” has none.
+    start: "starte, starten, beginne, beginnen, mach, mache, machen, schalte, schalten, stelle, stellen, aktiviere, aktivieren, an"
+    # What a condition or a later moment starts with, before a command: “regnet es, mach …”.
+    if_first: "regnet, schneit, ist, sind, bin, kommt, kommen, komme ich, schläft, schlafen, geht, gehen, gehe ich, steht, wird, hat, haben, habe ich, sollte, sollten, beginnt, klingelt, sitzt, liegt, läuft, endet, scheint, friert, stürmt, beim verlassen, beim gehen, beim heimkommen, beim nachhausekommen, bei sonnenuntergang, bei sonnenaufgang, in dem moment, das nächste mal, nächstes mal"
+    # Who or what a reason is about: “mach das Licht aus, das Baby schläft” …
+    someone: "der, die, das, ein, eine, mein, meine, unser, unsere, er, sie, alle, niemand, jemand, mama, papa, oma, opa"
+    # … and what they do, so that it is a reason and not another device.
+    does: "scheint, schläft, schlafen, kommt, kommen, will, wollen, geht, gehen, ist, sind, hat, haben, wartet, warten, ruft, rufen, klingelt, weint, weinen, bellt, bellen, schaut, schauen, sieht, sehen, isst, essen, arbeitet, arbeiten, liest, lesen, liegt, liegen, sitzt, sitzen, beginnt, wird, werden, kann, können, findet, finden, stinkt, spielt, spielen, kocht, läuft, laufen, riecht, fragt, fragen, hört, hören, bekommt, blendet, muss, müssen, möchte, möchten, singt, tanzt, lacht, beschwert, beschweren, knallt, stört, meckert, meckern, gähnt"
+    # … but this one says that something has to stay as it is: “die große brauche ich”.
+    needed: "brauche, brauchen, gebraucht, nötig"
+    # Which one is meant, also after a comma: “doe de lamp uit, die bij het raam staat” is no reason.
+    which_one: "die über, die neben, die unter, die hinter, die bei, die beim, die an, die am, die auf, die vor, die zwischen, die in, die im, die von, die da, die dort, die hier, die links, die rechts, die zum, die zur, der über, der neben, der unter, der hinter, der bei, der beim, der an, der am, der auf, der vor, der zwischen, der in, der im, der von, der da, der dort, der hier, der links, der rechts, der zum, der zur, das über, das neben, das unter, das hinter, das bei, das beim, das an, das am, das auf, das vor, das zwischen, das in, das im, das von, das da, das dort, das hier, das links, das rechts, das zum, das zur, diejenige, welche"
+    # “Zeit für eine Pause” is their own break, and no pause for HouseMind.
+    ours: "zeit für, zeit zu, lass uns, lasst uns"
+    # Around “krank” and “frei”: who and when (E3.43).
+    day: "heute, den ganzen tag, ganzen tag, tag, zu hause, zuhause, sohn, tochter, kind, kinder, mann, frau, partner, partnerin, jüngste, älteste, alle, habe, hab, nehme, nimmt, hat, bleibe, bleibt, bleiben, fühle, mich, arbeite, arbeiten"
+    # Talking about it, not starting it: “ik moet nog koken”, “ik hou van lezen”.
+    talk: "muss, müssen, mag, mögen, liebe, vorbei, vorüber, zu ende, fertig, mist, oje, igitt, verdammt, leider, schade, hoppla"
+    # Not yet: “we gaan zo eten”.
+    soon: "gleich, demnächst"
+    # “Haal de vakantiestand eraf”: the house mode off.
+    end: "beende, beenden, deaktiviere, deaktivieren, weg"
+    # Where one was: “terug van vakantie”.
+    away: "urlaub, reise, ferien, aus"
+    # Who does not live here: “mijn collega is ziek” makes no sick day.
+    elsewhere: "kollege, kollegin, kollegen, chef, chefin, nachbar, nachbarin, nachbarn, freund, freundin, lehrer, lehrerin, oma, opa, tante, onkel, cousin, cousine, nichte, neffe, kunde"
   kinds:
-    lamp: "licht, lichter, lampe, lampen, beleuchtung, spot, spots"
+    lamp: "licht, lichter, lampe, lampen, beleuchtung, spot, spots, leuchte, leuchten, lämpchen, lichtlein"
     cover: "vorhang, vorhänge, rollladen, rollläden, rollo, rollos, jalousie, jalousien, markise, sonnenschutz, rolladen, rolläden, rollade, raffstore, raffstores, plissee, plissees, lamellen, gardine, gardinen, außenrollo, verdunkelung, duette"
-    room_climate: "heizung, thermostat, klimaanlage, heizkörper, fußbodenheizung, wärmepumpe"
+    room_climate: "heizung, thermostat, klimaanlage, heizkörper, fußbodenheizung, wärmepumpe, heizungen, thermostate, klimaanlagen"
     fan: "ventilator, ventilatoren, lüftung, dunstabzug"
     player: "fernseher, tv, musik, radio, lautsprecher"
     appliance_start: "waschmaschine, spülmaschine, geschirrspüler, trockner"
@@ -1544,6 +1612,8 @@ ui:
       along: "Bleibt an, bis ich diese Geräte auf Selbstständig selbst bediene. Dann geht sie von selbst aus."  # E3.52
       kept: "Du hast entschieden, diese anzulassen."
       ready: "Das mache ich auf Selbstständig selbst. Diese Automatisierung geht von selbst aus, außer eine andere für dieselben Geräte bleibt an."
+      own: "Bleibt an, bis du Ja sagst, denn sie hat etwas Eigenes: {what}. Auf Selbstständig frage ich unter Wartet auf dich."  # E4.25
+      button: "Bleibt an. Vielleicht startet ein Taster oder Schalter von euch sie. Das frage ich zuerst."  # E4.20
       danger: "Bleibt an. Diese Automatisierung hilft bei Gefahr, etwa bei Rauch, Wasser oder Sturm. Die schalte ich nie von selbst aus."  # E3.52
       learning: "Bleibt an. Ich lerne noch, das selbst zu machen."
   knowledge:  # Was HouseMind über dein Zuhause weiß (E3.21, B-343)
@@ -1570,6 +1640,7 @@ ui:
       covering: "Vorhang oder Rollladen"
       lamp: "Lampe oder Tür"
       detector: "Melder für Notfälle"
+      button: "Taster oder Sensor"  # E4.20
       function: "Was es ist"
       one_door: "Kleiner Raum mit einer Tür"  # E3.26
     room_note: "Die Art eines Raums bestimmt, was HouseMind dort macht. Darum zählt sie erst nach Stimmt."
@@ -1679,6 +1750,8 @@ ui:
       lamp_yes: "eine Lampe"
       lamp_no: "keine Lampe, sondern zum Beispiel eine Tür oder ein Tor"
       detector_no: "kein Melder für Rauch, Gas oder Wasser"
+      button_yes: "ein Taster oder Schalter, den ihr drückt"
+      button_no: "kein Taster oder Schalter"
       status_led_yes: "das Statuslicht eines Geräts, keine richtige Lampe"
       status_led_no: "eine richtige Lampe"
       one_door_yes: "ja: man geht hinein und schließt die Tür hinter sich, wie bei einem WC"  # E3.26
@@ -1699,6 +1772,8 @@ ui:
       lamp_no: "Das geht nur an und aus, und es scheint eine Tür oder ein Tor zu bedienen. HouseMind schaltet es nie selbst."
       detector_yes: "Dem Namen nach warnt das vor Gefahr, aber Home Assistant sagt nicht, welche Art es ist. Bis du ‚Stimmt‘ sagst, tut HouseMind nichts, wenn er auslöst."
       detector_no: "Ihr habt gesagt, dass das kein Melder für Rauch, Gas oder Wasser ist. HouseMind macht damit nichts."
+      button_yes: "Home Assistant sagt nicht, was das ist, und es startet eine Automatisierung so, wie es ein Taster an der Wand tut. Bis du ‚Stimmt‘ oder ‚Stimmt nicht‘ sagst, bleibt diese Automatisierung an, und HouseMind lässt diese Geräte in Ruhe."
+      button_no: "Ihr habt gesagt, dass das kein Taster oder Schalter ist. HouseMind behandelt es wie einen gewöhnlichen Sensor."
       status_led_yes: "Diese Leuchte sitzt an einem Gerät, das Bewegung sieht oder zuhört. Die Regeln halten sie für ein Statuslicht."
       status_led_no: "Diese Leuchte sitzt an einem Gerät, das Bewegung sieht oder zuhört, heißt aber nicht wie ein Statuslicht. Die Regeln halten sie für eine richtige Lampe."
       one_door_yes: "Hier sieht nichts Menschen, aber es gibt eine Tür, und es ist ein WC oder Bad. Ist es ein kleiner Raum mit einer Tür, sehe ich an der Tür, ob jemand drin ist: nach dem Hineingehen geschlossen heißt jemand drin, wieder auf und zu heißt weg."  # E3.26
@@ -1777,6 +1852,8 @@ ui:
       confirm_remove: "Deinen eigenen Schritt für {what} entfernen? Dann gilt wieder, was ich selbst verdient habe."
       never: "Das macht HouseMind hier nie selbst."
       capped: "Deine Grenze steht auf {cap}."
+      goes: "Auf Selbstständig geht von selbst aus, weil ich es dann selbst mache: {names}."  # said before the choice (E4.26)
+      asks: "Zu {names} frage ich dich dann zuerst."
       done: "Gespeichert."
       not_done: "Das geht nicht."
       text: "Du hast das selbst auf {step} gesetzt, und so bleibt es. Stellt es jemand zurück, lerne ich daraus, wie hell und wie lange, aber deine Wahl bleibt."
@@ -1806,6 +1883,19 @@ ui:
       along: "Dann stelle ich auch auf Selbstständig: {what}."
       stops: "Dann hört auch auf: {what}."
       start: "was sie jetzt startet, vielleicht ein Taster"
+      own:  # what an automation has and HouseMind does not (E4.26)
+        time: "ihre feste Zeit, {at}"
+        start: "ihr eigener Start"
+        sun_up: "ihr Start bei Sonnenaufgang"
+        sun_down: "ihr Start bei Sonnenuntergang"
+        by: "ihr Start durch ‚{name}‘"
+        after: "ihre eigene Wartezeit bei ‚{name}‘"
+        then: "was sie danach noch selbst macht"
+        who: "dass sie darauf achtet, wer geht oder kommt"
+        look: "die Helligkeit, Wärme oder Farbe, die sie selbst wählt"
+        only_time: "ihre eigenen Tage oder Stunden"
+        only_if: "ihre Bedingung mit ‚{name}‘"
+        only: "eine eigene Bedingung"
       with: "Dann gehen auch {names} aus: sie steuern dieselben Geräte."  # E3.51
       held: "{names} steuert dieselben Geräte, und ich kann es nicht übernehmen. Deshalb bleibt ‘{name}’ auch an."  # E3.51
       other:
@@ -2900,6 +2990,8 @@ notify:
     lamp_yes: "Ist {name} eine Lampe? Der Name oder der Ort passt auch zu einer Tür oder einem Tor. Bis ich sicher bin, lasse ich die Finger davon."
     lamp_no: "Ich denke, {name} ist keine Lampe, sondern zum Beispiel eine Tür oder ein Tor. Stimmt das?"
     detector: "Ist {name} {what}? Home Assistant sagt nicht, welche Art es ist. Bis du Ja sagst, tue ich nichts, wenn er auslöst."
+    button_yes: "Ist {name} ein Taster oder Schalter, den ihr drückt? Er startet {names}. Ist es ein Taster, bleibt das so, und er funktioniert immer."  # E4.20
+    button_no: "Ich denke, {name} ist kein Taster oder Schalter, den ihr drückt. Stimmt das? Er startet {names}."
     status_led: "Ist {name} das Statuslicht eines Geräts und keine richtige Lampe?"
     one_door: "Ist {area} ein kleiner Raum mit einer Tür, in den man hineingeht und die Tür hinter sich schließt, wie ein WC?"  # E3.26
     function: "Ich denke, {name} ist: {what}. Stimmt das?"
@@ -2919,9 +3011,21 @@ notify:
   automation_perhaps_button:  # taken over before 0.5.0 without a yes (E4.20)
     one: "Die Automatisierung {names} habe ich früher ausgeschaltet; das mache ich selbst. Vielleicht startet auch ein Taster sie, den ich nicht kenne. Geht ein Taster nicht mehr? Schalte sie wieder ein, dann bleibt sie an."
     other: "Die Automatisierungen {names} habe ich früher ausgeschaltet; das mache ich selbst. Vielleicht startet auch ein Taster sie, den ich nicht kenne. Geht ein Taster nicht mehr? Schalte sie wieder ein, dann bleiben sie an."
-  automation_taken_over_other:  # … for another reason than HouseMind has (E4.26)
-    one: "Die Automatisierung {names} ist jetzt aus: Ihre Geräte bediene ich ab jetzt selbst. Sie begann zu einem anderen Moment als ich, etwa zu einer festen Zeit. Willst du das behalten? Schalte sie wieder ein, dann bleibt sie an."
-    other: "Die Automatisierungen {names} sind jetzt aus: Ihre Geräte bediene ich ab jetzt selbst. Sie begannen zu einem anderen Moment als ich, etwa zu einer festen Zeit. Willst du das behalten? Schalte sie wieder ein, dann bleiben sie an."
+  automation_taken_over_other:  # by a version before 0.5.1, that did not ask (E4.26)
+    one: "Die Automatisierung {names} habe ich früher ausgeschaltet; ihre Geräte bediene ich selbst. Sie hatte auch etwas Eigenes, etwa eine feste Zeit oder eine Bedingung. Willst du das behalten? Schalte sie wieder ein, dann bleibt sie an."
+    other: "Die Automatisierungen {names} habe ich früher ausgeschaltet; ihre Geräte bediene ich selbst. Sie hatten auch etwas Eigenes, etwa eine feste Zeit oder eine Bedingung. Willst du das behalten? Schalte sie wieder ein, dann bleiben sie an."
+  automation_button_back:  # taken over, and then an administrator said a button of theirs starts it (E4.20)
+    one: "Die Automation {names} ist wieder an, denn ein Taster von euch startet sie. Die Lampen bediene ich auch selbst weiter."
+    other: "Die Automationen {names} sind wieder an, denn ein Taster von euch startet sie. Die Lampen bediene ich auch selbst weiter."
+  automation_guard_off:  # taken over by a version before 0.5.1, and it keeps the house safe (B-590)
+    one: "Die Automation {names} ist aus, denn früher sagte jemand, dass ich ihre Arbeit mache. Sie hilft aber auch bei Gefahr oder bedient ein Schloss oder einen Alarm. Das mache ich nicht für sie. Ich rate, sie wieder einzuschalten."
+    other: "Die Automationen {names} sind aus, denn früher sagte jemand, dass ich ihre Arbeit mache. Sie helfen aber auch bei Gefahr oder bedienen ein Schloss oder einen Alarm. Das mache ich nicht für sie. Ich rate, sie wieder einzuschalten."
+  automation_own:  # with a time, a start or a condition of its own (E4.25)
+    one: "Die Automatisierung {names} bedient etwas, das ich auf Selbstständig selbst mache, hat aber auch etwas Eigenes. Soll ich sie ausschalten und es ab jetzt selbst machen? {stops}Bis du wählst, bleibt sie an, und ich schaue dort nur zu."
+    other: "Die Automatisierungen {names} bedienen etwas, das ich auf Selbstständig selbst mache, haben aber auch etwas Eigenes. Soll ich sie ausschalten und es ab jetzt selbst machen? {stops}Bis du wählst, bleiben sie an, und ich schaue dort nur zu."
+  automation_own_out:  # it only puts lamps out, at a time or when they leave (B-594)
+    one: "Die Automatisierung {names} schaltet Lampen aus, was ich auf Selbstständig auch mache, hat aber auch etwas Eigenes. Soll ich sie ausschalten und es ab jetzt selbst machen? {stops}Bis du wählst, bleibt sie an. Ich mache solange einfach meine Arbeit."
+    other: "Die Automatisierungen {names} schalten Lampen aus, was ich auf Selbstständig auch mache, haben aber auch etwas Eigenes. Soll ich sie ausschalten und es ab jetzt selbst machen? {stops}Bis du wählst, bleiben sie an. Ich mache solange einfach meine Arbeit."
   device_hot: "{name} wird heiß: {temperature}. Eine Steckdose oder ein Schalter, der so warm wird, kann eine Brandgefahr sein; schau, was angeschlossen ist. Sonst tue ich nichts."
   device_very_hot: "{name} ist sehr heiß: {temperature}. Das kann eine Brandgefahr sein: schau jetzt nach und zieh den Stecker, wenn das sicher geht. Sonst tue ich nichts."
   outside_smoke: "Ein Sensor draußen ({area}) hat einen Rauchmelder gehört. Er kommt vielleicht von den Nachbarn; schau kurz, ob alles in Ordnung ist. Sonst tue ich nichts."
@@ -3378,7 +3482,7 @@ talk:
     help: "hilfe, help, was kannst du, was kann ich fragen, was kann ich sagen"
     explain: "wie funktioniert, wie geht, was ist, was bedeutet, was macht, wozu dient, erklär, erkläre"
     name: "wie heißt du, wie heisst du, wie heißen sie, wie heissen sie, wer bist du, wer sind sie, wie ist dein name, wie ist ihr name, was ist dein name"
-    vacation: "wir fahren in den urlaub, wir gehen in den urlaub, im urlaub, urlaubsmodus, wir sind ein paar tage weg"
+    vacation: "wir fahren in den urlaub, wir gehen in den urlaub, im urlaub, urlaubsmodus, wir sind ein paar tage weg, in den urlaub"
     guests: "der babysitter kommt, babysitter, wir haben gäste, es kommen gäste, es sind gäste da, gästemodus"
     home_again: "wir sind wieder zu hause, wir sind zurück, wieder zu hause, heimmodus"
     erase: "vergiss alles, lösch alles, alles löschen, lösch dein gedächtnis, werkseinstellungen, zurücksetzen"
@@ -3408,6 +3512,11 @@ talk:
   mode_vacation_quiet: "Gut, der Urlaubsmodus ist an. Ich lerne jetzt nicht aus dem, was passiert. Das Haus bewohnt aussehen lassen ist aus, also tue ich das nicht."
   mode_guests: "Gut, der Gästemodus ist an. Ich bin vorsichtig und lerne nicht aus dem, was passiert. Nach 12 Stunden oder wenn ihr nach Hause kommt, höre ich auf."
   mode_home: "Willkommen zu Hause. Alles läuft wieder wie gewohnt."
+  mode_ask: "Ich habe nichts geändert. Soll der {mode} an sein? Dann sag: ‘{mode} an’."  # talked about, but not clearly asked for now (E10.43)
+  mode_name:
+    home: "Heimmodus"
+    vacation: "Urlaubsmodus"
+    guests: "Gästemodus"
   paused_part: "{part} ist eine Stunde pausiert. Der Rest und die Notfallreaktionen laufen weiter."
   resumed_part: "{part} macht wieder mit."
   erase_where: "Löschen mache ich nie auf einen gesprochenen Befehl. In Hauseinstellungen › Neu beginnen wählst du selbst: neu lernen oder die Werkseinstellungen, mit einer Bestätigung."
@@ -4032,6 +4141,8 @@ daily_words:
   detector_gas: "gasmelder, gasleck, gasalarm, gaswarner, gassensor"
   detector_leak: "leck, leckage, wasserleck, wassermelder, lecksensor, wassersensor, überschwemmung"
   detector_not: "co2, kohlendioxid, batterie, akku, test, störung, sabotage, stumm, schwach, verbindung, erreichbar, fehler, lebensdauer"
+  a_button: "schalter, *schalter, taster, *taster, knopf, *knopf, knöpfe, drücker, *drücker, wippe, *wippe"  # an on/off sensor's name says that people press it (E4.20)
+  not_a_button: "tür, *tür, türen, fenster, *fenster, tor, *tor, kontakt, *kontakt, bewegungsmelder, pir, radar, anwesend, abwesend, belegt, jemand, zuhause, schläft, schlafen, nacht, dunkel, sonne, regen, wasser, nass, voll, vibration, geräusch, klingel, *klingel, besuch, online, verbindung, verbunden, erreichbar, störung, fehler, batterie, akku, laden, lädt, beschäftigt, aktiv, läuft, spielt, fertig, urlaub, werktag, waschmaschine, trockner, tv, fernseher"  # what an on/off sensor's name says when nobody presses it (E4.20)
   garage_door: "garagentor, rolltor, einfahrtstor, hoftor, gartentor, schiebetor, schwingtor, sektionaltor, zauntor, eingangstor, haupttor, tor, garagentore, tore, drehtor, flügeltor, kipptor, doppeltor, falttor, carporttor, torantrieb, *pforte, garage"
   opener: "garagentor, rolltor, einfahrtstor, hoftor, gartentor, schiebetor, schwingtor, sektionaltor, zauntor, eingangstor, haupttor, tor, *toröffner, torantrieb, schranke, *türöffner, türentriegelung, *türschloss, garagentore, tore, drehtor, flügeltor, kipptor, doppeltor, falttor, carporttor, *pforte, türsummer, elektroschloss, motorschloss"
   # A door in two words (E9.3): "Garage deur", "Open voordeur"; one alone only says it may be one.

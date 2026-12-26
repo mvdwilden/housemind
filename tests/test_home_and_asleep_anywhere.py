@@ -165,7 +165,7 @@ async def test_a_house_without_any_sensor_sleeps_at_night_and_wakes_up(tmp_path:
 async def test_a_child_without_a_phone_gets_light_in_a_room_with_a_pet(tmp_path: Path) -> None:
     """E3.36: a motion sensor in a room with a pet is nobody when nobody is home. A child without
     a phone who stayed behind sat in the dark; now they count for half an hour after the last
-    sure sign of a person."""
+    sure sign of a person, and for their light for four hours (0.5.1)."""
     clock = SimulatedClock(at(10, 18))
     motion = ("binary_sensor.living_motion", "living", "Beweging", "off", "motion", None)
     ha = make(clock, ROOMS, [*LAMPS, motion])
@@ -181,12 +181,12 @@ async def test_a_child_without_a_phone_gets_light_in_a_room_with_a_pet(tmp_path:
     await ha.simulate("binary_sensor.living_motion", "on")
     await until(hm, clock, at(10, 18, 9), step=10)
     assert ha.states["light.living"].state == "on"
-    # An hour later nobody gave a sign any more: the pet lights nothing.
+    # Hours later nobody gave a sign any more: the pet lights nothing.
     await ha.simulate("binary_sensor.living_motion", "off")
     await ha.simulate("light.living", "off", by=Source.PHYSICAL)
-    await until(hm, clock, at(10, 19, 40), step=60)
+    await until(hm, clock, at(10, 22, 20), step=60)
     await ha.simulate("binary_sensor.living_motion", "on")
-    await until(hm, clock, at(10, 19, 42), step=10)
+    await until(hm, clock, at(10, 22, 22), step=10)
     assert ha.states["light.living"].state == "off"
     await hm.stop()
 

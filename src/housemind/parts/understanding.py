@@ -1082,8 +1082,21 @@ class UnderstandingPart(Part):
         # A detector without a kind: it does not count until someone says it is one (E9.7).
         for entity_id, what in self.detector_doubts().items():
             found.append(("entity", entity_id, "detector", {"yes": True, "what": what}))
+        # An on/off sensor that starts an automation as a wall switch would (E4.20).
+        for entity_id in self._hm.button_doubts():
+            found.append(("entity", entity_id, "button", {"yes": True}))
         for kind, subject, field, value in found:
             await self.knowledge.suggest(kind, subject, field, value, None, now, None, "rules")
+
+    def pressed_or_not(self) -> dict[str, bool]:
+        """What a person said about an on/off sensor (E4.20): a button of theirs or not. One they
+        called something else themselves is none either."""
+        other = {
+            f.subject: False
+            for f in self.knowledge.of("entity", "function")
+            if f.status == CONFIRMED and f.value.get("function") != UNKNOWN
+        }
+        return other | self.knowledge.decided("button")
 
     async def _read_doubts(self) -> None:
         """AI's pick where the rules doubt (B-359): neutral facts only – the kinds of the
@@ -1176,6 +1189,7 @@ class UnderstandingPart(Part):
                 "covering": "covering",
                 "lamp": "lamp_or_door",
                 "detector": f"{finding.value.get('what')}_detector",
+                "button": "wall_button",
             }.get(finding.field, "status_light"),
             "room": self.area_roles.get(area.id, "other") if area else "unknown",
             "device": entity_facts(self.model, labels, entity),
@@ -1337,6 +1351,8 @@ class UnderstandingPart(Part):
                 self._sort_openings()
         else:
             return False
+        if field == "button":
+            await self._hm._buttons_known()
         self._apply_knowledge()
         await self._resolve(f"{ASK}{key}")
         await self._notify()
@@ -1364,6 +1380,8 @@ class UnderstandingPart(Part):
             self._sort_temperatures()
         elif field == "opening":
             self._sort_openings()
+        elif field == "button":
+            await self._hm._buttons_known()
         elif kind == "entity" and field == "role":
             await self._label_role_back(subject, found)  # a label's lamp, or its question
         self._apply_knowledge()
@@ -1387,7 +1405,19 @@ class UnderstandingPart(Part):
             if topic[len(ASK) :] not in waiting:
                 await self._resolve(topic)
         informed = [p for p in self._people if p.is_admin and p.level == 2]
-        if not waiting or not informed or any(t.startswith(ASK) for t in self._raised):
+        if not waiting or any(t.startswith(ASK) for t in self._raised):
+            return
+        # HouseMind is on Autonomous, but stays off the lamps of what may be a wall switch
+        # (E4.20): that is asked at once, of every administrator, one at a time.
+        in_the_way = self._hm.buttons_in_the_way()
+        buttons = [f for f in waiting.values() if f.field == "button" and f.subject in in_the_way]
+        if buttons:
+            finding = min(buttons, key=lambda f: f.key)
+            text_key, params = self._question(finding)
+            topic = f"{ASK}{finding.key}"
+            await self._raise(Kind.LEARNING, topic, text_key, params, snapshot, "admins", KLOPT)
+            return
+        if not informed:
             return
         today = snapshot.local.date().isoformat()
         if await self.db.get_setting("knowledge_asked") == today:
@@ -1421,6 +1451,11 @@ class UnderstandingPart(Part):
         if finding.field in ("opening", "covering", "lamp"):
             yes = "yes" if finding.value.get("yes") else "no"
             return f"notify.knowledge.{finding.field}_{yes}", {"name": name}
+        if finding.field == "button":
+            yes = "yes" if finding.value.get("yes") else "no"
+            starts = [f"‘{n}’" for n in self._hm.button_doubts().get(finding.subject, [])]
+            params = {"name": name, "names": {"list": starts}}
+            return f"notify.knowledge.button_{yes}", params
         if finding.field == "detector":
             what = {"t": f"ui.knowledge.detector.{finding.value.get('what')}"}
             return "notify.knowledge.detector", {"name": name, "what": what}
@@ -1485,6 +1520,8 @@ class UnderstandingPart(Part):
             )
         if finding.kind == "entity" and finding.field == "lamp":
             return finding.subject in self.lamp_doubts()  # its use may have said it by now
+        if finding.kind == "entity" and finding.field == "button":
+            return finding.subject in self._hm.button_doubts()  # its automation may have gone
         if finding.kind == "entity":
             return finding.subject in self.model.entities
         return True

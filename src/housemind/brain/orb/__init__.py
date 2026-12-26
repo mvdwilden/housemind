@@ -22,10 +22,20 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from housemind.brain.names import sentence_case
-from housemind.brain.orb.act import Hands, Result, Step
+from housemind.brain.orb.act import KIND_DOMAINS, Hands, Result, Step
 from housemind.brain.orb.say import Words
 from housemind.brain.orb.understand import Intent, Understanding
-from housemind.brain.talk import apart, kind_words, name_in, normalise
+from housemind.brain.orb.which import Named, Which
+from housemind.brain.talk import (
+    KINDS,
+    PARTS,
+    ROOM_ENDINGS,
+    apart,
+    kind_words,
+    name_in,
+    normalise,
+    said_as,
+)
 
 if TYPE_CHECKING:
     from housemind.brain.conversation import Conversation
@@ -33,6 +43,7 @@ if TYPE_CHECKING:
 UNDO_FOR = timedelta(minutes=10)  # "zet terug" after a command (E10.44)
 FOLLOW_FOR = timedelta(minutes=5)  # "en in de keuken ook" (E12.19)
 WHICH_ROOMS = 4  # rooms she offers as buttons when it is not clear which one is meant
+MODES = {"vacation": "vacation", "guests": "guests", "home_again": "home"}  # by voice (E3.40)
 
 
 @dataclass(slots=True)
@@ -83,60 +94,219 @@ class Orb:
 
     def read(self, text: str, lang: str) -> Intent:
         """The sentence's build, with the rooms, floors and devices of this house."""
-        hm = self.hm
-        text = self.apart(text, lang)
-        intent = self.understanding.read(text, lang)
-        t = normalise(text)
-        knowing = hm.knowing
-        intent.areas = knowing.areas(t, lang, loose=intent.kind != "do")
-        down, up = self.understanding.floor_words(text, lang, intent.phrase)
-        if (down or up) and not intent.areas:
-            for floor in hm.model.floors.values():
-                level = floor.level if floor.level is not None else 0
-                if (down and level <= 0) or (up and level >= 1):
-                    intent.floors.append(floor.id)
-        intent.kinds = self.understanding.kinds(text, lang)
-        if not intent.kinds:
-            device = knowing._device(t, lang)
+        understanding = self.understanding
+        names = " | ".join(normalise(e.name) for e in self.hm.knowing._candidates() if e.name)
+        text = understanding.without_manners(self.apart(text, lang), lang, names)
+        text = understanding.without_why(text, lang)
+        said, before, after = understanding.command(text, lang)  # "[doe het licht aan], ik kook"
+        intent = understanding.read(said, lang)
+        if intent.kind != "do" and said != text:
+            said, before, after, intent = text, [], [], understanding.read(text, lang)
+        intent.said = said
+        self._place(intent, said, lang)
+        if said != text and not intent.place:  # "in de keuken is het donker, doe het licht aan"
+            intent.everywhere = understanding.read(text, lang).everywhere
+            self._place(intent, text, lang)
+        intent.kinds = understanding.kinds(said, lang)
+        if not self._things(intent, said, lang) and said != text and intent.unknown is None:
+            intent.kinds = understanding.kinds(text, lang)  # "de lamp is te fel, dim hem"
+        if intent.kinds == ["room_climate"] and intent.value is not None and intent.unit is None:
+            intent.unit = "°"  # "de verwarming op 18"
+        self._elsewhere_too(intent, said, lang)
+        heard = text  # "ik kan niet slapen, doe het licht aan": that "niet" is not about the light
+        for part in (*before, *after):
+            if understanding.remark(part, lang, before=part in before):
+                heard = heard.replace(part, " ", 1)
+        rest = self._without_names(heard.lower(), intent, lang).strip(" ,;")
+        later = (understanding.condition(part, lang) for part in (*before, *after))
+        intent.held = next((one for one in later if one), None)  # "regnet es, mach …"
+        intent.held = intent.held or understanding.held(rest, lang)
+        if intent.held is None and intent.kind == "do":
+            intent.held = self._also_named(after, intent, lang)
+        if intent.held is None and intent.kind == "do":
+            intent.held = understanding.loose_number(rest, lang)
+            intent.held = intent.held or understanding.exception(said, lang)
+        return intent
+
+    def _also_named(self, after: list[str], intent: Intent, lang: str) -> str | None:
+        """A device or room by its name in what was said after the command, and the command is
+        about it and more: "alle lampen uit, de leeslamp is nog nodig", "…, in de keuken ben ik nog
+        bezig". That may be meant as an exception."""
+        which = Which(self.hm, self.understanding)
+        about = {*self.hands.devices(replace(intent, kinds=intent.kinds or ["lamp"]))}
+        rooms = {self.hands.area_of(e) for e in about}
+        for part in after:
+            named = self.hm.knowing.areas(normalise(part), lang) if len(rooms) > 1 else []
+            if rooms & {*named}:
+                return str(self.hm.names.room(next(a for a in named if a in rooms), lang)).lower()
+        for part in after:
+            one = Intent(kind="do", kinds=self.understanding.kinds(part, lang))
+            named = which.find(one, self._without_names(part.lower(), one, lang), lang)
+            if about & {*named.devices} and not about <= {*named.devices}:
+                return " ".join(named.words[:2])
+        return None
+
+    def _elsewhere_too(self, intent: Intent, text: str, lang: str) -> None:
+        """ "Doe de tv en de lamp in de keuken uit": the room says which lamp, and the television
+        stands in another one. The only one of its kind here is clear; with more of them it takes
+        two commands. Before, it stayed on and nobody was told (E10.43)."""
+        if intent.kind != "do" or len(intent.kinds) < 2 or not (intent.areas or intent.floors):
+            return
+        t, words = normalise(text), self.understanding.words
+        joined = "|".join(map(re.escape, words(lang, "orb.words.and")))
+        at = {
+            kind: min(
+                found.start()
+                for w in words(lang, f"orb.kinds.{kind}")
+                for found in re.finditer(rf"(?<![\w']){re.escape(w)}(?![\w'])", t)
+            )
+            for kind in intent.kinds
+        }
+        for kind in list(intent.kinds):
+            one = replace(intent, kinds=[kind], entities=[])
+            if self.hands.devices(one):
+                continue
+            near = min((at[k] for k in at if k != kind), key=lambda x: abs(x - at[kind]))
+            between = t[min(near, at[kind]) : max(near, at[kind])]
+            if re.search(rf"(?<!\w)(?:{joined})(?!\w)", between) is None:
+                continue  # "de lamp bij de tv"
+            all_ = self.hands.devices(replace(one, areas=[], floors=[], everywhere=True))
+            if len(all_) == 1:
+                intent.entities.append(all_[0])
+                intent.kinds.remove(kind)
+            elif all_:
+                intent.two = True
+
+    def _place(self, intent: Intent, text: str, lang: str) -> None:
+        """Where: the rooms it names, else a floor by its name, else "boven" and "beneden". What
+        is named goes before "all": "alle lampen in de keuken" are those of the kitchen (E10.43)."""
+        hm, t = self.hm, normalise(text)
+        intent.areas = hm.knowing.areas(t, lang, loose=intent.kind != "do")
+        if not intent.areas:
+            where = re.sub(rf"(?<!\w){re.escape(intent.phrase)}(?!\w)", " ", t)
+            floors = list(hm.model.floors.values())
+            intent.floors = [
+                f.id for f in floors if name_in(where, normalise(f.name), room=True) is not None
+            ]
+            down, up = self.understanding.floor_words(text, lang, intent.phrase)
+            if not intent.floors and (down or up):
+                for floor in floors:
+                    level = floor.level if floor.level is not None else 0
+                    if (down and level <= 0) or (up and level >= 1):
+                        intent.floors.append(floor.id)
+        if intent.areas or intent.floors:
+            intent.everywhere = False
+
+    def _things(self, intent: Intent, text: str, lang: str) -> bool:
+        """Which devices it names, and the words that nothing here is called by (E10.43)."""
+        which = Which(self.hm, self.understanding)
+        rest = self._without_names(text.lower(), intent, lang)
+        when = [w for w in self.understanding.words(lang, "orb.words.hold") if " " in w]
+        for word in when:  # "all the lights at night": no night light
+            if not any(word in (e.name or "").lower() for e in self.hm.knowing._candidates()):
+                rest = re.sub(rf"(?<!\w){re.escape(word)}(?!\w)", " ", rest)
+        named = Named()
+        if intent.kind == "do" or intent.kinds:
+            named = which.find(intent, rest, lang)
+        if named.left and not intent.areas and (room := self._room_of(named.left, lang)):
+            intent.areas, word = room  # "Robin's light", in the room called Slaapkamer Robin
+            intent.floors, intent.everywhere = [], False
+            rest = re.sub(rf"(?<!\w){re.escape(word)}(?!\w)", " ", rest)
+            named = which.find(intent, rest, lang)
+        if named.devices and not named.left:
+            rooms = {self.hands.area_of(e) for e in named.devices}
+            # "De plafondlamp in de keuken", and only the living room has one called so.
+            other = bool(intent.areas) and not rooms & {*intent.areas} and not named.beside
+            if not other:
+                self._named(intent, named, rest, lang)
+            elif not self._the_only_lamp(intent, named.words, rest, lang) and intent.kind == "do":
+                intent.unknown = " ".join(named.words[:3])
+        elif intent.kinds and named.left and intent.kind == "do":
+            if not self._the_only_lamp(intent, named.left, rest, lang):
+                intent.unknown = " ".join(named.left[:3])
+        elif not intent.kinds:
+            t = normalise(text)
+            device = self.hm.knowing._device(t, lang)
             if device is not None and not self._elsewhere(device, intent, t):
                 intent.entities = [device]
             elif self.understanding.warmth(text, lang):  # "zet de temperatuur omlaag"
                 intent.kinds = ["room_climate"]
-        if intent.kinds == ["room_climate"] and intent.value is not None and intent.unit is None:
-            intent.unit = "°"  # "de verwarming op 18"
-        rest = self._without_names(text.lower(), intent, lang)
-        intent.held = self.understanding.held(rest, lang)
-        if intent.held is None and intent.kind == "do":
-            intent.held = self.understanding.loose_number(rest, lang)
-        if not intent.target:
-            intent.unknown = self.understanding.unknown(rest, lang)
-            if intent.unknown is not None and intent.kind == "do":
-                self._the_only_lamp(intent, lang)
-        return intent
+            rest = self._without_names(text.lower(), intent, lang)
+            left = self.understanding.left(rest, lang)
+            if left and (intent.kind == "do" or not intent.target):
+                if intent.kind != "do" or not self._the_only_lamp(intent, left, rest, lang):
+                    intent.unknown = " ".join(left[:3])
+        return intent.target
 
-    def _the_only_lamp(self, intent: Intent, lang: str) -> None:
-        """ "De plafondlamp in de keuken", "de keukentafellamp": nothing here is called that. With
-        one lamp in that room it is clear which one is meant; with more she says that she does not
+    def _named(self, intent: Intent, named: Named, rest: str, lang: str) -> None:
+        """One or more devices by what they are called. "De leeslamp en het licht in de keuken":
+        that lamp, and those of the kitchen; what cannot be told apart is asked one by one."""
+        rooms = {self.hands.area_of(e) for e in named.devices}
+        open_rooms = [a for a in intent.areas if a not in rooms]
+        if not named.beside and not open_rooms:
+            intent.entities, intent.kinds, intent.same = named.devices, [], named.same
+        elif named.beside and open_rooms and intent.kinds:
+            for word in named.words:
+                rest = re.sub(rf"(?<!\w){re.escape(word)}(?!\w)", " ", rest)
+            intent.kinds = self.understanding.kinds(rest, lang) or intent.kinds
+            intent.entities, intent.areas = named.devices, open_rooms
+        elif intent.kind == "do":
+            intent.entities, intent.kinds, intent.two = named.devices, [], True
+
+    def _room_of(self, words: list[str], lang: str) -> tuple[list[str], str] | None:
+        """The one room that has this word in its name: "bij Robin" is Slaapkamer Robin."""
+        small = set(self.understanding.words(lang, "orb.words.small"))
+        for word in words:
+            bare = re.sub(r"['’]s$", "", word)
+            rooms = [
+                a.id
+                for a in self.hm.model.areas.values()
+                if len(bare) > 2
+                and bare not in small
+                and bare
+                in [re.sub(r"['’]s$", "", w) for w in re.findall(r"[\w'’-]+", normalise(a.name))]
+            ]
+            if len(rooms) == 1:
+                return rooms, word
+        return None
+
+    def _the_only_lamp(self, intent: Intent, left: list[str], rest: str, lang: str) -> bool:
+        """ "De plafondlamp in de keuken", "de grote lamp": nothing here is called that. With one
+        lamp in that room it is clear which one is meant; with more she says that she does not
         know it (E10.43)."""
-        word = str(intent.unknown)
-        lamps = tuple(w for w in self.understanding.words(lang, "orb.kinds.lamp") if len(w) > 3)
-        if " " in word or not word.endswith(lamps):
-            return
-        intent.areas = intent.areas or self.hm.knowing.areas(word, lang, loose=True)
-        if intent.areas and len(self.hands.devices(replace(intent, kinds=["lamp"]))) == 1:
-            intent.kinds, intent.unknown = ["lamp"], None
+        words = self.understanding.words(lang, "orb.kinds.lamp")
+        lamps = tuple(w for w in words if len(w) > 3)
+        lamp = "|".join(map(re.escape, words))
+        word = left[0]
+        near = "|".join(map(re.escape, self.understanding.words(lang, "orb.words.near")))
+        articles = "|".join(map(re.escape, self.understanding.words(lang, "orb.words.article")))
+        said, one = normalise(rest), re.escape(word)
+        beside = re.search(rf"(?<!\w)(?:{one}\s+(?:{lamp}))(?!\w)", said) or re.search(
+            rf"(?<!\w)(?:{lamp})\s+(?:{near})\s+(?:(?:{articles})\s+)?{one}(?!\w)", said
+        )
+        if len(left) > 1 or not (word.endswith(lamps) or beside):
+            return False
+        areas = intent.areas or self.hm.knowing.areas(word, lang, loose=True)
+        only = replace(intent, areas=areas, kinds=["lamp"], entities=[])
+        if not areas or len(self.hands.devices(only)) != 1:
+            return False
+        intent.areas, intent.kinds, intent.unknown = areas, ["lamp"], None
+        return True
 
     def two_things(self, text: str, lang: str) -> bool:
         """ "Doe de keukenlamp uit en de hallamp aan": two commands in one sentence, each about
         something of its own. Before, both lamps did what one of them had to (E10.43)."""
         said: list[tuple[tuple[str | None, float | None, str | None], set[str]]] = []
+        open_: set[str] = set()  # "[laat de gang] maar [aan]": what still waits for its verb
         for clause in self.understanding.clauses(self.apart(text, lang), lang):
             wants = self.understanding.says(clause, lang)
-            if wants is None:
-                continue
             one = self.read(clause, lang)
             about = {*one.areas, *one.floors, *one.kinds, *one.entities}
-            said.append((wants, about))
+            if wants is None:
+                open_ |= about
+                continue
+            said.append((wants, about or open_))
+            open_ = set()
         first, *more = said or [((None, None, None), set())]
         return any(
             wants != first[0] and about and not about <= first[1] and not _goes_on(first[0], wants)
@@ -168,10 +338,12 @@ class Orb:
         "Lamp 2" and "Als het regent" say nothing about when or not."""
         hm = self.hm
         names: list[str] = []
+        rooms: list[str] = []
         for area_id in intent.areas:
             area = hm.model.areas[area_id]
             room = hm.names.room(area_id, lang)
-            names += [area.name, *area.aliases, room, *re.findall(r"[\w'’-]+", room)]
+            rooms += [*hm.knowing.room_names(area), room, *re.findall(r"[\w'’-]+", room)]
+            rooms += re.findall(r"[\w'’-]+", area.name)
         for floor_id in intent.floors:
             names.append(hm.model.floors[floor_id].name)
         for entity_id in intent.entities:
@@ -181,11 +353,15 @@ class Orb:
                 names += re.findall(r"[\w'’-]+", f"{thing.noun} {thing.place} {thing.side}")
         held = set(self.understanding.words(lang, "orb.words.hold"))
         small = "|".join(map(re.escape, self.understanding.words(lang, "orb.words.small")))
-        for name in sorted({n.lower() for n in names if n}, key=len, reverse=True):
+        for name in sorted({n.lower() for n in (*names, *rooms) if n}, key=len, reverse=True):
             # A room called "Morgen" is meant in "in Morgen", not in "doe het morgen".
             after = rf"(?<!\w)(?:{small})\s+" if name in held else r"(?<!\w)"
-            text = re.sub(rf"{after}{re.escape(name)}(?!\w)", " \0 ", text)
+            ending = ROOM_ENDINGS if name in map(str.lower, rooms) else ""
+            text = re.sub(rf"{after}{re.escape(name)}{ending}(?!\w)", " \0 ", text)
         return text.replace("\0", " ")
+
+    def _part_words(self, part: str, lang: str) -> list[str]:
+        return self.understanding.words(lang, f"talk.know.part.{part}")
 
     def _memory(self, conversation: Conversation | None) -> Memory | None:
         if conversation is None:
@@ -204,14 +380,31 @@ class Orb:
         if now - memory.at > FOLLOW_FOR:
             return intent
         before = memory.intent
-        if memory.waiting and intent.place and not intent.target and intent.action is None:
+        told = intent.action is None or intent.kind == "tell"  # "ik ben in de keuken aan het koken"
+        if memory.waiting and intent.place and not intent.target and told:
             return replace(
                 before, areas=intent.areas, floors=intent.floors, everywhere=intent.everywhere
             )
-        too = intent.place and intent.kinds == before.kinds and not intent.entities
-        if too and intent.kind != "ask" and intent.action is None and intent.value is None:
-            intent = replace(intent, kinds=[])  # "en de hallamp ook", after another lamp
-        if intent.kind != "ask" and not intent.target and (intent.place or intent.action):
+        if intent.kind in ("ask", "tell"):
+            return intent
+        again = intent.action is None and intent.value is None
+        if again and intent.target and (intent.place or intent.entities):
+            # "En de hallamp ook", "en de leeslamp": the same with another one.
+            return replace(
+                intent,
+                kind="do",
+                action=before.action,
+                value=before.value,
+                unit=before.unit,
+                way=before.way,
+                relative=before.relative,
+            )
+        kinds = before.kinds
+        if intent.place and before.entities:  # "en in de keuken ook", after the reading lamp
+            functions = self.hm.world.functions if self.hm.world else {}
+            of = {functions.get(e) or e.split(".", 1)[0] for e in before.entities}
+            kinds = kinds or [k for k in KINDS if k in of or set(KIND_DOMAINS.get(k, ())) & of]
+        if not intent.target and (intent.place or intent.action):
             # "Iets feller" after "op 40%" is a step brighter, not 40% brighter.
             new = intent if intent.action or intent.value is not None else before
             return replace(
@@ -222,6 +415,8 @@ class Orb:
                 unit=new.unit,
                 way=new.way,
                 relative=new.relative,
+                kinds=kinds,
+                entities=[] if intent.place and kinds else before.entities,
                 areas=intent.areas or before.areas,
                 floors=intent.floors or before.floors,
                 everywhere=intent.everywhere or (before.everywhere and not intent.place),
@@ -255,9 +450,15 @@ class Orb:
                 return {"text": t(lang, "talk.step.not_found")}
             said = t(lang, "talk.step.confirm", what=wish["what"], step=wish["stepName"])
             return {"text": said, "confirm_step": wish}
-        from housemind.brain.talk import intent as said_intent
-
-        found = said_intent(text, lang, hm.languages)
+        found, phrase = said_as(text, lang, hm.languages)
+        if found in ("undo", "pause", "resume") and (
+            self.understanding.asks(text, lang) or self.understanding.denied(text, phrase, lang)
+        ):
+            found = None  # "is dat ongedaan gemaakt?", "zet het niet terug" (E10.43)
+        if found in ("pause", "resume"):
+            parts = [w for part in PARTS for w in self._part_words(part, lang)]
+            if not self.understanding.paused(text, phrase, parts, lang):
+                found = None  # "pauzeer de muziek", "de pauze is voorbij"
         if found == "rule":
             result = await hm.understand_rule_text(text, lang)
             if not result["ok"]:
@@ -282,7 +483,13 @@ class Orb:
         said = self.read(plain, lang)
         intent = self._follow(said, memory, now)
         if intent is not said:  # "en niet in de keuken": the command of before, but not as such
-            intent = replace(intent, held=said.held, unknown=said.unknown)
+            meant = memory is not None and memory.waiting and intent.place
+            said_so = meant and (
+                said.unknown in self.understanding.words(lang, "orb.words.meant")
+                or self.understanding.telling(plain, lang)
+            )
+            unknown = None if said_so else said.unknown  # "de woonkamer bedoel ik"
+            intent = replace(intent, held=said.held, unknown=unknown)
         named = intent.target or intent.place
         # A why about something in the house; "Waarom werkt mijn microfoon niet?" is about the
         # app, and goes on to the manual or the AI (QA 2, M-14).
@@ -290,7 +497,7 @@ class Orb:
             return {"text": hm._why_not_said(plain, lang)}
         if why == "why" and (named or len(normalise(text).split()) <= 4):
             return {"text": self._why(intent, lang, level)}
-        two = intent.kind == "do" and self.two_things(plain, lang)
+        two = intent.kind == "do" and (intent.two or self.two_things(intent.said or plain, lang))
         if two and hm.ai.status() != "on":  # an AI understands both; without one, one by one
             return {"text": self.words.fact(lang, "orb_two", user_id, example=self._example(lang))}
         if intent.kind == "do" and (intent.target or intent.place) and not two:
@@ -305,7 +512,7 @@ class Orb:
             asked = self._which_now(intent, plain, lang, user_id)
             if asked is not None:
                 return {"text": asked}
-        known = await self._self(found, plain, lang, level, user_id, channel)
+        known = await self._self(found, phrase, plain, lang, level, user_id, channel)
         if known is not None:
             return known
         if sure:
@@ -353,9 +560,11 @@ class Orb:
             return {
                 "text": words.fact(lang, "orb_not_understood", user_id, example=self._example(lang))
             }
-        if intent.kinds and not intent.place and here is not None:
-            intent.areas = [here]  # a wall tablet or a voice satellite: the room it is in
-        if intent.kinds and not intent.place:
+        if (intent.kinds or intent.same) and not intent.place and here is not None:
+            # A wall tablet or a voice satellite: the room it is in.
+            if not intent.same or here in {self.hands.area_of(e) for e in intent.entities}:
+                intent.areas = [here]
+        if (intent.kinds or intent.same) and not intent.place:
             rooms = self.hands.rooms_with(intent)
             if len(rooms) > 1 and hm.ai.status() == "on":
                 return None  # not sure which room: the AI understands it (E10.48)
@@ -552,6 +761,7 @@ class Orb:
     async def _self(
         self,
         found: str | None,
+        phrase: str,
         text: str,
         lang: str,
         level: int,
@@ -559,13 +769,30 @@ class Orb:
         channel: str,
     ) -> dict[str, Any] | None:
         """What is about HouseMind itself, never about a device: a day, a moment, the house
-        mode, pause and go on, undo, the car, her name, how things are – and what she knows."""
+        mode, pause and go on, undo, the car, her name, how things are – and what she knows. A
+        day, a moment and a house mode only when someone says so: never in a question, with
+        "niet" or about yesterday (E10.43)."""
         hm = self.hm
         t = hm.languages.text
         from housemind.brain.days import day_wish
         from housemind.brain.talk import part_named
 
-        wish = day_wish(text, hm._day_words) if found in (None, "status") else None
+        if found in MODES:
+            mode = self._mode_said(found, phrase, text, lang)
+            if mode is None and not self.understanding.asks(text, lang) and hm.ai.status() != "on":
+                name = t(lang, f"talk.mode_name.{MODES[found]}")
+                return {"text": t(lang, "talk.mode_ask", mode=name)}
+            if mode is not None:
+                await hm.set_house_mode(mode)
+                if mode == "vacation" and not hm._lived_in_on:
+                    mode = "vacation_quiet"
+                return {"text": t(lang, f"talk.mode_{mode}")}
+            found = None
+        about_day = found in (None, "status") and self.understanding.of_today(text, lang)
+        said_so = [w for words in hm._day_words.values() for w in words]
+        names = [w for name in self._who_lives_here() for w in normalise(name).split()]
+        about_day = about_day and self.understanding.of_us(text, said_so, names, lang)
+        wish = day_wish(text, hm._day_words) if about_day else None
         if wish is not None:
             kind, offset = wish
             await hm.note_day(offset, kind, "said")
@@ -574,7 +801,7 @@ class Orb:
                 return {"text": t(lang, f"days.said.normal_{when}")}
             return {"text": t(lang, f"days.said.{when}", kind=t(lang, f"days.kind.{kind}"))}
         moment = hm._scene_from_text(text) if found in (None, "status") else None
-        if moment is not None:
+        if moment is not None and self._moment_said(moment[1], text, lang):
             scene_area, scene = moment
             result = await hm.activate_scene(scene_area, scene.id, user_id)
             if result.get("failed"):  # never "Goed" for what did not happen (audit P2-42)
@@ -600,12 +827,6 @@ class Orb:
             return {"text": t(lang, "talk.undone" if result["ok"] else "talk.cannot_undo")}
         if found == "erase":
             return {"text": t(lang, "talk.erase_where")}  # never on a spoken command (E13.17)
-        if found in ("vacation", "guests", "home_again"):
-            mode = {"vacation": "vacation", "guests": "guests", "home_again": "home"}[found]
-            await hm.set_house_mode(mode)
-            if mode == "vacation" and not hm._lived_in_on:
-                mode = "vacation_quiet"
-            return {"text": t(lang, f"talk.mode_{mode}")}
         if found in ("pause", "resume"):
             part = part_named(text, lang, hm.languages)
             if part is not None:
@@ -639,6 +860,43 @@ class Orb:
         if found == "help":
             return {"text": t(lang, "talk.help")}
         return None
+
+    def _rooms_named(self, text: str, lang: str) -> list[str]:
+        """The names of the rooms in it, that say nothing about what is meant."""
+        hm, names = self.hm, []
+        for area_id in hm.knowing.areas(normalise(text), lang):
+            area = hm.model.areas[area_id]
+            names += [
+                normalise(n) for n in (*hm.knowing.room_names(area), hm.names.room(area_id, lang))
+            ]
+        return names
+
+    def _mode_said(self, found: str, phrase: str, text: str, lang: str) -> str | None:
+        """The house mode someone puts the house on now, or None: "wanneer gaan we op vakantie",
+        "mijn zus is op vakantie" and "morgen gaan we op vakantie" put it on nothing."""
+        understanding = self.understanding
+        name = self.hm.languages.text(lang, f"talk.mode_name.{MODES[found]}")
+        if not understanding.now(text, [phrase], lang, name):
+            return None
+        rest = normalise(text).replace(phrase, " ")
+        ends = understanding.words(lang, "orb.words.end")
+        off = understanding.read(rest, lang).action in ("off", "stop") or any(
+            re.search(rf"(?<![\w']){re.escape(word)}(?![\w'])", rest) for word in ends
+        )
+        return "home" if off else MODES[found]  # "vakantiestand uit", "stop de vakantiestand"
+
+    def _who_lives_here(self) -> list[str]:
+        """The names of the residents, as Home Assistant has them."""
+        states = self.hm.world.states if self.hm.world else {}
+        people = (s for e, s in states.items() if e.startswith("person."))
+        return [str(s.attributes.get("friendly_name") or "") for s in people]
+
+    def _moment_said(self, scene: Any, text: str, lang: str) -> bool:
+        """Whether someone starts this moment: "we gaan film kijken", never "wat gaan we eten"."""
+        hm = self.hm
+        words = [w for spec in hm._scene_words.values() for w in spec]
+        words += [normalise(scene.name)] if scene.name else []
+        return self.understanding.now(text, words + self._rooms_named(text, lang), lang)
 
     # -- beyond the house's own words ------------------------------------------------------
 

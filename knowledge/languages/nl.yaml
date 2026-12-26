@@ -29,11 +29,11 @@ orb:
   tap_hint: Tik op mij om iets te vragen
   # Vesta as a housemate (E10.43–E10.48, B-535): the words she understands a sentence by.
   words:
-    polite: "kun je, kan je, kunt u, kun jij, kan jij, wil je, wil jij, wilt u, zou je, zou jij, zou u, mag je, graag"
-    courtesy: "als je wilt, als je wil, als jij wilt, als u wilt, als het kan, als dat kan, als je kunt, als het mag, als dat mag, als het lukt, als je tijd hebt"  # a polite word, no condition
-    question: "hoe, wat, welke, welk, waar, wanneer, wie, hoeveel, hoelang, hoe laat, is, zijn, staat, staan, brandt, branden, heb, hebben, ben, gaat, gaan, zit, zitten, ligt"
-    do_verbs: "doe, zet, maak, schakel, open, sluit, dim, draai, start, stop, laat, speel, pauzeer"
-    "on": "aandoen, aanzetten, aanschakelen, inschakelen, aan"
+    polite: "kun je, kan je, kunt u, kun jij, kan jij, wil je, wil jij, wilt u, zou je, zou jij, zou u, mag je, graag, mag het, mag de, mogen de, wil u, doe jij, doe je, zet jij, zet je, maak jij, kan het in, kan het wat, kan het iets, kan het hier"
+    courtesy: "als je wilt, als je wil, als jij wilt, als u wilt, als het kan, als dat kan, als je kunt, als het mag, als dat mag, als het lukt, als je tijd hebt, wees eens lief en, wees zo lief en, wees eens lief, wees zo lief"  # a polite word, no condition
+    question: "hoe, wat, welke, welk, waar, wanneer, wie, hoeveel, hoelang, hoe laat, is, zijn, staat, staan, brandt, branden, heb, hebben, ben, gaat, gaan, zit, zitten, ligt, komt, komen, waarmee, waarom, wiens, moet ik, moeten we, moeten wij, hoef ik, hoeven we, zou het, zouden de, moet het, moet de, moeten de, zal ik"
+    do_verbs: "doe, zet, maak, schakel, open, sluit, dim, draai, start, stop, laat, speel, pauzeer, trek, rol, haal, klap, knip, zorg, houd, hou, geef, verlaag, verhoog, temper, schuif, gooi, steek, regel"
+    "on": "aandoen, aanzetten, aanschakelen, inschakelen, aan, schakel … in"
     "off": "uitdoen, uitzetten, uitschakelen, uit"
     open: "opendoen, open doen, openen, open, omhoog, naar boven"
     close: "dichtdoen, dicht doen, sluiten, sluit, dicht, omlaag, naar beneden, naar onder, neer, zakken"
@@ -43,26 +43,94 @@ orb:
     brighter: "lichter, feller, helderder"
     dimmer: "donkerder, dimmen, dim, zachter, minder fel, gedimd"
     half: "half, halverwege, halfopen"
-    everywhere: "overal, het hele huis, heel het huis, hele huis, in huis, alle, alles"
+    everywhere: "overal, het hele huis, heel het huis, hele huis, in huis, alle, alles, elke, iedere, ieder, elk, al het, al de"
     downstairs: "beneden, benedenverdieping, begane grond"
-    upstairs: "boven, bovenverdieping, eerste verdieping, zolder"
+    upstairs: "boven, bovenverdieping, eerste verdieping"
     # What makes a command more than "do this now" (E10.43): not, except, later, when.
-    hold: "behalve, uitgezonderd, met uitzondering van, zonder, na, niet, geen, nooit, niks, niets, als, wanneer, zodra, zolang, totdat, tenzij, indien, straks, later, dadelijk, zo meteen, zometeen, binnenkort, daarna, morgen, overmorgen, morgenochtend, morgenavond, vanavond, vannacht, vanmiddag, elke dag, iedere dag, elke avond, iedere avond, elke ochtend, iedere ochtend, seconde, seconden, minuut, minuten, minuutje, kwartier, kwartiertje, uur, uren, uurtje, om half, om kwart, om middernacht, om de beurt, blijven, blijft, blijf, aanblijven, uitblijven, openblijven, dichtblijven"
+    hold: "behalve, uitgezonderd, met uitzondering van, zonder, na, niet, geen, nooit, niks, niets, als, wanneer, zodra, zolang, totdat, tenzij, indien, straks, later, dadelijk, zo meteen, zometeen, binnenkort, daarna, morgen, overmorgen, morgenochtend, morgenavond, vanavond, vannacht, vanmiddag, elke dag, iedere dag, elke avond, iedere avond, elke ochtend, iedere ochtend, seconde, seconden, minuut, minuten, minuutje, kwartier, kwartiertje, uur, uren, uurtje, om half, om kwart, om middernacht, om de beurt, blijven, blijft, blijf, aanblijven, uitblijven, openblijven, dichtblijven, maandag, dinsdag, woensdag, donderdag, vrijdag, zaterdag, zondag, weekend, 's avonds, 's ochtends, 's morgens, 's middags, 's nachts, voordat, nadat, tijdje, minuutjes, uurtjes, zo aan, zo uit, zo open, zo dicht, wacht, zei tegen, zegt tegen, gezegd tegen, zeggen tegen, vroeg aan, gevraagd aan"
     # Up and down from how it is now: "20% omhoog", "2 graden lager" (E10.44).
     up: "omhoog, naar boven, hoger, verhogen"
     down: "omlaag, naar beneden, naar onder, neer, zakken, lager, verlagen"
     to: "op, naar, tot" # right before a number: this is what it becomes
     by: "met" # right before a number: this much more or less
     # Words around a command that say nothing about which device it is.
-    small: "de, het, een, 't, in, van, voor, bij, te, en, of, met, eens, even, maar, ook, nu, alsjeblieft, alstublieft, aub, mij, me, mijn, onze, ons, jullie, hier, daar, er, dit, dat, die, deze, ze, kamer, ruimte, verdieping, huis, weer, dan, nog, meteen, gelijk, direct, snel, helemaal, volledig, iets, wat, beetje, stukje, heel, erg, zo, toch, allemaal, allebei, beide, gewoon, vesta, housemind, hey, hé, hoi, hallo, ok, oké, stand, helderheid, sterkte, temperatuur, je, jij, u, we, wij, ik, wil, zou, zal, mag, kun, kan, moet, mogen, willen, gaan, gaat, worden, zijn, is, zetten, doen, maken, laten, draaien, zorg, dank, dankjewel, bedankt, tegelijk, samen, ervoor, eruit, erin, eraf"
+    small: "de, het, een, 't, in, van, voor, bij, te, en, of, met, eens, even, maar, ook, nu, alsjeblieft, alstublieft, aub, mij, me, mijn, onze, ons, jullie, hier, daar, er, dit, dat, die, deze, ze, kamer, ruimte, verdieping, huis, weer, dan, nog, meteen, gelijk, direct, snel, helemaal, volledig, iets, wat, beetje, stukje, heel, erg, zo, toch, allemaal, allebei, beide, gewoon, vesta, housemind, hey, hé, hoi, hallo, ok, oké, stand, helderheid, sterkte, temperatuur, je, jij, u, we, wij, ik, wil, zou, zal, mag, kun, kan, moet, mogen, willen, gaan, gaat, worden, zijn, is, zetten, doen, maken, laten, draaien, zorg, dank, dankjewel, bedankt, tegelijk, samen, ervoor, eruit, erin, eraf, graag, kunnen, jou, uw, hebben, dankuwel, alvast, lekker, 's, wel, zij, elkaar, jouw, hem, haar, vind, vinden, ziezo, eentje, door, echt, precies, gauw, rustig, aanlaten, uitlaten, kamers, ruimtes, ruimten, misschien, eventueel, hoor, nou, effe, effen, svp, ajb, joh, schat, lieverd, eerst, al, eh, uh, uhm, ehm, hè, he, dus, zeg, hartelijk"
     and: "en, maar, dan, daarna"  # between two things in one sentence
     article: "de, het, een, 't"
     warmth: "temperatuur, graden, warmte"  # then it is about the heating
     doors: "deur, deuren, voordeur, achterdeur, tuindeur, buitendeur, garagedeur, garage, poort, hek"
+    # A word for every lamp, curtain … of a place; another word (leeslamp, spots) names one (E10.43).
+    any: "licht, lichten, lamp, lampen, lampje, lampjes, verlichting, lichtje, lichtjes, verwarming, zonwering, raambekleding, raamdecoratie, muziek, ventilatie, verwarmingen"
+    # After "alle lampen": an exception, "alles uit maar laat de keuken aan".
+    contrast: "maar"
+    # Where a lamp stands: "de lamp boven het aanrecht".
+    near: "boven, bij, naast, op, onder, achter, tegen, aan, voor, tussen"
+    # What follows says why, and is no part of the command: "doe het licht aan, want …".
+    why: "want, omdat, aangezien"
+    # Someone tells how it is, without a word that asks for it: no command.
+    tells: "is, zijn, was, waren, ben, bent, staat, staan, stond, stonden, gaat, gaan, ging, gingen, heb, hebt, heeft, hebben, had, hadden, zit, zitten, brandt, branden, brandde, bleef, bleven, werd, doet"
+    # … these do ask for it: “ik wil dat het licht uit gaat”.
+    wish: "wil, willen, moet, moeten, mag, mogen, graag, kan, kunnen, zou, laat, laten, liever, zal, zullen"
+    # What was: starts no moment and no house mode.
+    past: "gisteren, gisteravond, eergisteren, vorige, vorig, laatst, toen, was, waren, had, hadden, ging, gingen, geweest"
+    others: "hij, zij, ze, haar, hun, iemand, mensen, buren"  # what others do, neither
+    # Words around a moment or a house mode that is said now (E10.43).
+    begin: "ga, gaan, tijd, tijd om te, om, om te, stand, modus, moment, begin, beginnen, starten, vandaag, vanaf nu, samen, lekker, kijken, komt, komen, aankomt, activeer, activeren, voor het, eindelijk, net, terug, start, neem, kom"
+    # A greeting before or after a command is no part of it (E10.43).
+    greeting: "goedemorgen, goedemiddag, goedenavond, goedenacht, goede morgen, goede middag, goede avond, goeiemorgen, goeie morgen, welterusten, slaap lekker, truste, trusten, nee, ja, jawel"
+    # The same, only as a sentence of its own: “alle lampen uit, nacht!”.
+    bye: "nacht, dag, doei, morgen allemaal"
+    # What it is for changes nothing: “alle lampen uit voor de nacht” is no night light.
+    purpose: "voor de nacht, voor nu"
+    # What starts an exception, also after the reason for a command.
+    except: "behalve, uitgezonderd, met uitzondering van"
+    # Who speaks: “…, ik ga slapen” beside a command is a remark.
+    i_we: "ik, 'k, we, wij"
+    # … and so is “…, het wordt al donker”.
+    it: "het, er, 't, iemand"
+    # … but these say something about the command itself.
+    meant: "bedoel, bedoelde, bedoelen, eigenlijk, alleen, enkel, liever, ook, houden"
+    # “Ik zie niks, doe het licht aan”: that “niks” is not about the light.
+    nothing: "niks, niets"
+    # “Stop met uitdoen” is no “doe uit”.
+    quit: "stop met, hou op, houd op, hou eens op, ophouden, laat mij, laat me, hou … op, houd … op"
+    # “Kan het licht uit?” asks for it; with on, off, open or closed at the end.
+    may: "kan het, kan de, kunnen de, mag het, mag de, mogen de"
+    # “De oppas is er”: that starts something, “de oppas gaat naar huis” does not.
+    here: "er, hier, komt, komen, gekomen, aangekomen"
+    # “Het is gezellig” says how it is, “het is filmavond” starts it (with a part of `occasion`).
+    it_is: "het is, 't is, het was, dit is, dat is, het wordt"
+    occasion: "tijd, avond"
+    # What a polite sentence needs before something starts: “kun je koken?” has none.
+    start: "start, starten, begin, beginnen, maak, maken, zet, zetten, aanzetten, activeer, activeren, doe, doen, aan"
+    # What a condition or a later moment starts with, before a command: “gaat het regenen, doe dan …”.
+    if_first: "gaat, gaan, ga ik, is, zijn, ben, zit, zitten, komt, komen, kom ik, slaapt, slapen, regent, sneeuwt, wordt, word ik, heeft, hebben, heb ik, mocht, mochten, staat, staan, begint, belt, vertrekt, ligt, loopt, blijft, schijnt, waait, vriest, eindigt, eenmaal, zou, bij thuiskomst, bij vertrek, bij zonsondergang, bij zonsopkomst, het moment dat, op het moment dat, de volgende keer"
+    # Who or what a reason is about: “doe het licht uit, de baby slaapt” …
+    someone: "de, het, 't, een, mijn, onze, ons, hij, zij, ze, iedereen, niemand, iemand, mama, papa, oma, opa, dat, dit"
+    # … and what they do, so that it is a reason and not another device.
+    does: "schijnt, slaapt, slapen, komt, komen, wil, willen, gaat, gaan, is, zijn, heeft, hebben, wacht, wachten, belt, bellen, huilt, huilen, blaft, blaffen, kijkt, kijken, ziet, zien, eet, eten, werkt, werken, leest, lezen, ligt, liggen, zit, zitten, begint, wordt, worden, kan, kunnen, vindt, vinden, stinkt, speelt, spelen, kookt, loopt, lopen, schrikt, schrikken, ruikt, vraagt, vragen, klaagt, klagen, hoort, horen, krijgt, krijgen, verblindt, miauwt, krabt, moet, moeten, heeft, rent, rennen, praat, praten, zingt, danst, lacht, last, mopperen, moppert, last hebben"
+    # … but this one says that something has to stay as it is: “de grote is nodig”.
+    needed: "nodig"
+    # Which one is meant, also after a comma: “doe de lamp uit, die bij het raam staat” is no reason.
+    which_one: "die boven, die bij, die naast, die op, die onder, die achter, die tegen, die aan, die voor, die tussen, die in, die van, die daar, die hier, die links, die rechts, dat boven, dat bij, dat naast, dat op, dat onder, dat achter, dat tegen, dat aan, dat voor, dat tussen, dat in, dat van, dat daar, dat hier, dat links, dat rechts, degene, diegene, welke"
+    # “Tijd voor pauze” is their own break, and no pause for HouseMind.
+    ours: "tijd voor, tijd om, laten we, laat ons"
+    # Around “ziek” and “vrij”: who and when (E3.43).
+    day: "vandaag, de hele dag, hele dag, dagje, dag, thuis, zoon, zoontje, dochter, dochtertje, kind, kinderen, man, vrouw, partner, jongste, oudste, middelste, iedereen, heb, neem, heeft, hebben, blijf, blijft, blijven, voel, voelt, werk, werken, ga, genomen, opgenomen"
+    # Talking about it, not starting it: “ik moet nog koken”, “ik hou van lezen”.
+    talk: "moet, moeten, houd van, hou van, houden van, vind, vinden, voorbij, afgelopen, over, klaar, gedaan, bah, oeps, oei, jakkes, helaas, jammer"
+    # Not yet: “we gaan zo eten”.
+    soon: "zo, zodadelijk"
+    # “Haal de vakantiestand eraf”: the house mode off.
+    end: "eraf, weg, beëindig, beëindigen, annuleer, annuleren, deactiveer, deactiveren"
+    # Where one was: “terug van vakantie”.
+    away: "vakantie, reis"
+    # Who does not live here: “mijn collega is ziek” makes no sick day.
+    elsewhere: "collega, collega's, collega’s, baas, buurman, buurvrouw, buren, vriend, vriendin, juf, meester, leraar, lerares, oma, opa, tante, oom, neef, nicht, klant"
   kinds:
-    lamp: "licht, lichten, lamp, lampen, lampje, lampjes, verlichting, spot, spots, spotjes, ledstrip, plafondlamp, leeslamp"
+    lamp: "licht, lichten, lamp, lampen, lampje, lampjes, verlichting, spot, spots, spotjes, ledstrip, plafondlamp, leeslamp, lichtje, lichtjes"
     cover: "gordijn, gordijnen, rolluik, rolluiken, zonwering, screen, screens, jaloezie, jaloezieën, rolgordijn, rolgordijnen, luxaflex, markies, vouwgordijn, shutters, plissé, plisségordijn, duette, lamellen, vitrage, overgordijn, overgordijnen, paneelgordijn, paneelgordijnen, verduistering, raambekleding, raamdecoratie"
-    room_climate: "verwarming, thermostaat, airco, kachel, radiator, radiatoren, vloerverwarming, warmtepomp"
+    room_climate: "verwarming, thermostaat, airco, kachel, radiator, radiatoren, vloerverwarming, warmtepomp, verwarmingen, thermostaten, kachels, airco's"
     fan: "ventilator, ventilatoren, ventilatie, afzuiging, afzuigkap"
     player: "tv, televisie, muziek, radio, speaker, speakers, versterker"
     appliance_start: "wasmachine, vaatwasser, afwasmachine, droger, wasdroger"
@@ -1543,6 +1611,8 @@ ui:
       along: "Blijft aan tot ik deze apparaten zelf bedien op Autonoom. Dan gaat hij vanzelf uit."  # E3.52
       kept: Je hebt gekozen om deze aan te laten.
       ready: "Dit doe ik zelf op Autonoom. Deze automatisering gaat vanzelf uit, tenzij een andere voor dezelfde apparaten aan blijft."
+      own: "Blijft aan tot je ja zegt, want ze heeft iets eigens: {what}. Op Autonoom vraag ik het bij Wacht op jou."  # E4.25
+      button: "Blijft aan. Misschien start een knop of schakelaar van jullie haar. Dat vraag ik eerst."  # E4.20
       danger: "Blijft aan. Deze automatisering helpt bij gevaar, zoals rook, water of storm. Die zet ik nooit vanzelf uit."  # E3.52
       learning: Blijft aan. Ik leer nog om dit zelf te doen.
   knowledge:  # Wat HouseMind van je huis weet (E3.21, B-343)
@@ -1569,6 +1639,7 @@ ui:
       covering: "Gordijn of rolluik"
       lamp: "Lamp of deur"
       detector: "Melder voor nood"
+      button: "Knop of sensor"  # E4.20
       function: "Wat het is"
       one_door: "Kleine ruimte met één deur"  # E3.26
     room_note: "De soort van een ruimte bepaalt wat HouseMind daar doet. Daarom telt die pas na Klopt."
@@ -1678,6 +1749,8 @@ ui:
       lamp_yes: "een lamp"
       lamp_no: "geen lamp, maar bijvoorbeeld een deur of poort"
       detector_no: "geen melder voor rook, gas of water"
+      button_yes: "een knop of schakelaar die jullie indrukken"
+      button_no: "geen knop of schakelaar"
       status_led_yes: "een statuslampje van een apparaat, geen gewone lamp"
       status_led_no: "een gewone lamp"
       one_door_yes: "ja: je gaat erin en doet de deur achter je dicht, zoals bij een wc"  # E3.26
@@ -1698,6 +1771,8 @@ ui:
       lamp_no: "Dit gaat alleen aan en uit, en het lijkt een deur of poort te bedienen. HouseMind schakelt het nooit zelf."
       detector_yes: "Aan de naam te zien waarschuwt dit voor gevaar, maar Home Assistant zegt niet wat voor soort het is. Tot je ‘Klopt’ zegt, doet HouseMind niets als hij afgaat."
       detector_no: "Jullie zeiden dat dit geen melder voor rook, gas of water is. HouseMind doet er niets mee."
+      button_yes: "Home Assistant zegt niet wat dit is, en het start een automatisering zoals een knop aan de muur dat doet. Tot je ‘Klopt’ of ‘Klopt niet’ zegt, blijft die automatisering aan en blijft HouseMind van die apparaten af."
+      button_no: "Jullie zeiden dat dit geen knop of schakelaar is. HouseMind behandelt het als een gewone sensor."
       status_led_yes: "Dit lampje zit op een apparaat dat beweging ziet of luistert. De regels houden het voor een statuslampje."
       status_led_no: "Dit lampje zit op een apparaat dat beweging ziet of luistert, maar het heet niet als een statuslampje. De regels houden het voor een gewone lamp."
       one_door_yes: "Hier is geen sensor die mensen ziet, maar wel één deur, en het is een toilet of badkamer. Is het een kleine ruimte met één deur, dan zie ik aan de deur of er iemand is: dicht na binnengaan is iemand binnen, weer open en dicht is weg."  # E3.26
@@ -1776,6 +1851,8 @@ ui:
       confirm_remove: "Je eigen stap voor {what} weghalen? Dan geldt weer wat ik zelf verdiende."
       never: "Dit doet HouseMind hier nooit zelf."
       capped: "Je grens staat op {cap}."
+      goes: "Op Autonoom gaat vanzelf uit, want dat doe ik dan zelf: {names}."  # said before the choice (E4.26)
+      asks: "Over {names} vraag ik je dan eerst."
       done: "Opgeslagen."
       not_done: "Dat kan niet."
       text: "Je zette dit zelf op {step}, en dat blijft zo. Zet iemand het terug, dan leer ik daarvan hoe fel en hoe lang, maar je keuze blijft staan."
@@ -1805,6 +1882,19 @@ ui:
       along: "Dan zet ik ook op Autonoom: {what}."
       stops: "Dan stopt ook: {what}."
       start: "wat haar nu start, misschien een knop"
+      own:  # what an automation has and HouseMind does not (E4.26)
+        time: "haar vaste tijd, {at}"
+        start: "haar eigen begin"
+        sun_up: "haar begin bij zonsopkomst"
+        sun_down: "haar begin bij zonsondergang"
+        by: "haar begin door ‘{name}’"
+        after: "haar eigen wachttijd bij ‘{name}’"
+        then: "wat ze daarna zelf nog doet"
+        who: "dat ze let op wie er weggaat of thuiskomt"
+        look: "de felheid, warmte of kleur die ze zelf kiest"
+        only_time: "haar eigen dagen of uren"
+        only_if: "haar voorwaarde met ‘{name}’"
+        only: "een eigen voorwaarde"
       with: "Dan gaan ook {names} uit: die sturen dezelfde apparaten."  # E3.51
       held: "{names} stuurt dezelfde apparaten en kan ik niet overnemen. Daarom blijft ‘{name}’ ook aan."  # E3.51
       other:
@@ -2895,6 +2985,8 @@ notify:
     lamp_yes: "Is {name} een lamp? De naam of de plek past ook bij een deur of poort. Tot ik het zeker weet, blijf ik eraf."
     lamp_no: "Ik denk dat {name} geen lamp is, maar bijvoorbeeld een deur of poort. Klopt dat?"
     detector: "Is {name} {what}? Home Assistant zegt niet wat voor soort het is. Tot je ja zegt, doe ik niets als hij afgaat."
+    button_yes: "Is {name} een knop of schakelaar die jullie indrukken? Hij start {names}. Is het een knop, dan blijft dat zo en werkt hij altijd."  # E4.20
+    button_no: "Ik denk dat {name} geen knop of schakelaar is die jullie indrukken. Klopt dat? Hij start {names}."
     status_led: "Is {name} een statuslampje van een apparaat, en geen gewone lamp?"
     one_door: "Is {area} een kleine ruimte met één deur, waar je naar binnen gaat en de deur achter je dichtdoet, zoals een wc?"  # E3.26
     function: "Ik denk dat {name} dit is: {what}. Klopt dat?"
@@ -2914,9 +3006,21 @@ notify:
   automation_perhaps_button:  # taken over before 0.5.0 without a yes (E4.20)
     one: "De automatisering {names} heb ik eerder uitgezet; dit doe ik zelf. Misschien start ook een knop haar die ik niet ken. Doet een knop het niet meer? Zet haar weer aan, dan blijft ze aan."
     other: "De automatiseringen {names} heb ik eerder uitgezet; dit doe ik zelf. Misschien start ook een knop ze die ik niet ken. Doet een knop het niet meer? Zet ze weer aan, dan blijven ze aan."
-  automation_taken_over_other:  # … for another reason than HouseMind has (E4.26)
-    one: "De automatisering {names} staat nu uit: haar apparaten bedien ik voortaan zelf. Ze begon op een ander moment dan ik, zoals een vaste tijd. Wil je dat houden? Zet haar weer aan, dan blijft ze aan."
-    other: "De automatiseringen {names} staan nu uit: hun apparaten bedien ik voortaan zelf. Ze begonnen op een ander moment dan ik, zoals een vaste tijd. Wil je dat houden? Zet ze weer aan, dan blijven ze aan."
+  automation_taken_over_other:  # by a version before 0.5.1, that did not ask (E4.26)
+    one: "De automatisering {names} heb ik eerder uitgezet; haar apparaten bedien ik zelf. Ze had ook iets eigens, zoals een vaste tijd of een voorwaarde. Wil je dat houden? Zet haar weer aan, dan blijft ze aan."
+    other: "De automatiseringen {names} heb ik eerder uitgezet; hun apparaten bedien ik zelf. Ze hadden ook iets eigens, zoals een vaste tijd of een voorwaarde. Wil je dat houden? Zet ze weer aan, dan blijven ze aan."
+  automation_button_back:  # taken over, and then an administrator said a button of theirs starts it (E4.20)
+    one: "De automatisering {names} staat weer aan, want een knop van jullie start haar. De lampen bedien ik ook zelf nog."
+    other: "De automatiseringen {names} staan weer aan, want een knop van jullie start ze. De lampen bedien ik ook zelf nog."
+  automation_guard_off:  # taken over by a version before 0.5.1, and it keeps the house safe (B-590)
+    one: "De automatisering {names} staat uit, want eerder zei iemand dat ik haar werk doe. Maar ze helpt ook bij gevaar, of bedient een slot of alarm. Dat doe ik niet voor haar. Ik raad aan haar weer aan te zetten."
+    other: "De automatiseringen {names} staan uit, want eerder zei iemand dat ik hun werk doe. Maar ze helpen ook bij gevaar, of bedienen een slot of alarm. Dat doe ik niet voor ze. Ik raad aan ze weer aan te zetten."
+  automation_own:  # with a time, a start or a condition of its own (E4.25)
+    one: "De automatisering {names} bedient iets wat ik op Autonoom zelf doe, maar ze heeft ook iets eigens. Zal ik haar uitzetten en het voortaan zelf doen? {stops}Tot je kiest, blijft ze aan en kijk ik daar alleen mee."
+    other: "De automatiseringen {names} bedienen iets wat ik op Autonoom zelf doe, maar ze hebben ook iets eigens. Zal ik ze uitzetten en het voortaan zelf doen? {stops}Tot je kiest, blijven ze aan en kijk ik daar alleen mee."
+  automation_own_out:  # it only puts lamps out, at a time or when they leave (B-594)
+    one: "De automatisering {names} doet lampen uit, wat ik op Autonoom ook doe, maar ze heeft ook iets eigens. Zal ik haar uitzetten en het voortaan zelf doen? {stops}Tot je kiest, blijft ze aan. Ik doe ondertussen gewoon mijn werk."
+    other: "De automatiseringen {names} doen lampen uit, wat ik op Autonoom ook doe, maar ze hebben ook iets eigens. Zal ik ze uitzetten en het voortaan zelf doen? {stops}Tot je kiest, blijven ze aan. Ik doe ondertussen gewoon mijn werk."
   device_hot: "{name} wordt heet: {temperature}. Een stopcontact of schakelaar die zo warm wordt, kan brandgevaar geven; kijk wat erin zit. Verder doe ik niets."
   device_very_hot: "{name} is erg heet: {temperature}. Dit kan brandgevaar geven: kijk er nu naar, en haal de stekker eruit als dat veilig kan. Verder doe ik niets."
   outside_smoke: "Een sensor buiten ({area}) hoorde een rookalarm. Het komt misschien van de buren; kijk even of alles goed is. Verder doe ik niets."
@@ -3403,6 +3507,11 @@ talk:
   mode_vacation_quiet: "Goed, de vakantiestand staat aan. Ik leer nu niet van wat er gebeurt. Het huis bewoond laten lijken staat uit, dus dat doe ik niet."
   mode_guests: "Goed, de gastenstand staat aan. Ik ben voorzichtig en leer niet van wat er gebeurt. Na 12 uur, of als jullie thuiskomen, stop ik ermee."
   mode_home: "Welkom thuis. Alles gaat weer zoals gewoonlijk."
+  mode_ask: "Ik heb niets veranderd. Moet de {mode} aan? Zeg dan: ‘{mode} aan’."  # talked about, but not clearly asked for now (E10.43)
+  mode_name:
+    home: "thuisstand"
+    vacation: "vakantiestand"
+    guests: "gastenstand"
   paused_part: "{part} staat een uur op pauze. De rest en de noodreacties blijven werken."
   resumed_part: "{part} doet weer mee."
   erase_where: "Wissen doe ik nooit op een gesproken opdracht. In Huisinstellingen › Opnieuw beginnen kies je zelf: opnieuw leren of de fabrieksinstellingen, met een bevestiging."
@@ -4027,6 +4136,8 @@ daily_words:
   detector_gas: "gasmelder, gaslek, gasalarm, gasdetector, gassensor"
   detector_leak: "lek, lekkage, waterlek, lekmelder, lekdetector, leksensor, watermelder, waterdetector, overstroming"
   detector_not: "co2, kooldioxide, batterij, accu, test, storing, sabotage, dempen, gedempt, laag, bereikbaar, verbinding, update, levensduur, regen"
+  a_button: "schakelaar, *schakelaar, schakelaars, knop, *knop, knoppen, *knoppen, drukker, *drukker, pulsdrukker, tuimelaar, wip"  # an on/off sensor's name says that people press it (E4.20)
+  not_a_button: "deur, *deur, deuren, raam, *raam, ramen, poort, *poort, contact, *contact, bewegingsmelder, bewegingssensor, pir, radar, aanwezig, afwezig, bezet, iemand, thuis, slaapt, slapen, nacht, donker, zon, regen, water, nat, vol, trilling, geluid, bel, *bel, bezoek, online, verbinding, verbonden, bereikbaar, storing, fout, batterij, accu, opladen, laden, laadt, bezig, actief, draait, speelt, klaar, vakantie, werkdag, was, droger, tv, televisie"  # what an on/off sensor's name says when nobody presses it (E4.20)
   garage_door: "garagedeur, *roldeur, kanteldeur, sectionaaldeur, *poort, hek, tuinhek, schuifhek, toegangshek, inrijhek, rolhek, *poorten, *poortje, *hek, *hekje, hekken, overheaddeur, garagepoorten, garage"
   opener: "garagedeur, *roldeur, kanteldeur, sectionaaldeur, *poort, hek, *poortopener, hekopener, tuinhek, schuifhek, toegangshek, inrijhek, rolhek, slagboom, *deuropener, deurontgrendeling, *deurslot, elektrisch slot, *poorten, *poortje, *hek, *hekje, hekken, overheaddeur, *sluitplaat, deurzoemer"
   # A door in two words (E9.3): "Garage deur", "Open voordeur"; one alone only says it may be one.

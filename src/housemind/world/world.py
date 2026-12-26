@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timedelta
 from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
@@ -21,7 +21,9 @@ from housemind.world.daylight_sense import (
     outside_dark,
 )
 from housemind.world.house_mode import (
+    ARMED_EMPTY,
     HOURS_OF_NOBODY,
+    STAYED_AT_MOST,
     HouseMode,
     HouseModeMachine,
     ModeInputs,
@@ -62,6 +64,10 @@ GOING_OFF = frozenset({"off", "closed", "closing", "idle", "standby", "paused"})
 # Nobody has a phone at home where people without one live (E3.31): what only a sensor sees in a
 # room where pets may be is someone this long after the last sure sign of a person.
 PERHAPS_A_CHILD = timedelta(minutes=30)
+# A sure sign of a person this long after the last outside door or phone that left: they stayed.
+AFTER_LEAVING = timedelta(minutes=5)
+# Nothing says anyone left, and yet no sure sign of a person either: for a day perhaps someone.
+A_DAY = timedelta(hours=24)
 # A phone that says nothing yet, just after Home Assistant started: not at once "no phone".
 PHONE_SILENT = timedelta(hours=1)
 # A light on a device that senses people or listens is that device's own LED, not a lamp.
@@ -102,10 +108,28 @@ class WorldState:
     woke: datetime | None = None
     # The bathrooms where someone showers now (E3.37): the fan goes on at once.
     showers: frozenset[str] = frozenset()
+    # Perhaps someone Home Assistant cannot follow is still in (E3.36): the rooms with what was
+    # taken for the pet, as they are when it is a person. None: nobody it can be. Only for the
+    # light: the house mode, the alarm and the warnings go by ``occupancy``.
+    perhaps: Mapping[str, AreaOccupancy] | None = None
 
     def occupied(self, area_id: str | None) -> bool:
         info = self.occupancy.get(area_id) if area_id else None
         return info is not None and info.occupied
+
+    def for_light(self) -> WorldState:
+        """This picture for the lamps: is it not sure that everybody left, then who may be there
+        gets light like anyone at home (E3.36, E5.1) – better light for the cat than somebody
+        in the dark."""
+        if self.perhaps is None:
+            return self
+        away = self.mode is HouseMode.AWAY
+        return replace(
+            self,
+            occupancy={**self.occupancy, **self.perhaps},
+            mode=HouseMode.HOME if away else self.mode,
+            residents_home=max(1, self.residents_home),
+        )
 
     def context_key(self) -> str:
         """Learning context (B-08): day type × 30-minute slot."""
@@ -187,6 +211,8 @@ class World:
     doors: frozenset[str] = frozenset()
     _door_at: datetime | None = None
     _phones_left: datetime | None = None  # since when no phone is at home
+    # When anyone was last seen, and when surely a person, before HouseMind started again.
+    _seen_before: tuple[datetime | None, datetime | None] = (None, None)
     _silent_since: datetime | None = None  # since when no phone says where it is
     _seen_mode: HouseMode | None = None
     # Who still sleeps in each bedroom (E6.2): its bed words come from every language file.
@@ -392,15 +418,68 @@ class World:
         _, person = self._last_seen()
         last = max((at for at in (person, self._phones_left) if at is not None), default=None)
         most = PERHAPS_A_CHILD if modes.followed else HOURS_OF_NOBODY
+        if self._shut_in(person):
+            most = STAYED_AT_MOST
         return last is not None and not self._playing(now) and now - last >= most
+
+    def _left_at(self) -> datetime | None:
+        """When someone may have left last: an outside door moved, or the last phone went."""
+        left = self._phones_left if self.modes.followed else None
+        return max((at for at in (left, self._door_at) if at is not None), default=None)
+
+    def _shut_in(self, person: datetime | None) -> bool:
+        """No outside door moved and no phone left since the last sure sign of a person: then
+        whoever gave it is still in, however long only the pet or they themselves are seen."""
+        left = self._left_at()
+        states = [self.states.get(door) for door in self.doors]
+        if any(s is None or s.state in OFFLINE for s in states):
+            return False  # a door whose sensor is silent may have opened (B-594)
+        if not self.doors or left is None:
+            return bool(self.doors) and not self.modes.followed
+        return person is not None and person >= left + AFTER_LEAVING
+
+    def _perhaps_someone(self, nobody: bool, now: datetime) -> bool:
+        """Nobody is home as far as HouseMind knows, but someone Home Assistant cannot follow may
+        still be in (E3.36): a few hours after the last who may have left or the last sure sign;
+        half a day when no outside door moved since that sign, for then they are still in; a day
+        where nothing can say that they left. Not when people said it themselves – on
+        vacation, away by hand, the alarm on for an empty house."""
+        modes = self.modes
+        if not nobody or not modes.maybe_someone:
+            return False
+        if modes.mode in (HouseMode.SLEEP, HouseMode.VACATION) or modes.said_empty:
+            return False
+        alarm = self.states.get(self.alarm_entity) if self.alarm_entity else None
+        if alarm is not None and alarm.state in ARMED_EMPTY:
+            return False
+        _, person = self._last_seen()
+        left = self._left_at()
+        known = [at for at in (person, left or self._phones_left) if at is not None]
+        most = STAYED_AT_MOST if self._shut_in(person) else HOURS_OF_NOBODY
+        return bool(known) and now - max(known) < (most if left else A_DAY)
 
     def _last_seen(self) -> tuple[datetime | None, datetime | None]:
         """When anyone was last seen in the rooms where people live, and when surely a person."""
         found = [self.occupancy.seen_in(a) for a in self.model.areas if self.indoors(a)]
+        found.append(self._seen_before)
         return (
             max((seen for seen, _ in found if seen is not None), default=None),
             max((sure for _, sure in found if sure is not None), default=None),
         )
+
+    def who_left(self) -> dict[str, datetime]:
+        """What says who may still be in, where Home Assistant cannot follow everyone (E3.36): the
+        last outside door, the last phone that left, and the last sure sign of a person. Kept
+        over a restart, or an update would switch the lamps on for the cat (B-592)."""
+        if not self.modes.maybe_someone:
+            return {}
+        seen, person = self._last_seen()
+        found = {"door": self._door_at, "phones": self._phones_left, "seen": seen, "sure": person}
+        return {key: at for key, at in found.items() if at is not None}
+
+    def restore_who_left(self, kept: dict[str, datetime]) -> None:
+        self._door_at, self._phones_left = kept.get("door"), kept.get("phones")
+        self._seen_before = (kept.get("seen"), kept.get("sure"))
 
     def _sitting_rooms(self) -> list[str]:
         """The rooms where people sit in the evening; in a house without a room called so,
@@ -760,6 +839,9 @@ class World:
         indoors = self._indoor()
         # In a hall from the evening on as well: the dog no longer keeps the house up (E3.36).
         evening, gone = self._evening(now)
+        perhaps: dict[str, AreaOccupancy] | None = (
+            {} if self._perhaps_someone(nobody, now) else None
+        )
         occupancy = self.occupancy.evaluate(
             now,
             asleep=asleep,
@@ -768,6 +850,7 @@ class World:
             indoors=indoors,
             evening=evening,
             gone_to_bed=gone,
+            perhaps=perhaps,
         )
         if update:
             self._move_mode(now, local, residents, occupancy)
@@ -852,6 +935,7 @@ class World:
             sleep=sleep,
             woke=self.woke,
             showers=self.occupancy.showers.rooms(now),
+            perhaps=perhaps,
         )
 
     def _move_mode(
@@ -891,6 +975,7 @@ class World:
                 seen_at=seen.astimezone(self.tz) if seen else None,
                 person_at=person.astimezone(self.tz) if person else None,
                 door_at=door.astimezone(self.tz) if door else None,
+                shut_in=self._shut_in(person),
                 senses=any(self.occupancy.senses(a) for a in self.model.areas if self.indoors(a)),
                 sees_still=self._sees_still(),
                 playing=self._playing(now),

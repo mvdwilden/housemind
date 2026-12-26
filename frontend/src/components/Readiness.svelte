@@ -63,7 +63,7 @@
   const VIEWS = ["none", "part", "room", "step"]; // none: one flat list in pages (E11.8)
   const AUTO_VIEWS = ["none", "part"];
   // Where an automation stands in a word, the same groups as at Huisinstellingen.
-  const AUTO_GROUP: Record<string, string> = { ready: "ready", asked: "ready", taken_over: "taken", still_off: "taken", learning: "learning" };
+  const AUTO_GROUP: Record<string, string> = { ready: "ready", own: "ready", button: "ready", asked: "ready", taken_over: "taken", still_off: "taken", learning: "learning" };
   const byHand = new Opened(); // "Meer" opened by hand stays open while the list redraws
 
   const rows = $derived(compact ? [] : readyRows(parts));

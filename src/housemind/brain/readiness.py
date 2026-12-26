@@ -54,6 +54,7 @@ ORDER = (
 DEVICES = PART_DEVICES
 STEPS = {Step.OBSERVE: "observe", Step.PROPOSE: "propose", Step.AUTONOMOUS: "autonomous"}
 LEFT_ALONE = "left_alone"  # no step: what a rule works on is left alone (B-518)
+NAMED = 6  # so many automations by name before a choice; how many more there are, as a number
 BASELINE_DAYS = BASELINE.days  # Energie: the first two weeks HouseMind only measures (E1.9)
 
 
@@ -138,7 +139,8 @@ def steer_view(hm: HouseMind, lang: str, skill: str, area_id: str, admin: bool) 
         along = [what(hm, lang, s, a) for s, a in question["along"]]
         if along:
             lines.append(t(lang, "ui.ready.steer.along", what=_and(hm, lang, along)))
-        stops = list(question["stops"])
+        stops = [t(lang, own["t"], **own["p"]) for own in question["own"]]
+        stops += question["stops"]
         if question.get("start"):
             stops.append(t(lang, "ui.ready.steer.start"))
         if question["other"]:
@@ -173,6 +175,28 @@ def steer_view(hm: HouseMind, lang: str, skill: str, area_id: str, admin: bool) 
     return out
 
 
+def state_text(hm: HouseMind, lang: str, reading: Reading, state: str) -> str:
+    """The same in words; with what is its own, where that keeps it on (E4.25)."""
+    t = hm.languages.text
+    if state != "own":
+        return t(lang, f"ui.automations.state.{state}")
+    words = [t(lang, w["t"], **w["p"]) for w in hm.own_words(reading)]
+    return t(lang, "ui.automations.state.own", what=_and(hm, lang, words))
+
+
+def autonomous_note(hm: HouseMind, lang: str, key: str, limit: bool = False) -> str | None:
+    """What Autonomous for this part or row does with the automations, before someone picks it
+    (E4.26)."""
+    lines = []
+    for names, text in zip(hm.with_autonomous(key, limit), ("goes", "asks"), strict=True):
+        if names:
+            said = [f"‘{n}’" for n in names[:NAMED]]
+            rest = f" (+{len(names) - NAMED})" if len(names) > NAMED else ""
+            together = f"{_and(hm, lang, said)}{rest}"
+            lines.append(hm.languages.text(lang, f"ui.ready.own.{text}", names=together))
+    return " ".join(lines) or None
+
+
 def automation_state(hm: HouseMind, reading: Reading, given_back: bool) -> str:
     """Where an existing automation stands (E3.49, E3.50, E13.19) – one word, as in the list."""
     status = hm.automations.status.get(reading.entity_id, AutomationStatus.SEEN)
@@ -185,18 +209,22 @@ def automation_state(hm: HouseMind, reading: Reading, given_back: bool) -> str:
         return "unreadable"
     if reading.hand is not None:
         return "hand"  # a button or switch: the residents' own hand (E4.20)
+    if reading.buttons:
+        return "button"  # perhaps a wall switch of theirs starts it (E4.20)
     if reading.signal:
         return "signal"  # a sign with a lamp: holds nothing (E3.52)
     if status is AutomationStatus.OFFERED and not hm.ready_to_take_over(reading):
         return "asked"  # proven: the question is in Wacht op jou (E4.9)
     if hm.left_with(reading):
         return "left_alone"  # what it works on is left alone (B-518)
+    if reading.danger:
+        return "danger"  # smoke, water, an alarm: never off (E3.52)
     if not hm.does_all(reading):
         return "stays"
     if status is AutomationStatus.DECLINED:
         return "kept"
-    if reading.danger:
-        return "danger"  # smoke, water, an alarm: never off by itself (E3.52)
+    if not hm.unasked(reading):
+        return "own"  # a time or a condition of its own: only after a yes (E4.25)
     if hm.ready_to_take_over(reading):
         return "ready"
     return "learning" if reading.whole else "along"  # with the rules of its devices (E3.52)
@@ -540,7 +568,7 @@ class Readiness:
         found = hm.admin_steps.get(key)
         kept = self._choices.get((most, cap))
         if kept is not None:
-            return {"key": key, "step": STEPS[found[0]] if found else None, "choices": kept}
+            return self._own_view(key, found, kept)
         choices = []
         for step in (Step.OBSERVE, Step.PROPOSE, Step.AUTONOMOUS):
             why = None
@@ -557,7 +585,16 @@ class Readiness:
                 }
             )
         self._choices[(most, cap)] = choices
-        return {"key": key, "step": STEPS[found[0]] if found else None, "choices": choices}
+        return self._own_view(key, found, choices)
+
+    def _own_view(self, key: str, found: Any, choices: list[dict[str, Any]]) -> dict[str, Any]:
+        may = any(c["step"] == STEPS[Step.AUTONOMOUS] and c["allowed"] for c in choices)
+        return {
+            "key": key,
+            "step": STEPS[found[0]] if found else None,
+            "choices": choices,
+            "goes": autonomous_note(self.hm, self.lang, key) if may else None,
+        }
 
     def _kinds_by_room(self) -> dict[str, list[tuple[str, DeviceKind]]]:
         """Each room's devices with their kind, once per card (S4), not for every skill in every
@@ -712,7 +749,7 @@ class Readiness:
         total = len({a for _, a in pairs})
         ready = total - len({a for s, a in pairs if (s, a) not in known})
         state = automation_state(hm, reading, given_back)
-        text = t(lang, f"ui.automations.state.{state}")
+        text = state_text(hm, lang, reading, state)
         if state == "learning" and pairs and len(known) < len(pairs):
             cap = hm.domain_cap(domain)
             waiting = [self.pair(domain, s, a, cap) for s, a in pairs if (s, a) not in known]

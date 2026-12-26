@@ -195,6 +195,8 @@ class Explainer:
             return self._t(lang, "reason.person")
         if r.facts.get("press"):  # a switch on the wall (E5.34)
             return self._t(lang, "reason.pressed")
+        if r.reason == "take_over" and r.facts.get("itself"):  # nobody asked for it (E3.50)
+            return self._t(lang, "reason.take_over")
         if r.layer.value in ("person_answer", "person"):  # "Doe het", or asked Vesta (E10.44)
             return self._t(lang, "reason.person")
         if r.layer.value == "test" and r.facts.get("tried") and not r.facts.get("back"):

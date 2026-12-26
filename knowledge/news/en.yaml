@@ -1,5 +1,18 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.5.1":
+  one: "Vesta does exactly what you ask, and HouseMind no longer turns off an automation that does something of its own."
+  list:
+    - "A question to Vesta, or a sentence with “not”, no longer starts anything. “What are we cooking?” sometimes put the kitchen light on."
+    - "If you name a room or a lamp, Vesta does only that one. “Everything off in the kitchen” is only the kitchen. If she does not follow part of your sentence, she asks first."
+    - "If an automation has something of its own, such as a fixed time, a colour or “not during a film”, HouseMind no longer turns it off by itself. It asks once whether it may, and says what stops then."
+    - "An automation that only turns everything off, at eleven or when you leave, no longer keeps the light in the house from working."
+    - "If an earlier version already turned off such an automation, that stays so. HouseMind says once how to get it back."
+    - "An automation for smoke or gas, or one that works a lock or the alarm, always stays on. HouseMind no longer asks about it either."
+    - "A button or switch on the wall that works through a relay or another module keeps working. If HouseMind is not sure that it is a button, it asks once."
+    - "Do you have a pet, and does someone without a phone in Home Assistant live there? Then the light now simply goes on for whoever is home alone. It can also go on for the dog for four hours after everyone has left."
+    - "After a restart or an update HouseMind still knows who is out, and whether you chose Away yourself. The cat gets no light then. And a neighbour who feeds the cat does not end vacation mode. When you come back yourselves it does end, also without a phone in Home Assistant."
+    - "After the update there is nothing to set up again."
 "0.5.0":
   one: "A big round of upkeep: faster and surer in an emergency, more honest about what worked, and better in homes that are different from most."
   list:

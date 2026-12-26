@@ -51,10 +51,12 @@ from housemind.brain.notify import (
 from housemind.brain.readiness import ORDER as READY_ORDER
 from housemind.brain.readiness import (
     automation_state,
+    autonomous_note,
     does_view,
     history_line,
     readiness,
     readiness_others,
+    state_text,
 )
 from housemind.brain.room_temps import AFTER_HOURS, MODES, MOMENTS, START_AFTER, shown_limits
 from housemind.brain.rules import RULE_HEAT, rule_text
@@ -2165,9 +2167,9 @@ def off_since(hm: HouseMind, part: str) -> str | None:
     return None if off.get("by") == "default" else off.get("since")
 
 
-def parts_view(hm: HouseMind) -> list[dict[str, Any]]:
+def parts_view(hm: HouseMind, lang: str | None = None) -> list[dict[str, Any]]:
     """The list of parts (E4.3): the parts this house has, in the order of Brein, each with
-    Uit, Observeren, Voorstellen or Autonoom."""
+    Uit, Observeren, Voorstellen or Autonoom, and what Autonoom does with the automations."""
     have = {str(p.get("domain")) for p in hm.skill_params.values() if p.get("domain")}
     order = [*READY_ORDER, *(p for p in part_list.ALL if p not in READY_ORDER)]
     return [
@@ -2176,6 +2178,9 @@ def parts_view(hm: HouseMind) -> list[dict[str, Any]]:
             "state": hm.parts.get(part, part_list.default(part)),
             "experimental": part in part_list.EXPERIMENTAL,
             "offSince": off_since(hm, part),
+            "goes": autonomous_note(hm, lang, part, limit=True)
+            if lang is not None and hm.parts.get(part, part_list.default(part)) != "autonomous"
+            else None,
         }
         for part in order
         if part in part_list.ALL and (part in have or part == "care")
@@ -2222,7 +2227,7 @@ async def house_settings(hm: HouseMind, lang: str) -> dict[str, Any]:
             e.startswith("calendar.") for e in (hm.world.states if hm.world else {})
         ),
         "experimental": sorted(hm.experimental),
-        "parts": parts_view(hm),  # one list, Uit to Autonoom (E4.3)
+        "parts": parts_view(hm, lang),  # one list, Uit to Autonoom (E4.3)
         "knowledgeUpdates": bool(await hm.setting("knowledge_updates")),
         "knowledgeVersion": updates.installed_version(hm.knowledge_target),
         "updatesPublished": updates.INDEX_URL is not None,
@@ -2317,7 +2322,7 @@ def automations(hm: HouseMind, lang: str, given_back: bool = False) -> list[dict
                 "id": reading.entity_id,
                 "name": reading.automation.name,
                 "state": state,
-                "text": t(lang, f"ui.automations.state.{state}"),
+                "text": state_text(hm, lang, reading, state),
                 "teaches": teaches,
                 "canTurnOff": ready and status is not AutomationStatus.TURNED_OFF,
                 "canTurnOn": status is AutomationStatus.TURNED_OFF,

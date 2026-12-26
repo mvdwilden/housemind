@@ -169,6 +169,7 @@ export interface OwnStep {
   key: string;
   step: string | null; // the step an administrator set here, if any
   choices: { step: string; name: string; allowed: boolean; why: string | null }[];
+  goes?: string | null; // which automations go off on Autonoom, and which it asks about (E4.26)
 }
 
 /** One skill in one room on "Klaar voor autonomie?" (E4.27). */
@@ -253,6 +254,7 @@ export interface PartView {
   state: string; // off, observe, propose, autonomous
   experimental: boolean;
   offSince?: string | null;
+  goes?: string | null; // which automations go off on Autonoom, and which it asks about (E4.26)
 }
 
 export interface RuleView extends IconLook {
@@ -614,7 +616,7 @@ export interface OffWaitView {
 export interface AutomationView {
   id: string;
   name: string;
-  state: "taken_over" | "still_off" | "off" | "unreadable" | "hand" | "signal" | "danger" | "left_alone" | "along" | "stays" | "kept" | "ready" | "asked" | "learning";
+  state: "taken_over" | "still_off" | "off" | "unreadable" | "hand" | "signal" | "danger" | "left_alone" | "along" | "stays" | "kept" | "ready" | "own" | "button" | "asked" | "learning";
   text: string;
   teaches: string[];
   canTurnOff: boolean;
@@ -657,7 +659,7 @@ export interface SceneScriptView {
 export interface KnowledgeRow {
   id: string; // "area:hobby:role"
   kind: "area" | "entity";
-  field: "role" | "measures" | "temperature" | "opening" | "status_led" | "function" | "one_door" | "covering" | "detector" | "lamp";
+  field: "role" | "measures" | "temperature" | "opening" | "status_led" | "function" | "one_door" | "covering" | "detector" | "lamp" | "button";
   label: string; // what it is about: "Ruimte", "Schakelaar", "Deur of raam" …
   name: string;
   what: string; // what HouseMind thinks: "Werkkamer", "een lamp", "meet licht"

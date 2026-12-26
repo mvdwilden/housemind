@@ -1,5 +1,18 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.5.1":
+  one: "Vesta doet precies wat je vraagt, en HouseMind zet geen automatisering meer uit die iets eigens doet."
+  list:
+    - "Een vraag aan Vesta, of een zin met ‘niet’, zet niets meer aan. ‘Wat gaan we eten?’ deed soms het licht in de keuken aan."
+    - "Noem je een ruimte of een lamp, dan doet Vesta alleen die. ‘Alles uit in de keuken’ is alleen de keuken. Begrijpt ze een deel van je zin niet, dan vraagt ze het eerst."
+    - "Heeft een automatisering iets eigens, zoals een vaste tijd, een kleur of ‘niet tijdens een film’, dan zet HouseMind haar niet meer vanzelf uit. Het vraagt één keer of het mag, en zegt wat er dan stopt."
+    - "Een automatisering die alleen alles uitzet, om elf uur of als jullie weggaan, houdt het licht in huis niet meer tegen."
+    - "Zette een eerdere versie zo'n automatisering al uit, dan blijft dat zo. HouseMind zegt één keer hoe je haar terugkrijgt."
+    - "Een automatisering voor rook of gas, of die een slot of het alarm bedient, blijft altijd aan. HouseMind vraagt er ook niet meer naar."
+    - "Een knop of schakelaar aan de muur die via een relais of andere module werkt, blijft werken. Weet HouseMind niet zeker of het een knop is, dan vraagt het dat één keer."
+    - "Hebben jullie een huisdier, en woont er iemand zonder telefoon in Home Assistant? Dan gaat het licht nu gewoon aan voor wie alleen thuis is. Het kan daardoor nog vier uur aangaan voor de hond, als iedereen net weg is."
+    - "Na een herstart of een update weet HouseMind nog wie er weg is, en of je zelf Afwezig koos. De kat krijgt dan geen licht. En een buur die haar voert, maakt geen eind aan de vakantiestand. Komen jullie zelf terug, dan stopt die wel, ook zonder telefoon in Home Assistant."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.5.0":
   one: "Een grote onderhoudsronde: sneller en zekerder bij nood, eerlijker over wat lukte, en beter in huizen die anders zijn dan de meeste."
   list:

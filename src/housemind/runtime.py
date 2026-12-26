@@ -485,6 +485,7 @@ class HouseMind(
         # Automations an administrator wants kept off after a step back (E4.25).
         self._keep_off_chosen: set[str] = set()
         self._agreed: set[str] = set()  # off after a yes, though they do more (E4.25)
+        self._one_answer = asyncio.Lock()  # an answer about an automation: one after the other
         self._tried_off: dict[str, datetime] = {}  # did not go off by itself, when (E3.50)
         self._proof_answers: dict[str, dict[str, str]] = {}  # E4.9: "not yet" and "never"
         self._proof_offers: dict[str, list[str]] = {}  # the question → the automations in it
@@ -575,6 +576,7 @@ class HouseMind(
         self._last_snapshot_day: str | None = None  # what was learned, kept at 04:00 (20.13)
         self._kept_mode: dict[str, Any] | None = None  # vacation or guests, kept (E3.40)
         self._kept_lamps: dict[str, str] = {}  # when bedroom lamps went on, kept (E3.46)
+        self._kept_who_left: dict[str, datetime] = {}  # who may still be in, kept (E3.36)
         self._kept_sight: dict[str, int] = {}  # which sensors see a shower, kept (E3.37)
         # A heat pump that heats and cools (E7.3): the wish a person set per device, the preset
         # it had before HouseMind chose "away", and what HouseMind itself sent last (its own
@@ -800,6 +802,7 @@ class HouseMind(
             ("labels", self._apply_label_roles),  # after them: a label never undoes 'met rust'
             ("knowledge", self._load_knowledge),  # after every role: what AI or a person said
             ("house_mode", self._restore_house_mode),  # vacation or guests (E3.40)
+            ("who_left", self._restore_who_left),  # who may still be in (E3.36)
             ("hands", self._restore_hands),  # what people chose themselves (E4.17)
             ("curtains", self._restore_curtains),  # closed again today is closed (E6.1)
             ("lamps", self._restore_lamps),  # when bedroom lamps went on (E3.46)
@@ -1208,9 +1211,13 @@ class HouseMind(
         chosen = modes.mode in (HouseMode.VACATION, HouseMode.AWAY) or (
             modes.mode is HouseMode.GUESTS and modes.manual
         )
-        declined = {"declined": True} if modes.vacation_declined else {}
+        more: dict[str, Any] = {"declined": True} if modes.vacation_declined else {}
+        if modes.said_empty:
+            more["said"] = True  # people said that nobody is home (E3.36)
+        if (residents := modes.chosen_with()) is not None:
+            more["residents"] = residents
         value = (
-            {"mode": modes.mode.value, "since": modes.since.isoformat(), **declined}
+            {"mode": modes.mode.value, "since": modes.since.isoformat(), **more}
             if chosen and modes.since is not None
             else None
         )
@@ -1229,13 +1236,38 @@ class HouseMind(
             since = datetime.fromisoformat(str(self._kept_mode["since"]))
         except (KeyError, ValueError):
             return
-        if mode is HouseMode.AWAY:
-            # Not chosen by a person: the house goes on from there; whoever is home now
-            # brings it back at the next look (E7.1).
-            self.world.modes.mode, self.world.modes.since = mode, since
+        residents = self._kept_mode.get("residents")
+        if mode is HouseMode.AWAY or isinstance(residents, int):
+            # Away without anyone who chose it: the house goes on from there; whoever is home now
+            # brings it back at the next look (E7.1). What a person chose stays theirs.
+            said = bool(self._kept_mode.get("said"))
+            chosen = residents if isinstance(residents, int) else None
+            self.world.modes.restore(mode, since, said, chosen)
             self.world.modes.vacation_declined = bool(self._kept_mode.get("declined"))
             return
         self.world.modes.set_manual(mode, since)
+
+    async def _remember_who_left(self) -> None:
+        """Who may still be in, over a restart (E3.36); written at most every five minutes."""
+        assert self.world is not None
+        found, kept = self.world.who_left(), self._kept_who_left
+        if found.keys() == kept.keys() and all(
+            abs(at - kept[key]) < timedelta(minutes=5) for key, at in found.items()
+        ):
+            return
+        self._kept_who_left = found
+        value = {key: at.isoformat() for key, at in found.items()}
+        await self.db.set_setting("who_left", value or None)
+
+    async def _restore_who_left(self) -> None:
+        assert self.world is not None
+        raw = await self.db.get_setting("who_left")
+        for key, at in (raw if isinstance(raw, dict) else {}).items():
+            try:
+                self._kept_who_left[str(key)] = datetime.fromisoformat(str(at))
+            except ValueError:
+                continue
+        self.world.restore_who_left(self._kept_who_left)
 
     async def _remember_lamps(self) -> None:
         """When each bedroom lamp went on, so that a lamp that is always on stays known as such
@@ -1788,7 +1820,7 @@ class HouseMind(
     def _scene_from_text(self, text: str) -> tuple[str, Scene] | None:
         """ "Film" or "cooking in the kitchen": a short command naming a moment."""
         assert self.world is not None
-        if len(text.split()) > 5:
+        if len(text.split()) > 8:
             return None
         _, area_id = find_target(text, self.model)
         snapshot = self.world.snapshot(self.clock.now())

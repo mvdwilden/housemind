@@ -874,11 +874,13 @@ class OccupancyModel:
         indoors: frozenset[str] | None = None,
         evening: bool = False,
         gone_to_bed: bool = False,
+        perhaps: dict[str, AreaOccupancy] | None = None,
     ) -> dict[str, AreaOccupancy]:
         """Who is where now. ``asleep``: the house sleeps; ``arrived``: when a resident last
         came home; ``indoors``: the rooms where people live; ``evening``: the house may go to
         sleep, and ``gone_to_bed``: everyone left the living rooms – for a room where pets may
-        be (E3.36)."""
+        be (E3.36). ``perhaps``: filled with the rooms where what was taken for the pet may be
+        someone Home Assistant cannot follow, as they are then – for their light."""
         self._settle(now)
         result: dict[str, AreaOccupancy] = {}
         own_lamps = {z.entity_id for z in self.zones.zones.values() if z.bed or z.lamps}
@@ -902,9 +904,6 @@ class OccupancyModel:
             # also a presence sensor, which sees a dog as well as a person.
             quiet = self.pets_quiet(area_id, asleep, nobody_home, evening, gone_to_bed)
             pets = self.pets_only(area_id, now, quiet, arrived, indoors)
-            presence = set() if pets else s.presence_on | general
-            in_range = {g for g in general if (area_id, self.zones.general[g]) not in room_zone}
-            for_room = set() if pets else (s.presence_on - own_lamps) | in_range
             # A camera holds what it sees for as long as it sees it, not a minute longer (E9.20).
             _expire(s, now)
             camera_person, camera_motion = _camera(s, now)
@@ -939,51 +938,8 @@ class OccupancyModel:
                 and s.last_door is not None
                 and (now - s.last_door).total_seconds() < DOOR_IN_S
             )
-            believed = watched or box == "empty"  # "nobody" is believed at once
-            if believed:
-                # A working presence sensor that says "nobody" is believed at once: motion, a
-                # switch, a door or a camera from before each count only a little, and never
-                # add up to someone (a lamp switched off on the way out, a door behind you).
-                # Motion that came on after it said "nobody" is someone coming in, sooner than
-                # the presence sensor sees them (E5.1) – for as long as it is on.
-                fresh = any(
-                    s.presence_off is None or since > s.presence_off
-                    for since in s.motion_since.values()
-                )
-                if pets:
-                    fresh = False  # perhaps the cat
-                other = max(
-                    0.9 if fresh else 0.35 * motion, 0.35 * person, door, robot, 0.35 * seen
-                )
-            else:
-                other = 1 - (1 - motion) * (1 - person) * (1 - door) * (1 - robot)
-                if pets:
-                    other *= 0.35
-                other = max(other, seen)  # a camera that saw a person: no cat (E3.36)
             # Someone in the shower, out of the sensor's sight (E3.37).
             showering = self.showers.someone(area_id, now)
-            p = 0.97 if presence or here or showering else other
-            p_room = 0.97 if for_room or here or showering else other
-            gone = s.box_since if box == "empty" else None  # the door shut behind them
-            last = max(
-                (
-                    t
-                    for t in (
-                        s.last_motion,
-                        s.last_person_action,
-                        s.last_door,
-                        s.last_seen,
-                        s.camera_last,
-                        gone,
-                        now if showering or camera_person or camera_motion else None,
-                    )
-                    if t is not None
-                ),
-                default=None,
-            )
-            still = bool(presence) and (
-                s.last_motion is None or (now - s.last_motion).total_seconds() > 120
-            )
             zones = tuple(
                 ZoneNow(
                     z.entity_id,
@@ -998,21 +954,71 @@ class OccupancyModel:
                 for z in self.zones.in_area(area_id)
                 if z.entity_id not in self.ignored
             )
-            if presence:
+
+            views = [(pets, result)]
+            if perhaps is not None and pets and not self.eyes_on(area_id):
+                if not self.pets_quiet(area_id, asleep, False, evening, gone_to_bed):
+                    views.append((False, perhaps))
+            for only_pets, found in views:
+                presence = set() if only_pets else s.presence_on | general
+                in_range = {g for g in general if (area_id, self.zones.general[g]) not in room_zone}
+                for_room = set() if only_pets else (s.presence_on - own_lamps) | in_range
+                believed = watched or box == "empty"  # "nobody" is believed at once
+                if believed:
+                    # A working presence sensor that says "nobody" is believed at once: motion, a
+                    # switch, a door or a camera from before each count only a little, and never
+                    # add up to someone (a lamp switched off on the way out, a door behind you).
+                    # Motion that came on after it said "nobody" is someone coming in, sooner than
+                    # the presence sensor sees them (E5.1) – for as long as it is on.
+                    fresh = not only_pets and any(  # perhaps the cat
+                        s.presence_off is None or since > s.presence_off
+                        for since in s.motion_since.values()
+                    )
+                    other = max(
+                        0.9 if fresh else 0.35 * motion, 0.35 * person, door, robot, 0.35 * seen
+                    )
+                else:
+                    other = 1 - (1 - motion) * (1 - person) * (1 - door) * (1 - robot)
+                    if only_pets:
+                        other *= 0.35
+                    other = max(other, seen)  # a camera that saw a person: no cat (E3.36)
+                p = 0.97 if presence or here or showering else other
+                p_room = 0.97 if for_room or here or showering else other
+                gone = s.box_since if box == "empty" else None  # the door shut behind them
+                last = max(
+                    (
+                        t
+                        for t in (
+                            s.last_motion,
+                            s.last_person_action,
+                            s.last_door,
+                            s.last_seen,
+                            s.camera_last,
+                            gone,
+                            now if showering or camera_person or camera_motion else None,
+                        )
+                        if t is not None
+                    ),
+                    default=None,
+                )
+                still = bool(presence) and (
+                    s.last_motion is None or (now - s.last_motion).total_seconds() > 120
+                )
+                found[area_id] = AreaOccupancy(
+                    area_id,
+                    round(p, 3),
+                    p >= 0.5,
+                    still,
+                    last,
+                    p_room >= 0.5,
+                    zones,
+                    watched or bool(general) or bool(self.zones.in_area(area_id)),
+                    self.sees_people(area_id) or box in BOX_SURE,
+                    s.box if area_id in self.boxes else None,
+                    quiet and not self._person_sign(area_id, s, now, arrived, indoors, True),
+                )
+            if (s.presence_on or general) and not pets:
                 self._steady.setdefault(area_id, now)
             else:
                 self._steady.pop(area_id, None)
-            result[area_id] = AreaOccupancy(
-                area_id,
-                round(p, 3),
-                p >= 0.5,
-                still,
-                last,
-                p_room >= 0.5,
-                zones,
-                watched or bool(general) or bool(self.zones.in_area(area_id)),
-                self.sees_people(area_id) or box in BOX_SURE,
-                s.box if area_id in self.boxes else None,
-                quiet and not self._person_sign(area_id, s, now, arrived, indoors, True),
-            )
         return result

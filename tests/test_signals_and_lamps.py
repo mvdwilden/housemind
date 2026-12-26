@@ -375,7 +375,7 @@ async def test_devices_only_goes_along_in_the_one_question(tmp_path: Path) -> No
     assert reading.devices_only and not reading.learned and not reading.signal
     assert reading.domains == {"lighting"}
     assert hm.device_rules(reading) == [OFF]
-    assert automation_state(hm, reading, False) == "along"
+    assert automation_state(hm, reading, False) == "own"  # starts with the television (E4.26)
     await _review(hm)
     card = await _about(hm, "automation:")
     assert card is not None
@@ -509,7 +509,7 @@ async def test_the_list_of_automations_says_what_each_is(tmp_path: Path) -> None
     for lang in ("nl", "en", "de", "fr"):
         rows = {row["id"]: row for row in views.automations(hm, lang)}
         assert rows[ALARM]["state"] == "signal"
-        assert rows[TV_OFF]["state"] == "along"
+        assert rows[TV_OFF]["state"] == "own"  # starts with the television (E4.26)
         assert rows[ALARM]["text"] and "ui.automations" not in rows[ALARM]["text"]
         assert rows[TV_OFF]["text"] and "ui.automations" not in rows[TV_OFF]["text"]
     await hm.stop()

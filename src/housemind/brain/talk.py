@@ -57,7 +57,7 @@ _LONG_NAME = 5  # letters: only a longer room name may be the start of a longer 
 _JOINTS = ("", "-", "s", "n", "en", "es", "e")
 # More than one, or a small one: "vloerlampen", "bureaulampje", "Stehlampen", "lampadaires".
 _ENDINGS = "(?:'?s|es|n|en|er|x|jes?|tjes?|pjes?|chen|lein)?"
-_ROOM_ENDINGS = "(?:s|es|je|tje|pje|chen|lein)?"
+ROOM_ENDINGS = "(?:['’]?s|es|je|tje|pje|chen|lein)?"
 
 
 def name_in(
@@ -74,7 +74,7 @@ def name_in(
     said = re.escape(name)
     if _NO_SPACES.search(name):
         return re.search(said, text)
-    ending = "" if len(name) < _LONG_NAME else _ROOM_ENDINGS if room else _ENDINGS
+    ending = "" if len(name) < _LONG_NAME else ROOM_ENDINGS if room else _ENDINGS
     found = re.search(rf"(?<!\w){said}{ending}(?!\w)", text)
     if found is None and len(name) >= _LONG_NAME and (tails := [re.escape(k) for k in kinds]):
         joints = "|".join(_JOINTS)
@@ -125,12 +125,17 @@ def area_named(text: str, model: HouseModel) -> str | None:
 
 
 def intent(text: str, lang: str, languages: Languages) -> str | None:
+    return said_as(text, lang, languages)[0]
+
+
+def said_as(text: str, lang: str, languages: Languages) -> tuple[str | None, str]:
+    """What someone wants from HouseMind itself, and the words that said so."""
     t = normalise(text)
     if not t:
-        return None
+        return None, ""
     never = _words(languages, lang, "rules.words.never")
     if any(t.startswith(w + " ") for w in never):
-        return "rule"
+        return "rule", ""
     # "Hoe werkt de pauze?" is a question about it, never the thing itself.
     explaining = any(
         re.search(rf"(?<!\w){re.escape(w)}(?!\w)", t)
@@ -144,8 +149,8 @@ def intent(text: str, lang: str, languages: Languages) -> str | None:
                 continue
             if name == "why" and len(t.split()) > len(word.split()) + 3:
                 continue  # "Waarom werkt mijn microfoon niet?" asks about something else
-            return name
-    return None
+            return name, word
+    return None, ""
 
 
 def charge_wish(text: str, lang: str, languages: Languages) -> tuple[tuple[int, int] | None, float]:

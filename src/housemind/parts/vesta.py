@@ -59,6 +59,7 @@ from housemind.knowledge.area_roles import SLEEPING_ROLES
 from housemind.knowledge.catalog import Step
 from housemind.memory.database import Database
 from housemind.parts import Part
+from housemind.parts.proof import PROOF_KEYS
 from housemind.safety.gate import Decision, Layer, Outcome
 from housemind.world.house_mode import HouseMode
 from housemind.world.world import World, WorldState
@@ -753,7 +754,7 @@ class VestaPart(Part):
             elif topic.startswith(("automation:", "restore:")):
                 if admin:
                     kind = "automation" if topic.startswith("automation:") else "restore"
-                    proof = str(row["text_key"]) == "notify.proof_automation"  # E4.9
+                    proof = str(row["text_key"]) in PROOF_KEYS  # E4.9, E4.25
                     answers = ["yes", "later", "no"] if proof else ["yes", "no"]
                     decisions.append({**ask, "kind": kind, "actions": answers})
             elif topic.startswith("rule_suggest:"):

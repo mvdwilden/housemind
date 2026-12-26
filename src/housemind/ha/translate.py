@@ -6,7 +6,7 @@ import logging
 import re
 from collections import Counter
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -38,11 +38,14 @@ from housemind.knowledge.words import plain
 _LOGGER = logging.getLogger(__name__)
 
 # Steps inside an automation's actions that change no device (waiting, checking, variables).
+_GROUPS = ("and", "or", "not")  # conditions together, also in short form: {"or": [...]}
 _NO_EFFECT = frozenset(
-    {"delay", "wait_template", "wait_for_trigger", "condition", "stop", "variables"}
+    {"delay", "wait_template", "wait_for_trigger", "condition", "stop", "variables", *_GROUPS}
 )
 # Steps where a sequence may stop, wait for long or go another way.
-_MAY_STOP = frozenset({"condition", "stop", "wait_template", "wait_for_trigger", "choose", "if"})
+_MAY_STOP = frozenset(
+    {"condition", "stop", "wait_template", "wait_for_trigger", "choose", "if", *_GROUPS}
+)
 _TARGET_KEYS = ("entity_id", "area_id", "device_id", "floor_id", "label_id")
 _DIM = ("brightness_increase", "brightness_decrease")  # a lamp's device actions (E4.20)
 # What a switch does when it is flipped (E5.34).
@@ -375,6 +378,44 @@ def _duration(value: Any) -> float | None:
     return None
 
 
+def _all_triggers(raw: Any) -> list[Any]:
+    """The triggers of an automation in one row: Home Assistant also takes a list of them inside
+    another ("triggers" in a trigger)."""
+    found: list[Any] = []
+    for item in _as_list(raw):
+        if isinstance(item, list):
+            found += _all_triggers(item)
+        elif isinstance(item, dict) and "triggers" in item:
+            if item.get("enabled") is not False:
+                found += _all_triggers(item["triggers"])
+        else:
+            found.append(item)
+    return found
+
+
+def _offset(value: Any) -> float:
+    """A sun trigger's offset in seconds: "-00:45:00" is before it."""
+    early = isinstance(value, str) and value.strip().startswith("-")
+    seconds = _duration(value.strip().lstrip("+-") if isinstance(value, str) else value)
+    return 0.0 if seconds is None else -seconds if early else seconds
+
+
+def _worked_out(raw: dict[str, Any], waits: Any = None) -> bool:
+    """A template says how long it waits, or whether it counts at all (B-595)."""
+    return (waits is not None and _duration(waits) is None) or isinstance(raw.get("enabled"), str)
+
+
+def _by_day(item: dict[str, Any]) -> bool:
+    """A condition that is only true while it is light: after sunrise, before sunset, or above a
+    level and not below one – the level itself may be a helper."""
+    if item.get("condition") == "numeric_state":
+        return item.get("above") is not None and item.get("below") is None
+    after, before = item.get("after"), item.get("before")
+    if after == "sunset" or before == "sunrise":
+        return after == "sunrise" or before == "sunset"  # odd, and surely not simply "dark"
+    return after == "sunrise" or before == "sunset"
+
+
 def parse_trigger(raw: Any) -> HATrigger | None:
     if not isinstance(raw, dict) or raw.get("enabled") is False:
         return None
@@ -406,12 +447,22 @@ def parse_trigger(raw: Any) -> HATrigger | None:
         above=_number(raw.get("above")),
         at=_single(raw.get("at")),
         for_s=_duration(waits),
+        days=platform == "time" and bool(raw.get("weekday")),
+        offset_s=_offset(raw.get("offset")) if platform == "sun" else 0.0,
+        zone=_single(raw.get("zone")) if platform == "zone" else None,
+        worked_out=_worked_out(raw, waits),
     )
 
 
+def _grouped(found: list[HATrigger], kind: str) -> list[HATrigger]:
+    """What stands inside "or" or "not" says something else than on its own (B-595)."""
+    return found if kind == "and" else [replace(c, group=c.group or kind) for c in found]
+
+
 def parse_conditions(raw: Any) -> list[HATrigger]:
-    """What must be true for an automation, in the terms of a trigger, also inside and/or/not
-    – only to say in plain words what it does (E12.13, B-346); a template stays a template."""
+    """What must be true for an automation, in the terms of a trigger, also inside and/or/not:
+    to say in plain words what it does (E12.13, B-346) and what is its own (E4.26); a template
+    stays a template."""
     found: list[HATrigger] = []
     for item in _as_list(raw):
         if isinstance(item, str):
@@ -420,8 +471,12 @@ def parse_conditions(raw: Any) -> list[HATrigger]:
         if not isinstance(item, dict) or item.get("enabled") is False:
             continue
         kind = item.get("condition")
-        if kind in ("and", "or", "not"):
-            found += parse_conditions(item.get("conditions"))
+        if kind in _GROUPS:
+            found += _grouped(parse_conditions(item.get("conditions")), str(kind))
+            continue
+        if kind is None:  # together in short form: {"or": [...]}
+            for group in _GROUPS:
+                found += _grouped(parse_conditions(item.get(group)), group)
             continue
         if not isinstance(kind, str):
             continue
@@ -438,9 +493,50 @@ def parse_conditions(raw: Any) -> list[HATrigger]:
                 below=_number(item.get("below")),
                 above=_number(item.get("above")),
                 at=_single(item.get("after") or item.get("before")) if kind == "time" else None,
+                for_s=_duration(item.get("for")),
+                offset_s=max(
+                    (_offset(item.get(f"{side}_offset")) for side in ("after", "before")), key=abs
+                ),
+                zone=_single(item.get("zone")) if kind == "zone" else None,
+                worked_out=_worked_out(item, item.get("for")),
+                by_day=kind in ("sun", "numeric_state") and _by_day(item),
             )
         )
     return found
+
+
+def _on_the_way(actions: Any) -> tuple[list[HATrigger], list[HATrigger]]:
+    """What must be true somewhere inside the actions (E4.26) – choose, if, a condition between
+    two steps, repeat – and what they wait for, as a trigger. Not which trigger or side it was:
+    that says nothing of the house."""
+    asked: list[HATrigger] = []
+    waits: list[HATrigger] = []
+    for raw in _as_list(actions):
+        if isinstance(raw, list):
+            inside = _on_the_way(raw)
+            asked += inside[0]
+            waits += inside[1]
+            continue
+        if isinstance(raw, str):
+            asked += parse_conditions(raw)  # a template between two steps, in short form
+            continue
+        if not isinstance(raw, dict) or raw.get("enabled") is False:
+            continue
+        repeat = _mapping(raw.get("repeat"))
+        for option in _as_list(raw.get("choose")):
+            asked += parse_conditions(_mapping(option).get("conditions"))
+        for said in (raw.get("if"), repeat.get("while"), repeat.get("until")):
+            asked += parse_conditions(said)
+        if "condition" in raw or set(_GROUPS) & set(raw):
+            asked += parse_conditions(raw)
+        if "wait_template" in raw:
+            waits.append(HATrigger(platform="template"))
+        waits += [t for t in map(parse_trigger, _all_triggers(raw.get("wait_for_trigger"))) if t]
+        for branch in _branches(raw):
+            inside = _on_the_way(branch)
+            asked += inside[0]
+            waits += inside[1]
+    return [c for c in asked if c.platform != "trigger"], waits
 
 
 def _walk(
@@ -662,7 +758,7 @@ def _told(condition: Any, when: _Flipped) -> bool | None:
     if isinstance(condition, str):
         text = condition.strip()
         for told, value in ((_TOLD_BY_STATE, when.side), (_TOLD_BY_ID, when.trigger_id)):
-            if (match := told.match(text)) is not None:
+            if value and (match := told.match(text)) is not None:
                 return (value == match.group(2)) is (match.group(1) == "==")
         return None
     if not isinstance(condition, dict):
@@ -683,7 +779,7 @@ def _told(condition: Any, when: _Flipped) -> bool | None:
     if kind == "template":
         return _told(str(condition.get("value_template") or ""), when)
     about = _ids(condition.get("entity_id")) == (when.entity,)
-    if about and not condition.get("for") and not condition.get("attribute"):
+    if about and when.side and not condition.get("for") and not condition.get("attribute"):
         if kind == "state":
             return when.side in [str(v) for v in _as_list(condition.get("state"))]
         if kind == "device" and condition.get("type") in ("is_on", "is_off"):
@@ -797,6 +893,57 @@ def _done_when(actions: Any, when: _Flipped) -> list[HAStep] | None:
     return found
 
 
+def _may_do(actions: Any, when: _Flipped) -> list[HAStep]:
+    """The device actions this trigger can lead to (B-595): not those on a way that is for
+    another one, as in one automation for the whole house with a way for each room."""
+    found: list[HAStep] = []
+    for raw in _as_list(actions):
+        if isinstance(raw, dict) and raw.get("enabled") is False:
+            continue
+        if isinstance(raw, str) or (isinstance(raw, dict) and {"condition", *_GROUPS} & set(raw)):
+            if _told(raw, when) is False:
+                return found
+            continue
+        inside: list[Any] = []
+        if isinstance(raw, dict) and ("choose" in raw or "if" in raw):
+            ways = [
+                (o.get("conditions"), o.get("sequence"))
+                for o in _as_list(raw.get("choose"))
+                if isinstance(o, dict)
+            ]
+            if "if" in raw:
+                ways = [(raw["if"], raw.get("then"))]
+            for conditions, sequence in ways:
+                holds = _all([_told(c, when) for c in _as_list(conditions)])
+                if holds is not False:
+                    inside.append(sequence)
+                if holds:
+                    break
+            else:
+                inside.append(raw.get("default", raw.get("else")))
+        elif isinstance(raw, list):
+            inside = [raw]
+        elif isinstance(raw, dict) and ("sequence" in raw or "parallel" in raw):
+            inside = [raw.get("sequence", raw.get("parallel"))]
+        else:
+            _walk(raw, found, [0])
+        for way in inside:
+            found += _may_do(way, when)
+    return found
+
+
+def _leads(raw: dict[str, Any], number: int, conditions: Any, actions: Any) -> tuple[HAStep, ...]:
+    refs = _ids(raw.get("entity_id")) + _ids(_mapping(raw.get("target")).get("entity_id"))
+    when = _Flipped(
+        refs[0] if len(refs) == 1 else "",
+        _single(raw.get("to")) or "",
+        str(raw["id"]) if raw.get("id") is not None else str(number),
+    )
+    if any(_told(c, when) is False for c in _as_list(conditions)):
+        return ()
+    return tuple(_may_do(actions, when))
+
+
 def flips_of(triggers: list[Any], conditions: Any, actions: Any) -> tuple[HAFlip, ...]:
     """What each way of every switch that starts this automation does (E5.34): a switch that is
     on while the lamp is on, or one that switches the lamp over whichever way it goes."""
@@ -837,6 +984,25 @@ def _longest_wait(actions: Any) -> float:
     return longest
 
 
+def _first_wait(actions: Any) -> tuple[float, bool]:
+    """How long a sequence waits before the first thing it does, in seconds, and whether it does
+    anything. With more ways through it, the longest; a template counts as a minute."""
+    waited = 0.0
+    for raw in _as_list(actions):
+        if not isinstance(raw, list) and (not isinstance(raw, dict) or raw.get("enabled") is False):
+            continue
+        if isinstance(raw, dict) and "delay" in raw:
+            seconds = _duration(raw["delay"])
+            waited += 60.0 if seconds is None else seconds
+            continue
+        inside = [_first_wait(b) for b in ([raw] if isinstance(raw, list) else _branches(raw))]
+        if inside:
+            waited += max(seconds for seconds, _ in inside)
+        if any(acts for _, acts in inside) or (not inside and not _NO_EFFECT & set(raw)):
+            return waited, True
+    return waited, False
+
+
 def _started(action: str, raw: dict[str, Any]) -> list[str]:
     """The scenes and scripts an action starts: scene.turn_on, script.turn_on or a script
     called by its own name."""
@@ -864,16 +1030,21 @@ def parse_automation(state: State, config: dict[str, Any] | None) -> HAAutomatio
             str(config_id) if config_id else None,
             readable=False,
         )
-    raw_triggers = _as_list(config.get("triggers", config.get("trigger")))
-    triggers = tuple(t for t in (parse_trigger(raw) for raw in raw_triggers) if t is not None)
+    raw_triggers = _all_triggers(config.get("triggers", config.get("trigger")))
+    actions = config.get("actions", config.get("action"))
+    conditions = config.get("conditions", config.get("condition"))
+    triggers = tuple(
+        replace(t, leads=_leads(raw, number, conditions, actions))
+        for number, raw in enumerate(raw_triggers)
+        if (t := parse_trigger(raw)) is not None
+    )
     steps: list[HAStep] = []
     other = [0]
     starts: list[str] = []
     besides: list[str] = []
-    actions = config.get("actions", config.get("action"))
     _walk(actions, steps, other, starts, besides)
     over = _switched_over(actions)
-    conditions = config.get("conditions", config.get("condition"))
+    within, waits = _on_the_way(actions)
     return HAAutomation(
         entity_id=state.entity_id,
         name=name,
@@ -887,8 +1058,11 @@ def parse_automation(state: State, config: dict[str, Any] | None) -> HAAutomatio
         refs=refs_of(config),
         aims=aims_of(config),
         conditions=tuple(parse_conditions(conditions)),
+        within=tuple(within),
+        waits=tuple(waits),
         ends=_lamps_end(actions) is True,
         wait_s=_longest_wait(actions),
+        first_wait_s=_first_wait(actions)[0],
         over_and_back=_back(over) if over else False,
         flips=flips_of(raw_triggers, conditions, actions),
     )

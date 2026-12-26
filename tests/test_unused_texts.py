@@ -38,7 +38,7 @@ notify.automation_* notify.camera.line.* notify.camera.mute.{person,vehicle,door
 notify.camera.{person,vehicle,doorbell,package,glass,baby,bark,car_alarm,horn,siren}
 notify.care.* notify.energy_rest.* notify.house.*
 notify.knowledge.{measures,opening_yes,opening_no,status_led}
-notify.knowledge.{covering_yes,covering_no,lamp_yes,lamp_no}
+notify.knowledge.{covering_yes,covering_no,lamp_yes,lamp_no,button_yes,button_no}
 notify.left_out.part_{energy,speech,water,scenes,link,daylight,history} notify.link.*
 notify.maintenance.{battery,battery_pct,offline,offline_safety,filter,lux_blind,problem}
 notify.maintenance.{problem_danger} notify.outside_* notify.tidy.found.* notify.tidy.update_*
@@ -58,6 +58,7 @@ say.{carbon_monoxide_again_house,inactive,attention,learning}
 scenes.name.{cooking,dinner,work,reading} scenes.words.*
 show.part.{solar,battery,charger,garage} show.sky.* skills.* stands.colour.* stands.stand.*
 steps.{off,left_alone} tabs.{home,energy} tabs_short.* talk.know.part.* talk.know.state.*
+talk.mode_name.*
 talk.mode_* talk.settings.* talk.words.* test.play.state.{done,back,kept,left} test.pretend.*
 ui.about_facts.*_label ui.automations.group.* ui.automations.state.* ui.automations.take_over.*
 ui.camera.kind.* ui.day.camera.* ui.day.{light,cover,climate}
@@ -81,7 +82,8 @@ ui.knowledge.room.{utility,garage,outside} ui.knowledge.source.{behaviour,rules,
 ui.knowledge.state.* ui.knowledge.switch.* ui.knowledge.tile.* ui.knowledge.what.*_*
 ui.knowledge.why.{appliance,with_lamp,warms,damp,stuffy,sunset,opening_yes,opening_no}
 ui.knowledge.why.{status_led_yes,status_led_no,one_door_yes,covering_yes,covering_no}
-ui.knowledge.why.{detector_yes,detector_no,lamp_yes,lamp_no} ui.list.as.* ui.list.{available}
+ui.knowledge.why.{detector_yes,detector_no,lamp_yes,lamp_no,button_yes,button_no}
+ui.list.as.* ui.list.{available}
 ui.logbook.ai_purpose.* ui.logbook.alarm.mode.* ui.logbook.check_* ui.logbook.group.{room}
 ui.logbook.periods.* ui.logbook.said.* ui.logbook.via.*
 ui.logbook.{done,watched,others,notices,talks}
@@ -94,7 +96,8 @@ ui.notifications.kind.*
 ui.orb_legend.{open,calm,thinking,learning,attention,paused,sleeping,secured,emergency}
 ui.outcome.* ui.prefs.address_* ui.prefs.amount_* ui.prefs.briefing_* ui.prefs.text_*
 ui.prefs.timing_* ui.ready.count.* ui.ready.counter.* ui.ready.flag.* ui.ready.n.*
-ui.ready.proof.no_sensor* ui.ready.steer.{left_on,kept_off,not_done}
+ui.ready.own.{goes,asks} ui.ready.proof.no_sensor* ui.ready.steer.own.*
+ui.ready.steer.{left_on,kept_off,not_done}
 ui.ready.{again_observe,again_propose} ui.rules.category.* ui.settings.ai_place.*
 ui.settings.ai_task.* ui.settings.file.refused.{newer} ui.settings.provider.*
 ui.settings.security.self_* ui.settings.themes.problem.* ui.settings.themes.role.*

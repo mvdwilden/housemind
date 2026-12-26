@@ -247,14 +247,29 @@ async def test_automations_show_how_close_a_takeover_is(tmp_path: Path) -> None:
         "id": "1003",
         "alias": "Hall and kitchen light",
         "triggers": [
-            {"trigger": "state", "entity_id": "binary_sensor.hall_motion", "to": "on"},
-            {"trigger": "state", "entity_id": "binary_sensor.kitchen_motion", "to": "on"},
+            {
+                "trigger": "state",
+                "entity_id": f"binary_sensor.{room}_motion",
+                "to": "on",
+                "id": room,
+            }
+            for room in ("hall", "kitchen")
         ],
         "actions": [
             {
-                "action": "light.turn_on",
-                "target": {"entity_id": ["light.hall", "light.kitchen"]},
-                "data": {},
+                "choose": [
+                    {
+                        "conditions": [{"condition": "trigger", "id": [room]}],
+                        "sequence": [
+                            {
+                                "action": "light.turn_on",
+                                "target": {"entity_id": f"light.{room}"},
+                                "data": {},
+                            }
+                        ],
+                    }
+                    for room in ("hall", "kitchen")
+                ]
             }
         ],
     }

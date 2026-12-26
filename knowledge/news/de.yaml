@@ -1,5 +1,18 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.5.1":
+  one: "Vesta tut genau, was du sagst, und HouseMind schaltet keine Automatisierung mehr aus, die etwas Eigenes tut."
+  list:
+    - "Eine Frage an Vesta oder ein Satz mit „nicht“ startet nichts mehr. „Was kochen wir?“ machte manchmal das Licht in der Küche an."
+    - "Nennst du einen Raum oder eine Lampe, macht Vesta nur das. „Alles aus in der Küche“ ist nur die Küche. Versteht sie einen Teil deines Satzes nicht, fragt sie zuerst."
+    - "Hat eine Automatisierung etwas Eigenes, etwa eine feste Uhrzeit, eine Farbe oder „nicht während eines Films“, schaltet HouseMind sie nicht mehr von selbst aus. Es fragt einmal, ob es darf, und sagt, was dann wegfällt."
+    - "Eine Automatisierung, die nur alles ausschaltet, um elf oder wenn ihr geht, hält das Licht im Haus nicht mehr auf."
+    - "Hat eine frühere Version so eine Automatisierung schon ausgeschaltet, bleibt das so. HouseMind sagt einmal, wie du sie zurückbekommst."
+    - "Eine Automatisierung für Rauch oder Gas, oder eine, die ein Schloss oder die Alarmanlage bedient, bleibt immer an. HouseMind fragt auch nicht mehr danach."
+    - "Ein Taster oder Schalter an der Wand, der über ein Relais oder ein anderes Modul läuft, funktioniert weiter. Ist HouseMind nicht sicher, ob es ein Taster ist, fragt es einmal."
+    - "Habt ihr ein Haustier, und wohnt jemand ohne Telefon in Home Assistant bei euch? Dann geht das Licht jetzt einfach an, wenn jemand allein zu Hause ist. Es kann dadurch noch vier Stunden für den Hund angehen, wenn alle gerade weg sind."
+    - "Nach einem Neustart oder einem Update weiß HouseMind noch, wer weg ist, und ob du selbst Abwesend gewählt hast. Die Katze bekommt dann kein Licht. Und ein Nachbar, der sie füttert, beendet den Urlaub nicht. Kommt ihr selbst zurück, endet er schon, auch ohne Telefon in Home Assistant."
+    - "Nach dem Update musst du nichts neu einstellen."
 "0.5.0":
   one: "Eine große Pflegerunde: schneller und sicherer im Notfall, ehrlicher über das, was geklappt hat, und besser in Häusern, die anders sind als die meisten."
   list:

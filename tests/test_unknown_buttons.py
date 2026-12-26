@@ -10,11 +10,11 @@ from typing import Any
 
 import pytest
 
-from housemind.brain.automations import Status, load_hand_words, read_automation
+from housemind.brain.automations import Status
 from housemind.core.model import Entity, Source, State
 from tests.test_automation_in_row import _expert
-from tests.test_automations import HALL, HALL_CONFIG, start
-from tests.test_automations_follow import ON, TIMER, TIMER_CONFIG, _act, _autonomous, _texts
+from tests.test_automations import HALL_CONFIG, start
+from tests.test_automations_follow import ON, _act, _autonomous, _texts
 from tests.test_proof_one_yes import _review
 
 BUTTON = "automation.button_on_the_couch"
@@ -162,10 +162,11 @@ OF_A_ROOM: dict[str, dict[str, Any]] = {
 @pytest.mark.parametrize("kind", OF_A_ROOM)
 async def test_motion_in_a_room_is_no_button(tmp_path: Path, kind: str) -> None:
     """Home Assistant's own triggers can be aimed at a room, a floor or a label: motion is motion
-    then too, and HouseMind takes it over as before (review of 0.5.0)."""
+    then too, and HouseMind takes it over as before (review of 0.5.0). A door or sunset is no
+    button either, but no reason for HouseMind to light the hall: then it asks (E4.25)."""
     hm, _clock, ha = await _house(tmp_path, _config(OF_A_ROOM[kind]))
     assert not hm.automations.readings[BUTTON].maybe_hand
-    assert ha.states[BUTTON].state == "off"
+    assert ha.states[BUTTON].state == ("off" if kind in ("motion", "occupancy") else "on")
     await hm.stop()
 
 
@@ -174,43 +175,4 @@ async def test_a_button_of_a_room_is_a_button(tmp_path: Path) -> None:
     hm, _clock, ha = await _house(tmp_path, _config(pressed))
     assert hm.automations.readings[BUTTON].maybe_hand
     assert ha.states[BUTTON].state == "on"
-    await hm.stop()
-
-
-async def test_another_moment_is_said(tmp_path: Path) -> None:
-    """A lamp at nine: HouseMind runs that lamp from now on, but at another moment. The
-    administrators hear that, and how to keep it (E4.26); motion is the same moment."""
-    hm, _clock, ha = await start(tmp_path, {})
-    await _expert(hm)
-    await _autonomous(hm, ON)
-    await ha.add_automation(TIMER, "Hall at nine", TIMER_CONFIG)
-    await _review(hm)
-    assert ha.states[TIMER].state == "off"  # the administrator's choice of 07-12-2026 (B-520)
-    told = [x for x in await _texts(hm) if "Hall at nine" in x]
-    assert len(told) == 1 and "ander moment" in told[0] and "Zet haar weer aan" in told[0]
-    await hm.stop()
-
-
-async def test_a_condition_of_the_house_itself_is_said_too(tmp_path: Path) -> None:
-    """Only outside the film: HouseMind does not know that. The sun and the light it does."""
-    hm, _clock, ha = await start(tmp_path, {})
-    film = {"condition": "state", "entity_id": "input_boolean.film", "state": "off"}
-    dark = {"condition": "sun", "after": "sunset"}
-    read = []
-    for conditions in ([], [dark], [dark, film]):
-        await ha.add_automation(HALL, "Hall light", {**HALL_CONFIG, "conditions": conditions})
-        automation = next(a for a in await ha.automations() if a.entity_id == HALL)
-        assert hm.gate is not None
-        read.append(
-            read_automation(
-                automation,
-                hm.model,
-                hm.catalog,
-                hm.gate.state.roles,
-                hm.skill_params,
-                hm.area_roles,
-                load_hand_words(hm.paths.knowledge),
-            ).same_moment
-        )
-    assert read == [True, True, False]
     await hm.stop()

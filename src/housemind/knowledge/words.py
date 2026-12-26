@@ -50,3 +50,11 @@ def ends_with(text: str, ending: str) -> bool:
     """A word of ``text`` ends with this one ("schuifpoort 2" with "poort"): in the word lists
     that is a word with a ``*`` in front."""
     return re.search(f"{re.escape(fold(ending))}(?!{LETTER})", fold(text)) is not None
+
+
+def listed_in(text: str, words: Iterable[str], whole_up_to: int = 0) -> bool:
+    """A word of a list with both kinds: "*deur" ends a word, "deur" starts one."""
+    listed = tuple(words)
+    ends = (w[1:] for w in listed if w.startswith("*"))
+    starts = [w for w in listed if not w.startswith("*")]
+    return has_word(text, starts, whole_up_to) or any(ends_with(text, w) for w in ends)

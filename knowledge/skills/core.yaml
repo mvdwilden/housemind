@@ -6,7 +6,9 @@
 # from_automations – which existing Home Assistant automations teach this skill (E3.49, E4.10):
 # what it does (turn_on, turn_off, open, close, heat), when it starts (presence_on/off,
 # opening_on/off, sun_down/up, people_arrive/leave, time_morning/day/evening/night) and which
-# of its values HouseMind takes over as start knowledge.
+# of its values HouseMind takes over as start knowledge. at_its_time – what HouseMind then also
+# does at the time the automation has; any other fixed time is the residents' own, and such an
+# automation only goes off after a yes of its own (E4.25).
 # does – the same words, for a rule no automation teaches: what the rule does with its devices, so
 # an automation that does the same goes off with it (E3.52). works_on – the kind of device, for a
 # rule whose devices no kind in the catalogue names.
@@ -74,6 +76,7 @@ skills:
       does: [turn_on, turn_off]
       when: [sun_down, time_evening, time_night]
       values: [brightness_pct, color_temp_kelvin]
+      at_its_time: [turn_off]
   # Coming home in the dark (E5.7): the lamps at the entrance go on – an outside place whose
   # name says so (daily_words.entrance), or where an automation does this – and off again
   # on_minutes after, later while someone is still outside there, at the latest after

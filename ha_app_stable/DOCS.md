@@ -106,10 +106,13 @@ tries them on the spot.
   too, for every kind of device – and HouseMind chooses what is best: the outside light also goes
   on when nobody is home, so the house looks lived in. If HouseMind stops, the automation goes
   back on at once. What you switch on or off yourself stays that way. An automation that does
-  more, or guards against danger such as smoke, water or a storm, stays on.
+  more, or guards against danger such as smoke, water or a storm, stays on. One with a time or
+  condition of its own, such as "not during a film", stays on too: HouseMind asks an administrator
+  once whether it may turn it off, and says what stops then.
 - **A button or switch stays yours.** An automation that only passes on a wall switch, a remote
   or a button in the app is your own hand: HouseMind works those lamps too, never switches
-  it off, and what it does counts as you.
+  it off, and what it does counts as you. If a wall switch only shows up as a sensor that is on or
+  off, HouseMind asks once whether you press it; until then the automation stays on.
 - **A signal holds nothing back.** An automation that only shows something with a lamp, such as a
   colour for the alarm or a blink for the doorbell, stays on and teaches nothing. HouseMind keeps
   off the lamp while the signal lasts. One that does more keeps only its own devices.

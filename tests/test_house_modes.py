@@ -73,9 +73,8 @@ async def test_a_chosen_vacation_survives_a_restart_and_ends_when_someone_is_hom
     assert hm.world is not None and hm.world.modes.mode is HouseMode.VACATION
     clock = hm.clock
     await hm.stop()
-    again, ha2 = await _start(tmp_path, clock)  # type: ignore[arg-type]
+    again, ha2 = await _start(tmp_path, clock, away=True)  # type: ignore[arg-type]
     assert again.world is not None and again.world.modes.mode is HouseMode.VACATION
-    await _everyone_leaves(ha2)  # this test's fresh demo house starts with everyone home
     await _ticks(again, 15)
     assert again.world.modes.mode is HouseMode.VACATION
     await ha2.simulate("person.resident_1", "home")

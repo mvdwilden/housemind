@@ -279,6 +279,11 @@ class Knowing:
                     score = 100 + len(name)
                     if best is None or score > best[0]:
                         best = (score, area.id)
+            for name in (area.name, *area.aliases):
+                if self._of_someone(t, normalise(name or ""), lang):  # "de slaapkamer van Robin"
+                    score = 100 + len(name)
+                    if best is None or score > best[0]:
+                        best = (score, area.id)
             words = set(re.findall(r"[\w'’-]+", self.hm.names.room(area.id, lang).lower()))
             words -= {"van", "of", "von", "de"}
             if words and words <= tokens:
@@ -287,6 +292,25 @@ class Knowing:
                     best = (score, area.id)
         return best[1] if best else None
 
+    def _of_someone(self, t: str, name: str, lang: str) -> bool:
+        """The words of a room's name, all of them and close together, in any order and with a
+        small word between: "de slaapkamer van Robin" and "Robin's slaapkamer" for "Slaapkamer
+        Robin"."""
+        wanted = set(name.split())
+        if len(wanted) < 2:
+            return False
+        small = set(self._words(lang, "orb.words.small")) - set(self._words(lang, "orb.words.and"))
+        found: set[str] = set()
+        for word in re.findall(r"[\w'’-]+", t):
+            bare = re.sub(r"['’]s$", "", word)
+            if word in wanted or bare in wanted:
+                found.add(word if word in wanted else bare)
+                if found == wanted:
+                    return True
+            elif word not in small:
+                found = set()
+        return False
+
     def room_names(self, area: Area) -> list[str]:
         """Its name and aliases, and what its name is short for: "hallway" for the room "Hall",
         "Badezimmer" for "Bad" – a longer word for just this kind of room."""
@@ -294,7 +318,11 @@ class Knowing:
         own = [n for n in (area.name, *area.aliases) if n]
         starts = tuple(normalise(n) for n in own if len(normalise(n)) >= 3)
         words = role_words(self.hm.languages).get(role, []) if starts else []
-        return [*own, *(w for w in words if w.startswith(starts) and w not in starts)]
+        found = [*own, *(w for w in words if w.startswith(starts) and w not in starts)]
+        if list(self.hm.area_roles.values()).count(role) == 1:  # "im Bad", and it is "Badezimmer"
+            short = [w for w in words if len(w) >= 3 and w not in starts]
+            found += [w for w in short if any(name.startswith(w) for name in starts)]
+        return found
 
     def areas(self, t: str, lang: str, loose: bool = False) -> list[str]:
         """Every room it names: "in de keuken en de gang"."""
@@ -309,8 +337,9 @@ class Knowing:
                     t = f"{t[: place.start()]} {t[place.end() :]}"
                     places = [name_in(t, name, room=True, loose=loose) for name in names]
             else:
-                for word in re.findall(r"[\w'’-]+", self.hm.names.room(area, lang).lower()):
-                    t = re.sub(rf"(?<!\w){re.escape(word)}(?!\w)", " ", t)
+                room = f"{self.hm.names.room(area, lang)} {' '.join(names)}".lower()
+                for word in re.findall(r"[\w'’-]+", room):
+                    t = re.sub(rf"(?<!\w){re.escape(word)}(?:['’]s)?(?!\w)", " ", t)
         return found
 
     def _where(self, area: str, lang: str) -> str:

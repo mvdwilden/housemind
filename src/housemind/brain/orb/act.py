@@ -18,6 +18,8 @@ import secrets
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from housemind.brain.rhythm import daily_words
+from housemind.knowledge.words import has_word
 from housemind.safety.gate import ActionRequest, Decision, Layer, Outcome
 
 if TYPE_CHECKING:
@@ -120,7 +122,7 @@ class Hands:
 
     def _in_place(self, entity_id: str, intent: Intent) -> bool:
         if intent.everywhere or not intent.place:
-            return True
+            return True  # a place that is named goes before "all": Orb.read (E10.43)
         area = self.area_of(entity_id)
         if area is None:
             return False
@@ -133,8 +135,13 @@ class Hands:
         """The devices a command is about: named ones, or of its kinds in its place – a group
         that steers its lamps instead of those lamps."""
         model = self.hm.model
-        if intent.entities:
-            return [e for e in intent.entities if e in model.entities]
+        named = [
+            e
+            for e in intent.entities
+            if e in model.entities and (not intent.same or self._in_place(e, intent))
+        ]
+        if intent.entities and not intent.kinds:
+            return named
         # "Alle lampen" is never a door, an oven, or what may be one (E9.3): only by its name.
         # Off is always allowed: it opens nothing.
         guarded = self.hm.gate.state.guarded if self.hm.gate else None
@@ -152,9 +159,9 @@ class Hands:
                     continue
                 steering = model.steered_by.get(entity.entity_id)
                 chosen = steering if steering and steering in model.entities else entity.entity_id
-                if chosen not in found:
+                if chosen not in found and chosen not in named:
                     found.append(chosen)
-        return sorted(found)
+        return named + sorted(found)
 
     def perhaps_doors(self, intent: Intent) -> list[str]:
         """What a command for lamps leaves alone because it may as well be a door, until an
@@ -295,6 +302,8 @@ class Hands:
                 pct = 100 if now == "on" else 0  # on without a level: full
             if action == "set" and value is not None and intent.unit != "°":
                 target_pct = int(value)
+                if target_pct <= 0:  # "op 0%"
+                    return make("turn_off", {}, "off", now == "off")
             elif action == "dimmer" and now != "on":
                 return make("turn_off", {}, "off", True)  # it is off: no darker than that
             elif action in ("brighter", "dimmer"):
@@ -334,6 +343,8 @@ class Hands:
                 return True
             if domain == "climate" and one.action.endswith("turn_off"):
                 return True
+            if one.state == "off" and self._keeps_food(one.entity_id):
+                return True  # what keeps the food good: never at one word
             if one.action == "climate.set_temperature":
                 state = self.hm.world.states.get(one.entity_id)
                 now = state.attributes.get("temperature") if state is not None else None
@@ -342,6 +353,11 @@ class Hands:
                     if abs(float(target) - float(now)) > DEGREES:
                         return True
         return False
+
+    def _keeps_food(self, entity_id: str) -> bool:
+        entity = self.hm.model.entities.get(entity_id)
+        words = daily_words(self.hm.languages, "fridge")
+        return entity is not None and has_word(self.hm.model.words_of(entity), words)
 
     # -- doing it ------------------------------------------------------------------------
 

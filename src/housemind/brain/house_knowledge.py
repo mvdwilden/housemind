@@ -46,8 +46,18 @@ FIELDS = (
     "covering",
     "detector",
     "lamp",
+    "button",
 )
-DOUBTS = ("temperature", "opening", "status_led", "one_door", "covering", "detector", "lamp")
+DOUBTS = (
+    "temperature",
+    "opening",
+    "status_led",
+    "one_door",
+    "covering",
+    "detector",
+    "lamp",
+    "button",
+)
 SOURCES = ("ai", "behaviour", "rules", "person")
 SUGGESTED, CONFIRMED, REJECTED = "suggested", "confirmed", "rejected"
 STATUSES = (SUGGESTED, CONFIRMED, REJECTED)

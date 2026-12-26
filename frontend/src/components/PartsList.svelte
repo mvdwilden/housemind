@@ -29,7 +29,7 @@
         {#if part.experimental}<span class="tag">{t("ui.parts.experimental")}</span>{/if}
         {#if part.state === "off" && part.offSince}<span class="since">{t("ui.parts.off_since", { date: since(part.offSince) })}</span>{/if}
       </label>
-      <select id="part-{part.part}" class="step-choice {part.state}" value={part.state}
+      <select id="part-{part.part}" class="step-choice {part.state}" value={part.state} aria-describedby={part.goes ? `goes-${part.part}` : undefined}
         onchange={(e) => onchange(part.part, e.currentTarget.value)}>
         {#each STATES as s (s)}
           {#if s !== "off" || expert || part.experimental || part.state === "off"}
@@ -37,15 +37,18 @@
           {/if}
         {/each}
       </select>
+      <!-- What Autonoom does with the automations, before someone picks it (E4.26). -->
+      {#if part.goes}<p class="goes" id="goes-{part.part}">{part.goes}</p>{/if}
     </li>
   {/each}
 </ul>
 
 <style>
   .parts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-  .parts li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--line); }
+  .parts li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--line); }
   .parts li.off .name { color: var(--muted); }
-  label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; }
+  label { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; }
+  .goes { flex-basis: 100%; margin: -4px 0 8px; font-size: calc(13px * var(--text-scale)); color: var(--muted); }
   .name { font-weight: 600; }
   .tag { font-size: calc(12px * var(--text-scale)); color: var(--learning); border: 1px solid currentColor; border-radius: 999px; padding: 0 6px; }
   .since { font-size: calc(13px * var(--text-scale)); color: var(--muted); }
