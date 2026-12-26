@@ -19,6 +19,7 @@ from collections.abc import Callable, Coroutine, Iterable
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
+from housemind.ai.voice import GeminiVoice
 from housemind.brain import alarm_reaction, security
 from housemind.brain.notify import Kind, NotificationRouter, Person
 from housemind.brain.speech import Speech
@@ -63,6 +64,7 @@ class EmergenciesPart(Part):
         _urgent_seen: dict[str, State]
         _told_done: dict[str, tuple[Emergency, dict[str, Any], list[Decision]]]
         _people: list[Person]
+        gemini: GeminiVoice
         languages: Languages
         router: NotificationRouter | None
         security: security.Watch
@@ -285,7 +287,12 @@ class EmergenciesPart(Part):
         push = alarm_reaction.links(self._hm, kind.value) if alarming else None
         works: list[Coroutine[Any, Any, Any]] = [
             self._raise(Kind.EMERGENCY, topic, key, params, snapshot, push=push),
-            self.warn_aloud(snapshot, self.languages.text(self._language(), key, **params), topic),
+            self.warn_aloud(
+                snapshot,
+                self.languages.text(self._language(), key, **params),
+                topic,
+                self.languages.text(self._language(), key, **{**params, "done": ""}),
+            ),
         ]
         if alarming:
             # The wall tablet and the warning again (E9.16, E9.17); media quiet, not at gas.
@@ -333,9 +340,13 @@ class EmergenciesPart(Part):
             topic, params, self._people, now, self.world.snapshot(now).local, quiet=quiet
         )
 
-    async def warn_aloud(self, snapshot: WorldState, text: str, topic: str) -> None:
+    async def warn_aloud(
+        self, snapshot: WorldState, text: str, topic: str, core: str | None = None
+    ) -> None:
         """A spoken warning on every speaker, also at night (E9.14, E10.9): in her words around
-        the fixed safety sentence (B-79) when they are there at once, else that sentence."""
+        the fixed safety sentence (B-79) when they are there at once, else that sentence.
+        ``core``: what must be heard whatever is left out of it (E10.53)."""
+        self.gemini.urgent(core or text)
         words = await within(
             self._vesta_room(snapshot, "emergency", {"text": text}, topic, 100),
             WORDS_WAIT_S,

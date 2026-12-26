@@ -22,6 +22,7 @@ from housemind import __version__
 from housemind.ai.privacy import names_in_rooms
 from housemind.ai.providers import is_local
 from housemind.ai.service import AI_TASK_PER_DAY
+from housemind.ai.voice import VoiceUnavailable
 from housemind.brain import alarm_reaction, groups, icons, news, security, setting_up
 from housemind.brain import parts as part_list
 from housemind.brain.automations import Status as AutomationStatus
@@ -72,6 +73,7 @@ from housemind.knowledge.labels import automation_hint, category_names, entity_h
 from housemind.knowledge.matcher import recognise
 from housemind.knowledge.roles import EntityRole, entity_role
 from housemind.memory.database import KEEP_DAYS, KEEP_LONGER, LOGBOOK_DAYS
+from housemind.parts import own_voice
 from housemind.parts.proof import PROOF_KEYS, READY
 from housemind.runtime import DOMAINS, LEVELS, RESIDENT_TOP_LEVEL, HouseMind
 from housemind.safety.gate import ANSWERED_BY, ASKED, Decision, Layer, Outcome
@@ -2258,6 +2260,7 @@ async def house_settings(hm: HouseMind, lang: str) -> dict[str, Any]:
             "problems": [p.view() for p in hm.schemes.problems],
             "example": _scheme_example(hm),
         },
+        "gemini": await gemini_view(hm, lang),  # her Gemini voice (E10.50)
         "ai": {
             "enabled": config.enabled,
             "provider": config.provider,
@@ -2286,6 +2289,35 @@ async def house_settings(hm: HouseMind, lang: str) -> dict[str, Any]:
             "images": config.images and hm.ai.images_possible(),
             "spentByTask": {k: round(v, 2) for k, v in (await hm.ai.spent_by_task()).items()},
         },
+    }
+
+
+async def gemini_view(hm: HouseMind, lang: str) -> dict[str, Any]:
+    """Vesta's Gemini voice for the administrator (E10.50): what is chosen, why she speaks as
+    she does now, and what goes to Google of an example – never the key."""
+    gemini, config, t = hm.gemini, hm.gemini.config, hm.languages.text
+    _, spent, budget = await gemini.budget_state()
+    here = own_voice.locales(hm, None)
+    best = next((v for name in here if (v := gemini.speakers.get(name))), [])
+    person = next((p.name for p in hm._people if p.name), "")
+    house = hm._language()
+    said = t(house, "ui.settings.gemini.example_text", person=person) if person else ""
+    try:
+        sent = gemini.plain(said, house) if said else ""
+    except VoiceUnavailable:
+        sent = ""
+    return {
+        "enabled": config.enabled,
+        "voice": config.voice or "",
+        "monthlyBudget": config.monthly_budget * (1 if config.enabled else hm.ai.euro),
+        "maxBudget": 1000 * hm.ai.euro,
+        "hasKey": gemini.has_key,
+        "consent": config.consent_at is not None,
+        "status": await own_voice.status(hm),
+        "spent": round(spent, 2),
+        "budget": budget,
+        "voices": own_voice.names(hm, best, lang),
+        "example": {"said": said, "sent": sent} if said and sent != said else None,
     }
 
 

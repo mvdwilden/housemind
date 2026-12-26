@@ -212,6 +212,7 @@ def wipe(paths: Paths) -> None:
         copy.unlink(missing_ok=True)
     shutil.rmtree(paths.data / SECRETS, ignore_errors=True)
     shutil.rmtree(paths.data / "snapshots", ignore_errors=True)
+    shutil.rmtree(paths.data / "voice", ignore_errors=True)  # the recorded warnings (E10.53)
 
 
 async def start_safely(hm: HouseMind, connect: Callable[[], HomeAssistant]) -> HouseMind:

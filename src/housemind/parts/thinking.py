@@ -166,6 +166,7 @@ class ThinkingPart(Part):
         parts_off: dict[str, dict[str, str]]
 
         async def _ai_budget(self, snapshot: WorldState) -> None: ...
+        async def _voice_round(self, snapshot: WorldState) -> None: ...
 
         _arrivals: dict[str, tuple[datetime, str | None]]
 
@@ -609,6 +610,7 @@ class ThinkingPart(Part):
             ("automations", lambda: self._review_automations(snapshot)),
             ("proof", lambda: self._review_proof(snapshot)),  # E4.9
             ("ai_budget", lambda: self._ai_budget(snapshot)),
+            ("voice", lambda: self._voice_round(snapshot)),  # E10.50, E12.22
             ("base_load", lambda: self._base_load_tip(snapshot)),
             ("wake", lambda: self._wake_question(snapshot)),
             ("day", lambda: self._check_day(snapshot)),

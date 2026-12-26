@@ -54,6 +54,8 @@ class Voice:
     engine: str
     language: str | None = None
     voice: str | None = None
+    # HouseMind's own speech entity (E10.50): a satellite says it with this voice too.
+    own: bool = False
 
 
 @dataclass(frozen=True, slots=True)

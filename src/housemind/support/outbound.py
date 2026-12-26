@@ -1,7 +1,8 @@
 """Everything that leaves the house, in one list (E15.2, E15.4, 20.19).
 
-Six flows: the AI, knowledge updates, notifications on a phone, speech, forwarding a question
-to a conversation agent, and the diagnostics package; the anonymous count is gone (E15.3).
+Seven flows: the AI, knowledge updates, notifications on a phone, speech, Vesta's Gemini
+voice, forwarding a question to a conversation agent, and the diagnostics package; the
+anonymous count is gone (E15.3).
 For each: what goes, when, what turns it off, which code sends it, and the word the privacy
 statement uses for it in every language. ``tests/test_outbound.py`` keeps the code, this list
 and the privacy statement the same: a new way out without a flow here, or a flow the
@@ -74,6 +75,20 @@ FLOWS = (
             "housemind.parts.vesta.VestaPart.vesta_audio",
         ),
         {"nl": "Spraak", "en": "Speech", "de": "Sprache", "fr": "Parole"},
+    ),
+    Flow(
+        "voice",
+        "each sentence Vesta says aloud, without people's names, to Google Gemini to be spoken; "
+        "the warnings for an emergency once, beforehand (E15.12)",
+        "only after an administrator filled in a key from Google and said yes",
+        "House settings › Vesta › Voice from Google Gemini",
+        ("housemind.ai.voice",),
+        {
+            "nl": "Stem van Google Gemini",
+            "en": "Voice from Google Gemini",
+            "de": "Stimme von Google Gemini",
+            "fr": "Voix de Google Gemini",
+        },
     ),
     Flow(
         "forward",

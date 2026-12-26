@@ -13,6 +13,17 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.6.0 – 26-12-2026
+
+Vesta can now speak with a more natural voice, with a voice from Google Gemini. It is your choice.
+
+- Fill in your own key from Google at House settings › Vesta and choose Save. Then HouseMind shows what goes to Google, and asks for your yes once. Without a yes nothing goes there.
+- The voice sounds everywhere Vesta speaks aloud. You choose from the voices in the language of the house and can hear them first.
+- Her words stay HouseMind's. Google only pronounces the sentence, and never gets a person's name.
+- No internet, the amount for the month used up, or does it take too long? Then Vesta speaks with her ordinary voice. She never falls silent.
+- Warnings for smoke, gas, water or a break-in are ready in the house and never wait for the internet.
+- If you do nothing, nothing changes. If you want the new voice, HouseMind asks you once to restart Home Assistant.
+
 ## 0.5.1 – 26-12-2026
 
 Vesta does exactly what you ask, and HouseMind no longer turns off an automation that does something of its own.

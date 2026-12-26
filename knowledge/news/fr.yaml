@@ -1,5 +1,14 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.6.0":
+  one: "Vesta peut maintenant parler avec une voix plus naturelle, avec une voix de Google Gemini. C'est toi qui choisis."
+  list:
+    - "Dans Paramètres de la maison › Vesta, saisis ta propre clé de Google et choisis Enregistrer. HouseMind montre ensuite ce qui va chez Google, et demande ton oui une seule fois. Sans oui, rien n'y va."
+    - "La voix se fait entendre partout où Vesta parle à voix haute. Tu choisis parmi les voix dans la langue de la maison et tu peux d'abord les écouter."
+    - "Ses mots restent ceux de HouseMind. Google ne fait que prononcer la phrase et ne reçoit jamais le nom d'une personne."
+    - "Pas d'internet, le montant du mois épuisé, ou cela prend trop de temps ? Vesta parle alors avec sa voix habituelle. Elle ne se tait jamais."
+    - "Les alertes de fumée, de gaz, d'eau ou d'intrusion sont prêtes dans la maison et n'attendent jamais internet."
+    - "Si tu ne fais rien, rien ne change. Si tu veux la nouvelle voix, HouseMind te demande une fois de redémarrer Home Assistant."
 "0.5.1":
   one: "Vesta fait exactement ce que tu demandes, et HouseMind ne désactive plus une automatisation qui fait quelque chose à elle."
   list:

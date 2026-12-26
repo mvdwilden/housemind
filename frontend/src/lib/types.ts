@@ -810,6 +810,20 @@ export interface HouseSettings {
     aiTaskLimit?: number; // questions a day to one in the cloud
     images?: boolean; // camera images described by the AI in the house (E12.11)
   };
+  gemini?: {
+    // Vesta's voice from Google Gemini (E10.50)
+    enabled: boolean;
+    voice: string; // empty: the recommended one
+    monthlyBudget: number;
+    maxBudget: number;
+    hasKey: boolean;
+    consent: boolean;
+    status: string; // why she speaks as she does now
+    spent: number;
+    budget: number;
+    voices: { id: string; name: string }[]; // the recommended one first
+    example: { said: string; sent: string } | null; // what goes to Google of a sentence
+  };
 }
 
 export interface Toast {

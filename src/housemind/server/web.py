@@ -22,6 +22,7 @@ from aiohttp import WSCloseCode, WSMsgType, web
 from housemind import __version__
 from housemind.ai.service import TASKS as AI_TASKS
 from housemind.ai.service import AIConfig
+from housemind.ai.voice import VoiceUnavailable, key_like
 from housemind.brain import house_settings, setting_up, settings_file, start_over, stepwish
 from housemind.brain import parts as part_list
 from housemind.brain.briefing import PARTS
@@ -39,6 +40,7 @@ from housemind.brain.talk import normalise
 from housemind.brain.voice import Moment
 from housemind.core.degrees import typed
 from housemind.demo.play import Busy, Locked, Play
+from housemind.parts import own_voice
 from housemind.runtime import DOMAINS, HouseMind
 from housemind.safety.gate import Decision, Layer
 from housemind.server import bridge, manual, views
@@ -1950,8 +1952,50 @@ class Session:
         await self.hm.ai.configure(
             config, api_key=str(key)[:300] if isinstance(key, str) and key else None
         )
+        if config.provider == "gemini" and isinstance(key, str) and key:
+            await self.hm.gemini.new_key()  # one key for both (E10.50)
         if again:
             await self._tell("ui.settings.ai_key_again")
+        return True
+
+    async def on_voice_config(self, data: dict[str, Any]) -> bool:
+        """Vesta's Gemini voice (E10.50): on or off, the key, which voice, the month's amount."""
+        if not await self._admin():
+            return await self._refuse("ui.admin_only")
+        raw, key, gemini = data.get("config"), data.get("key"), self.hm.gemini
+        if not isinstance(raw, dict):
+            return False
+        key = key.strip()[:300] if isinstance(key, str) else ""
+        if key and not key_like(key):
+            return await self._refuse("ui.settings.gemini.error.key")
+        budget = await self._within(
+            "ui.settings.gemini.budget",
+            raw.get("monthlyBudget") or 0,
+            0,
+            round(1000 * self.hm.ai.euro),
+        )
+        if budget is None:
+            return False
+        config = replace(
+            gemini.config,
+            enabled=bool(raw.get("enabled")),
+            voice=(str(raw.get("voice") or "")[:80] or None),
+            monthly_budget=budget,
+        )
+        await gemini.configure(config, key or None, forget=data.get("forget") is True)
+        await own_voice.look(self.hm)
+        return True
+
+    async def on_voice_consent(self, data: dict[str, Any]) -> bool:
+        """The administrator's yes that what Vesta says may go to Google (E15.12)."""
+        if not await self._admin():
+            return await self._refuse("ui.admin_only")
+        yes = data.get("yes", True) is not False
+        if yes:
+            await own_voice.turned_on(self.hm, self.user_id)
+        else:
+            await self.hm.gemini.consent(self.user_id, False)
+            await own_voice.refresh(self.hm)
         return True
 
     async def on_energy_setting(self, data: dict[str, Any]) -> bool:
@@ -2593,7 +2637,15 @@ HOUSE_KEYS = house_settings.SCREEN_KEYS
 TICKS = frozenset({"excluded", "pet_areas", "camera_sounds"})
 # What one Bewaren may keep together: only commands that set something, none that does something.
 TOGETHER = frozenset(
-    {"set_level", "set_pref", "house_setting", "energy_setting", "ai_config", "integration"}
+    {
+        "set_level",
+        "set_pref",
+        "house_setting",
+        "energy_setting",
+        "ai_config",
+        "voice_config",
+        "integration",
+    }
 )
 MAX_CHANGES = 80  # a window has far fewer
 
@@ -2609,6 +2661,8 @@ OWN_CHANGES = frozenset(
         "rule_remove",
         "ai_config",
         "ai_consent",
+        "voice_config",
+        "voice_consent",
     }
 )
 INTRO_STEPS = ("level", "emergency", "learning", "pets")  # spoken answers in the introduction
@@ -2647,6 +2701,8 @@ SAVES = frozenset(
         "house_setting",
         "ai_config",
         "ai_consent",
+        "voice_config",
+        "voice_consent",
         "energy_setting",
         "integration",
         "scene_save",
@@ -2857,6 +2913,31 @@ async def export_copy(request: web.Request) -> web.Response:
     )
 
 
+async def try_voice(request: web.Request) -> web.Response:
+    """One of Vesta's Gemini voices to listen to while it is chosen (E10.50), for
+    administrators and only after the yes: a fixed sentence, nothing of the house."""
+    hm = request.app[APP_KEY]
+    user_id, name = user_of(request)
+    trusted = not request.app[INGRESS_ONLY_KEY] or request.app[DEMO_KEY]
+    viewer = await views.load_viewer(hm, user_id, name, trusted)
+    if not viewer.is_admin:
+        raise web.HTTPForbidden(text="administrators only")
+    try:
+        body = await request.json()
+    except ValueError as err:
+        raise web.HTTPBadRequest(text="not JSON") from err
+    wanted = body.get("voice") if isinstance(body, dict) else None
+    if wanted not in {v.id for voices in hm.gemini.speakers.values() for v in voices}:
+        raise web.HTTPBadRequest(text="no such voice")
+    try:
+        text = hm.languages.text(hm._language(), "ui.settings.gemini.sample")
+        sound = await hm.gemini.sample(text, str(wanted))
+    except VoiceUnavailable as why:
+        known = why.reason in ("key", "free", "limit", "budget")
+        return web.json_response({"error": why.reason if known else "other"}, status=409)
+    return web.Response(body=sound, content_type="audio/wav")
+
+
 async def read_settings(request: web.Request) -> web.Response:
     """Reading a settings file back in (E13.21): administrators on Expert. First what will
     change; only with ``apply`` true (after the yes in the app) is anything replaced."""
@@ -2977,6 +3058,7 @@ def create_app(
     app.router.add_get("/api/diagnostics", diagnostics_package)
     app.router.add_get("/api/export", export_copy)
     app.router.add_post("/api/settings-file", read_settings)
+    app.router.add_post("/api/voice", try_voice)
     app.router.add_get("/api/my-data", my_data_file)
     app.router.add_get(r"/manual/{lang:[a-z]{2}(?:-[A-Za-z]+)?}", manual_page)
     bridge.routes(app, APP_KEY)  # only for the integration in Home Assistant

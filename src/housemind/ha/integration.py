@@ -35,6 +35,7 @@ from housemind.ha.adapter import HAConfig, HomeAssistant
 from housemind.ha.supervisor import announce, withdraw
 from housemind.i18n.catalog import Languages
 from housemind.memory.database import Database
+from housemind.parts import own_voice
 from housemind.safety.gate import SafetyGate
 from housemind.world.world import World
 
@@ -78,6 +79,7 @@ class IntegrationLink:
 
         bridge_refused: datetime | None
         bridge_seen: datetime | None
+        bridge_speaks: bool
         clock: Clock
         config: HAConfig | None
         db: Database
@@ -236,13 +238,13 @@ class IntegrationLink:
         if record.get("placed") and self.paths.supervisor_token:
             await self._announce(await self._connection())
 
-    async def bridge_contact(self, ok: bool) -> None:
+    async def bridge_contact(self, ok: bool, speaks: bool = False) -> None:
         """A call from the integration in HA, with the right key or not (20.23). An old key
         (HA keeps asking with it after the factory settings) gets the new one through
         discovery, at most every ten minutes; HA updates its entry by itself."""
         now = self.clock.now()
         if ok:
-            self.bridge_seen = now
+            self.bridge_seen, self.bridge_speaks = now, speaks
             return
         self.bridge_refused = now
         token = self.paths.supervisor_token
@@ -304,6 +306,8 @@ class IntegrationLink:
             "saving_text": saving_text,
             "energy": energy,
             "currency": self.config.currency if self.config else "EUR",
+            # Her Gemini voice, for the speech entity in Home Assistant; None: there is none.
+            "voice": own_voice.for_ha(self._hm),
             # The watchdog's list (B-204): what to give back if HouseMind goes silent.
             "fallback": self._fallback(),
         }

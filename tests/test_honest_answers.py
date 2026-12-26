@@ -169,6 +169,12 @@ WRONG: dict[str, list[dict[str, Any]]] = {
     ],
     "ai_config": [{}, {"config": {"provider": "nobody"}}, {"config": {"monthlyBudget": "veel"}}],
     "ai_consent": [],  # yes or no: there is no wrong one
+    "voice_config": [
+        {},
+        {"config": {"monthlyBudget": "veel"}},
+        {"config": {"enabled": True, "monthlyBudget": 5}, "key": "my password"},
+    ],
+    "voice_consent": [],
     "energy_setting": [{"goal": "nothing"}, {"priceMode": 3}, {"peakLimitKw": "x"}],
     "integration": [{}, {"do": "forward", "value": "agent:nobody"}, {"do": "link"}],
     "scene_save": [{}, {"area": "nowhere", "name": "Feest"}, {"area": "hall", "name": " "}],

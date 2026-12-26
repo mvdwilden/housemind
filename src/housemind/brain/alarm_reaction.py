@@ -264,6 +264,18 @@ def where_it_began(hm: HouseMind, now: datetime) -> str:
     return best[1] if best else ""
 
 
+def rooms_to_name(hm: HouseMind) -> list[str]:
+    """Every room ``where_it_began`` can name."""
+    found = {
+        area.name
+        for entity_id, entity in hm.model.entities.items()
+        if entity_id.startswith("binary_sensor.")
+        and entity.device_class in WHERE_CLASSES
+        and (area := hm.model.area_of(entity_id)) is not None
+    }
+    return sorted(found)
+
+
 # -- going on --------------------------------------------------------------------------------
 
 
@@ -324,6 +336,7 @@ async def tick(hm: HouseMind, snapshot: WorldState) -> None:
         ):
             going.said_at = now
             text = _words(hm, going, lang)
+            hm.gemini.urgent(text)  # from what was recorded, never over the internet (E10.53)
             for area_id in hm.speech.warning():
                 await hm.say(snapshot, area_id, text, "emergency")
         if not going.reminded and now - going.started >= REMIND_AFTER:

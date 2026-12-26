@@ -120,6 +120,9 @@ async def _own(hm: HouseMind) -> str | None:
     return own if isinstance(own, str) else None
 
 
+GEMINI = "Google Gemini"
+
+
 def engine_place(engine: str | None, places: dict[str, list[str]]) -> str:
     """Where a speech engine works: 'local', 'cloud' or 'unknown' (knowledge/speech_engines)."""
     if not engine:
@@ -135,6 +138,8 @@ def engine_place(engine: str | None, places: dict[str, list[str]]) -> str:
 async def speech_places(hm: HouseMind) -> dict[str, Any]:
     """Which engines hear and speak for Vesta, and whether her voice leaves the house
     (20.19): from her own pipeline when she has one, else from what she would choose."""
+    from housemind.parts import own_voice  # it imports this module
+
     own, pipelines = await _own(hm), await hm.ha.assist_pipelines()
     mine = next((p for p in pipelines if p.get("id") == own), None) if own else None
     me = agent(hm)
@@ -148,12 +153,13 @@ async def speech_places(hm: HouseMind) -> dict[str, Any]:
         hears, speaks = None, voice.engine if voice else None
     places = hm.speech_engines
     found = {"hears": hears, "speaks": speaks}
+    # HouseMind's own engine is Google's voice (E10.50): that is the name people know.
+    known = [GEMINI if own_voice.is_own(hm, e) else e for e in found.values() if e]
     return {
         **found,
-        "cloud": sorted(str(e) for e in found.values() if engine_place(e, places) == "cloud"),
+        "cloud": sorted(e for e in known if e == GEMINI or engine_place(e, places) == "cloud"),
         # In the house only when there is an engine and every one is known to work there.
-        "local": any(found.values())
-        and all(engine_place(e, places) == "local" for e in found.values() if e),
+        "local": bool(known) and all(engine_place(e, places) == "local" for e in known),
     }
 
 
@@ -179,7 +185,7 @@ async def _settings(hm: HouseMind, me: str) -> dict[str, Any]:
     from housemind.parts.vesta import voice_locale  # the runtime imports this module
 
     language = hm._language()
-    voice = await hm.voice_for(language, await hm.vesta_voice())
+    voice = await hm.voice_for(language)
     country = hm.config.country if hm.config else None
     stt = await hm.ha.stt_engines(language)
     hears = next(((e, voice_locale(language, codes, country)) for e, codes in stt), (None, None))
@@ -229,7 +235,8 @@ async def make_pipeline(hm: HouseMind, adopt: bool = False) -> bool:
     record = await hm._integration_record()
     record["pipeline"] = made
     await hm._save_integration_record(record)
-    hm.speech.voice = await hm.voice_for(None, await hm.vesta_voice())
+    hm.speech.ordinary = await hm.ordinary_voice(None)
+    hm.speech.voice = await hm.voice_for(None)
     await hm._notify()
     return True
 

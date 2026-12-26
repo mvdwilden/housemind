@@ -13,6 +13,7 @@ from typing import Any
 
 from aiohttp import web
 
+from housemind.ai.voice import VoiceUnavailable, wav_header
 from housemind.runtime import HouseMind
 
 HASSIO_NETWORK = ip_network("172.30.32.0/23")
@@ -41,7 +42,9 @@ def routes(app: web.Application, key: web.AppKey[HouseMind]) -> None:
     async def guard(request: web.Request) -> HouseMind:
         hm = request.app[key]
         ok = await _authorised(request, hm)
-        await hm.bridge_contact(ok)  # so the link step knows HA really reaches it (20.23)
+        # So the link step knows HA really reaches it (20.23), and whether the integration that
+        # runs there has a speech entity (E10.50).
+        await hm.bridge_contact(ok, "X-HouseMind-Speaks" in request.headers)
         if not ok:
             raise web.HTTPUnauthorized(text="wrong or missing secret")
         return hm
@@ -117,6 +120,35 @@ def routes(app: web.Application, key: web.AppKey[HouseMind]) -> None:
         )
         return web.json_response(reply)
 
+    async def speak(request: web.Request) -> web.StreamResponse:
+        """A sentence in Vesta's Gemini voice for a speaker in Home Assistant (E10.51), as it
+        comes. 409 when there is none now, at once: then Home Assistant takes another voice."""
+        hm = await guard(request)
+        data = await request.json()
+        text = data.get("text") if isinstance(data, dict) else None
+        if not isinstance(text, str) or not text.strip():
+            raise web.HTTPBadRequest()
+        try:
+            take = await hm.gemini.say(
+                text,
+                _text(data.get("language"), 16) or hm._language(),
+                _text(data.get("voice"), 80),
+            )
+        except VoiceUnavailable as why:
+            return web.json_response({"reason": why.reason}, status=409)
+        response = web.StreamResponse(headers={"Content-Type": "audio/wav"})
+        await response.prepare(request)
+        await response.write(wav_header(take.length))
+        try:
+            async for piece in take.sound():
+                await response.write(piece)
+        except VoiceUnavailable:
+            # Cut off, so Home Assistant sees it is not whole and does not keep it.
+            if request.transport is not None:
+                request.transport.close()
+        return response
+
     app.router.add_get(f"{PREFIX}state", state)
+    app.router.add_post(f"{PREFIX}speak", speak)
     app.router.add_post(f"{PREFIX}action", action)
     app.router.add_post(f"{PREFIX}converse", converse)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator
 from typing import Any
 from urllib.parse import quote
 
@@ -16,7 +17,9 @@ class HouseMindClient:
     def __init__(self, session: aiohttp.ClientSession, host: str, port: int, secret: str) -> None:
         self._session = session
         self._base = f"http://{host}:{port}/integration/"
-        self._headers = {"Authorization": f"Bearer {secret}"}
+        # The second says that this version has a speech entity, so the App knows whether Home
+        # Assistant still has to restart for it.
+        self._headers = {"Authorization": f"Bearer {secret}", "X-HouseMind-Speaks": "1"}
 
     async def _request(self, method: str, path: str, payload: dict[str, Any] | None = None) -> Any:
         try:
@@ -42,6 +45,23 @@ class HouseMindClient:
     async def action(self, payload: dict[str, Any]) -> dict[str, Any]:
         result = await self._request("POST", "action", payload)
         return result if isinstance(result, dict) else {}
+
+    async def speak(self, text: str, language: str, voice: str | None) -> AsyncGenerator[bytes]:
+        """The sentence in Vesta's Gemini voice, as it comes. ``HouseMindError`` before the
+        first sound when there is none now, or halfway when it stopped."""
+        try:
+            async with self._session.post(
+                self._base + "speak",
+                json={"text": text, "language": language, "voice": voice},
+                headers=self._headers,
+                timeout=aiohttp.ClientTimeout(total=120, sock_connect=3, sock_read=8),
+            ) as response:
+                if response.status != 200:
+                    raise HouseMindError(f"HouseMind answered {response.status}")
+                async for part in response.content.iter_any():
+                    yield part
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise HouseMindError(str(err)) from err
 
     async def converse(
         self,

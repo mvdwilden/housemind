@@ -274,6 +274,8 @@ class FakeHomeAssistant:
         self.hourly: dict[str, list[dict[str, Any]]] = {}  # weather entity → hours (E9.28)
         self.events: dict[str, list[dict[str, Any]]] = {}  # calendar entity → events (demo)
         self.spoken: list[tuple[str, str]] = []  # (speaker, message)
+        self.spoken_with: list[Voice | None] = []  # and the voice for each
+        self.mute_engines: set[str] = set()  # engines Home Assistant cannot use now
         self.sounds: list[tuple[str, Voice]] = []  # sentences made into sound for a browser
         self.voice: Voice | None = None  # the voice of an Assist pipeline, if any
         self.tts_locales: dict[str, list[str]] = {}  # engine → languages it speaks
@@ -588,7 +590,10 @@ class FakeHomeAssistant:
         tts = voice.engine if voice is not None else tts
         if target not in self.states or not (target.startswith("assist_satellite.") or tts):
             return ActionResult(ok=False, error="cannot speak there")
+        if tts in self.mute_engines:
+            return ActionResult(ok=False, error="unknown engine")
         self.spoken.append((target, message))
+        self.spoken_with.append(voice)
         return ActionResult(ok=True)
 
     async def tts_url(self, message: str, voice: Voice) -> str | None:

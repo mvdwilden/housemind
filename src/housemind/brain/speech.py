@@ -11,6 +11,7 @@ through a voice satellite (announce) or a speaker with text to speech – a TV i
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -44,9 +45,14 @@ def speakers(model: HouseModel, warning: bool = False) -> dict[str, str]:
 
 
 def tts_engine(model: HouseModel, states: dict[str, State]) -> str | None:
-    engines = sorted(e for e in model.entities if e.startswith("tts.")) or sorted(
-        e for e in states if e.startswith("tts.")
-    )
+    """The first speech engine in Home Assistant – not HouseMind's own (E10.50): that one is
+    chosen by its settings, and this is what speaks without it."""
+
+    def ordinary(name: str) -> bool:
+        entity = model.entities.get(name)
+        return name.startswith("tts.") and (entity is None or entity.platform != "housemind")
+
+    engines = sorted(filter(ordinary, model.entities)) or sorted(filter(ordinary, states))
     return engines[0] if engines else None
 
 
@@ -58,6 +64,9 @@ class Speech:
     warn: dict[str, str] = field(default_factory=dict)  # area → also a plain speaker, emergencies
     tts: str | None = None
     voice: Voice | None = None  # Vesta's voice (E10.12); a satellite keeps its own
+    # Her voice without Gemini (E10.50), for when HouseMind's own speech entity is not there.
+    ordinary: Voice | None = None
+    own_ready: Callable[[], bool] = field(default=lambda: False)
 
     def warning(self) -> dict[str, str]:
         """Where an emergency's warning is spoken: every voice satellite, and a plain speaker
@@ -112,7 +121,12 @@ class Speech:
         device = (self.warning() if kind == "emergency" else self.devices).get(area_id)
         if device is None:
             return False
-        result = await self.ha.speak(device, message, self.tts, voice or self.voice)
+        said_with = voice or self.voice
+        if said_with is not None and said_with.own and not self.own_ready():
+            said_with = self.ordinary
+        result = await self.ha.speak(device, message, self.tts, said_with)
+        if not result.ok and said_with is not None and said_with.own:
+            result = await self.ha.speak(device, message, self.tts, self.ordinary)
         if result.ok:
             await self.db.execute(
                 "INSERT INTO spoken(at, area_id, kind, text) VALUES(?,?,?,?)",

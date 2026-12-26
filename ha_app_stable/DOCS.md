@@ -294,7 +294,8 @@ HouseMind runs entirely in your own Home Assistant. What it learns and keeps sta
 - The Logbook: what HouseMind did and why, and your conversations with HouseMind, typed or through the voice assistant, as text. Never recordings. This is kept for 7 days; of a question to the AI only its cost then stays, for 30 days.
 - What HouseMind learned, your house rules, moments, settings and preferences: until you remove them.
 - Messages and proposals: an information message leaves the list after a week, settled messages are deleted after 30 days and proposals after 90 days. Weekly reports and energy totals are kept for 2 years.
-- A key for an AI service is stored encrypted in the App's own storage. What unlocks it is kept there too: whoever has that storage or a backup can read it. It never appears in a log or in the diagnostics package.
+- A key for an AI service or for the voice from Google is stored encrypted in the App's own storage. What unlocks it is kept there too: whoever has that storage or a backup can read it. It never appears in a log or in the diagnostics package.
+- With a voice from Google Gemini: the recorded warnings for an emergency, until that voice is turned off, and per day how many sentences there were and what they cost, for 2 months. Never the sentences themselves.
 
 Everything is in the App's own storage in Home Assistant and is part of Home Assistant's backups.
 
@@ -306,7 +307,8 @@ Everything is in the App's own storage in Home Assistant and is part of Home Ass
 - Release notes: before an update of Home Assistant, HouseMind fetches the public release notes of that version. Nothing about your house goes along. An administrator can turn this off.
 - Messages on your phone go through Home Assistant's notifications. On the way, the text passes through your phone's notification service.
 - Speech: what you say to Vesta and what she says goes through Home Assistant's voice assistant. If that uses a cloud service, your voice goes to that service; HouseMind tells you when it does. With Piper, Whisper or another local speech service everything stays in the house.
-- The calendar: HouseMind reads Home Assistant's calendar only after an administrator's yes, for the waste reminder, the morning briefing and days that are different. What is in it stays in the house.
+- Voice from Google Gemini, only when an administrator fills in their own key from Google and says yes: every sentence Vesta says aloud goes to Google to be spoken, without people's names. Also sentences about locks, the alarm, appointments and whether someone is home. Never your own voice. HouseMind asks Google to keep nothing; Google handles the sentences under its own terms. Warnings for an emergency are recorded beforehand: for that the names of rooms and locks go along once.
+- The calendar: HouseMind reads Home Assistant's calendar only after an administrator's yes, for the waste reminder, the morning briefing and days that are different. What is in it stays in the house, except when Vesta reads it aloud with a voice from the cloud.
 - The diagnostics package only goes out when you share it yourself. Names and devices in it are replaced by neutral labels.
 
 **Who sees what**

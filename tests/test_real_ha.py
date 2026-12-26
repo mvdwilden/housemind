@@ -18,13 +18,16 @@ from pathlib import Path
 import pytest
 from aiohttp import web
 
+from housemind.ai.voice import MODELS, VoiceConfig
 from housemind.brain import start_over
 from housemind.core.clock import SystemClock
 from housemind.core.model import Source, StateChange
 from housemind.ha.websocket import WebSocketHomeAssistant
 from housemind.knowledge.matcher import recognise
+from housemind.parts import own_voice
 from housemind.runtime import HouseMind, Paths
 from housemind.server.web import create_app
+from tests.test_gemini_voice import KEY, FakeTalker
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = os.environ.get("HOUSEMIND_REAL_HA", "")
@@ -54,6 +57,57 @@ def _rest(path: str, data: dict[str, object]) -> None:
     )
     with urllib.request.urlopen(request, timeout=30):
         pass
+
+
+def _spoken(engine: str, message: str, language: str) -> bytes:
+    """The sound a speaker in Home Assistant gets for this sentence."""
+    request = urllib.request.Request(
+        f"{BASE}/api/tts_get_url",
+        data=json.dumps({"engine_id": engine, "message": message, "language": language}).encode(),
+        headers={"Authorization": f"Bearer {PERSON_TOKEN}", "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=30) as answer:
+        path = json.load(answer)["path"]
+    with urllib.request.urlopen(f"{BASE}{path}", timeout=30) as sound:
+        return bytes(sound.read())
+
+
+async def _her_own_voice(hm: HouseMind) -> None:
+    """Vesta's voice from Google (E10.50, E10.53), with a stand-in for Google: Home Assistant
+    gets a speech entity for it without another restart, plays what HouseMind gives, says the
+    sentence with another engine when there is none now, and loses the entity when it is off."""
+    google = FakeTalker()
+    hm.gemini.make = google
+    await hm.gemini.configure(VoiceConfig(enabled=True), KEY)
+    await own_voice.turned_on(hm, None)
+    assert await own_voice.status(hm) in ("soon", "on")
+
+    async def there(wanted: bool) -> str | None:
+        for _ in range(60):  # Home Assistant asks HouseMind every twenty seconds
+            await hm._refresh_model()
+            if own_voice.ready(hm) is wanted:
+                return own_voice.engine(hm)
+            await asyncio.sleep(1)
+        raise AssertionError(f"the speech entity is {'not ' if wanted else 'still '}there")
+
+    engine, told = await there(True), own_voice.for_ha(hm)
+    assert engine is not None and told is not None
+    assert await own_voice.status(hm) == "on"
+    language = str(told["language"])
+    assert hm.speech.voice is not None and hm.speech.voice.engine == engine
+    assert told["voice"] in [voice for voice, _ in await hm.ha.tts_voices(engine, language)]
+    # Beside this: HouseMind answers Home Assistant from this same loop.
+    sound = await asyncio.to_thread(_spoken, engine, "The laundry is done.", language)
+    assert len(sound) > 500
+    assert google.said[-1][:2] == ("The laundry is done.", told["voice"])
+    print(f"\n{engine} spoke {len(sound)} bytes; beside it: {hm.voice_reserve}")
+    if hm.voice_reserve.get(language):  # Home Assistant's demo has an engine of its own
+        google.refuse = dict.fromkeys(MODELS, "busy")
+        other = await asyncio.to_thread(_spoken, engine, "The door is open.", language)
+        assert other and other != sound
+    await hm.gemini.configure(VoiceConfig(enabled=False), None)
+    await own_voice.look(hm)
+    assert await there(False) is None
 
 
 async def _until(check: object, limit_s: float, what: str) -> None:
@@ -207,6 +261,7 @@ async def test_house_mind_finishes_its_own_link_in_a_real_home_assistant(tmp_pat
         await _until(lambda: hm.bridge_state_word() == "ok", 90, "HA to call HouseMind")
         status = await hm.integration_status()
         assert status["contact"] == "ok" and not status["linking"]
+        await _her_own_voice(hm)
         assert await start_over.remove_link(hm)  # and away again (E13.19, E13.20)
         assert await ha.integration_setup("housemind") != "configured"
     finally:

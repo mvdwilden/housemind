@@ -103,6 +103,7 @@ l3:
   q33: {about: [housemind.brain.automations.read_automation, housemind.brain.automations.Automations.rest_after, housemind.parts.proof.ProofPart.device_rules, housemind.parts.proof.ProofPart.rule_hold]}
   q34: {about: [housemind.brain.skills.SkillEngine._covers_wake, housemind.world.sleep.SleepWatch, housemind.brain.learning.Learning.wake_open_seen]}
   q35: {about: [housemind.brain.skills.SkillEngine.can_do, housemind.parts.rules_follow.RulesFollowPart._rules_follow, housemind.parts.rules_follow.RulesFollowPart._room_kinds], labels: [ui.ready.title]}
+  q36: {about: [housemind.ai.voice.GeminiVoice, housemind.parts.own_voice.status, housemind.parts.own_voice.warnings, frontend/src/sheets/GeminiVoice.svelte], labels: [ui.house_settings, ui.settings.gemini.title, ui.settings.gemini.listen]}
 l4:
   q1: {about: [housemind.runtime.HouseMind.explain, frontend/src/components/GateBar.svelte, frontend/src/views/Logbook.svelte], labels: [tabs.logbook, levels.expert]}
   q2: {about: [housemind.server.logbook.logbook, frontend/src/views/Logbook.svelte], labels: [tabs.logbook, ui.filter.button]}

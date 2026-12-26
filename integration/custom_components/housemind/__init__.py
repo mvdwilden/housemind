@@ -33,7 +33,13 @@ from .const import CONF_HOST, CONF_PORT, CONF_SECRET, DOMAIN, MODES, SCAN_INTERV
 from .watchdog import Watchdog
 
 _LOGGER = logging.getLogger(__name__)
-PLATFORMS = [Platform.SENSOR, Platform.SWITCH, Platform.SELECT, Platform.CONVERSATION]
+PLATFORMS = [
+    Platform.SENSOR,
+    Platform.SWITCH,
+    Platform.SELECT,
+    Platform.CONVERSATION,
+    Platform.TTS,
+]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 

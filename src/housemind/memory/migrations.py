@@ -417,4 +417,14 @@ MIGRATIONS: list[list[str]] = [
         "ALTER TABLE conversations ADD COLUMN channel TEXT",
         "ALTER TABLE conversations ADD COLUMN place TEXT",
     ],
+    # 29 -> 30: what Vesta's Gemini voice said per day, in numbers only (E12.22): how many
+    # sentences, how long and about what it cost. Never what she said.
+    [
+        """CREATE TABLE IF NOT EXISTS voice_use (
+            day TEXT PRIMARY KEY,
+            sentences INTEGER NOT NULL DEFAULT 0,
+            seconds REAL NOT NULL DEFAULT 0,
+            cost REAL NOT NULL DEFAULT 0
+        )""",
+    ],
 ]

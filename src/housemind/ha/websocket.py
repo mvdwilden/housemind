@@ -976,6 +976,9 @@ class WebSocketHomeAssistant:
                 {"message": message},
                 target,
             )
+            if voice is not None and voice.own:
+                # Vesta's Gemini voice also where the satellite itself has another (E10.51).
+                data["media_id"] = self._speech_media(message, voice)
         elif tts is not None:
             domain, service, entity = "tts", "speak", tts
             data = {"media_player_entity_id": target, "message": message}
@@ -1002,13 +1005,17 @@ class WebSocketHomeAssistant:
             return ActionResult(ok=False, error=str(err))
         return ActionResult(ok=True)
 
-    async def tts_url(self, message: str, voice: Voice) -> str | None:
+    @staticmethod
+    def _speech_media(message: str, voice: Voice) -> str:
         query = {"message": message}
         if voice.language:
             query["language"] = voice.language
         if voice.voice:
             query["voice"] = voice.voice
-        media = f"media-source://tts/{voice.engine}?{urlencode(query)}"
+        return f"media-source://tts/{voice.engine}?{urlencode(query)}"
+
+    async def tts_url(self, message: str, voice: Voice) -> str | None:
+        media = self._speech_media(message, voice)
         try:
             result = await self._command(
                 {"type": "media_source/resolve_media", "media_content_id": media}

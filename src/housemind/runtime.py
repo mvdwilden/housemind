@@ -43,6 +43,7 @@ from housemind.ai.privacy import (
 )
 from housemind.ai.providers import OnText
 from housemind.ai.service import AIService, RuleChange
+from housemind.ai.voice import GeminiVoice
 from housemind.brain import (
     history,
     house_settings,
@@ -178,6 +179,7 @@ from housemind.knowledge.roles import EntityRole, entity_role
 from housemind.knowledge.themes import Schemes, load_schemes, signature
 from housemind.memory import forgetting, moving, snapshots
 from housemind.memory.database import LOGBOOK_DAYS, Database, MigrationError, why_not
+from housemind.parts import own_voice
 from housemind.parts.automations import AutomationsPart
 from housemind.parts.daylight import DaylightPart
 from housemind.parts.emergencies import EmergenciesPart
@@ -430,6 +432,20 @@ class HouseMind(
         self.router: NotificationRouter | None = None
         self.energy: EnergyManager | None = None
         self.ai = AIService(self.db, KeyStore(paths.data / "secrets"), clock)
+        # Vesta's Gemini voice (E10.50), and what speaks without it.
+        self.gemini = GeminiVoice(
+            self.db,
+            self.ai.keys,
+            clock,
+            paths.data / "voice",
+            labels=lambda: self.ai.labels if self._labels_built else None,
+            people=lambda: [p.name for p in self._people],
+            word=lambda lang, key: self.languages.text(lang, key),
+            euro=lambda: self.ai.euro,
+        )
+        self._labels_built = False  # before, nothing goes to Google: no name is known yet
+        self.own_engine: str | None = None  # its entity in Home Assistant, also a former one
+        self.voice_reserve: dict[str, list[dict[str, Any]]] = {}
         self.ai.ha = ha  # its own AI task, when an administrator chooses it (E12.4)
         self.ai.place = self.ai_task_place
         self._ai_task_words: dict[str, list[str]] = {"local": [], "cloud": []}
@@ -528,6 +544,7 @@ class HouseMind(
         self._z2m_members: dict[str, list[str]] = {}  # Zigbee2MQTT groups HA does not list (E3.28)
         # The integration's last call with the right key, and with a wrong or old one (20.23).
         self.bridge_seen: datetime | None = None
+        self.bridge_speaks = False  # the integration that runs in HA has a speech entity
         self.bridge_refused: datetime | None = None
         self._announced_at: datetime | None = None
         # Finishing the link in HA itself (20.23): when it was last tried, how it went, and
@@ -770,6 +787,7 @@ class HouseMind(
         await self._start_part("room_temps", self._load_room_temps, needed=True)
         self._day_words = day_words(self.languages)
         await self._start_part("days", self._load_days, needed=True)
+        self.speech_engines = _speech_engines(self.paths.knowledge)  # local or cloud (20.19)
         await self._start_part("speech", self._start_speech)
         await self._start_part("link", self._start_link)
         await self._start_part("water", self._start_water)
@@ -780,7 +798,6 @@ class HouseMind(
         await self._start_part("cooking", self._cooking_roles, needed=True)
         self.scene_specs = load_start_scenes([p / "scenes" for p in self.paths.knowledge])
         self._own_names = load_own_names(self.paths.knowledge)
-        self.speech_engines = _speech_engines(self.paths.knowledge)  # local or cloud (20.19)
         self._ai_task_words = _speech_engines(self.paths.knowledge, "ai_tasks.yaml")  # E12.4
         self._scene_words = scene_words(self.languages, self.scene_specs)
         await self._start_part("scenes", self._load_scenes)
@@ -952,7 +969,9 @@ class HouseMind(
         self.speech.devices = speakers(self.model)
         self.speech.warn = speakers(self.model, warning=True)  # emergencies only (E10.49)
         self.speech.tts = tts_engine(self.model, self.world.states)
-        self.speech.voice = await self.voice_for(None, await self.vesta_voice())
+        self.speech.own_ready = lambda: own_voice.ready(self)
+        await own_voice.load(self)
+        await own_voice.refresh(self)
 
     async def _start_link(self) -> None:
         await self._update_integration()
@@ -1103,6 +1122,7 @@ class HouseMind(
         if self.started:
             await self.db.set_setting("rhythm", self.rhythm.to_json())
         await self.ai_jobs.stop()  # never waits for an AI that does not answer (E12.2)
+        await self.gemini.close()
         await self.ai.close()
         await self.ha.close()
         await self.db.close()
@@ -2885,7 +2905,7 @@ class HouseMind(
     async def set_house_language(self, language: str) -> None:
         await self.db.set_setting("house_language", language)
         self._house_language = language
-        self.speech.voice = await self.voice_for(None, await self.vesta_voice())
+        await own_voice.look(self)  # a voice that speaks it
         await setting_up.refresh_pipeline(self)
 
     async def _raise(
@@ -3808,7 +3828,7 @@ class HouseMind(
                 if value
                 else None,  # back to the recommended voice
             )
-            self.speech.voice = await self.voice_for(None, await self.vesta_voice())
+            await own_voice.refresh(self)
             await setting_up.refresh_pipeline(self)  # her own pipeline follows (E13.10)
         elif key == "house_language" and value in self.languages.languages:
             # The language of the house, changed later (E10.13): a chosen voice that speaks
@@ -4267,6 +4287,7 @@ class HouseMind(
             tuple(daily_words(self.languages, "street_ends")),
             self._own_names,
         )
+        self._labels_built = True
         brands = {
             d.id: {w.lower() for w in f"{d.manufacturer or ''} {d.model or ''}".split() if w}
             for d in self.model.devices.values()
@@ -4580,6 +4601,14 @@ class HouseMind(
                 snapshot,
                 concerns="admins",
             )
+
+    async def _voice_round(self, snapshot: WorldState) -> None:
+        """Vesta's Gemini voice, every quarter of an hour: its amount for the month, and
+        whether the warnings for an emergency are still recorded as the house is now – beside
+        the core, which never waits for Google."""
+        await own_voice.notices(self, snapshot)
+        if self.gemini.on:
+            self._beside(own_voice.look(self), "voice")
 
     # -- pause (E4.33) -------------------------------------------------------------------
 

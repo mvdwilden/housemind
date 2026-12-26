@@ -669,6 +669,9 @@ async def on_detection(hm: HouseMind, detection: Detection) -> None:
             await _message(hm, detection, snapshot, Kind.INFO, image=False, concerns="home")
 
 
+_NEVER = datetime.min
+
+
 def _where(hm: HouseMind, detection: Detection) -> str:
     area = hm.model.areas.get(detection.area_id or "")
     if area is not None:
@@ -874,6 +877,21 @@ async def _heard_alarm(
     # The same way as a detector of its own: the whole reaction, and it lasts as long as the
     # camera goes on hearing it (``tick``).
     await hm.heard_emergency(emergency, detection.entity_id, detection.area_id)
+
+
+def hears_alarms(hm: HouseMind) -> list[tuple[str, str]]:
+    """What a camera inside can hear – "smoke" or "carbon_monoxide" – and how the warning
+    names the place, for the warnings that are recorded beforehand (E10.53)."""
+    assert hm.world is not None
+    out = []
+    for source in hm.cameras.sources.values() if hm.cameras is not None else ():
+        if not hm.world.indoors(source.area_id):
+            continue
+        place = _where(hm, Detection("", source.entity_id, source.camera, source.area_id, _NEVER))
+        for heard, emergency in (("smoke", Emergency.SMOKE), ("co", Emergency.CARBON_MONOXIDE)):
+            if heard in (source.kind, source.default, *source.kinds):
+                out.append((emergency.value, place))
+    return out
 
 
 # -- the alarm (E9.10, E9.14) ---------------------------------------------------------------
@@ -1148,11 +1166,12 @@ async def _alarm_goes_off(hm: HouseMind, alarm: str) -> None:
     push = {"image": f"/api/camera_proxy/{camera}", "url": f"entityId:{camera}"} if camera else {}
     push.update(alarm_reaction.links(hm, "burglary", camera, alarm))  # E9.18
     text = hm.languages.text(hm._language(), "notify.alarm.triggered", **params)
+    core = hm.languages.text(hm._language(), "notify.alarm.triggered", **{**params, "done": ""})
     # Media quiet, the warning, the tablet (E9.14, E9.16, E9.17): beside each other.
     await together(
         [
             hm._raise(Kind.EMERGENCY, topic, "notify.alarm.triggered", params, snapshot, push=push),
-            hm.warn_aloud(snapshot, text, topic),
+            hm.warn_aloud(snapshot, text, topic, core),
             alarm_reaction.quiet(hm, topic, now, {"alarm": alarm}),
             hm._notify(),
         ],

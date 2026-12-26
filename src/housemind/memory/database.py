@@ -402,6 +402,10 @@ class Database:
         removed["day_notes"] = await self.execute(
             "DELETE FROM day_notes WHERE day < ?", (cutoff[:10],)
         )
+        # What the Gemini voice cost (E12.22): this month's sum needs the days of this month.
+        removed["voice_use"] = await self.execute(
+            "DELETE FROM voice_use WHERE day < ?", ((now - timedelta(days=62)).date().isoformat(),)
+        )
         # What was answered or settled is kept a little longer (the weekly report, E1.7, the
         # energy comparison with last year), then it goes too. The newest row always stays,
         # so a number is never given out twice.

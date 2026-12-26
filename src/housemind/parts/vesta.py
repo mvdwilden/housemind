@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
 from housemind.ai.service import AIService
+from housemind.ai.voice import GeminiVoice
 from housemind.brain.air import AirWatch, ppm_text
 from housemind.brain.briefing import (
     PARTS,
@@ -58,7 +59,7 @@ from housemind.i18n.catalog import Languages
 from housemind.knowledge.area_roles import SLEEPING_ROLES
 from housemind.knowledge.catalog import Step
 from housemind.memory.database import Database
-from housemind.parts import Part
+from housemind.parts import Part, own_voice
 from housemind.parts.proof import PROOF_KEYS
 from housemind.safety.gate import Decision, Layer, Outcome
 from housemind.world.house_mode import HouseMode
@@ -187,6 +188,7 @@ class VestaPart(Part):
 
         proposals: Proposals
         router: NotificationRouter | None
+        gemini: GeminiVoice
         speech: Speech
         status: Status
         tablet_areas: Callable[[], set[str]]
@@ -219,6 +221,8 @@ class VestaPart(Part):
                 return False
         elif not self.speech.can(area_id, kind):
             return False
+        else:
+            self.gemini.keep_urgent(text)  # never waits for the internet (E10.53)
         return await self.speech.say(area_id, text, kind, snapshot.now)
 
     def _home_prefs(self) -> tuple[set[str], bool]:
@@ -657,8 +661,9 @@ class VestaPart(Part):
                     await listener(area, line.text, audio, name)
 
     async def vesta_voice(self) -> Voice | None:
-        """Vesta's voice (E10.12): the administrator's choice, else the voice of HouseMind's
-        own Assist pipeline (or the preferred one), else the first engine in HA."""
+        """Vesta's ordinary voice (E10.12): the administrator's choice, else the voice of
+        HouseMind's own Assist pipeline (or the preferred one), else the first engine in HA.
+        Her Gemini voice (E10.50) comes before it, in ``voice_for``."""
         chosen = await self.setting("vesta_voice")
         if isinstance(chosen, dict) and chosen.get("engine"):
             return Voice(str(chosen["engine"]), chosen.get("language"), chosen.get("voice"))
@@ -666,11 +671,16 @@ class VestaPart(Part):
         if own:
             mine = next((p for p in await self.ha.assist_pipelines() if p.get("id") == own), None)
             if mine and mine.get("tts_engine"):
-                return Voice(
-                    str(mine["tts_engine"]), mine.get("tts_language"), mine.get("tts_voice")
-                )
+                if not own_voice.is_own(self._hm, mine["tts_engine"]):
+                    return Voice(
+                        str(mine["tts_engine"]), mine.get("tts_language"), mine.get("tts_voice")
+                    )
+                # Her pipeline has the Gemini voice now: the one she had before it.
+                before = await self.db.get_setting(own_voice.BEFORE_SETTING)
+                if isinstance(before, dict) and before.get("engine"):
+                    return Voice(str(before["engine"]), before.get("language"), before.get("voice"))
         voice = await self.ha.assist_voice()
-        if voice is not None:
+        if voice is not None and not own_voice.is_own(self._hm, voice.engine):
             return voice
         engine = tts_engine(self.model, self.world.states if self.world else {})
         return Voice(engine) if engine else None
@@ -883,23 +893,37 @@ class VestaPart(Part):
         self._asked[(user_id, key)] = self.clock.now()
 
     async def voice_for(self, language: str | None, base: Voice | None = None) -> Voice | None:
-        """Vesta's voice in the language she speaks (B-124), never a voice made for another
-        language. The chosen or the pipeline's voice when it speaks that language; else a voice
-        of the same engine in that language; else the first engine in HA that speaks it; else
-        the voice as it is."""
-        base = base or self.speech.voice or await self.vesta_voice()
+        """Vesta's voice in the language she speaks (B-124): her Gemini voice when an
+        administrator chose that (E10.50), else her ordinary one."""
+        return own_voice.voice(self._hm, language) or await self.ordinary_voice(language, base)
+
+    async def voice_of(self, engine: str, language: str) -> Voice | None:
+        """A voice of this engine in this language; None when it does not speak it."""
+        country = self.config.country if self.config else None
+        locale = voice_locale(language, await self.ha.tts_languages(engine), country)
+        if locale is None:
+            return None
+        voices = await self.ha.tts_voices(engine, locale)
+        return Voice(engine, locale, voices[0][0] if voices else None)
+
+    async def ordinary_voice(self, language: str | None, base: Voice | None = None) -> Voice | None:
+        """Never a voice made for another language. The chosen or the pipeline's voice when it
+        speaks that language; else a voice of the same engine in that language; else the first
+        engine in HA that speaks it; else the voice as it is."""
+        base = base or await self.vesta_voice()
         lang = self.languages.resolve(language or self._language()).split("-")[0].lower()
         if base is None or (base.language or "").split("-")[0].lower() == lang:
             return base
         if (base, lang) not in self._voices:
             found = base
-            others = [e for e in await self.ha.tts_engines(lang) if e != base.engine]
-            country = self.config.country if self.config else None
+            others = [
+                e
+                for e in await self.ha.tts_engines(lang)
+                if e != base.engine and not own_voice.is_own(self._hm, e)
+            ]
             for engine in [base.engine, *others]:
-                locale = voice_locale(lang, await self.ha.tts_languages(engine), country)
-                if locale is not None:
-                    voices = await self.ha.tts_voices(engine, locale)
-                    found = Voice(engine, locale, voices[0][0] if voices else None)
+                if (speaks := await self.voice_of(engine, lang)) is not None:
+                    found = speaks
                     break
             self._voices[(base, lang)] = found
         return self._voices[(base, lang)]
@@ -910,7 +934,11 @@ class VestaPart(Part):
         voice = await self.voice_for(language)
         if voice is None or not text.strip():
             return None
-        return await self.ha.tts_url(text, voice)
+        if voice.own:
+            if self.speech.own_ready() and (url := await self.ha.tts_url(text, voice)):
+                return url
+            voice = await self.ordinary_voice(language)
+        return await self.ha.tts_url(text, voice) if voice is not None else None
 
     async def _vesta_ai(self, chosen: list[Message], listener: Any, moment: Moment) -> str | None:
         """Her line from the AI, when one is on (E10.8, B-79): only the chosen messages go

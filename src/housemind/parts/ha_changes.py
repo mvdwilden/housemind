@@ -39,7 +39,7 @@ from housemind.knowledge.compat import Compatibility
 from housemind.knowledge.matcher import recognise
 from housemind.memory import moving
 from housemind.memory.database import Database
-from housemind.parts import Part
+from housemind.parts import Part, own_voice
 from housemind.safety.gate import SafetyGate
 from housemind.safety.hard_limits import find_guarded, load_guard_words
 from housemind.world.boxes import BOX_ROLES
@@ -155,8 +155,6 @@ class HAChangesPart(Part):
 
         status: Status
         temperatures: Temperatures
-        vesta_voice: Any
-        voice_for: Any
         water: WaterWatch
         world: World | None
 
@@ -252,7 +250,7 @@ class HAChangesPart(Part):
         self.speech.devices = speakers(self.model)
         self.speech.warn = speakers(self.model, warning=True)  # emergencies only (E10.49)
         self.speech.tts = tts_engine(self.model, self.world.states)
-        self.speech.voice = await self.voice_for(None, await self.vesta_voice())
+        await own_voice.refresh(self._hm)
         if self.energy is not None:
             await self.energy.refresh(self.model, self.world.states, energy_words(self.languages))
             self._energy_roles()

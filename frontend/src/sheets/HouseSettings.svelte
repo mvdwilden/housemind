@@ -6,6 +6,7 @@
   // again, forget someone, the link, starting again) stays a button of its own.
   import IntegrationSettings from "./IntegrationSettings.svelte";
   import AISettings from "./AISettings.svelte";
+  import GeminiVoice from "./GeminiVoice.svelte";
   import VestaVoice from "./VestaVoice.svelte";
   import PartsList from "../components/PartsList.svelte";
   import SettingsGroups, { type SettingsGroup } from "../components/SettingsGroups.svelte";
@@ -15,6 +16,7 @@
   import { aiConfig, type AiConfig } from "../lib/ai";
   import { chosenLabels, type Choice } from "../lib/choose";
   import { Draft, type Send } from "../lib/draft.svelte";
+  import { geminiCommand, geminiConfig, type GeminiConfig } from "../lib/gemini";
   import { historyLine } from "../lib/history";
   import { decimals } from "../lib/numbers";
   import type { EnergySettingsView, HouseSettings, IntegrationView, SchemeProblem } from "../lib/types";
@@ -42,9 +44,9 @@
 
   // What you change is a draft over what is kept, until Bewaren (E5.18). It is of this window:
   // closing it without Bewaren keeps nothing.
-  interface Kept { settings: HouseSettings; energy: EnergySettingsView | null; link: IntegrationView | undefined; ai: AiConfig; aiKey: string }
+  interface Kept { settings: HouseSettings; energy: EnergySettingsView | null; link: IntegrationView | undefined; ai: AiConfig; aiKey: string; gemini: GeminiConfig; geminiKey: string }
   const draft = new Draft<Kept>();
-  const kept = $derived(stored ? { settings: stored, energy: storedEnergy, link: storedLink, ai: aiConfig(stored.ai), aiKey: "" } : null);
+  const kept = $derived(stored ? { settings: stored, energy: storedEnergy, link: storedLink, ai: aiConfig(stored.ai), aiKey: "", gemini: geminiConfig(stored.gemini), geminiKey: "" } : null);
   const shown = $derived(kept ? draft.over(kept) : null);
   const settings = $derived(shown?.settings);
   const energy = $derived(shown?.energy ?? null);
@@ -87,7 +89,7 @@
   // eerdere dag is the lightest way to start again; care is about a resident.
   const groups: SettingsGroup[] = $derived([
     { key: "learning", title: t("ui.settings.group.learning"), hint: t("ui.settings.group.learning_hint"), sections: ["learning", "history", "max_step"] },
-    { key: "vesta", title: herName, hint: t("ui.settings.group.vesta_hint"), sections: ["vesta", ...(level >= 4 ? ["vesta_window"] : []), "pipeline", "assist", "ai"] },
+    { key: "vesta", title: herName, hint: t("ui.settings.group.vesta_hint"), sections: ["vesta", ...(level >= 4 ? ["vesta_window"] : []), "pipeline", "assist", "ai", "gemini"] },
     { key: "house", title: t("ui.settings.group.house"), hint: t("ui.settings.group.house_hint"), sections: ["people", "experimental", "muted", "pets", "security"] },
     ...(energy ? [{ key: "energy", title: t("ui.settings.group.energy"), hint: t("ui.settings.group.energy_hint"), sections: ["energy"] }] : []),
     { key: "upkeep", title: t("ui.settings.group.upkeep"), hint: t("ui.settings.group.upkeep_hint"), sections: ["upkeep", ...(level >= 4 ? ["settings_file"] : []), "themes", "integration"] },
@@ -230,6 +232,8 @@
         {#key round}
           <AISettings settings={stored} chosen={shown.ai} chosenKey={shown.aiKey} {preview} {level} {t} {send} {get}
             onedit={(config, key) => kept && draft.put("ai", { command: { type: "ai_config", config, key: key || undefined, what: "ui.settings.ai" }, view: (k) => ({ ...k, ai: config, aiKey: key }) }, kept)} />
+          <GeminiVoice settings={stored} chosen={shown.gemini} chosenKey={shown.geminiKey} name={herName} {t} {send} {get}
+            onedit={(config, key) => kept && draft.put("gemini", { command: geminiCommand(config, key), view: (k) => ({ ...k, gemini: config, geminiKey: key }) }, kept)} />
         {/key}
       {:else if group === "house"}
         <section data-section="people">
