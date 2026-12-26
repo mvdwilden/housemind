@@ -61,6 +61,7 @@ class Intent:
     phrase: str = ""  # the words that said the action ("naar beneden" is no floor then)
     relative: bool = False  # the value is how much more or less ("2 graden warmer")
     way: str | None = None  # up or down: brighter, warmer or further open, from how it is now
+    shut_by: float | None = None  # "20 % dicht": that much, for what goes in and out (E6.5)
     held: str | None = None  # the word that makes it more than "do this now": not, except, later
     unknown: str | None = None  # what it is about, when that is nothing she knows
     said: str = ""  # the part of the sentence that is the command: "het is donker, [licht aan]"
@@ -344,6 +345,28 @@ class Understanding:
                 return [before.strip(), part[found.start() :]]
         return [part]
 
+    def screen_way(self, text: str, lang: str) -> str:
+        """A sunscreen goes in and out, and up is in: "haal het zonnescherm in", "roll up the
+        awning". Said with the word for a curtain, so the rest is read as always (E6.5)."""
+        best: tuple[int, int, int, str] | None = None
+        small = "|".join(map(re.escape, self.words(lang, "orb.words.small")))
+        for key, says in (
+            ("orb.words.screen_in", "orb.words.screen_shut"),
+            ("orb.words.screen_out", "orb.words.screen_open"),
+        ):
+            for phrase in self.words(lang, key):
+                verb, split, last = phrase.rpartition("…")
+                last = rf"(?<![\w'’])({re.escape(last.strip())})(?![\w'’])"
+                if split:  # only where the sentence, or this part of it, ends
+                    last += rf"(?=(?:\s+(?:{small}))*\s*(?:[,;.!?]|$))"
+                if verb.strip():
+                    last = rf"(?<![\w'’]){re.escape(verb.strip())}(?![\w'’]).*?{last}"
+                found = re.search(last, text, flags=re.IGNORECASE)
+                if found is not None and (best is None or len(phrase) > best[0]):
+                    word = self.words(lang, says)[0]
+                    best = (len(phrase), *found.span(1), word)
+        return text if best is None else text[: best[1]] + best[3] + text[best[2] :]
+
     def _value(self, intent: Intent, said: str, rest: str, lang: str) -> None:
         """The number in it, and what that makes of the action (E10.44). "Op 40 %", "auf 18
         Grad" and "naar 21": that is what it becomes, whatever the words around it say – "auf"
@@ -385,6 +408,7 @@ class Understanding:
         elif intent.action in ("open", "close"):
             if intent.unit is not None or exact or intent.phrase in to:
                 if intent.action == "close" and intent.unit == "%" and not exact:
+                    intent.shut_by = intent.value
                     intent.value = 100 - intent.value
                 intent.action = "set"
         elif intent.action in (None, "on"):

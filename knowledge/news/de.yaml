@@ -1,5 +1,14 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.6.2":
+  one: "HouseMind hält dein Zuhause kühl: Vorhänge zu gegen die Sonne, und eine Markise, die bei Wind und Regen immer einfährt."
+  list:
+    - "Ist ein Raum zu warm, scheint die Sonne darauf und ist niemand da? Dann schließen dort die Vorhänge oder Rollläden. Kommt jemand oder ist die Sonne weg, öffnen sie wieder."
+    - "Stehen Rollläden und Vorhänge bei dir auf Autonom? Dann macht HouseMind das sofort selbst. Möchtest du das nicht, schalte es unter Gehirn › Bereit für Autonomie? bei „Vorhänge gegen die Hitze schließen“ aus."
+    - "Hast du eine Markise? Dann fragt HouseMind einmal, welche Seite eingerollt ist. Schau kurz nach draußen und wähle Stimmt oder Stimmt nicht. Bis dahin lässt es die Markise in Ruhe."
+    - "Danach fährt die Markise aus, wenn es drinnen zu warm ist und die Sonne scheint. Bei starkem Wind, Regen, Schnee oder Gewitter fährt sie immer ein, auch wenn du sie ausgefahren hast."
+    - "Weiß HouseMind nicht, wie stark es weht, fährt eine Markise nie von selbst aus. Ein Wetterbericht oder ein Windsensor in Home Assistant genügt."
+    - "Fährt eine Markise bei schlechtem Wetter nicht ein, bekommt eine Nachricht, wer zu Hause ist. Du kannst auch zu Vesta sagen: „Fahr die Markise ein“."
 "0.6.1":
   one: "Vesta kann jetzt mit einer natürlicheren Stimme sprechen, mit einer Stimme von Google Gemini. Du entscheidest selbst."
   list:

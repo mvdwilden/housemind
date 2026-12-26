@@ -277,7 +277,7 @@ def test_an_automation_teaches_skills_with_its_values() -> None:
         catalog,
         params,
     )
-    assert not awning.learned and not awning.whole  # no skill of HouseMind does this yet
+    assert not awning.learned and not awning.whole  # that rule goes by the heat and the wind (E6.5)
     assert awning.controls == {"cover.garden_awning"}  # but HouseMind still keeps off it
 
 

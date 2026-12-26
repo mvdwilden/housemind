@@ -1,6 +1,6 @@
 # HouseMind – Device catalogue
 
-*HouseMind 0.6.1, commit `697a8be8`, 2026-12-26. 48 kinds of device. Generated from HouseMind's own knowledge files, so it says what this version really does.*
+*HouseMind 0.6.2, commit `76de3b0b`, 2026-12-26. 48 kinds of device. Generated from HouseMind's own knowledge files, so it says what this version really does.*
 
 HouseMind recognises devices by Home Assistant's own terms – the domain, the device class, the colour modes and the supported features – and never by brand or model. For every kind of device, the catalogue says what HouseMind may do with it, how far it may go on its own, and what it learns. Every action, whatever its source, passes the same safety gate, and a person always wins: switch something yourself, and HouseMind leaves it alone for a while.
 
@@ -50,8 +50,8 @@ Everything that opens and closes.
 
 | Device | Recognised by | Safety class | Highest step | Who decides | What HouseMind may do | A person wins | Skills |
 |---|---|---|---|---|---|---|---|
-| Curtain, blind, shade or shutter | `cover`; device class `curtain`, `blind`, `shade`, `shutter` | Careful | Autonomous | House | open cover; close cover; stop cover; set cover position (position 0–100 %); set cover tilt position (tilt 0–100 %) | until the next part of the day, at most 6 h | closing the curtains at dusk, opening the curtains in the morning, opening the curtains when you get up |
-| Awning | `cover`; device class `awning` | Careful | Autonomous | House | open cover; close cover; stop cover; set cover position (position 0–100 %) | until the next part of the day, at most 4 h | only when you ask |
+| Curtain, blind, shade or shutter | `cover`; device class `curtain`, `blind`, `shade`, `shutter` | Careful | Autonomous | House | open cover; close cover; stop cover; set cover position (position 0–100 %); set cover tilt position (tilt 0–100 %) | until the next part of the day, at most 6 h | closing the curtains at dusk, opening the curtains in the morning, opening the curtains when you get up, closing the curtains against the heat |
+| Awning | `cover`; device class `awning` | Careful | Autonomous | House | open cover; close cover; stop cover; set cover position (position 0–100 %) | until the next part of the day, at most 4 h | awning against the heat |
 | Motorised window | `cover`; device class `window` | Safe direction only | Autonomous | House | close cover; open cover (propose only) | until the next part of the day, at most 4 h | saying at bedtime that it is open |
 | Ventilation damper | `cover`; device class `damper` | Free | Autonomous | House | open cover; close cover; set cover position (position 0–100 %) | until the situation changes, at most 4 h | only when you ask |
 | Garage door, gate or door | `cover`; device class `garage`, `gate`, `door` | Propose only | Propose | Person | close cover (propose only) | until the situation changes, at most 4 h | saying at bedtime that it is open |

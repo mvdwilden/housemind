@@ -126,6 +126,44 @@ skills:
     wait_minutes: 5
     latest: "12:00"
     from_automations: {does: [open], when: [sun_up, time_morning, presence_off]}
+  # Curtains, blinds and shutters against the heat (E6.6, E6.7, design 166.5): shut in a room that
+  # is too warm, with the sun on it and nobody there; open again for whoever comes.
+  covers_shade:
+    domain: covers
+    needs: [temperature]
+    in: [living, dining, kitchen, bedroom, child_bedroom, guest_room, office, other]
+    warm_from: {bedroom: 22, child_bedroom: 22, guest_room: 22, other: 23}
+    cooler: 1             # °C under that: cool again
+    outside_from: 15      # colder outside: the sun may come in
+    empty_minutes: 15
+    stay_shut_in: [bedroom, child_bedroom, guest_room]  # not opened for who comes in there
+    nap_hours: 3          # … nor this long after somebody was last seen there
+    sun_height: 10        # degrees above the horizon
+    sun_reach: 80         # degrees to each side of where the name says it looks ("Screen zuid")
+    sun_gone_minutes: 30
+    evening_sun: 5        # the sun this low after noon: not opened any more, the evening is near
+    most_a_day: 2
+  # The sunscreen outside (E6.5, E6.7, design 166.4): out against the heat, always in at wind and
+  # rain. One rule for both, so that out is never more by itself than in. Wind in km/h.
+  sunscreen:
+    domain: covers
+    needs: [wind]
+    look_in: [living, dining, kitchen]  # a screen outside is there for the warmest of these
+    warm_from: {bedroom: 22, child_bedroom: 22, guest_room: 22, other: 23}
+    cooler: 1
+    outside_warm: 22      # nothing measures inside: then from this outside
+    outside_from: 5
+    wind_kmh: 29          # wind force 5: in
+    gust_kmh: 40
+    storm_kmh: 50         # in at once, whoever let it out
+    calm_kmh: 22          # out only under this
+    calm_gust_kmh: 32
+    rest_minutes: 30      # calm and dry this long after wind or rain
+    hand_minutes: 30      # somebody let it out in the wind or rain: this long theirs
+    sun_height: 10
+    sun_reach: 80
+    sun_gone_minutes: 30
+    most_a_day: 4
   heat_on_presence:
     domain: climate
     learn_from: answers

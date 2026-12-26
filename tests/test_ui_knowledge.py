@@ -144,7 +144,7 @@ async def test_what_i_know_in_brein_and_everything_can_go_back(
         # The tab, in sight after Ritme, with what waits on it.
         tabs = await page.evaluate(TEXT, "[role=tablist] [role=tab]")
         mine = next(x for x in tabs if x.startswith(t("ui.brain.tab.knowledge")))
-        assert mine == f"{t('ui.brain.tab.knowledge')}1"
+        assert mine == f"{t('ui.brain.tab.knowledge')}2"  # with the sunscreen of this house
         assert (
             tabs.index(mine)
             == tabs.index(next(x for x in tabs if x.startswith(t("ui.brain.tab.rhythm")))) + 1
@@ -152,14 +152,26 @@ async def test_what_i_know_in_brein_and_everything_can_go_back(
         await page.evaluate(CLICK, ["[role=tab]", t("ui.brain.tab.knowledge")])
         await page.wait_for_selector(f"{K} .tiles .tile")
         assert await tiles(page) == [
-            f"1{t('ui.knowledge.tile.open')}",
+            f"2{t('ui.knowledge.tile.open')}",
             f"2{t('ui.knowledge.tile.yes')}",
             f"0{t('ui.knowledge.tile.no')}",
             f"{len(await _scenes(hm))}{t('ui.knowledge.tile.scenes')}",
         ]
         # What waits shows first; beside it what HouseMind thinks and its three buttons.
         rows = await page.evaluate(TEXT, f"{K} .rows .row .what")
-        assert rows == ["Muziekkamer"]
+        assert rows == ["Muziekkamer", "Tuin zonnescherm"]
+        # Which way of the sunscreen is in (E6.5): yes or no, there is nothing else it can be.
+        await page.evaluate(CLICK, [f"{K} .row", "Tuin zonnescherm"])
+        pane = " ".join(await page.evaluate(TEXT, f"{K} .pane"))
+        assert t("ui.knowledge.what.rolled_up_yes") in pane and "naar buiten" in pane
+        buttons = await page.evaluate(TEXT, ACTS)
+        assert buttons == [t("ui.knowledge.yes"), t("ui.knowledge.no")]
+        await _shot(page, "weet-0-zonnescherm")
+        await page.evaluate(CLICK, [ACTS, t("ui.knowledge.no")])
+        assert hm.skills is not None and hm.skills.rolled_up == {"cover.garden_awning": False}
+        assert (await tiles(page))[0] == f"1{t('ui.knowledge.tile.open')}"
+        await page.evaluate(CLICK, [f"{K} .tile", f"1{t('ui.knowledge.tile.open')}"])
+        await page.evaluate(CLICK, [f"{K} .row", "Muziekkamer"])
         pane = " ".join(await page.evaluate(TEXT, f"{K} .pane"))
         assert "Slaapkamer" in pane and t("ui.knowledge.source.ai") in pane and "80%" in pane
         buttons = await page.evaluate(TEXT, ACTS)

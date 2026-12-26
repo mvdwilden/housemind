@@ -39,6 +39,8 @@ from tests.test_speed import START
 ROOT = Path(__file__).resolve().parents[1]
 PLUG = "switch.hall_plug"
 BEDTIME = "automation.bedtime"
+# The one question this house has by itself: which way of the sunscreen is in (E6.5).
+SCREEN = ("entity", "cover.garden_awning", "rolled_up")
 # What someone in the house named: none of it may reach an AI (50.8). Only the question about
 # a room has that room's own name, without the person in it (QA 2, B-174).
 NAMES = ("Emma", "Stekker", "Bedtijd", "emma", "hall_plug", "bedtime", "slaapt", "Gang")
@@ -81,6 +83,11 @@ def _bedtime() -> dict[str, Any]:
             {"action": "script.emma_welterusten", "data": {"message": "Slaap lekker Emma"}},
         ],
     }
+
+
+def _found(hm: HouseMind) -> set[Any]:
+    """What HouseMind found out about this house, besides its own question."""
+    return set(hm.knowledge.findings) - {SCREEN}
 
 
 async def _plug(ha: FakeHomeAssistant, clock: SimulatedClock) -> None:
@@ -253,7 +260,8 @@ async def test_a_switch_from_ai_is_watched_as_a_lamp_but_not_switched_until_klop
     plug = hm.model.entities[PLUG]
     kind = recognise(hm.catalog, plug, hm.gate.state.roles.get(PLUG)).kind
     assert kind is not None and kind.key == "switch.light"  # watched as a lamp at once
-    row = next(r for r in to_confirm(views.house_knowledge(hm, "nl")) if r["kind"] == "entity")
+    rows = to_confirm(views.house_knowledge(hm, "nl"))
+    row = next(r for r in rows if r["id"] == f"entity:{PLUG}:role")
     assert row["what"] == "een lamp" and row["fromAI"]
     hm.learning.steps[("light_on_entry", "hall")] = Step.AUTONOMOUS
     await clock.advance((START + timedelta(hours=17, minutes=30) - clock.now()).total_seconds())
@@ -361,7 +369,7 @@ async def test_reading_the_house_uses_at_most_half_the_budget(tmp_path: Path) ->
     )
     hm.read_house_soon(now=True)
     await hm.ai_jobs.idle()
-    assert fake.sent == [] and not hm.knowledge.findings
+    assert fake.sent == [] and not _found(hm)
     fake.replies = [{"answer": "Ja."}]
     assert (await hm.ask("Is het warm genoeg?", "nl", "demo-user-1"))["ok"]
     fake.replies = _later(hm)
@@ -400,7 +408,8 @@ async def test_without_ai_nothing_is_asked_and_the_page_says_so(tmp_path: Path) 
     assert not hm.read_house_soon(now=True)
     assert hm.ai_jobs.busy == [] and hm.ai_jobs.finished == []
     page = views.house_knowledge(hm, "nl")
-    assert page["ai"] is False and to_confirm(page) == [] and page["recognised"] > 10
+    assert page["ai"] is False and page["recognised"] > 10
+    assert [row["id"] for row in to_confirm(page)] == [":".join(SCREEN)]
     async with TestClient(TestServer(create_app(hm, tmp_path, ingress_only=False))) as client:
         ws = await _ws(client)
         await ws.send_json({"type": "knowledge", "do": "look"})
@@ -447,12 +456,12 @@ async def test_the_factory_settings_forget_what_ai_said(tmp_path: Path) -> None:
     """Vergeet alles: after the factory settings HouseMind knows nothing AI said."""
     hm, _clock, ha = await _house(tmp_path)
     await _read(hm)
-    assert hm.knowledge.findings
+    assert _found(hm)
     await hm.stop()
     start_over.wipe(hm.paths)
     fresh = HouseMind(hm.clock, ha, Paths([ROOT / "knowledge"], tmp_path), set())
     await fresh.start(autorun=False)
-    assert not fresh.knowledge.findings and fresh.gate is not None
+    assert not _found(fresh) and fresh.gate is not None
     assert PLUG not in fresh.gate.state.roles
     await fresh.stop()
 
@@ -465,6 +474,6 @@ async def test_a_failing_ai_leaves_the_house_as_it_was(tmp_path: Path) -> None:
     await enable(hm, fake)
     hm.read_house_soon()
     await hm.ai_jobs.idle()
-    assert not hm.knowledge.findings
+    assert not _found(hm)
     assert set(hm._house_unread) == {"roles", "functions", "switches", "automations"}
     await hm.stop()

@@ -1,5 +1,5 @@
 """What the device catalogue names, HouseMind really does (audit of 0.4.58, P1-21, P3-23). It
-named twelve things nobody ever built – shade against the sun, an awning in at wind and rain –
+named twelve things nobody had built then – shade against the sun, an awning in at wind and rain –
 and the public list is made from it."""
 
 from __future__ import annotations

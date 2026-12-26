@@ -15,7 +15,7 @@ from housemind.knowledge.words import ends_with, has_word
 
 WINDOW_CLASSES = frozenset({"curtain", "blind", "shade", "shutter"})
 SAID_CLASS = "shade"  # goes up and down, or open and shut: like a blind or a curtain
-AWNING_CLASS = "awning"  # a sunscreen outside: watched, never moved by HouseMind (E6.5)
+AWNING_CLASS = "awning"  # a sunscreen outside: no curtain, it has a rule of its own (E6.5)
 NOT_BY_ITSELF = frozenset({"garage", "outside"})  # there a cover is more often a door or a gate
 
 
@@ -55,13 +55,15 @@ def apply_awnings(
     broad: Iterable[str],
     openers: Collection[str],
     shutters: Collection[str] = (),
+    others: Collection[str] = (),
 ) -> None:
     """A sunscreen by its name is an awning, also when the integration calls every cover a
-    curtain: a storm breaks it, and HouseMind has no rule for wind and rain yet (E6.5).
+    curtain: a storm breaks it, so it goes by its own rule (E6.5, brain/shade.py).
     ``words`` say so whatever kind it has; ``broad`` ("screen", "zonwering") only when Home
     Assistant gives none. No question, and an earlier yes to "a curtain, shutter or sunscreen?"
     does not make it a curtain. What Home Assistant and its name both call a shutter
-    (``shutters``) is one: "Rolluik luifel" hangs at the canopy."""
+    (``shutters``) is one: "Rolluik luifel" hangs at the canopy. A "screen" for the projector
+    (``others``) keeps out no sun."""
     strict, wide = list(words), list(broad)
     for entity_id, entity in list(model.entities.items()):
         if entity.domain != "cover" or entity_id in openers:
@@ -72,10 +74,18 @@ def apply_awnings(
         name, listed = model.words_of(entity), wide if kind is None else strict
         if kind == "shutter" and has_word(name, shutters):
             continue
-        if has_word(name, [w.removeprefix("*") for w in listed]) or any(
-            ends_with(name, w[1:]) for w in listed if w.startswith("*")
-        ):
+        if has_word(name, others) and not _called(name, strict):
+            continue
+        if _called(name, listed):
             model.entities[entity_id] = replace(entity, device_class=AWNING_CLASS)
+
+
+def _called(name: str, words: Iterable[str]) -> bool:
+    """Called so: a word anywhere at its start, or – with a ``*`` – also at the end of one."""
+    listed = list(words)
+    return has_word(name, [w.removeprefix("*") for w in listed]) or any(
+        ends_with(name, w[1:]) for w in listed if w.startswith("*")
+    )
 
 
 def apply_coverings(model: HouseModel, decided: Mapping[str, bool], said: set[str]) -> set[str]:

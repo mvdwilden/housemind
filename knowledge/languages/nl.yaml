@@ -53,6 +53,11 @@ orb:
     down: "omlaag, naar beneden, naar onder, neer, zakken, lager, verlagen"
     to: "op, naar, tot" # right before a number: this is what it becomes
     by: "met" # right before a number: this much more or less
+    # A sunscreen goes in and out (E6.5). "… in": only where the sentence ends.
+    screen_in: "haal … in, haal … binnen, rol … op, rol … in, draai … in, draai … op, trek … in, doe … in, zet … in, schuif … in, klap … in, inhalen, binnenhalen, inrollen, oprollen, indraaien, inklappen, intrekken, opgerold, ingerold, ingehaald, naar binnen, naar boven, omhoog, … in, … binnen"
+    screen_out: "naar buiten, naar beneden, omlaag, neer, zakken, uitrollen, afrollen, uitdraaien, uitklappen, uitgerold, uit"
+    screen_shut: "dicht"
+    screen_open: "open"
     # Words around a command that say nothing about which device it is.
     small: "de, het, een, 't, in, van, voor, bij, te, en, of, met, eens, even, maar, ook, nu, alsjeblieft, alstublieft, aub, mij, me, mijn, onze, ons, jullie, hier, daar, er, dit, dat, die, deze, ze, kamer, ruimte, verdieping, huis, weer, dan, nog, meteen, gelijk, direct, snel, helemaal, volledig, iets, wat, beetje, stukje, heel, erg, zo, toch, allemaal, allebei, beide, gewoon, vesta, housemind, hey, hé, hoi, hallo, ok, oké, stand, helderheid, sterkte, temperatuur, je, jij, u, we, wij, ik, wil, zou, zal, mag, kun, kan, moet, mogen, willen, gaan, gaat, worden, zijn, is, zetten, doen, maken, laten, draaien, zorg, dank, dankjewel, bedankt, tegelijk, samen, ervoor, eruit, erin, eraf, graag, kunnen, jou, uw, hebben, dankuwel, alvast, lekker, 's, wel, zij, elkaar, jouw, hem, haar, vind, vinden, ziezo, eentje, door, echt, precies, gauw, rustig, aanlaten, uitlaten, kamers, ruimtes, ruimten, misschien, eventueel, hoor, nou, effe, effen, svp, ajb, joh, schat, lieverd, eerst, al, eh, uh, uhm, ehm, hè, he, dus, zeg, hartelijk"
     and: "en, maar, dan, daarna"  # between two things in one sentence
@@ -1640,6 +1645,7 @@ ui:
       lamp: "Lamp of deur"
       detector: "Melder voor nood"
       button: "Knop of sensor"  # E4.20
+      rolled_up: "Zonnescherm"  # E6.5
       function: "Wat het is"
       one_door: "Kleine ruimte met één deur"  # E3.26
     room_note: "De soort van een ruimte bepaalt wat HouseMind daar doet. Daarom telt die pas na Klopt."
@@ -1751,6 +1757,8 @@ ui:
       detector_no: "geen melder voor rook, gas of water"
       button_yes: "een knop of schakelaar die jullie indrukken"
       button_no: "geen knop of schakelaar"
+      rolled_up_yes: "opgerold als Home Assistant ‘gesloten’ zegt"  # E6.5
+      rolled_up_no: "uitgerold als Home Assistant ‘gesloten’ zegt"
       status_led_yes: "een statuslampje van een apparaat, geen gewone lamp"
       status_led_no: "een gewone lamp"
       one_door_yes: "ja: je gaat erin en doet de deur achter je dicht, zoals bij een wc"  # E3.26
@@ -1773,6 +1781,8 @@ ui:
       detector_no: "Jullie zeiden dat dit geen melder voor rook, gas of water is. HouseMind doet er niets mee."
       button_yes: "Home Assistant zegt niet wat dit is, en het start een automatisering zoals een knop aan de muur dat doet. Tot je ‘Klopt’ of ‘Klopt niet’ zegt, blijft die automatisering aan en blijft HouseMind van die apparaten af."
       button_no: "Jullie zeiden dat dit geen knop of schakelaar is. HouseMind behandelt het als een gewone sensor."
+      rolled_up_yes: "Bij de meeste motoren is ‘gesloten’ opgerold, bij sommige juist uitgerold. Kijk even naar buiten. Tot je antwoordt, blijft HouseMind van dit scherm af. Is het geen zonnescherm? Kies dan ‘Met rust laten’ bij Apparaten."  # E6.5
+      rolled_up_no: "Jullie zeiden dat ‘gesloten’ bij dit scherm uitgerold is. HouseMind houdt zich daaraan."
       status_led_yes: "Dit lampje zit op een apparaat dat beweging ziet of luistert. De regels houden het voor een statuslampje."
       status_led_no: "Dit lampje zit op een apparaat dat beweging ziet of luistert, maar het heet niet als een statuslampje. De regels houden het voor een gewone lamp."
       one_door_yes: "Hier is geen sensor die mensen ziet, maar wel één deur, en het is een toilet of badkamer. Is het een kleine ruimte met één deur, dan zie ik aan de deur of er iemand is: dicht na binnengaan is iemand binnen, weer open en dicht is weg."  # E3.26
@@ -2648,6 +2658,10 @@ gate:
     no_area: "Ik weet niet in welke ruimte dit apparaat werkt, dus ook niet of daar iemand is."
     someone_outside: "Er is iemand buiten."
     raining: "Het regent, of ik weet niet hoe het weer is."
+    screen_side: "Ik weet nog niet welke kant van dit zonnescherm opgerold is. Dat vraag ik eerst."  # E6.5
+    screen_wind_unknown: "Ik weet nu niet hoe hard het waait. Dan rol ik een zonnescherm niet uit."
+    screen_wind: "Het waait te hard voor het zonnescherm."
+    screen_wet: "Het regent of sneeuwt. Dan blijft het zonnescherm in."
     device_did_not_respond: Het apparaat reageerde niet.
     overtaken: "Er kwam iets voor: iemand bediende het zelf, of er was iets nieuwers of dringenders."
     device_unreachable: "Het apparaat is nu niet bereikbaar."
@@ -2884,6 +2898,8 @@ action:
   switch_turn_off: "{device} uitgezet"
   cover_close_cover: "{device} gesloten"
   cover_open_cover: "{device} geopend"
+  screen_in: "{device} ingehaald"  # E6.5
+  screen_out: "{device} uitgerold"
   cover_set_cover_position: "{device} verschoven"
   climate_set_temperature: "{device} op {temperature} gezet"
   climate_preset_away: "{device} op afwezig gezet"
@@ -2948,6 +2964,21 @@ reason:
   covers_open_wake_nobody: "het ochtend is en hier vannacht niemand sliep"
   covers_open_wake_away: "iedereen weg is en het licht is"
   covers_open_wake_learned: "jullie ze hier meestal rond deze tijd opendoen"
+  covers_shade: "het in de {area} te warm is, de zon erop staat en er niemand is"  # E6.6
+  covers_shade_someone: "er iemand in de {area} kwam"
+  covers_shade_sun: "de zon er niet meer op staat"
+  covers_shade_cool: "het in de {area} weer koel genoeg is"
+  covers_shade_wind: "het hard waait"
+  sunscreen: "het te warm is en de zon schijnt"  # E6.5
+  sunscreen_storm: "het stormt"
+  sunscreen_wind: "het hard waait"
+  sunscreen_wet: "het regent of sneeuwt"
+  sunscreen_soon: "er binnen een uur regen of harde wind komt"
+  sunscreen_unknown: "ik niet meer weet hoe hard het waait"
+  sunscreen_night: "het huis gaat slapen"
+  sunscreen_vacation: "jullie op vakantie zijn"
+  sunscreen_sun: "de zon er niet meer op staat"
+  sunscreen_cool: "het weer koel genoeg is"
   heat_on_presence: "er iemand thuis is"
   heat_on_presence_reach: "het in de {area} nog niet warm genoeg is; de thermostaat meet warmer dan de ruimte zelf"
   heat_on_presence_ease: "het in de {area} warmer werd dan nodig"
@@ -3033,6 +3064,8 @@ notify:
     detector: "Is {name} {what}? Home Assistant zegt niet wat voor soort het is. Tot je ja zegt, doe ik niets als hij afgaat."
     button_yes: "Is {name} een knop of schakelaar die jullie indrukken? Hij start {names}. Is het een knop, dan blijft dat zo en werkt hij altijd."  # E4.20
     button_no: "Ik denk dat {name} geen knop of schakelaar is die jullie indrukken. Klopt dat? Hij start {names}."
+    rolled_up_yes: "Is {name} opgerold als Home Assistant ‘gesloten’ zegt? Kijk even naar buiten: bij sommige motoren is het andersom. Tot je antwoordt, blijf ik eraf."  # E6.5
+    rolled_up_no: "Is {name} uitgerold als Home Assistant ‘gesloten’ zegt? Kijk even naar buiten. Tot je antwoordt, blijf ik eraf."
     status_led: "Is {name} een statuslampje van een apparaat, en geen gewone lamp?"
     one_door: "Is {area} een kleine ruimte met één deur, waar je naar binnen gaat en de deur achter je dichtdoet, zoals een wc?"  # E3.26
     function: "Ik denk dat {name} dit is: {what}. Klopt dat?"
@@ -3115,6 +3148,9 @@ notify:
       other: "Het regent, en {open} staan open."
     problem: "{device} meldt een storing ({value}). Kijk op het toestel of in zijn app wat er is."  # E9.29
     problem_danger: "{device} meldt een gevaarlijke storing ({value}), zoals oververhitting of overbelasting. Kijk er zo snel mogelijk naar en haal zo nodig de stekker eruit."  # E9.29
+  sunscreen_out:  # E6.5
+    wind: "Het waait hard en {device} is nog uit. Haal het scherm in, of kijk wat er is."
+    wet: "Het regent of sneeuwt en {device} is nog uit. Haal het scherm in, of kijk wat er is."
   tidy:  # Check-up, only for administrators (E14.2, B-246)
     backup_old: "Er is al {count} dagen geen nieuwe back-up van Home Assistant. Zonder back-up ben je bij een storing je instellingen kwijt."
     backup_none: "Ik zie geen back-up van Home Assistant. Zonder back-up ben je bij een storing je instellingen kwijt."
@@ -3353,6 +3389,8 @@ ask:
   switch_turn_off: "{device} uitzetten"
   cover_close_cover: "{device} sluiten"
   cover_open_cover: "{device} openen"
+  screen_in: "{device} inhalen"  # E6.5
+  screen_out: "{device} uitrollen"
   climate_set_temperature: "{device} op {temperature} zetten"
   climate_preset_away: "{device} op afwezig zetten"
   climate_preset_back: "{device} weer op de gewone stand zetten"
@@ -3624,6 +3662,8 @@ skills:
   covers_close_dark: gordijnen dicht als het donker wordt
   covers_open_morning: gordijnen open in de ochtend
   covers_open_wake: gordijnen open als je opstaat
+  covers_shade: gordijnen dicht tegen de warmte  # E6.6
+  sunscreen: zonnescherm tegen de warmte  # E6.5
   heat_on_presence: verwarmen als er iemand thuis is
   cool_on_presence: koelen als er iemand thuis is
   keep_temperature: de temperatuur halen die je instelde
@@ -3714,6 +3754,18 @@ when:
     do: "Ik doe {covers} open {moment}"
     ask: "Ik vraag of ik {covers} mag opendoen {moment}"
     would: "Ik zou {covers} opendoen {moment}"
+  covers_shade:  # E6.6
+    do: "Ik doe {covers} dicht als het er te warm is, de zon erop staat en er niemand is, en weer open als er iemand komt of de zon weg is"
+    ask: "Ik vraag of ik {covers} mag dichtdoen als het er te warm is, de zon erop staat en er niemand is; daarna doe ik ze zelf weer open"
+    would: "Ik zou {covers} dichtdoen als het er te warm is, de zon erop staat en er niemand is, en daarna weer open"
+  covers_shade_stay:  # a bedroom stays shut for who comes in
+    do: "Ik doe {covers} dicht als het er te warm is, de zon erop staat en er niemand is, en weer open als de zon weg is"
+    ask: "Ik vraag of ik {covers} mag dichtdoen als het er te warm is, de zon erop staat en er niemand is; daarna doe ik ze zelf weer open"
+    would: "Ik zou {covers} dichtdoen als het er te warm is, de zon erop staat en er niemand is, en daarna weer open"
+  sunscreen:  # E6.5
+    do: "Ik rol {covers} uit als het te warm is en de zon schijnt, en altijd in bij harde wind, regen of sneeuw"
+    ask: "Ik vraag of ik {covers} mag uitrollen als het te warm is en de zon schijnt; wat ik uitrolde, haal ik bij harde wind, regen of sneeuw zelf weer in"
+    would: "Ik zou {covers} uitrollen als het te warm is en de zon schijnt, en inrollen bij harde wind, regen of sneeuw"
   heat_on_presence:
     do: "Ik zet {heating} op {temp} als er iemand thuis en wakker is"
     ask: "Ik vraag of ik {heating} op {temp} mag zetten als er iemand thuis en wakker is"
@@ -3839,6 +3891,7 @@ when:
     mower: "de robotmaaier"
     fridge: "de deur van de koelkast"
   unknown:
+    screen_side: "; eerst wil ik van een beheerder weten welke kant opgerold is"  # E6.5
     lamps: "; welke lampen je meestal gebruikt, leer ik nog"
     wake: "; wanneer jullie meestal opstaan, leer ik nog"
     bed: "; wanneer jullie meestal gaan slapen, leer ik nog"
@@ -3881,6 +3934,8 @@ when:
     dark_outside: "donker buiten: zon < {sun}° of buiten lux < {lux}"
     close_sun: "dicht bij zon < {value}°, geleerd"
     open_sun: "open vanaf zon {value}°, geleerd"
+    too_warm: "te warm: vanaf {temp}"  # E6.7
+    screen_wind: "harde wind: vanaf windkracht 5, of windstoten vanaf windkracht 6; weer uit na een half uur kalm en droog weer"  # E6.5
     sleep_bed: "wie er in bed ligt: {names}"
     sleep_room: "wie er in de ruimte is: {names}"
     wake_wait: "open {minutes} min nadat het bed of de ruimte leeg is"
@@ -4200,7 +4255,20 @@ daily_words:
   # A sunscreen outside (E6.5): the first whatever Home Assistant calls it, the second only when it says nothing.
   awning: "zonnescherm, knikarmscherm, uitvalscherm, terrasscherm, markies, luifel"
   sunscreen: "zonwering, screen, screens"
+  not_a_sunscreen: "beamer, projector, projectie, projectiescherm, projectiedoek, filmdoek, filmscherm, bioscoop, thuisbioscoop"  # a "screen" that comes down in the house to look at (E6.5)
   shutter: "rolluik, rolluiken"  # "Rolluik luifel": the shutter at the canopy, when Home Assistant says so too (E6.5)
+  # What says how hard it blows and whether it rains now (E6.7), and the side of the house in a name.
+  wind_gust: "windstoot, windstoten, windvlaag, windvlagen, vlaag, rukwind, rukwinden, stoten"
+  not_now: "max, maximum, maximale, hoogste, gemiddeld, gemiddelde, vandaag, gisteren, morgen, verwacht, verwachting, verwachte, record"
+  rain_sensor: "regen, regensensor, regenmelder, neerslag"
+  side_north: "noord, noordzijde, noordkant, noordgevel"
+  side_north_east: "noordoost, noordoostzijde, noordoostkant"
+  side_east: "oost, oostzijde, oostkant, oostgevel"
+  side_south_east: "zuidoost, zuidoostzijde, zuidoostkant"
+  side_south: "zuid, zuidzijde, zuidkant, zuidgevel"
+  side_south_west: "zuidwest, zuidwestzijde, zuidwestkant"
+  side_west: "west, westzijde, westkant, westgevel"
+  side_north_west: "noordwest, noordwestzijde, noordwestkant"
   alarm_system: "alarminstallatie, alarmsysteem, inbraakalarm, inbraakbeveiliging, huisalarm"  # a switch that works the alarm system: never off (E9.3)
   main_tap: "hoofdkraan, waterkraan, gaskraan, watertoevoer, gastoevoer, hoofdafsluiter"  # the main tap behind a switch: only ever closed (E9.2)
   lamp: "lamp, *lamp, lampje, licht, verlichting, spots, spot, *spot, led, ledstrip, kroonluchter, armatuur, plafonnière, lantaarn, *lantaarn, schijnwerper, *schijnwerper, tl, tl balk, tl buis, neon, kerstster, lampion, lichtslang, lichtbak"  # "Lamp bij de poort" is a lamp, no gate

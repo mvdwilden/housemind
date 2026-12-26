@@ -9,6 +9,7 @@ where that came from; AI is only ever a source of knowledge, never the decider (
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -38,6 +39,9 @@ class Explainer:
     # entity (its role) or "area:<id>" (the room's own temperature sensor), where it came
     # from – ai, behaviour, rules or person. Filled from memory by parts/understanding.py.
     known: dict[str, str] = field(default_factory=dict)
+    # Which way a sunscreen goes with this action: "in", "out", or None when it is none or
+    # nobody said which way is in (E6.5).
+    screen_goes: Callable[[str, str], str | None] = lambda _entity, _action: None
 
     def _t(self, lang: str, key: str, **params: Any) -> str:
         return self.languages.text(lang, key, **params)
@@ -79,6 +83,8 @@ class Explainer:
                 if r.data.get("preset_mode") == "away"
                 else "climate_preset_back"
             )
+        if way := self.screen_goes(r.entity_id, r.action):
+            return f"screen_{way}"  # "geopend, omdat het stormt" on a motor that is so (E6.5)
         return r.action.replace(".", "_")
 
     def _params(self, lang: str, decision: Decision) -> dict[str, Any]:

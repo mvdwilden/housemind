@@ -61,6 +61,7 @@ from housemind.knowledge.reading import forgiving, read_yaml
 from housemind.knowledge.words import listed_in
 from housemind.memory.database import Database
 from housemind.safety.hard_limits import OPENER_ROLES, PROTECTED_COVER_CLASSES
+from housemind.world.coverings import AWNING_CLASS
 
 TURN_OFF = "automation.turn_off"
 TURN_ON = "automation.turn_on"
@@ -796,7 +797,10 @@ def read_automation(
                 role = area_roles.get(area.id, "other")
                 verbs = ("turn_on", "turn_off") if turns else (does or step.action,)
                 works += [(step, (domain, area.id, role, word)) for word in verbs]
-            if domain is not None and area is not None and does is not None:
+            # A sunscreen teaches nothing about the curtains, and its own automation is never one
+            # HouseMind takes over: it may be all that brings it in (E6.5).
+            curtain = model.entities[entity_id].device_class != AWNING_CLASS
+            if domain is not None and area is not None and does is not None and curtain:
                 skills = [
                     s
                     for s, p in params.items()

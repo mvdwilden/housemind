@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -44,7 +45,7 @@ from housemind.safety.gate import SafetyGate
 from housemind.safety.hard_limits import find_guarded, load_guard_words
 from housemind.world.boxes import BOX_ROLES
 from housemind.world.climate import Temperatures, sort_temperatures
-from housemind.world.coverings import apply_awnings
+from housemind.world.coverings import AWNING_CLASS, apply_awnings
 from housemind.world.openings import house_openings
 from housemind.world.world import World, WorldState
 from housemind.world.zones import open_spaces, sort_zones
@@ -375,15 +376,32 @@ class HAChangesPart(Part):
         """Which group steers which lamps, from the groups and what is left alone. A group with
         something in it that may never go on or open (E9.3, E9.5) – a gate relay between the
         lamps of the hall – steers nothing: the gate refuses the whole of it, and its other
-        lamps would never go on, not even at smoke. Those are addressed one by one."""
+        lamps would never go on, not even at smoke. Those are addressed one by one. So are
+        sunscreens (E6.5): each has a side of its own that is in, and a curtain goes open when
+        a sunscreen has to stay in."""
         assert self.gate is not None
         m, guarded = self.model, self.gate.state.guarded.every
+        screens = {
+            e
+            for e, one in m.entities.items()
+            if one.domain == "cover" and one.device_class == AWNING_CLASS
+        }
+        for group, covers in m.groups.items():
+            shown = m.entities.get(group)
+            if shown is None or shown.hidden or not screens & set(covers):
+                continue
+            for e in covers:  # hidden behind their group in Home Assistant: here they count
+                if (one := m.entities.get(e)) is not None and one.hidden:
+                    m.entities[e] = replace(one, hidden=False)
+                    m.forget_rooms()
         m.steered_by.clear()
         m.steering.clear()
         steering = [
             g
             for g in m.group_area
-            if m.groups[g] and g not in m.held | guarded and not set(m.groups[g]) & m.held
+            if m.groups[g]
+            and g not in m.held | guarded | screens
+            and not set(m.groups[g]) & (m.held | screens)
         ]
         radio = sorted(
             (g for g in steering if m.group_source.get(g) in groups.RADIO),
@@ -486,10 +504,11 @@ class HAChangesPart(Part):
         state.guarded = find_guarded(
             self.model, garage_rooms, words, roles, states, sure, doors, curtains
         )
-        # A sunscreen outside without a kind is one: watched, never moved by HouseMind (E6.5).
+        # A sunscreen outside without a kind is one, and no curtain: its own rule (E6.5).
         broad = [*words.awnings, *daily_words(self.languages, "sunscreen")]
         shutters = daily_words(self.languages, "shutter")
-        apply_awnings(self.model, words.awnings, broad, state.openers, shutters)
+        others = daily_words(self.languages, "not_a_sunscreen")
+        apply_awnings(self.model, words.awnings, broad, state.openers, shutters, others)
         covers = {e for e in self.gate.state.openers if e.startswith("cover.")}
         for entity_id in self._opener_covers - covers:  # a person said it is a shutter
             if state.roles.get(entity_id) == "garage_opener":
@@ -525,6 +544,8 @@ class HAChangesPart(Part):
         if self.skills is not None:
             self.skills.room_climates = set(self.temperatures.rooms_climate)
             self.skills.room_air = self.temperatures.of_air
+            self.skills.room_warmth = self.temperatures.of_room
+            self.skills.warmth_known = lambda area_id: bool(self.temperatures.sources(area_id))
 
     def _followed(self) -> set[str]:
         """Devices HouseMind was told about by name: in house rules, own moments, automations

@@ -54,6 +54,11 @@ orb:
     down: "baisse, baisser, descendre, diminuer, diminue, plus bas"
     to: "à, sur, au, jusqu'à" # right before a number: this is what it becomes
     by: "de" # right before a number: this much more or less
+    # A sunscreen goes in and out (E6.5). "… in": only where the sentence ends.
+    screen_in: "rentre, rentrer, rentrez, rentré, enroule, enrouler, enroulez, enroulé, remonte, remonter, remontez, replie, replier, repliez, relève, relever, monte, monter"
+    screen_out: "déroule, dérouler, déroulez, déroulé, sors, sortir, sortez, sorti, descends, descendre, descendez, déplie, déplier, dépliez, baisse, baisser, baissez, abaisse, abaisser"
+    screen_shut: "ferme"
+    screen_open: "ouvre"
     # Words around a command that say nothing about which device it is.
     small: "le, la, les, l', l’, un, une, des, du, de, d', d’, dans, en, pour, avec, et, ou, chez, moi, me, m', nous, mon, ma, mes, notre, nos, ici, là, ça, ce, cette, ces, il, elle, pièce, chambre, maison, étage, encore, alors, maintenant, tout de suite, vite, complètement, un peu, peu, très, aussi, deux, les deux, juste, vesta, housemind, salut, bonjour, ok, d'accord, niveau, luminosité, température, tu, je, vous, on, veux, voudrais, doit, dois, peux, est, sont, être, faire, fais, merci, s'il, plaît, te, allez, voulons, aimerais, avoir, ait, soit, que, qu'elle, y, leur, vos, ton, ta, tes, votre, donc, bien, seulement, lui, sa, son, ses, tien, mien, celle, celui, ceux, celles, cela, tout à fait, veuillez, voudrait, aux, au, sur, s'il te plaît, s'il vous plaît, faut, qu', qu’, j', j’, c', c’, s', s’, t', t’, n'est-ce, pièces, chambres, peut-être, beaucoup, stp, svp, chéri, chérie, bon, ben, euh, sommes, suis, d'une, d’une, d'un, d’un"
     and: "et, mais, puis"  # between two things in one sentence
@@ -1641,6 +1646,7 @@ ui:
       lamp: "Lampe ou porte"
       detector: "Détecteur d'urgence"
       button: "Bouton ou capteur"  # E4.20
+      rolled_up: "Store extérieur"  # E6.5
       function: "Ce que c'est"
       one_door: "Petite pièce avec une porte"  # E3.26
     room_note: "Le type d'une pièce décide de ce que HouseMind y fait. C'est pourquoi il ne compte qu'après C'est juste."
@@ -1752,6 +1758,8 @@ ui:
       detector_no: "pas un détecteur de fumée, de gaz ou d'eau"
       button_yes: "un bouton ou un interrupteur sur lequel vous appuyez"
       button_no: "pas un bouton ni un interrupteur"
+      rolled_up_yes: "enroulé quand Home Assistant dit « fermé »"  # E6.5
+      rolled_up_no: "déroulé quand Home Assistant dit « fermé »"
       status_led_yes: "le voyant d'un appareil, pas une vraie lampe"
       status_led_no: "une vraie lampe"
       one_door_yes: "oui : on y entre en fermant la porte derrière soi, comme pour des toilettes"  # E3.26
@@ -1774,6 +1782,8 @@ ui:
       detector_no: "Vous avez dit que ce n'est pas un détecteur de fumée, de gaz ou d'eau. HouseMind n'en fait rien."
       button_yes: "Home Assistant ne dit pas ce que c'est, et cela lance une automatisation comme le ferait un bouton au mur. Tant que tu n'as pas dit « C'est juste » ou « Pas juste », cette automatisation reste active et HouseMind ne touche pas à ces appareils."
       button_no: "Vous avez dit que ce n'est pas un bouton ni un interrupteur. HouseMind le traite comme un capteur ordinaire."
+      rolled_up_yes: "Avec la plupart des moteurs, « fermé » veut dire enroulé ; avec certains, déroulé. Regarde dehors. Tant que tu n'as pas répondu, HouseMind ne touche pas à ce store. Ce n'est pas un store ? Choisis alors « Laisser tranquille » dans Appareils."  # E6.5
+      rolled_up_no: "Vous avez dit que « fermé » veut dire déroulé pour ce store. HouseMind s'y tient."
       status_led_yes: "Ce voyant est sur un appareil qui voit les mouvements ou écoute. Les règles le prennent pour un voyant d'état."
       status_led_no: "Cette lumière est sur un appareil qui voit les mouvements ou écoute, mais son nom ne dit pas que c'est un voyant d'état. Les règles la prennent pour une vraie lampe."
       one_door_yes: "Ici rien ne voit les personnes, mais il y a une porte, et ce sont des toilettes ou une salle de bain. Si c'est une petite pièce avec une porte, je vois à la porte si quelqu'un est dedans : fermée après être entré, quelqu'un est dedans ; rouverte et refermée, il est parti."  # E3.26
@@ -2649,6 +2659,10 @@ gate:
     no_area: "Je ne sais pas dans quelle pièce cet appareil travaille, donc pas non plus si quelqu'un y est."
     someone_outside: "Quelqu'un est dehors."
     raining: "Il pleut, ou je ne connais pas la météo."
+    screen_side: "Je ne sais pas encore de quel côté ce store est enroulé. Je le demande d'abord."  # E6.5
+    screen_wind_unknown: "Je ne sais pas à quel point le vent souffle. Alors je ne déroule pas un store."
+    screen_wind: "Le vent est trop fort pour le store."
+    screen_wet: "Il pleut ou il neige. Le store reste donc enroulé."
     device_did_not_respond: "L'appareil n'a pas répondu."
     overtaken: "Autre chose est passé avant : quelqu'un l'a commandé, ou il y avait plus récent ou plus urgent."
     device_unreachable: "L'appareil est injoignable pour le moment."
@@ -2888,6 +2902,8 @@ action:
   switch_turn_off: "éteint {device}"
   cover_close_cover: "fermé {device}"
   cover_open_cover: "ouvert {device}"
+  screen_in: "rentré {device}"  # E6.5
+  screen_out: "sorti {device}"
   cover_set_cover_position: "réglé {device}"
   climate_set_temperature: "réglé {device} sur {temperature}"
   climate_preset_away: "mis {device} en mode absence"
@@ -2952,6 +2968,21 @@ reason:
   covers_open_wake_nobody: "c’est le matin et personne n’a dormi ici cette nuit"
   covers_open_wake_away: "tout le monde est sorti et il fait jour"
   covers_open_wake_learned: "vous les ouvrez d’habitude ici vers cette heure"
+  covers_shade: "il fait trop chaud ({area}), le soleil donne dessus et il n'y a personne"  # E6.6
+  covers_shade_someone: "quelqu'un est entré ({area})"
+  covers_shade_sun: "le soleil ne donne plus dessus"
+  covers_shade_cool: "il fait de nouveau assez frais ({area})"
+  covers_shade_wind: "le vent est fort"
+  sunscreen: "il fait trop chaud et le soleil brille"  # E6.5
+  sunscreen_storm: "il y a une tempête"
+  sunscreen_wind: "le vent est fort"
+  sunscreen_wet: "il pleut ou il neige"
+  sunscreen_soon: "de la pluie ou un vent fort arrive dans l'heure"
+  sunscreen_unknown: "je ne sais plus à quel point le vent souffle"
+  sunscreen_night: "la maison va dormir"
+  sunscreen_vacation: "vous êtes en vacances"
+  sunscreen_sun: "le soleil ne donne plus dessus"
+  sunscreen_cool: "il fait de nouveau assez frais"
   heat_on_presence: "quelqu'un est à la maison"
   heat_on_presence_reach: "la pièce {area} n'est pas encore assez chaude ; le thermostat mesure plus chaud que la pièce elle-même"
   heat_on_presence_ease: "la pièce {area} est devenue plus chaude que nécessaire"
@@ -3037,6 +3068,8 @@ notify:
     detector: "{name} est-il {what} ? Home Assistant ne dit pas de quel type il s'agit. Tant que tu n'as pas dit oui, je ne fais rien quand il se déclenche."
     button_yes: "{name} est-il un bouton ou un interrupteur sur lequel vous appuyez ? Il lance {names}. Si c'est un bouton, rien ne change et il marche toujours."  # E4.20
     button_no: "Je pense que {name} n'est pas un bouton ni un interrupteur sur lequel vous appuyez. C'est exact ? Il lance {names}."
+    rolled_up_yes: "{name} est-il enroulé quand Home Assistant dit « fermé » ? Regarde dehors : avec certains moteurs, c'est l'inverse. Tant que tu n'as pas répondu, je n'y touche pas."  # E6.5
+    rolled_up_no: "{name} est-il déroulé quand Home Assistant dit « fermé » ? Regarde dehors. Tant que tu n'as pas répondu, je n'y touche pas."
     status_led: "Est-ce que {name} est le voyant d'un appareil, et pas une vraie lampe ?"
     one_door: "Est-ce que {area} est une petite pièce avec une porte, où l'on entre en fermant la porte derrière soi, comme des toilettes ?"  # E3.26
     function: "Je pense que {name} est : {what}. C'est juste ?"
@@ -3119,6 +3152,9 @@ notify:
       other: "Il pleut, et {open} sont ouverts."
     problem: "{device} signale une panne ({value}). Regarde sur l'appareil ou dans son app ce qui se passe."  # E9.29
     problem_danger: "{device} signale une panne dangereuse ({value}), comme une surchauffe ou une surcharge. Regarde dès que possible et débranche-le si nécessaire."  # E9.29
+  sunscreen_out:  # E6.5
+    wind: "Le vent est fort et {device} est encore déroulé. Rentre le store, ou regarde ce qui se passe."
+    wet: "Il pleut ou il neige et {device} est encore déroulé. Rentre le store, ou regarde ce qui se passe."
   tidy:  # Check-up, seulement pour les administrateurs (E14.2, B-246)
     backup_old: "Il n’y a plus de nouvelle sauvegarde de Home Assistant depuis {count} jours. Sans sauvegarde, tu perds tes réglages en cas de panne."
     backup_none: "Je ne vois aucune sauvegarde de Home Assistant. Sans sauvegarde, tu perds tes réglages en cas de panne."
@@ -3357,6 +3393,8 @@ ask:
   switch_turn_off: "éteindre {device}"
   cover_close_cover: "fermer {device}"
   cover_open_cover: "ouvrir {device}"
+  screen_in: "rentrer {device}"  # E6.5
+  screen_out: "sortir {device}"
   climate_set_temperature: "régler {device} sur {temperature}"
   climate_preset_away: "mettre {device} en mode absence"
   climate_preset_back: "remettre {device} dans son mode habituel"
@@ -3628,6 +3666,8 @@ skills:
   covers_close_dark: "fermer les rideaux à la tombée de la nuit"
   covers_open_morning: "ouvrir les rideaux le matin"
   covers_open_wake: "ouvrir les rideaux quand tu te lèves"
+  covers_shade: "fermer les rideaux contre la chaleur"  # E6.6
+  sunscreen: "store extérieur contre la chaleur"  # E6.5
   heat_on_presence: "chauffer quand quelqu'un est là"
   cool_on_presence: "rafraîchir quand quelqu'un est là"
   keep_temperature: "atteindre la température réglée"
@@ -3718,6 +3758,18 @@ when:
     do: "J’ouvre {covers} {moment}"
     ask: "Je demande si je peux ouvrir {covers} {moment}"
     would: "J’ouvrirais {covers} {moment}"
+  covers_shade:  # E6.6
+    do: "Je ferme {covers} quand il y fait trop chaud, que le soleil donne dessus et qu’il n’y a personne, et je rouvre quand quelqu’un arrive ou que le soleil est parti"
+    ask: "Je demande si je peux fermer {covers} quand il y fait trop chaud, que le soleil donne dessus et qu’il n’y a personne ; ensuite, je rouvre moi-même"
+    would: "Je fermerais {covers} quand il y fait trop chaud, que le soleil donne dessus et qu’il n’y a personne, puis je rouvrirais"
+  covers_shade_stay:  # a bedroom stays shut for who comes in
+    do: "Je ferme {covers} quand il y fait trop chaud, que le soleil donne dessus et qu’il n’y a personne, et je rouvre quand le soleil est parti"
+    ask: "Je demande si je peux fermer {covers} quand il y fait trop chaud, que le soleil donne dessus et qu’il n’y a personne ; ensuite, je rouvre moi-même"
+    would: "Je fermerais {covers} quand il y fait trop chaud, que le soleil donne dessus et qu’il n’y a personne, puis je rouvrirais"
+  sunscreen:  # E6.5
+    do: "Je déroule {covers} quand il fait trop chaud et que le soleil brille, et je rentre toujours en cas de vent fort, de pluie ou de neige"
+    ask: "Je demande si je peux dérouler {covers} quand il fait trop chaud et que le soleil brille ; ce que j’ai déroulé, je le rentre moi-même en cas de vent fort, de pluie ou de neige"
+    would: "Je déroulerais {covers} quand il fait trop chaud et que le soleil brille, et je rentrerais en cas de vent fort, de pluie ou de neige"
   heat_on_presence:
     do: "Je règle {heating} sur {temp} quand quelqu’un est à la maison et réveillé"
     ask: "Je demande si je peux régler {heating} sur {temp} quand quelqu’un est à la maison et réveillé"
@@ -3843,6 +3895,7 @@ when:
     mower: "le robot tondeuse"
     fridge: "la porte du frigo"
   unknown:
+    screen_side: " ; je veux d’abord qu’un administrateur me dise de quel côté il est enroulé"  # E6.5
     lamps: " ; quelles lampes tu utilises d’habitude, je l’apprends encore"
     wake: " ; quand vous vous levez d’habitude, je l’apprends encore"
     bed: " ; quand vous allez vous coucher d’habitude, je l’apprends encore"
@@ -3885,6 +3938,8 @@ when:
     dark_outside: "nuit dehors : soleil < {sun}° ou lux dehors < {lux}"
     close_sun: "fermé à soleil < {value}°, appris"
     open_sun: "ouvert à partir de soleil {value}°, appris"
+    too_warm: "trop chaud : à partir de {temp}"  # E6.7
+    screen_wind: "vent fort : à partir de la force 5, ou rafales à partir de la force 6 ; de nouveau déroulé après une demi-heure de temps calme et sec"  # E6.5
     sleep_bed: "qui est au lit : {names}"
     sleep_room: "qui est dans la pièce : {names}"
     wake_wait: "ouvert {minutes} min après que le lit ou la pièce est vide"
@@ -4204,7 +4259,20 @@ daily_words:
   # A sunscreen outside (E6.5): the first whatever Home Assistant calls it, the second only when it says nothing.
   awning: "store banne, store extérieur, stores extérieurs, auvent"
   sunscreen: "protection solaire, brise soleil, pare soleil"
+  not_a_sunscreen: "projecteur, projection, vidéoprojecteur, cinéma, home cinéma"  # a "screen" that comes down in the house to look at (E6.5)
   shutter: "volet, volets"  # "Rolluik luifel": the shutter at the canopy, when Home Assistant says so too (E6.5)
+  # What says how hard it blows and whether it rains now (E6.7), and the side of the house in a name.
+  wind_gust: "rafale, rafales"
+  not_now: "max, maximum, maximale, plus haute, moyen, moyenne, aujourd'hui, demain, prévision, prévue, record"
+  rain_sensor: "pluie, capteur de pluie, détecteur de pluie, précipitations"
+  side_north: "nord, côté nord"
+  side_north_east: "nord-est, nord est"
+  side_east: "est, côté est"
+  side_south_east: "sud-est, sud est"
+  side_south: "sud, côté sud"
+  side_south_west: "sud-ouest, sud ouest"
+  side_west: "ouest, côté ouest"
+  side_north_west: "nord-ouest, nord ouest"
   alarm_system: "système d'alarme, alarme intrusion, alarme maison, centrale d'alarme"  # a switch that works the alarm system: never off (E9.3)
   main_tap: "vanne d'eau, vanne de gaz, vanne principale, robinet principal, électrovanne"  # the main tap behind a switch: only ever closed (E9.2)
   lamp: "lampe, lumière, éclairage, luminaire, spot, spots, led, lustre, plafonnier, applique, néon, projecteur, ampoule, ampoules, réverbère, lanterne, guirlande, veilleuse, suspension, lampion"  # "Lamp bij de poort" is a lamp, no gate

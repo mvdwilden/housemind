@@ -39,6 +39,8 @@ from tests.test_speed import START, _stopwatch
 ROOT = Path(__file__).resolve().parents[1]
 RELAY = "switch.hall_relay"
 LDR = "sensor.living_ldr"
+# Which way of the sunscreen is in: what the demo house asks by itself (E6.5).
+SCREEN = "entity:cover.garden_awning:rolled_up"
 WARM, COOL = "sensor.living_warm", "sensor.living_cool"
 CONTACT = "binary_sensor.garage_relay_contact"
 KITCHEN, HALL = "binary_sensor.kitchen_contact", "binary_sensor.hall_contact"
@@ -131,7 +133,8 @@ async def test_a_plug_that_runs_two_hours_at_two_kilowatt_is_derived_without_ai(
     assert finding is not None and (finding.source, finding.status) == ("behaviour", "suggested")
     assert finding.value["role"] == "appliance_start" and finding.certainty == 0.8
     page = views.house_knowledge(hm, "nl")
-    assert to_confirm(page) == [] and [r["name"] for r in derived(page)] == ["Stekker van Emma"]
+    assert [r["id"] for r in to_confirm(page)] == [SCREEN]
+    assert [r["name"] for r in derived(page)] == ["Stekker van Emma"]
     row = derived(page)[0]
     assert row["why"] == (
         "Draaide 3 keer ongeveer 1,8 uur op ongeveer 2,1 kW. "
@@ -328,7 +331,7 @@ async def test_a_door_on_a_relay_and_a_light_on_a_presence_sensor_are_asked_and_
     assert hm.skills is not None and hm.world is not None
     page = views.house_knowledge(hm, "nl")
     rows = {r["id"].split(":")[1]: r for r in to_confirm(page) if r["source"] == "rules"}
-    assert set(rows) == {CONTACT, KITCHEN, LED}
+    assert set(rows) == {CONTACT, KITCHEN, LED, "cover.garden_awning"}
     assert rows[CONTACT]["what"] == "geen deur of raam van het huis"
     assert rows[KITCHEN]["what"] == "een deur of raam van het huis"
     assert rows[LED]["what"] == "een statuslampje van een apparaat, geen gewone lamp"
@@ -468,11 +471,13 @@ async def test_no_question_for_residents_for_the_page_s_levels_or_without_anythi
     await clock.advance(10 * 3600)
     await hm.tick()
     rows = to_confirm(views.house_knowledge(hm, "nl"))
-    assert [r["id"] for r in rows] == ["area:living:temperature"]  # on the page instead
+    # On the page instead.
+    assert [r["id"] for r in rows] == ["area:living:temperature", SCREEN]
     assert not [r for r in await hm.notifications() if "knowledge:" in str(r["topic"])]
     assert not [a for a in await hm.vesta_asks("demo-user-2", 2, False) if a["kind"] == "knowledge"]
     await hm.stop()
     plain, clock, _ha = await _start(tmp_path / "plain", level=2)
+    assert await plain.answer_knowledge(SCREEN, True)  # all it had to ask
     await clock.advance(10 * 3600)
     await plain.tick()
     assert to_confirm(views.house_knowledge(plain, "nl")) == []

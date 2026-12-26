@@ -172,5 +172,6 @@ states:
   "off": ["aus"]
   open: ["offen"]
   closed: ["zu"]
+  stopped: ["gestoppt"]
   locked: ["abgeschlossen"]
   unlocked: ["nicht abgeschlossen"]

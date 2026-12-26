@@ -189,6 +189,7 @@ from housemind.parts.labels import LabelsPart
 from housemind.parts.naming import NamingPart
 from housemind.parts.proof import ProofPart
 from housemind.parts.rules_follow import RulesFollowPart
+from housemind.parts.shading import ShadingPart
 from housemind.parts.switches import SwitchesPart
 from housemind.parts.testing import Play, Quarter, TestingPart, Try
 from housemind.parts.thinking import LEARN_SHOW, WAKE_SKILLS, Asked, Recent, ThinkingPart
@@ -214,7 +215,6 @@ from housemind.world.daylight_sense import seed as daylight_from_history
 from housemind.world.house_mode import HouseMode
 from housemind.world.shower import SETTING as SHOWER_SIGHT
 from housemind.world.shower import sight_from
-from housemind.world.weather import sources
 from housemind.world.world import World, WorldState
 
 _LOGGER = logging.getLogger(__name__)
@@ -346,6 +346,7 @@ class HouseMind(
     ProofPart,
     RulesFollowPart,
     SwitchesPart,
+    ShadingPart,
     HeatCoolPart,
     VestaPart,
     LabelsPart,
@@ -403,6 +404,7 @@ class HouseMind(
         self._water_night = WaterNight()  # water that runs away in the night (E9.27)
         self._rain_told: datetime | None = None  # rain and something open, last told (E9.28)
         self._hourly: tuple[datetime, list[dict[str, Any]]] | None = None
+        self._kept_shade: Any = None  # what HouseMind let out or shut itself, as kept (E6.5)
         self.gate: SafetyGate | None = None
         self.emergencies: EmergencyReactions | None = None
         # Every emergency sensor that is on now: the house is back to normal only when the
@@ -822,6 +824,7 @@ class HouseMind(
             ("who_left", self._restore_who_left),  # who may still be in (E3.36)
             ("hands", self._restore_hands),  # what people chose themselves (E4.17)
             ("curtains", self._restore_curtains),  # closed again today is closed (E6.1)
+            ("shade", self._restore_shade),  # the sunscreen it let out itself (E6.5)
             ("lamps", self._restore_lamps),  # when bedroom lamps went on (E3.46)
             ("showers", self._restore_shower_sight),  # which sensors see a shower (E3.37)
         ):
@@ -832,6 +835,7 @@ class HouseMind(
         self.vesta_explainer = Explainer(
             self.languages, self.model, self.learning, self.names, known=known
         )
+        self.explainer.screen_goes = self.vesta_explainer.screen_goes = self.screen_goes
         await self._start_part("history", lambda: history.load(self))
         await self.automations.load()
         await self.load_agreed()
@@ -2023,16 +2027,8 @@ class HouseMind(
             return False
         now = snapshot.now
         raining = rain.raining_now(states, self._briefing_weather)
-        if not raining:
-            if self._hourly is None or now - self._hourly[0] >= timedelta(minutes=30):
-                hours: list[dict[str, Any]] = []
-                for weather in sources(states, self._briefing_weather):
-                    hours = await self.ha.hourly_forecast(weather)
-                    if hours:
-                        break
-                self._hourly = (now, hours)
-            if not rain.rain_soon(self._hourly[1], now):
-                return False
+        if not raining and not rain.rain_soon(await self._hours_ahead(now), now):
+            return False
         topic = "maintenance:rain_open"
         if topic not in self._raised and (
             self._rain_told is None or now - self._rain_told >= rain.AGAIN_AFTER
@@ -3584,8 +3580,9 @@ class HouseMind(
                 continue
             await self._resolve(f"proposal:{other.id}")
             if approved and not other.facts.get("planned_for"):
+                before = self.world.states.get(other.entity_id) if self.world else None
                 also = await self.gate.submit(other.request(Layer.PERSON_ANSWER, now, user_id))
-                await self._record(also)
+                await self._record(also, before)
                 if not also.executed:
                     result["partly"] = True  # never "Gedaan." for what did not happen (P2-42)
         if answer in (Answer.ALWAYS, Answer.NEVER):
@@ -4347,6 +4344,7 @@ class HouseMind(
             label = labels.to_label.get(entity_id)
             if label is None:
                 continue
+            state = self.screen_seen(entity_id, state)
             if entity.domain == "binary_sensor":
                 if entity.device_class == "window" and state.state == "on":
                     rooms[room].setdefault("open", []).append(label)
@@ -4436,6 +4434,7 @@ class HouseMind(
         proposals = []
         refused: list[str] = []  # what the gate does not allow, honestly why (E10.18, B-233)
         for request in answer.suggestions:
+            request = self.screen_asked(request)
             decision = await self.gate.submit(replace(request, user_id=user_id))
             await self._record(decision)
             if decision.outcome is Outcome.PROPOSED:
@@ -4454,7 +4453,8 @@ class HouseMind(
             "section": answer.section,
             "reply": answer.reply,
             "choices": list(answer.choices),
-            "commands": list(answer.commands),  # done as the person's hand (E10.48)
+            # Done as the person's hand (E10.48).
+            "commands": [self.screen_asked(one) for one in answer.commands],
             "confirm_rule": self._rule_change(answer.rule_change, numbered, lang),
         }
 

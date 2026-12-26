@@ -33,7 +33,8 @@ KINDS = ("area", "entity", "automation")  # automation also stands for a script
 # entity's function (E3.11, design 51).
 # and whether a room is a small room with one door, where its door says who is in (E3.26);
 # and whether a cover without a kind is a curtain or a shutter (E3.2); and whether what Home
-# Assistant calls a lamp is one, and no door (E9.3).
+# Assistant calls a lamp is one, and no door (E9.3); and whether a sunscreen is rolled up when
+# Home Assistant calls it closed (E6.5).
 FIELDS = (
     "role",
     "summary",
@@ -47,6 +48,7 @@ FIELDS = (
     "detector",
     "lamp",
     "button",
+    "rolled_up",
 )
 DOUBTS = (
     "temperature",
@@ -57,7 +59,9 @@ DOUBTS = (
     "detector",
     "lamp",
     "button",
+    "rolled_up",
 )
+SEEN_OUTSIDE = frozenset({"rolled_up"})  # only somebody who looks can say: never asked of an AI
 SOURCES = ("ai", "behaviour", "rules", "person")
 SUGGESTED, CONFIRMED, REJECTED = "suggested", "confirmed", "rejected"
 STATUSES = (SUGGESTED, CONFIRMED, REJECTED)

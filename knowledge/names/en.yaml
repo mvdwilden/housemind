@@ -175,5 +175,6 @@ states:
   "off": ["off"]
   open: ["open"]
   closed: ["closed"]
+  stopped: ["stopped"]
   locked: ["locked"]
   unlocked: ["unlocked"]

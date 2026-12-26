@@ -29,8 +29,9 @@ PROPOSAL_LIFETIME = timedelta(minutes=15)
 ASK_AGAIN_STEPS = (timedelta(hours=3), timedelta(days=1), timedelta(days=7))
 MAX_NEW_PER_DAY = 12
 # What a "yes" carries along: the setting from before, such as a heat pump's preset before
-# its "away", to put back when someone is home again.
-KEPT_ON_YES = ("before", "stand")  # a stand stays in words after a yes (E5.14)
+# its "away", to put back when someone is home again; and which way a sunscreen or curtain went,
+# so that HouseMind knows it as its own (E6.5, E6.6).
+KEPT_ON_YES = ("before", "stand", "way")  # a stand stays in words after a yes (E5.14)
 SAME_NIGHT = timedelta(hours=12)
 
 

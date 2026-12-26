@@ -1,5 +1,14 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.6.2":
+  one: "HouseMind garde ta maison fraîche : les rideaux se ferment contre le soleil, et un store banne qui rentre toujours par vent et pluie."
+  list:
+    - "Fait-il trop chaud dans une pièce, le soleil y donne-t-il et n'y a-t-il personne ? Alors les rideaux ou les volets s'y ferment. Quand quelqu'un arrive ou quand le soleil est parti, ils se rouvrent."
+    - "Tes rideaux et volets sont-ils sur Autonome ? Alors HouseMind le fait tout de suite lui-même. Si tu ne le veux pas, désactive-le dans Cerveau › Prêt pour l'autonomie ?, à « fermer les rideaux contre la chaleur »."
+    - "As-tu un store banne ? HouseMind demande alors une fois quel côté est enroulé. Regarde dehors et choisis C'est juste ou Pas juste. D'ici là, il n'y touche pas."
+    - "Ensuite, le store sort quand il fait trop chaud à l'intérieur et que le soleil brille. Par vent fort, pluie, neige ou orage, il rentre toujours, même si c'est toi qui l'as sorti."
+    - "Si HouseMind ne sait pas quelle est la force du vent, un store ne sort jamais de lui-même. Un bulletin météo ou un capteur de vent dans Home Assistant suffit."
+    - "Si un store ne rentre pas par mauvais temps, les personnes à la maison reçoivent un message. Tu peux aussi dire à Vesta : « rentre le store »."
 "0.6.1":
   one: "Vesta peut maintenant parler avec une voix plus naturelle, avec une voix de Google Gemini. C'est toi qui choisis."
   list:

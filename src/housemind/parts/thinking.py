@@ -427,6 +427,7 @@ class ThinkingPart(Part):
             ("house_mode", lambda: self._remember_house_mode(snapshot)),
             ("hands", self._remember_hands),
             ("lamps", self._remember_lamps),
+            ("shade", lambda: self._hm._shade_round(snapshot)),  # E6.5
             ("who_left", self._remember_who_left),
             ("showers", self._remember_shower_sight),  # E3.37
             ("security_checks", lambda: self._security_checks(snapshot)),
@@ -712,8 +713,10 @@ class ThinkingPart(Part):
             await self._automation_switched(change)
         snapshot = self.world.snapshot(now)
         area = self.model.area_of(change.entity_id)
-        if not self._counts(change.entity_id):
-            area = None  # learned through its group, or left alone: nothing of its own (E3.29)
+        if not self._counts(change.entity_id) or self._hm.a_screen(change.entity_id):
+            # Learned through its group, or left alone: nothing of its own (E3.29); and how
+            # people work a sunscreen teaches nothing about the curtains (E6.5).
+            area = None
         self._test_touched(change)  # a hand on a device in a test: it stays so (E17.5)
         # Not while "Nog niet actief" (E13.4), nor on vacation (E3.40), nor a device in a test
         # (E17.10). Nor from a thermostat that changed at the wall: it stays as it is, but a valve
@@ -771,6 +774,7 @@ class ThinkingPart(Part):
                 self.skills.arrival_put_out(change.entity_id, now)
             await self._count_corrections(now)
         self._people_win(change, snapshot)
+        self._hm._shade_hand(change)
         if change.entity_id.startswith("person."):
             await self._refresh_people()  # who is home decides who gets a notification
             if (
@@ -1135,7 +1139,7 @@ class ThinkingPart(Part):
         """Pass one skill request through the gate, learning and proposals."""
         assert self.gate is not None and self.learning is not None
         now = self.clock.now()
-        if self.part_off(request) is not None:
+        if self.part_off(request) is not None and not self.gate.brings_back(request):
             return None  # its part is off: asleep, no thought, nothing learned (E4.3)
         if self._skips(request):
             return None  # lived-in owns this lamp tonight (E9.13), or asked a moment ago
@@ -1375,6 +1379,8 @@ class ThinkingPart(Part):
             del self.recent[old]
         if decision.executed and entity_id.startswith("climate."):
             await self._heat_cool_done(decision, previous)
+        if decision.executed and self.skills is not None and entity_id.startswith("cover."):
+            self.skills._shade.done(decision.request, previous, decision.at)
         if (
             decision.executed
             and self.skills is not None
@@ -1544,7 +1550,10 @@ class ThinkingPart(Part):
 
     def _start_conditions(self, request: ActionRequest, entity: Entity) -> str | None:
         """What a mower or robot vacuum needs at the moment it starts – from every source: a
-        rule, a person's yes, a proposal of the AI (QA 2, B-172)."""
+        rule, a person's yes, a proposal of the AI (QA 2, B-172) –, and a sunscreen before it
+        goes out (E6.5)."""
+        if entity.domain == "cover":  # a sunscreen, or a group with one in it
+            return self._hm._screen_waits(request)
         if request.action not in ("lawn_mower.start_mowing", "vacuum.start") or self.world is None:
             return None
         skill = "mower_when_dry" if request.action.startswith("lawn_mower") else "vacuum_when_away"

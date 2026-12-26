@@ -37,6 +37,7 @@ from housemind.brain.learning import (
 )
 from housemind.brain.levels import FELT, STANDS, between, nearest, stand_of
 from housemind.brain.rules import CATEGORIES, HouseRule, rule_text
+from housemind.brain.shade import SCREEN_KIND, too_warm_from
 from housemind.brain.skills import (
     ENTRY_WINDOW,
     PASS_WAIT,
@@ -76,6 +77,8 @@ CATEGORY = {
     "covers_close_dark": "close",
     "covers_close_sleep": "close",
     "covers_open_morning": "open",
+    "covers_shade": "close",
+    "sunscreen": "open",
     "heat_on_presence": "heat",
     "cool_on_presence": "heat",
     "keep_temperature": "heat",
@@ -970,6 +973,29 @@ class When:
         if sun is not None:
             value = self.hm.languages.number(self.lang, sun)
             said.note(lambda: self.t("when.detail.open_sun", value=value))
+
+    def _say_covers_shade(self, said: Said, area_id: str, params: dict[str, Any]) -> None:
+        """Curtains against the heat (E6.6); in a bedroom they stay shut for who comes in."""
+        self._covers(said, area_id)
+        if self.hm.area_roles.get(area_id, "other") in params.get("stay_shut_in", ()):
+            said.key = "covers_shade_stay"
+        self._too_warm(said, area_id, params)
+
+    def _say_sunscreen(self, said: Said, area_id: str, params: dict[str, Any]) -> None:
+        """The sunscreen outside (E6.5); without the answer which way is in it does not move."""
+        screens = self._devices(area_id, "cover", SCREEN_KIND)
+        said.devices = screens
+        said.fill["covers"] = self._things(screens, "covers", area_id)
+        if screens:
+            said.note(lambda: self.t("when.detail.devices", names=self._ha(screens)))
+        if any(e.entity_id not in self.skills.rolled_up for e in screens):
+            said.unknown.append(self.t("when.unknown.screen_side"))
+        self._too_warm(said, area_id, params)
+        said.note(lambda: self.t("when.detail.screen_wind"))
+
+    def _too_warm(self, said: Said, area_id: str, params: dict[str, Any]) -> None:
+        warm = too_warm_from(self.skills, area_id, params)
+        said.note(lambda: self.t("when.detail.too_warm", temp=self._temp(warm)))
 
     # -- climate ---------------------------------------------------------------------------
 

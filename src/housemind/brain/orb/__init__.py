@@ -93,6 +93,23 @@ class Orb:
     # -- understanding with the house ------------------------------------------------------
 
     def read(self, text: str, lang: str) -> Intent:
+        """What is asked, of which of this house's rooms and devices; a sunscreen has words of
+        its own for the way it goes (E6.5)."""
+        intent = self._read(text, lang)
+        screens = self.hands.screens_meant(intent, text, lang, self.understanding)
+        if not screens:
+            self.hands.beside_a_screen(intent, lang, self.understanding)
+            return intent
+        if intent.way is None or intent.value is None:  # "20 % omhoog" is that much further in
+            part = intent.said if intent.said and intent.said in text else text
+            said = text.replace(part, self.understanding.screen_way(part, lang), 1)
+            intent = intent if said == text else self._read(said, lang)
+        intent.entities, intent.kinds, intent.same = screens, [], False
+        if intent.unknown and not self.hands.but_screens(intent.unknown):
+            intent.unknown = None  # "roll up the sunshade": that is what it is called
+        return intent
+
+    def _read(self, text: str, lang: str) -> Intent:
         """The sentence's build, with the rooms, floors and devices of this house."""
         understanding = self.understanding
         names = " | ".join(normalise(e.name) for e in self.hm.knowing._candidates() if e.name)
@@ -648,6 +665,8 @@ class Orb:
         hm = self.hm
         first = steps[0]
         key = first.action.replace(".", "_")
+        if way := hm.screen_goes(first.entity_id, first.action):
+            key = f"screen_{way}"
         said, _, _ = self.words.names([s.entity_id for s in steps], lang)
         if value := self.words.value(first, lang):  # "op 18 °C zetten", "op 40% zetten"
             return str(hm.languages.text(lang, "ask.number_set_value", device=said, value=value))
@@ -706,6 +725,7 @@ class Orb:
                 if entity is None or state is None:
                     continue
                 now = seen(entity, state.state)
+                now = self.hands.as_said(leaf, now) if now is not None else None
                 if now is not None:
                     looked[leaf] = now
                 if now == asked and leaf not in found:
@@ -974,7 +994,7 @@ class Orb:
                     r.action,
                     dict(r.data),
                     self.hands.area_of(r.entity_id),
-                    _after(r.action, r.data),
+                    self.hands.as_said(r.entity_id, _after(r.action, r.data)),
                 )
                 for r in commands
                 if r.entity_id in hm.model.entities
@@ -983,11 +1003,15 @@ class Orb:
             if not steps:
                 thing, _, _ = self.words.names([r.entity_id for r in commands], lang)
                 return {"text": self.words.fact(lang, "orb_not_exposed", user_id, thing=thing)}
-            if self.hands.needs_yes(Intent(kind="do"), steps):
+            # A sunscreen into wind or rain was the AI's idea, not the person's word: ask (E6.5).
+            waits = self.hands.screen_waits(steps)
+            if waits or self.hands.needs_yes(Intent(kind="do"), steps):
                 token = secrets.token_urlsafe(8)
                 self.pending[token] = Pending(steps, user_id, channel, hm.clock.now())
                 doing = self._doing(steps, lang)
                 said = self.words.fact(lang, "orb_confirm", user_id, doing=doing, count=len(steps))
+                if waits:
+                    said = f"{t_(hm, lang, f'gate.reason.{waits}')} {said}"
                 return {"text": said, "confirm_do": token, "via_ai": True}
             done = await self._run(steps, lang, user_id, channel, memory)
             return {**done, "via_ai": True}

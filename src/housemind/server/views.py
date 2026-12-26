@@ -38,7 +38,14 @@ from housemind.brain.functions import (
     SWITCH_CHOICES,
     UNKNOWN,
 )
-from housemind.brain.house_knowledge import CONFIRMED, DOUBTS, REJECTED, SUGGESTED, Finding
+from housemind.brain.house_knowledge import (
+    CONFIRMED,
+    DOUBTS,
+    REJECTED,
+    SEEN_OUTSIDE,
+    SUGGESTED,
+    Finding,
+)
 from housemind.brain.levels import COLOURS, WAIT_MAX
 from housemind.brain.names import sentence_case
 from housemind.brain.notify import (
@@ -929,8 +936,8 @@ def _knowledge_row(hm: HouseMind, lang: str, finding: Finding) -> dict[str, Any]
     else:  # opening, status_led, one_door (E3.26), covering (E3.2), lamp (E9.3): yes or no
         yes = "yes" if value.get("yes") else "no"
         what, note = t(lang, f"ui.knowledge.what.{field}_{yes}"), ""
-    if field in DOUBTS:
-        note = t(lang, "ui.knowledge.doubt_note")
+    if field in DOUBTS:  # a sunscreen: nothing at all until somebody looked (E6.5)
+        note = "" if field in SEEN_OUTSIDE else t(lang, "ui.knowledge.doubt_note")
     out: dict[str, Any] = {
         "id": finding.key,
         "kind": finding.kind,

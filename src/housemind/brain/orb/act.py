@@ -14,6 +14,7 @@ from it and keeps off it for a while.
 
 from __future__ import annotations
 
+import re
 import secrets
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
@@ -23,7 +24,7 @@ from housemind.knowledge.words import has_word
 from housemind.safety.gate import ActionRequest, Decision, Layer, Outcome
 
 if TYPE_CHECKING:
-    from housemind.brain.orb.understand import Intent
+    from housemind.brain.orb.understand import Intent, Understanding
     from housemind.core.model import Entity
 
 # What Home Assistant gives Assist by default, when its own list cannot be read.
@@ -149,6 +150,7 @@ class Hands:
         if guarded and intent.action == "off":
             never -= guarded.unsure
         found: list[str] = []
+        screens: list[str] = []
         for kind in intent.kinds:
             for entity in model.entities.values():
                 if entity.entity_id in never or not self._usable(entity):
@@ -159,9 +161,113 @@ class Hands:
                     continue
                 steering = model.steered_by.get(entity.entity_id)
                 chosen = steering if steering and steering in model.entities else entity.entity_id
-                if chosen not in found and chosen not in named:
-                    found.append(chosen)
-        return named + sorted(found)
+                into = screens if self.hm.a_screen(chosen) else found
+                if chosen not in into and chosen not in named:
+                    into.append(chosen)
+        if (found or named) and intent.kind != "ask":
+            # "Alle gordijnen open", "alles dicht": a sunscreen only goes in with the rest, and
+            # only when somebody said which way that is (E6.5).
+            sides = self.hm.skills.rolled_up if self.hm.skills else {}
+            screens = [e for e in screens if intent.action == "close" and e in sides]
+        return named + sorted(found) + sorted(screens)
+
+    def screens_meant(
+        self, intent: Intent, text: str, lang: str, understanding: Understanding
+    ) -> list[str]:
+        """The sunscreens this sentence is about, when it is about nothing else (E6.5)."""
+        hm = self.hm
+        screens = [e for e in hm._screens() if self._usable(e)]
+        if not screens or set(intent.kinds) - {"cover"}:
+            return []
+        if self._other_kinds(intent.said or text, lang, understanding):
+            return []  # "doe de lamp bij het zonnescherm uit"
+        words = [w.removeprefix("*") for w in daily_words(hm.languages, "awning")]
+        # What says little – "screen", "canopy" – only in the language that is spoken: an English
+        # "screen" is a tablet on the wall.
+        broad = understanding.words(lang, "daily_words.sunscreen")
+        if intent.kinds and intent.entities:
+            if "cover" in understanding.kinds(self.but_screens(text), lang):
+                return []  # "het zonnescherm en de gordijnen"
+        if intent.entities:
+            out: dict[str, None] = {}
+            for entity_id in intent.entities:
+                for one in hm.model.groups.get(entity_id) or (entity_id,):
+                    if not hm.a_screen(one):
+                        return []
+                    out.setdefault(one)
+            return list(out)
+        if not has_word(text, words):
+            # "De zonwering", "le store": when nothing else here is called that.
+            named = [w for w in understanding.words(lang, "orb.kinds.cover") if has_word(text, [w])]
+            said = [w for w in broad if has_word(text, [w])]
+            said += [w for w in named if any(self._called(e, [w]) for e in screens)]
+            others = (
+                e
+                for e in hm.model.entities.values()
+                if e.domain == "cover" and not hm.a_screen(e.entity_id)
+            )
+            if not said or any(self._called(e, said) for e in others):
+                return []
+            rest = self.but_screens(understanding.screen_way(text, lang))
+            if intent.kind == "ask" and understanding.left(rest, lang):
+                return []  # "can I turn the text on the screen up?"
+        return sorted(e.entity_id for e in screens if self._in_place(e.entity_id, intent))
+
+    def _screen_words(self) -> list[str]:
+        listed = ("awning", "sunscreen")
+        words = {w.removeprefix("*") for k in listed for w in daily_words(self.hm.languages, k)}
+        return sorted(words, key=len, reverse=True)
+
+    def but_screens(self, text: str) -> str:
+        """The sentence without the words for a sunscreen."""
+        left = text.lower()
+        for word in self._screen_words():
+            left = re.sub(rf"{re.escape(word)}(?!\w)", " ", left)
+        return left.strip()
+
+    def _other_kinds(self, text: str, lang: str, understanding: Understanding) -> list[str]:
+        kinds = understanding.kinds(self.but_screens(text), lang)
+        return [kind for kind in kinds if kind != "cover"]
+
+    def beside_a_screen(self, intent: Intent, lang: str, understanding: Understanding) -> None:
+        """ "Doe de lamp bij het zonnescherm uit": the sunscreen says which lamp. With one there it
+        is that one; else she does not know which one is meant, and the sunscreen stays (E6.5)."""
+        if intent.kinds or not intent.entities or not all(map(self.hm.a_screen, intent.entities)):
+            return
+        kinds = self._other_kinds(intent.said, lang, understanding)
+        if not kinds:
+            return
+        areas = [a for e in intent.entities if (a := self.area_of(e)) is not None]
+        called = next((w for w in self._screen_words() if has_word(intent.said, [w])), None)
+        called = called or str(self.hm.names.device(intent.entities[0], lang))
+        intent.entities, intent.kinds = [], kinds
+        intent.areas = intent.areas or list(dict.fromkeys(areas))
+        if len(self.devices(intent)) != 1:
+            intent.unknown = called
+
+    def _called(self, entity: Entity, words: list[str]) -> bool:
+        return has_word(self.hm.model.words_of(entity), words)
+
+    def as_said(self, entity_id: str, state: str) -> str:
+        """How people say it stands: out is open and in is shut, also on a motor that has it the
+        other way round (E6.5)."""
+        skills = self.hm.skills
+        if skills is None or skills.rolled_up.get(entity_id) is not False:
+            return state
+        return {"open": "closed", "closed": "open"}.get(state, state)
+
+    def screen_waits(self, steps: list[Step]) -> str | None:
+        """Why the weather, or not knowing which way is in, keeps a sunscreen of these in."""
+        for one in steps:
+            if one.already or not one.entity_id.startswith("cover."):
+                continue
+            request = ActionRequest(
+                Layer.PLANNER, one.entity_id, one.action, dict(one.data), area_id=one.area_id
+            )
+            why: str | None = self.hm._screen_waits(request)
+            if why is not None:
+                return why
+        return None
 
     def perhaps_doors(self, intent: Intent) -> list[str]:
         """What a command for lamps leaves alone because it may as well be a door, until an
@@ -250,15 +356,23 @@ class Hands:
         if action == "on" and domain in ("scene", "script"):
             return make("turn_on", {}, "on", False)
         part = value is not None or action in ("warmer", "colder")  # "hoger": a part of it
-        if domain == "cover" and intent.way is not None and part and intent.unit != "°":
-            position = attrs.get("current_position")
-            if not entity.supported_features & SET_POSITION:
-                return None
-            if not isinstance(position, int | float):
-                position = 0 if now == "closed" else 100
-            part_pct = int(value) if value is not None else STEP_PCT
-            to = max(0, min(100, int(position) + (part_pct if intent.way == "up" else -part_pct)))
-            return make("set_cover_position", {"position": to}, "set", to == position)
+        screen = domain == "cover" and self.hm.a_screen(entity_id)
+        turned = screen and self.as_said(entity_id, "open") == "closed"  # 100 is in, on this one
+        further = intent.way is not None and part
+        if domain == "cover" and intent.unit != "°":
+            if further or (screen and intent.shut_by is not None):
+                position = attrs.get("current_position")
+                if not entity.supported_features & SET_POSITION:
+                    return None
+                if not isinstance(position, int | float):
+                    position = 0 if now == "closed" else 100
+                part_pct = int(value) if value is not None else STEP_PCT
+                opens = intent.way == "up"
+                if screen:  # up is in, and in is never further out (E6.5)
+                    part_pct = part_pct if intent.shut_by is None else int(intent.shut_by)
+                    opens = (intent.way == "down" and intent.shut_by is None) is not turned
+                to = max(0, min(100, int(position) + (part_pct if opens else -part_pct)))
+                return make("set_cover_position", {"position": to}, "set", to == position)
         if domain == "fan" and intent.way is not None and intent.unit != "°":
             speed = attrs.get("percentage")
             if not isinstance(speed, int | float):
@@ -270,7 +384,10 @@ class Hands:
             if action == "stop":
                 return make("stop_cover", {}, "stopped", False)
             after = "open" if action == "open" else "closed"
-            return make(f"{action}_cover", {}, after, now in (after, f"{action}ing"))
+            if self.as_said(entity_id, after) != after:  # out is 'closed' on this sunscreen
+                action = "close" if action == "open" else "open"
+            there = self.as_said(entity_id, after)
+            return make(f"{action}_cover", {}, after, now in (there, f"{action}ing"))
         if domain == "vacuum" and action in ("on", "off", "stop"):
             service = {"on": "start", "off": "return_to_base", "stop": "stop"}[action]
             return make(service, {}, action, False)
@@ -320,6 +437,7 @@ class Hands:
             if not entity.supported_features & SET_POSITION:
                 return None
             position = max(0, min(100, int(value)))
+            position = 100 - position if turned else position
             same = attrs.get("current_position") == position
             return make("set_cover_position", {"position": position}, "set", same)
         if domain == "fan" and action == "set" and value is not None:

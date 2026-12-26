@@ -1,7 +1,7 @@
 """A sunscreen outside is no curtain (E6.5, E3.2, E1.13; final audit, R3-P1-06). 0.5.0 asked "is
 this a curtain, a shutter or a sunscreen?" and after a yes let the sunscreen out in the morning,
-also in a storm. There is no rule for wind and rain yet, so HouseMind watches it and never moves it
-itself."""
+also in a storm. It has a rule of its own since (tests/test_sunscreen.py): it never goes with the
+curtains, and nothing moves it before somebody said which way is in."""
 
 from __future__ import annotations
 
@@ -51,9 +51,12 @@ def moves(hm: HouseMind) -> set[str]:
         *("Store banne", "Tenda da sole", "Toldo", "Markiza"),
     ],
 )
-async def test_a_sunscreen_is_never_moved(tmp_path: Path, name: str) -> None:
-    """Without a kind in Home Assistant: no question, and an earlier yes no longer counts."""
+async def test_a_sunscreen_never_goes_with_the_curtains(tmp_path: Path, name: str) -> None:
+    """Without a kind in Home Assistant: no question whether it is a curtain, and an earlier yes
+    no longer counts; which way is in is asked instead."""
     hm = await house(tmp_path, ("cover.unit", name, None), ("cover.curtain", "Gordijn 2", None))
+    assert hm.knowledge.get("entity", "cover.unit", "rolled_up") is not None
+    assert hm.knowledge.get("entity", "cover.curtain", "rolled_up") is None
     assert hm.knowledge.get("entity", "cover.unit", "covering") is None
     assert hm.knowledge.get("entity", "cover.curtain", "covering") is not None
     now = hm.clock.now()

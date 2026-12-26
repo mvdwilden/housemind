@@ -185,5 +185,6 @@ states:
   "off": ["uit"]
   open: ["open"]
   closed: ["dicht"]
+  stopped: ["gestopt"]
   locked: ["op slot"]
   unlocked: ["niet op slot"]

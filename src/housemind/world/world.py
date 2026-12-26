@@ -6,7 +6,7 @@ import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
 from housemind.core.model import Entity, HouseModel, Source, State, StateChange
@@ -31,8 +31,9 @@ from housemind.world.house_mode import (
 )
 from housemind.world.occupancy import OFFLINE, AreaOccupancy, OccupancyModel
 from housemind.world.shower import shower_sensors
+from housemind.world.sky import Sky, SkySensors, look
 from housemind.world.sleep import SleepView, SleepWatch
-from housemind.world.sun import elevation
+from housemind.world.sun import direction, elevation
 
 if TYPE_CHECKING:
     from housemind.brain.rhythm import Part
@@ -112,6 +113,9 @@ class WorldState:
     # taken for the pet, as they are when it is a person. None: nobody it can be. Only for the
     # light: the house mode, the alarm and the warnings go by ``occupancy``.
     perhaps: Mapping[str, AreaOccupancy] | None = None
+    # The sky over the house – wind, rain, where the sun stands (E6.5–E6.7). None: a house
+    # without sunscreen or curtains, or a day played back, of which nobody knows it.
+    sky: Sky | None = None
 
     def occupied(self, area_id: str | None) -> bool:
         info = self.occupancy.get(area_id) if area_id else None
@@ -181,6 +185,12 @@ class World:
     lux_skip: set[str] = field(default_factory=set)
     daylight: DaylightSense = field(default_factory=DaylightSense)
     camera_dark_words: tuple[str, ...] = ()
+    # What says how hard it blows, whether it rains and whether the sun shines (world/sky.py),
+    # set by the runtime for a house with something that keeps the sun out; the weather source
+    # the house goes by, and what that expects for the hours to come.
+    sky_sensors: SkySensors | None = None
+    weather: Callable[[], str | None] = field(default=lambda: None)
+    hours_ahead: list[dict[str, Any]] = field(default_factory=list)
     # Words for a device's own light in its name ("LED", "ring", "status"), from every language
     # file (daily_words.status_light).
     status_words: tuple[str, ...] = ()
@@ -936,6 +946,21 @@ class World:
             woke=self.woke,
             showers=self.occupancy.showers.rooms(now),
             perhaps=perhaps,
+            sky=self.sky(now, sun),
+        )
+
+    def sky(self, now: datetime, height: float | None = None) -> Sky | None:
+        """What it is like outside now (E6.7), for a house that has something to do with it."""
+        if self.sky_sensors is None:
+            return None
+        if height is None:
+            height = self._sun_elevation(now)
+        sun = self.states.get("sun.sun")
+        compass = sun.attributes.get("azimuth") if sun is not None else None
+        if not isinstance(compass, int | float):
+            compass = direction(*self.location, now) if self.location is not None else None
+        return look(
+            self.states, self.sky_sensors, self.weather(), height, compass, self.hours_ahead, now
         )
 
     def _move_mode(

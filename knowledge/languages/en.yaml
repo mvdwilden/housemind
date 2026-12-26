@@ -54,6 +54,11 @@ orb:
     down: "lower, down"
     to: "to" # right before a number: this is what it becomes
     by: "by" # right before a number: this much more or less
+    # A sunscreen goes in and out (E6.5). "… in": only where the sentence ends.
+    screen_in: "roll up, roll … up, rolled up, retract, retracted, bring … in, bring in, pull … in, pull in, take in, wind in, wind … in, put … in, draw … in, crank … in, crank in, raise, up, … in"
+    screen_out: "roll out, roll … out, roll down, put out, let out, extend, extended, unroll, lower, down, out"
+    screen_shut: "close"
+    screen_open: "open"
     # Words around a command that say nothing about which device it is.
     small: "the, a, an, in, of, for, at, by, and, or, with, just, now, please, me, my, our, us, here, there, it, this, that, these, those, them, room, floor, house, home, again, then, right, away, quickly, fully, completely, bit, little, very, so, too, also, both, vesta, housemind, hey, hi, hello, ok, okay, level, brightness, temperature, you, we, i, want, would, like, should, shall, must, be, is, are, get, let, have, thanks, thank, can, could, may, need, to, will, do, any, own, everyone, i'd, i’d, him, her, his, your, yours, some, all of, only, really, quite, back, one, ones, a little, straight, immediately, quick, over, does, im, i'm, i’m, let's, let’s, s, rooms, maybe, perhaps, possibly, we're, we’re, gonna, go, much, buddy, dear, darling, honey, mate, um, uh, er, already, hey there, as well"
     and: "and, but, then"  # between two things in one sentence
@@ -1641,6 +1646,7 @@ ui:
       lamp: "Lamp or door"
       detector: "Emergency detector"
       button: "Button or sensor"  # E4.20
+      rolled_up: "Awning"  # E6.5
       function: "What it is"
       one_door: "Small room with one door"  # E3.26
     room_note: "The kind of a room decides what HouseMind does there. That is why it only counts after That's right."
@@ -1752,6 +1758,8 @@ ui:
       detector_no: "no detector for smoke, gas or water"
       button_yes: "a button or switch you press"
       button_no: "no button or switch"
+      rolled_up_yes: "rolled up when Home Assistant says ‘closed’"  # E6.5
+      rolled_up_no: "let out when Home Assistant says ‘closed’"
       status_led_yes: "a device's status light, not a real lamp"
       status_led_no: "a real lamp"
       one_door_yes: "yes: you go in and shut the door behind you, as with a toilet"  # E3.26
@@ -1774,6 +1782,8 @@ ui:
       detector_no: "You said this is no detector for smoke, gas or water. HouseMind does nothing with it."
       button_yes: "Home Assistant does not say what this is, and it starts an automation the way a button on the wall does. Until you say ‘That's right’ or ‘Not right’, that automation stays on and HouseMind leaves those devices alone."
       button_no: "You said this is no button or switch. HouseMind treats it as an ordinary sensor."
+      rolled_up_yes: "On most motors ‘closed’ is rolled up, on some it is let out. Take a look outside. Until you answer, HouseMind leaves this awning alone. Is it no awning? Then choose ‘Leave alone’ at Devices."  # E6.5
+      rolled_up_no: "You said that ‘closed’ means let out for this awning. HouseMind goes by that."
       status_led_yes: "This light is on a device that sees movement or listens. The rules take it for a status light."
       status_led_no: "This light is on a device that sees movement or listens, but its name does not say it is a status light. The rules take it for a real lamp."
       one_door_yes: "Nothing here sees people, but there is one door, and it is a toilet or bathroom. If it is a small room with one door, I see from the door whether someone is in: shut after going in is someone in, open and shut again is gone."  # E3.26
@@ -2649,6 +2659,10 @@ gate:
     no_area: "I do not know which room this device works in, so not whether someone is there."
     someone_outside: "Someone is outside."
     raining: "It is raining, or I do not know the weather."
+    screen_side: "I do not know yet which way this awning is rolled up. I ask that first."  # E6.5
+    screen_wind_unknown: "I do not know how hard the wind blows now. Then I do not let an awning out."
+    screen_wind: "The wind is too strong for the awning."
+    screen_wet: "It is raining or snowing. Then the awning stays in."
     device_did_not_respond: The device did not respond.
     overtaken: "Something came first: someone operated it, or there was something newer or more urgent."
     device_unreachable: "The device is out of reach right now."
@@ -2888,6 +2902,8 @@ action:
   switch_turn_off: "turned off {device}"
   cover_close_cover: "closed {device}"
   cover_open_cover: "opened {device}"
+  screen_in: "rolled up {device}"  # E6.5
+  screen_out: "rolled out {device}"
   cover_set_cover_position: "moved {device}"
   climate_set_temperature: "set {device} to {temperature}"
   climate_preset_away: "set {device} to away"
@@ -2952,6 +2968,21 @@ reason:
   covers_open_wake_nobody: "it is morning and nobody slept here last night"
   covers_open_wake_away: "everyone is out and it is light"
   covers_open_wake_learned: "you usually open them here around this time"
+  covers_shade: "it is too warm in the {area}, the sun is on it and nobody is there"  # E6.6
+  covers_shade_someone: "someone came into the {area}"
+  covers_shade_sun: "the sun is no longer on it"
+  covers_shade_cool: "it is cool enough again in the {area}"
+  covers_shade_wind: "the wind is strong"
+  sunscreen: "it is too warm and the sun shines"  # E6.5
+  sunscreen_storm: "there is a storm"
+  sunscreen_wind: "the wind is strong"
+  sunscreen_wet: "it is raining or snowing"
+  sunscreen_soon: "rain or strong wind comes within the hour"
+  sunscreen_unknown: "I no longer know how hard the wind blows"
+  sunscreen_night: "the house goes to sleep"
+  sunscreen_vacation: "you are on holiday"
+  sunscreen_sun: "the sun is no longer on it"
+  sunscreen_cool: "it is cool enough again"
   heat_on_presence: "someone is home"
   heat_on_presence_reach: "the {area} is not warm enough yet; the thermostat measures warmer than the room itself"
   heat_on_presence_ease: "the {area} got warmer than needed"
@@ -3037,6 +3068,8 @@ notify:
     detector: "Is {name} {what}? Home Assistant does not say what kind it is. Until you say yes, I do nothing when it goes off."
     button_yes: "Is {name} a button or switch you press? It starts {names}. If it is a button, that stays as it is and it always works."  # E4.20
     button_no: "I think {name} is no button or switch you press. Is that correct? It starts {names}."
+    rolled_up_yes: "Is {name} rolled up when Home Assistant says ‘closed’? Take a look outside: on some motors it is the other way round. Until you answer, I leave it alone."  # E6.5
+    rolled_up_no: "Is {name} let out when Home Assistant says ‘closed’? Take a look outside. Until you answer, I leave it alone."
     status_led: "Is {name} the status light of a device, and not a real lamp?"
     one_door: "Is {area} a small room with one door, which you go into and shut the door behind you, such as a toilet?"  # E3.26
     function: "I think {name} is: {what}. Is that right?"
@@ -3119,6 +3152,9 @@ notify:
       other: "It is raining, and {open} are open."
     problem: "{device} reports a fault ({value}). Check the device or its app to see what is wrong."  # E9.29
     problem_danger: "{device} reports a dangerous fault ({value}), such as overheating or overload. Look at it as soon as possible and unplug it if needed."  # E9.29
+  sunscreen_out:  # E6.5
+    wind: "The wind is strong and {device} is still out. Bring it in, or look what is wrong."
+    wet: "It is raining or snowing and {device} is still out. Bring it in, or look what is wrong."
   tidy:  # Check-up, only for administrators (E14.2, B-246)
     backup_old: "There has been no new backup of Home Assistant for {count} days. Without a backup you lose your settings when something breaks."
     backup_none: "I see no backup of Home Assistant. Without a backup you lose your settings when something breaks."
@@ -3357,6 +3393,8 @@ ask:
   switch_turn_off: "turn off {device}"
   cover_close_cover: "close {device}"
   cover_open_cover: "open {device}"
+  screen_in: "roll up {device}"  # E6.5
+  screen_out: "roll out {device}"
   climate_set_temperature: "set {device} to {temperature}"
   climate_preset_away: "set {device} to away"
   climate_preset_back: "set {device} back to its usual mode"
@@ -3628,6 +3666,8 @@ skills:
   covers_close_dark: closing the curtains at dusk
   covers_open_morning: opening the curtains in the morning
   covers_open_wake: opening the curtains when you get up
+  covers_shade: closing the curtains against the heat  # E6.6
+  sunscreen: awning against the heat  # E6.5
   heat_on_presence: heating when someone is home
   cool_on_presence: cooling when someone is home
   keep_temperature: reaching the temperature you set
@@ -3718,6 +3758,18 @@ when:
     do: "I open {covers} {moment}"
     ask: "I ask whether I may open {covers} {moment}"
     would: "I would open {covers} {moment}"
+  covers_shade:  # E6.6
+    do: "I close {covers} when it is too warm there, the sun is on it and nobody is there, and open again when someone comes or the sun is gone"
+    ask: "I ask whether I may close {covers} when it is too warm there, the sun is on it and nobody is there; after that I open them again myself"
+    would: "I would close {covers} when it is too warm there, the sun is on it and nobody is there, and open again after that"
+  covers_shade_stay:  # a bedroom stays shut for who comes in
+    do: "I close {covers} when it is too warm there, the sun is on it and nobody is there, and open again when the sun is gone"
+    ask: "I ask whether I may close {covers} when it is too warm there, the sun is on it and nobody is there; after that I open them again myself"
+    would: "I would close {covers} when it is too warm there, the sun is on it and nobody is there, and open again after that"
+  sunscreen:  # E6.5
+    do: "I let out {covers} when it is too warm and the sun shines, and always bring it in at strong wind, rain or snow"
+    ask: "I ask whether I may let out {covers} when it is too warm and the sun shines; what I let out, I bring in again myself at strong wind, rain or snow"
+    would: "I would let out {covers} when it is too warm and the sun shines, and bring it in at strong wind, rain or snow"
   heat_on_presence:
     do: "I set {heating} to {temp} when someone is home and awake"
     ask: "I ask whether I may set {heating} to {temp} when someone is home and awake"
@@ -3843,6 +3895,7 @@ when:
     mower: "the robot mower"
     fridge: "the fridge door"
   unknown:
+    screen_side: "; first I want an administrator to tell me which way it is rolled up"  # E6.5
     lamps: "; which lights you usually use, I am still learning"
     wake: "; when you usually get up, I am still learning"
     bed: "; when you usually go to bed, I am still learning"
@@ -3885,6 +3938,8 @@ when:
     dark_outside: "dark outside: sun < {sun}° or outdoor lux < {lux}"
     close_sun: "closed at sun < {value}°, learned"
     open_sun: "open from sun {value}°, learned"
+    too_warm: "too warm: from {temp}"  # E6.7
+    screen_wind: "strong wind: from force 5, or gusts from force 6; out again after half an hour of calm and dry weather"  # E6.5
     sleep_bed: "who is in bed: {names}"
     sleep_room: "who is in the room: {names}"
     wake_wait: "open {minutes} min after the bed or the room is empty"
@@ -4204,7 +4259,20 @@ daily_words:
   # A sunscreen outside (E6.5): the first whatever Home Assistant calls it, the second only when it says nothing.
   awning: "awning, retractable canopy, patio canopy"
   sunscreen: "sunscreen, sun screen, sunshade, sun shade, solar screen, canopy"
+  not_a_sunscreen: "projector, projection, cinema, movie, home theater, home theatre"  # a "screen" that comes down in the house to look at (E6.5)
   shutter: "roller shutter, roller shutters, shutter, shutters"  # "Rolluik luifel": the shutter at the canopy, when Home Assistant says so too (E6.5)
+  # What says how hard it blows and whether it rains now (E6.7), and the side of the house in a name.
+  wind_gust: "gust, gusts, wind gust, wind gusts"
+  not_now: "max, maximum, highest, average, avg, mean, today, yesterday, tomorrow, forecast, expected, record"
+  rain_sensor: "rain, raining, rain sensor, rain detector, precipitation"
+  side_north: "north, north side, northern"
+  side_north_east: "northeast, north east, north-east"
+  side_east: "east, east side, eastern"
+  side_south_east: "southeast, south east, south-east"
+  side_south: "south, south side, southern"
+  side_south_west: "southwest, south west, south-west"
+  side_west: "west, west side, western"
+  side_north_west: "northwest, north west, north-west"
   alarm_system: "alarm system, burglar alarm, intruder alarm, house alarm, home alarm"  # a switch that works the alarm system: never off (E9.3)
   main_tap: "main valve, water valve, gas valve, water shutoff, gas shutoff, main tap, stopcock"  # the main tap behind a switch: only ever closed (E9.2)
   lamp: "lamp, light, lighting, spot, spots, led, chandelier, lantern, sconce, bulb, bulbs, neon, luminaire, downlight, floodlight, fluorescent, light fixture"  # "Lamp bij de poort" is a lamp, no gate

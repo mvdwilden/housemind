@@ -166,5 +166,6 @@ states:
   "off": ["éteint", "éteinte", "éteints", "éteintes"]
   open: ["ouvert", "ouverte", "ouverts", "ouvertes"]
   closed: ["fermé", "fermée", "fermés", "fermées"]
+  stopped: ["arrêté", "arrêtée", "arrêtés", "arrêtées"]
   locked: ["verrouillé", "verrouillée", "verrouillés", "verrouillées"]
   unlocked: ["déverrouillé", "déverrouillée", "déverrouillés", "déverrouillées"]

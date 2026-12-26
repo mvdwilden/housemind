@@ -89,7 +89,8 @@ question to an AI is in the Logbook on Expert, word for word.
 - Works from Home Assistant 2026.4, on amd64 and aarch64.
 - Four languages: English, Dutch, German and French. A fifth is a file, but has not been tried
   by a native speaker yet. Rooms and doors are recognised in more languages.
-- Awnings and sun screens are not moved for shade.
+- An awning moves by itself only after an administrator said once which way is rolled up, and only
+  where the house knows how hard the wind blows.
 - Prices that Home Assistant only gives through an action were tried with copies of five
   integrations, not with the real ones.
 - Home battery and car are shown, not controlled.

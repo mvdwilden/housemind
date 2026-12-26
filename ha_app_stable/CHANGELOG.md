@@ -13,6 +13,17 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.6.2 – 26-12-2026
+
+HouseMind keeps your home cool: curtains shut against the sun, and an awning that always goes in at wind and rain.
+
+- Is a room too warm, is the sun on it and is nobody there? Then the curtains or shutters there close. When someone comes in or the sun is gone, they open again.
+- Are window coverings on Autonomous with you? Then HouseMind does this itself at once. If you do not want that, switch it off in Brain › Ready for autonomy?, at ‘closing the curtains against the heat’.
+- Do you have an awning? Then HouseMind asks once which way is rolled up. Take a look outside and choose That's right or Not right. Until then it leaves the awning alone.
+- After that the awning goes out when it is too warm inside and the sun shines. In strong wind, rain, snow or a thunderstorm it always goes in, also when you let it out.
+- If HouseMind does not know how hard the wind blows, an awning never goes out by itself. A weather report or a wind sensor in Home Assistant is enough.
+- If an awning does not come in when the weather is bad, whoever is home gets a message. You can also tell Vesta: ‘bring in the awning’.
+
 ## 0.6.1 – 26-12-2026
 
 Vesta can now speak with a more natural voice, with a voice from Google Gemini. It is your choice.

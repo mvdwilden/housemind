@@ -62,6 +62,7 @@ from housemind.brain.house_knowledge import (
     CONFIRMED,
     DOUBTS,
     REJECTED,
+    SEEN_OUTSIDE,
     SUGGESTED,
     Finding,
     HouseKnowledge,
@@ -292,6 +293,7 @@ class UnderstandingPart(Part):
             self.skills.forget()  # a lamp more or less: each room's devices again
         self._index_functions()
         self._sort_boxes()
+        self._hm._sort_shade()
 
     def _sort_boxes(self) -> None:
         """The small rooms with one door an administrator confirmed (E3.26): their door says
@@ -1076,6 +1078,9 @@ class UnderstandingPart(Part):
         # A cover Home Assistant does not know the kind of: a curtain, or perhaps a gate?
         for entity_id, yes in self.covering_doubts().items():
             found.append(("entity", entity_id, "covering", {"yes": yes}))
+        # A sunscreen: is 'closed' rolled up? Without an answer it never moves by itself (E6.5).
+        for entity_id in self._hm.screen_doubts():
+            found.append(("entity", entity_id, "rolled_up", {"yes": True}))
         # A lamp that may as well be a door: left alone until someone or its use says so (E9.3).
         for entity_id in self.lamp_doubts():
             found.append(("entity", entity_id, "lamp", {"yes": True}))
@@ -1112,6 +1117,7 @@ class UnderstandingPart(Part):
             f
             for f in self._to_confirm()
             if f.field in DOUBTS
+            and f.field not in SEEN_OUTSIDE  # to be looked at, not to be guessed
             and (f.source == "rules" or (f.source == "ai" and not f.value.get("named")))
             and f.key not in unsure
         ][:PER_QUESTION]
@@ -1448,7 +1454,7 @@ class UnderstandingPart(Part):
         if finding.field == "role":
             what = {"t": f"ui.knowledge.is.{finding.value.get('role')}"}
             return "notify.knowledge.switch", {"device": name, "what": what}
-        if finding.field in ("opening", "covering", "lamp"):
+        if finding.field in ("opening", "covering", "lamp", "rolled_up"):
             yes = "yes" if finding.value.get("yes") else "no"
             return f"notify.knowledge.{finding.field}_{yes}", {"name": name}
         if finding.field == "button":
@@ -1520,6 +1526,8 @@ class UnderstandingPart(Part):
             )
         if finding.kind == "entity" and finding.field == "lamp":
             return finding.subject in self.lamp_doubts()  # its use may have said it by now
+        if finding.kind == "entity" and finding.field == "rolled_up":
+            return finding.subject in self._hm.screen_doubts()
         if finding.kind == "entity" and finding.field == "button":
             return finding.subject in self._hm.button_doubts()  # its automation may have gone
         if finding.kind == "entity":

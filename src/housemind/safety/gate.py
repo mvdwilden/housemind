@@ -189,8 +189,12 @@ class GateState:
     part_of: Callable[[ActionRequest], str | None] = field(default=lambda request: None)
     # Under which names a pause of the request's part is kept (E4.33).
     pause_keys: Callable[[ActionRequest], tuple[str, ...]] = field(default=lambda request: ())
+    # What HouseMind let out or shut itself against the sun (E6.5, E6.6): bringing that back
+    # needs no new yes, and a sunscreen comes in also while HouseMind pauses.
+    put_out: Callable[[str], bool] = field(default=lambda entity_id: False)
     # What a device needs at the moment it starts, whoever asks (QA 2, B-172): a mower only
-    # with nobody outside, no rain and in its hours; a robot vacuum in its hours.
+    # with nobody outside, no rain and in its hours; a robot vacuum in its hours; a sunscreen
+    # before it goes out: little wind, no rain (E6.5).
     conditions: Callable[[ActionRequest, Entity], str | None] = field(
         default=lambda request, entity: None
     )
@@ -665,7 +669,8 @@ class SafetyGate:
             # maximum current is no "charging current"), unless house knowledge gave it a
             # role – a home battery's work mode is often a setting.
             return deny("2_allowed", "not_allowed")
-        exempt = request.layer in _PEOPLE_EXEMPT
+        exempt = request.layer in _PEOPLE_EXEMPT or self.brings_back(request)
+        rolls_in = request.skill == "sunscreen" and request.facts.get("way") == "in"
         if hand and self.state.inactive:
             return deny("3_now", "inactive")
         if not exempt and not hand:  # a pause, a part off, people win, a house rule: HouseMind's
@@ -698,6 +703,7 @@ class SafetyGate:
                     or (coming_in and one in self.state.come_in)
                     or bool(request.facts.get("day_rhythm"))
                     or goodnight
+                    or rolls_in  # wind and rain go before the hand; the rule counts it (E6.5)
                 )
                 if (
                     win_until is not None
@@ -761,7 +767,7 @@ class SafetyGate:
             return Decision(request, Outcome.PROPOSED, None, step, tuple(checks), now)
 
         # 5. Sensible
-        if not exempt and not hand:  # a person may switch as often as a wall switch
+        if not (exempt or hand or rolls_in):  # a person may switch as often as a wall switch
             last = self._last_change.get(entity.entity_id)
             gap = kind.min_interval_s
             if entity.platform in self.state.flash:
@@ -925,6 +931,14 @@ class SafetyGate:
         step = Step.AUTONOMOUS if result.ok else None
         return Decision(request, outcome, why, step, tuple(checks), now)
 
+    def brings_back(self, request: ActionRequest) -> bool:
+        """The sunscreen HouseMind let out itself goes in again (E6.5): like giving back, no
+        pause, part that is off, house rule or lower step leaves it out in the wind."""
+        return request.skill == "sunscreen" and self._own_end(request)
+
+    def _own_end(self, request: ActionRequest) -> bool:
+        return bool(request.facts.get("own_end")) and self.state.put_out(request.entity_id)
+
     def _quarter(self, request: ActionRequest, now: datetime) -> int | None:
         """The testkwartier this everyday request falls in, if any (E17.8)."""
         if not self.state.tests or request.area_id is None or request.layer not in _EVERYDAY:
@@ -967,6 +981,8 @@ class SafetyGate:
         catalogue_max = min(caps)
         if request.layer is Layer.PERSON:
             return Step.AUTONOMOUS  # the hand (E10.44): the fixed limits held before
+        if self._own_end(request):
+            return Step.AUTONOMOUS  # the yes was for this end too (E6.5, E6.6)
         if request.layer in (Layer.PERSON_ANSWER, Layer.RESTORE, Layer.TEST):
             # A person's "Do it" may execute what HouseMind may at least propose; so may an
             # administrator's test (B-390).

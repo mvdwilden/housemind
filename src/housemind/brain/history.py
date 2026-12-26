@@ -264,8 +264,10 @@ class Replay:
         snapshot = self.world.snapshot(now)
         left_room = self.hm._left_room(moved, snapshot)
         self._automation(change, old, now, left_room)
-        # Learned through its group, or left alone: nothing of its own, as live (E3.29).
-        area = self.hm.model.area_of(eid) if self.hm._counts(eid) else None
+        # Learned through its group, or left alone: nothing of its own, as live (E3.29); nor a
+        # sunscreen, that says nothing about the curtains (E6.5).
+        counts = self.hm._counts(eid) and not self.hm.a_screen(eid)
+        area = self.hm.model.area_of(eid) if counts else None
         results = self.learning.observe(
             moved,
             area.id if area else None,

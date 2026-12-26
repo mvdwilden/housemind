@@ -19,8 +19,19 @@ def elevation(latitude: float, longitude: float, when: datetime) -> float:
     return height + _refraction(height)
 
 
-def _height(latitude: float, longitude: float, when: datetime) -> float:
-    """The true height of the middle of the sun, without what the atmosphere does to it."""
+def direction(latitude: float, longitude: float, when: datetime) -> float:
+    """Where the sun stands on the compass at that moment: 0 north, 90 east, 180 south (E6.7)."""
+    declination, hour_angle = _place(longitude, when)
+    lat = math.radians(latitude)
+    east = -math.cos(declination) * math.sin(hour_angle)
+    north = math.sin(declination) * math.cos(lat) - math.cos(declination) * math.sin(
+        lat
+    ) * math.cos(hour_angle)
+    return math.degrees(math.atan2(east, north)) % 360
+
+
+def _place(longitude: float, when: datetime) -> tuple[float, float]:
+    """The sun's declination, and its hour angle seen from this longitude, in radians."""
     moment = when.astimezone(UTC)
     days = (moment - datetime(2000, 1, 1, 12, tzinfo=UTC)).total_seconds() / 86400.0
     mean_longitude = (280.460 + 0.9856474 * days) % 360
@@ -34,7 +45,12 @@ def _height(latitude: float, longitude: float, when: datetime) -> float:
         math.atan2(math.cos(obliquity) * math.sin(ecliptic), math.cos(ecliptic))
     )
     sidereal = (280.46061837 + 360.98564736629 * days + longitude) % 360
-    hour_angle = math.radians((sidereal - right_ascension) % 360)
+    return declination, math.radians((sidereal - right_ascension) % 360)
+
+
+def _height(latitude: float, longitude: float, when: datetime) -> float:
+    """The true height of the middle of the sun, without what the atmosphere does to it."""
+    declination, hour_angle = _place(longitude, when)
     lat = math.radians(latitude)
     sine = math.sin(lat) * math.sin(declination) + math.cos(lat) * math.cos(declination) * math.cos(
         hour_angle

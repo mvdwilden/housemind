@@ -1,5 +1,14 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.6.2":
+  one: "HouseMind houdt je huis koel: gordijnen dicht tegen de zon, en een zonnescherm dat bij wind en regen altijd ingaat."
+  list:
+    - "Is een kamer te warm, staat de zon erop en is er niemand? Dan gaan de gordijnen of rolluiken daar dicht. Komt er iemand of is de zon weg, dan gaan ze weer open."
+    - "Staat raambekleding bij jou op Autonoom, dan doet HouseMind dit meteen zelf. Wil je dat niet, zet het dan uit in Brein › Klaar voor autonomie?, bij ‘gordijnen dicht tegen de warmte’."
+    - "Heb je een zonnescherm? Dan vraagt HouseMind één keer welke kant opgerold is. Kijk even naar buiten en kies Klopt of Klopt niet. Tot die tijd blijft het van het scherm af."
+    - "Daarna gaat het scherm uit als het binnen te warm is en de zon schijnt. Bij harde wind, regen, sneeuw of onweer gaat het altijd in, ook als jij het uitdeed."
+    - "Weet HouseMind niet hoe hard het waait, dan gaat een zonnescherm nooit vanzelf uit. Een weerbericht of een windsensor in Home Assistant is genoeg."
+    - "Komt een scherm bij slecht weer niet in, dan krijgt wie thuis is een bericht. Je kunt ook tegen Vesta zeggen: ‘haal het zonnescherm in’."
 "0.6.1":
   one: "Vesta kan nu met een natuurlijkere stem praten, met een stem van Google Gemini. Je kiest het zelf."
   list:

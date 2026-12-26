@@ -21,15 +21,27 @@ from housemind.brain.daylight import DaylightBook
 from housemind.brain.learning import HOLD_MAX, HOLD_MIN
 from housemind.brain.levels import FELT, STANDS, LightLevels, colour_now, nearest, stand_of
 from housemind.brain.room_temps import RoomTemps, Temps, half
+from housemind.brain.shade import (
+    CURTAINS,
+    FOR_WHO_COMES,
+    OUT,
+    SCREEN,
+    SCREEN_KIND,
+    Shade,
+    curtains,
+    sunscreens,
+)
 from housemind.core.model import Entity, HouseModel, State, daypart
 from housemind.knowledge.catalog import Catalog, DeviceKind
 from housemind.knowledge.matcher import recognise
 from housemind.knowledge.reading import forgiving, read_yaml
 from housemind.knowledge.roles import EntityRole, entity_role
+from housemind.knowledge.words import has_word
 from housemind.safety.gate import ActionRequest, Layer
 from housemind.world.climate import within
 from housemind.world.house_mode import HouseMode
 from housemind.world.occupancy import HAND_MOMENT_S
+from housemind.world.sky import side_of
 from housemind.world.world import WorldState
 
 
@@ -264,6 +276,8 @@ ROOM_DEVICES: dict[str, tuple[str, str]] = {
     "climate": ("climate", ""),
     "air": ("fan", ""),
 }
+# A rule on another kind of device than its part has mostly.
+RULE_KINDS = {SCREEN: SCREEN_KIND}
 # What a rule may need the room to measure as well (``needs`` in the skills knowledge).
 MEASURES: dict[str, tuple[str, frozenset[str]]] = {
     "humidity": ("sensor", frozenset({"humidity"})),
@@ -384,6 +398,25 @@ class SkillEngine:
     # Temperaturen per ruimte (E7.2): what an administrator set for a room goes first.
     room_temps: dict[str, RoomTemps] = field(default_factory=dict)
     _air_on: set[str] = field(default_factory=set)
+    # Keeping the sun out (E6.5–E6.7, brain/shade.py): which way is in per sunscreen, as somebody
+    # said it (True: 'closed' is rolled up); how warm a room is; whether anything says how hard
+    # it blows; and the words for a side of the compass in a name.
+    rolled_up: dict[str, bool] = field(default_factory=dict)
+    room_warmth: Callable[[str, dict[str, State]], float | None] = field(
+        default=lambda area_id, states: None
+    )
+    warmth_known: Callable[[str], bool] = field(default=lambda area_id: False)
+    wind_known: Callable[[], bool] = field(default=lambda: False)
+    side_words: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    # A cover called a screen may hang outside, whatever Home Assistant calls it; the doors
+    # people leave by; and whether the gate lets this through now by itself.
+    screen_words: tuple[str, ...] = ()
+    doors: Callable[[], frozenset[str]] = field(default=lambda: frozenset())
+    lets_through: Callable[[ActionRequest], bool] = field(default=lambda request: True)
+    # … or would, were it not that the device moved a moment ago: this rule is at work here.
+    does_itself: Callable[[ActionRequest], bool] = field(default=lambda request: True)
+    _sides: dict[str, float | None] = field(default_factory=dict)
+    _shade: Shade = field(default_factory=Shade)
     # Sleeping and waking up (E3.46): today's wake-up time (with "alarm" or "usual") and
     # tonight's usual bedtime, from the rhythm. Without a clear rhythm they give None.
     wake_at: Callable[[WorldState], tuple[datetime, str] | None] = field(default=lambda world: None)
@@ -424,6 +457,7 @@ class SkillEngine:
         self.possible_cache = None
         self.follow_cache = None
         self._entrance.clear()
+        self._sides.clear()
 
     def usual_lights(self, area_id: str) -> set[str] | None:
         """The lamps people use here, as HouseMind addresses them (E3.29): a group that steers
@@ -484,6 +518,7 @@ class SkillEngine:
         if cached is not None:
             return list(cached)
         device = PART_DEVICES.get(str(self.params.get(skill, {}).get("domain")))
+        only = self._works_on(skill)[1] if device == "cover" else ""
         found = []
         for entity in self.model.in_area(area_id):
             if entity_role(entity) is not EntityRole.MAIN:
@@ -495,11 +530,59 @@ class SkillEngine:
             kind = self._kind(entity)
             if kind is None or not kind.actions:
                 continue
-            if skill in kind.skills or acts_as(entity, kind) == device:
+            if skill in kind.skills or (
+                acts_as(entity, kind) == device and kind.key.startswith(only)
+            ):
                 found.append(entity)
         if self.entity_cache is not None:
             self.entity_cache[(area_id, skill, "*")] = list(found)
         return found
+
+    def _works_on(self, skill: str) -> tuple[str, str]:
+        """The devices of a rule: their domain, and the start of their kind in the catalogue."""
+        domain, prefix = ROOM_DEVICES.get(str(self.params.get(skill, {}).get("domain")), ("", ""))
+        return domain, RULE_KINDS.get(skill, prefix)
+
+    def side(self, entity: Entity) -> float | None:
+        """The side of the house its name says ("Screen zuid"), in degrees (E6.7)."""
+        if entity.entity_id not in self._sides:
+            self._sides[entity.entity_id] = side_of(self.model.words_of(entity), self.side_words)
+        return self._sides[entity.entity_id]
+
+    def may_hang_outside(self, entity: Entity) -> bool:
+        """A curtain or blind called a screen: hard wind may break it (E6.6)."""
+        return has_word(self.model.words_of(entity), self.screen_words)
+
+    def door_open(self, area_id: str, states: dict[str, State]) -> bool:
+        """A door outside of this room stands open: somebody went out by it."""
+        here = {e.entity_id for e in self.model.in_area(area_id)} & self.doors()
+        return any((state := states.get(e)) is not None and state.state == "on" for e in here)
+
+    def _opens_now(self, world: WorldState, area_id: str) -> bool:
+        """The curtains HouseMind shut here open for who comes in: they just did, or the gate
+        lets it. When its part is off or paused they stay shut, and the lamp goes on at once."""
+        opened = self._shade.opened.get(area_id)
+        if opened is not None and world.now - opened < FOR_WHO_COMES:
+            return True
+        shut = [e for e, own in self._shade.shut.items() if own.area_id == area_id]
+        for entity_id in shut:
+            entity = self.model.entities.get(entity_id)
+            if entity is not None and self.lets_through(
+                self._req(
+                    world,
+                    Layer.REFLEX,
+                    CURTAINS,
+                    area_id,
+                    entity,
+                    "cover.open_cover",
+                    {},
+                    way=OUT,
+                    variant="someone",
+                    own_end=True,
+                )
+            ):
+                return True
+        return not shut
 
     def fits_room(self, skill: str, role: str) -> bool:
         """Whether this rule belongs in a room of this kind (``in``, ``only_in``, ``never_in``)."""
@@ -584,7 +667,7 @@ class SkillEngine:
         cached = self.has_cache.get((skill, area_id))
         if cached is not None:
             return cached
-        domain, prefix = ROOM_DEVICES[str(self.params[skill].get("domain"))]
+        domain, prefix = self._works_on(skill)
         found = False
         for entity in self.model.entities.values():
             if entity.disabled:
@@ -608,7 +691,7 @@ class SkillEngine:
         return found
 
     def _rule_devices(self, skill: str, area_id: str, left: bool = False) -> list[Entity]:
-        domain, prefix = ROOM_DEVICES[str(self.params[skill].get("domain"))]
+        domain, prefix = self._works_on(skill)
         devices = self._entities(area_id, domain, prefix, left)
         if domain != "climate":
             return devices
@@ -622,7 +705,12 @@ class SkillEngine:
 
     def _measures(self, area_id: str, need: str, left: bool = False) -> bool:
         """The room has a sensor for this: humidity, CO₂, or an opening of the house – with
-        ``left`` also an opening that is left alone."""
+        ``left`` also an opening that is left alone. How warm it is, by whatever measures the
+        room; and the wind, which is the same for the whole house (E6.7)."""
+        if need == "temperature":
+            return self.warmth_known(area_id)
+        if need == "wind":
+            return self.wind_known()
         domain, classes = MEASURES.get(need, ("", frozenset()))
         for entity in self.model.entities.values():
             if entity.domain != domain or entity.device_class not in classes:
@@ -904,6 +992,7 @@ class SkillEngine:
         """What each skill wants now, in these rooms (S2: after a change only where it can
         matter); None: every room."""
         requests: list[ActionRequest] = []
+        self._shade.see(world.sky, world.now, self.params.get(SCREEN, {}))
         wake = self.wake_at(world)
         # Light wakes someone only for a real alarm: the usual time is a guess, and a guess
         # never puts the light on while everyone still sleeps (E3.46, 18-12-2026).
@@ -924,6 +1013,8 @@ class SkillEngine:
             requests += evening
             requests += self._outside_arrival(world, states, area_id, role, bool(evening))
             requests += self._covers(world, states, area_id, role)
+            requests += curtains(self, world, states, area_id, role)
+            requests += sunscreens(self, world, states, area_id, role)
             requests += self._climate(world, states, area_id, role, wake)
             requests += self._air(world, states, area_id)
         return requests
@@ -1751,6 +1842,17 @@ class SkillEngine:
         }
         learned = self.prefs.dark(area_id, levels, world.now) if room and not sleep else None
         dark = learned if learned is not None else world.dark.get(area_id, False)
+        # Dark only because HouseMind shut the curtains against the heat: they open now for who
+        # comes in, so no light yet, and it teaches nothing about dark enough (E6.6).
+        shaded = (
+            room
+            and dark
+            and not world.outside_dark
+            and role not in self.params.get(CURTAINS, {}).get("stay_shut_in", ())
+            and self._shade.makes_dark(area_id, self._visit.get(key), world.now)
+            and self._opens_now(world, area_id)
+        )
+        dark = dark and not shaded
         # The open space around it counts for learning (E4.7); for light only the rooms whose
         # light does for this one, as people showed it (E3.25).
         nearby = self._open_lamps(area_id) if room else []
@@ -1776,11 +1878,13 @@ class SkillEngine:
             lamps_on = True
         else:
             self._lit_since.pop(key, None)
-            self._unlit[key] = (dark, levels)
+            if not shaded:
+                self._unlit[key] = (dark, levels)
             lamps_on = False
         counting = (
             room
             and not sleep
+            and not shaded
             and world.mode in (HouseMode.HOME, HouseMode.GUESTS)
             and not self._not_here("light_on_entry", role)
         )
@@ -2273,6 +2377,8 @@ class SkillEngine:
         ):
             opening = []
             for entity in covers:
+                if entity.entity_id in self._shade.shut:
+                    continue  # shut against the heat this morning already (E6.6)
                 if states.get(entity.entity_id) and states[entity.entity_id].state == "closed":
                     self._mark(f"open:{area_id}", world)
                     opening.append(
@@ -2369,7 +2475,9 @@ class SkillEngine:
                 **facts,
             )
             for entity in covers
-            if (state := states.get(entity.entity_id)) is not None and state.state == "closed"
+            if (state := states.get(entity.entity_id)) is not None
+            and state.state == "closed"
+            and entity.entity_id not in self._shade.shut
         ]
         if opening:
             self._mark(key, world)

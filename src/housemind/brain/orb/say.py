@@ -55,7 +55,8 @@ class Words:
             return str(self.hm.languages.degrees(lang, value, 0 if value.is_integer() else 1))
         for key in ("brightness_pct", "position", "percentage"):
             if key in data:
-                return f"{int(data[key])}%"
+                turned = key == "position" and self.hm._other_way(one.entity_id)
+                return f"{100 - int(data[key]) if turned else int(data[key])}%"  # how far out
         return ""
 
     def clause(self, steps: list[Step], lang: str, already: bool = False) -> str:
