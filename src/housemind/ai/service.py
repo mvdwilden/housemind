@@ -32,6 +32,7 @@ from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, time, timedelta
 from typing import Any, cast
+from urllib.parse import urlsplit
 
 import jsonschema
 
@@ -412,6 +413,10 @@ def _per_label(labels: Sequence[str], answer: dict[str, Any]) -> dict[str, Any]:
     return form
 
 
+# Services with one address of their own; there is nothing to fill in.
+FIXED_ADDRESS = frozenset({"anthropic", "gemini"})
+
+
 @dataclass(slots=True)
 class AIConfig:
     enabled: bool = False
@@ -436,8 +441,24 @@ class AIConfig:
 
     @classmethod
     def from_dict(cls, raw: dict[str, Any] | None) -> AIConfig:
+        """An address goes with a service that has one: after switching from an own address to
+        Anthropic or Gemini the old one stayed, and got the new key and the questions
+        (audit P1-16)."""
         known = {k: v for k, v in (raw or {}).items() if k in cls.__dataclass_fields__}
-        return cls(**known)
+        config = cls(**known)
+        task = str(config.base_url or "").startswith("ai_task.")
+        if config.provider in FIXED_ADDRESS or task != (config.provider == "home_assistant"):
+            config.base_url = None
+        return config
+
+    def moved(self, before: AIConfig) -> bool:
+        """The questions go to someone else than before, while the kind of service is the same:
+        the key of the one is not for the other."""
+        return (
+            self.provider == before.provider
+            and self.provider != "home_assistant"
+            and urlsplit(self.base_url or "").netloc != urlsplit(before.base_url or "").netloc
+        )
 
     def models(self) -> tuple[str | None, str | None]:
         routine, strong = DEFAULT_MODELS.get(self.provider, (None, None))
@@ -537,7 +558,7 @@ class AIService:
     async def configure(
         self, config: AIConfig, api_key: str | None = None, keep_key: bool = True
     ) -> None:
-        if api_key is not None or not keep_key:
+        if api_key is not None or not keep_key or config.moved(self.config):
             self.keys.set(f"ai:{config.provider}", api_key)
         if self.provider is not None:
             await self.provider.close()
@@ -1058,7 +1079,7 @@ class AIService:
                 data["conversation"]["asked"] = {
                     "kind": str(asked["kind"]),
                     "text": self.labels.pseudonymise(str(asked["text"])),
-                    "choices": [str(c) for c in asked["choices"]],
+                    "choices": [self.labels.pseudonymise(str(c)) for c in asked["choices"]],
                 }
             about = self._about(conversation.get("about"))
             if about:
@@ -1084,7 +1105,11 @@ class AIService:
             '{"temperature": 20}; a group label when the whole group is meant. The home does it '
             'for them, checks it and says the result itself: so then leave "answer" empty, '
             "unless you must ask which one is meant. Only what the device can do; never unlock, "
-            "open a door, gate or garage, or switch an alarm off. Something they did not ask for "
+            "open a door, gate or garage, or switch an alarm off. The home does it right now, "
+            "once: with 'all but …' put only the others in \"do\"; when they say it must not "
+            'happen, or later, at a time or when something happens, put nothing in "do" and '
+            'say in "answer" that you can only do things right away. Something they did not '
+            "ask for "
             'goes in "suggestions" (at most three): the home asks about each itself. '
             'If the question is not about this home, set "about_house" to false and say '
             "briefly that you only know about the home. "
@@ -1460,8 +1485,9 @@ class AIService:
         for area_id in unknown_areas:
             label = self.labels.area(area_id)
             name = self.labels.area_names.get(label or "")
-            if label and name:
-                names[label] = self.labels.scrub(name)  # the room name, without people
+            known = self.labels.known_words(name) if label and name else None
+            if label and known:
+                names[label] = known  # only words HouseMind knows: the rest can be a name
         if not names:
             return Found()
         instruction = (
@@ -1757,7 +1783,8 @@ class AIService:
 
     async def pick_doubts(self, doubts: dict[str, dict[str, Any]], language: str = "en") -> Found:
         """Where the rules are unsure (design 50.2, B-359): which sensor measures a room, is a
-        contact a door or window of the house, is a light only a device's status light. Per
+        contact a door or window of the house, does a cover move a curtain, is a light only a
+        device's status light. Per
         question only the kind of the room and per device the neutral facts of
         ``privacy.switch_facts``, with labels – never a name (50.8). The answer per key: the
         chosen entity, True or False, or None when the AI is not sure."""
@@ -1787,6 +1814,15 @@ class AIService:
             "motion sensor, a small room with one door that people go into and shut behind "
             "them, such as a toilet ('yes'), or one with another way in, or that people do not "
             "shut behind them ('no')? "
+            "'covering': does the device move a curtain, a blind or a shutter ('yes'), or an "
+            "awning, a gate, a garage door, a door or something else ('no')? "
+            "'lamp_or_door': does this light, which only goes on and off, light a room or a "
+            "place outside ('yes'), or does it work a door, a gate, a lock or something else "
+            "('no')? "
+            "'smoke_detector', 'carbon_monoxide_detector', 'gas_detector' and "
+            "'moisture_detector': does this on/off sensor say that there is smoke, carbon "
+            "monoxide, gas or a water leak ('yes'), or something else, such as a battery, a test "
+            "or the connection ('no')? "
             "'status_light': is the light only the status light or ring of a device "
             "('yes'), or a lamp that lights the room ('no')? Answer 'unknown' when you are not "
             "sure. Give a certainty from 0 to 1, and in 'why' one short sentence in the "

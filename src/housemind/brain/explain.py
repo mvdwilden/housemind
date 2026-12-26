@@ -86,6 +86,9 @@ class Explainer:
         params: dict[str, Any] = {"device": self._device(r.entity_id, lang)}
         if "temperature" in r.data:
             params["temperature"] = self._degrees(lang, r.data["temperature"])
+        elif limits := [r.data[k] for k in ("target_temp_low", "target_temp_high") if k in r.data]:
+            # A thermostat that keeps between two (E17.11).
+            params["temperature"] = " – ".join(self._degrees(lang, value) for value in limits)
         if "value" in r.data:
             unit = r.facts.get("unit") or ""
             params["value"] = f"{r.data['value']:g} {unit}".strip()
@@ -311,8 +314,9 @@ class Explainer:
             # passed, or where it stopped.
             r = decision.request
             if self.learning is not None and r.skill and r.area_id:
-                sure = self.learning.confidence(r.skill, r.area_id, now)
-                lines.append(self._t(lang, "explain.confidence", value=round(sure * 100)))
+                sure = round(self.learning.confidence(r.skill, r.area_id, now) * 100)
+                if sure:  # what nobody taught it yet is not "0% sure" (E11.37)
+                    lines.append(self._t(lang, "explain.confidence", value=sure))
             stopped = next((c for c in decision.checks if not c.ok), None)
             if checks_line and stopped is not None:
                 step = self._t(lang, f"ui.gate_step.{stopped.name}")

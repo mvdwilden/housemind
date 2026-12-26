@@ -9,6 +9,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import pytest
+
 from housemind.core.clock import SimulatedClock
 from housemind.core.model import Entity, State
 from housemind.demo.houses import load_demo_house
@@ -141,6 +143,58 @@ async def test_a_newer_home_assistant_is_careful_for_one_good_day(tmp_path: Path
     await ticks(hm, clock, 16)  # the next review after a day without failures
     assert not hm.gate.state.untested_ha
     assert not [n for n in await hm.notifications() if n["topic"] == "ha:untested"]
+    await hm.stop()
+
+
+async def test_one_failure_on_the_first_day_does_not_hold_the_house_for_a_week(
+    tmp_path: Path,
+) -> None:
+    """E13.16: careful until a day without failures. One lamp without power on the first day kept
+    every careful device waiting for as long as the version was new (audit of 0.4.58, P2-29)."""
+    hm, clock, ha = await start(tmp_path)
+    await ha.drop()
+    await ha.come_back(version="2099.1.0")
+    await clock.advance(timedelta(hours=2).total_seconds())
+    await hm.db.execute(
+        "INSERT INTO decisions(at, source_layer, entity_id, action, data, outcome, trace)"
+        " VALUES(?,?,?,?,?,?,?)",
+        (clock.now().isoformat(), "reflex", "light.hall", "light.turn_on", "{}", "failed", "[]"),
+    )
+    await clock.advance(timedelta(hours=23).total_seconds())
+    await ticks(hm, clock, 16)
+    assert hm.gate is not None and hm.gate.state.untested_ha  # less than a day ago
+    await clock.advance(timedelta(hours=2).total_seconds())
+    await ticks(hm, clock, 16)
+    assert not hm.gate.state.untested_ha
+    await hm.stop()
+
+
+@pytest.mark.parametrize("reason", ["device_did_not_respond", "device_unreachable"])
+async def test_a_lamp_that_does_not_answer_is_no_fault_of_a_new_version(
+    tmp_path: Path, reason: str
+) -> None:
+    """A lamp without power fails every day, whatever the version of Home Assistant: it no longer
+    keeps the thermostats and curtains waiting for a yes (review of 0.5.0)."""
+    hm, clock, ha = await start(tmp_path)
+    await ha.drop()
+    await ha.come_back(version="2099.1.0")
+    await clock.advance(timedelta(hours=24, minutes=10).total_seconds())
+    await hm.db.execute(
+        "INSERT INTO decisions(at, source_layer, entity_id, action, data, outcome, reason, trace)"
+        " VALUES(?,?,?,?,?,?,?,?)",
+        (
+            clock.now().isoformat(),
+            "reflex",
+            "light.hall",
+            "light.turn_on",
+            "{}",
+            "failed",
+            reason,
+            "[]",
+        ),
+    )
+    await ticks(hm, clock, 16)
+    assert hm.gate is not None and not hm.gate.state.untested_ha
     await hm.stop()
 
 

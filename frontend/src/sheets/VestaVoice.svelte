@@ -1,56 +1,46 @@
 <script lang="ts">
   // Vesta's name and voice (E10.1, E10.12) – in House settings and when setting up (E13.9): one
-  // component, so the setting is in one place.
+  // component, so the setting is in one place. House settings keeps it with the one Bewaren of
+  // that window (E5.18); a step of setting up keeps each answer as you give it.
   import type { HouseSettings } from "../lib/types";
   import type { T } from "../lib/ui";
 
   interface Props {
-    settings: HouseSettings;
+    settings: HouseSettings; // with what was changed here and not kept yet
+    name: string; // hers, as it is kept
     t: T;
-    send: (message: Record<string, unknown>) => void;
-    get: (what: string) => void;
+    setting: (key: string, value: unknown, view: (now: HouseSettings) => HouseSettings, what?: string) => void;
     houseLanguage?: boolean; // House settings: the language of the house can change (E10.13)
   }
-  let { settings, t, send, get, houseLanguage = false }: Props = $props();
-  const setting = (k: string, value: unknown) => send({ type: "house_setting", key: k, value });
+  let { settings, name, t, setting, houseLanguage = false }: Props = $props();
 
   // Vesta's name and voice (E10.1, E10.12): the recommended voice is the one of HouseMind's own
   // Assist pipeline in HA; choosing another one is the administrator's call.
   const vesta = $derived(settings?.vesta);
-  let vestaName = $state("");
-  $effect(() => {
-    if (vesta && !vestaName) vestaName = vesta.name;
-  });
+  type Vesta = NonNullable<HouseSettings["vesta"]>;
+  const change = (part: Partial<Vesta>) => (now: HouseSettings): HouseSettings => (now.vesta ? { ...now, vesta: { ...now.vesta, ...part } } : now);
   const voiceNow = $derived(vesta?.chosen ?? vesta?.recommended ?? null);
   const engineNow = $derived(vesta?.engines.find((e) => e.id === voiceNow?.engine));
   function chooseEngine(id: string): void {
     if (!vesta) return;
-    if (id === "") return setting("vesta_voice", null); // back to the recommended voice
     const engine = vesta.engines.find((e) => e.id === id);
-    setting("vesta_voice", { engine: id, language: vesta.language, voice: engine?.voices[0]?.id ?? null });
-    setTimeout(() => get("settings"), 300);
-  }
-  // The language of the house (E10.13): a yes or no first, then her pipeline follows.
-  let pickedLanguage = $state<string | null>(null);
-  function changeLanguage(yes: boolean): void {
-    if (yes && pickedLanguage) {
-      setting("house_language", pickedLanguage);
-      setTimeout(() => get("settings"), 600);
-    }
-    pickedLanguage = null;
+    // Empty: back to the recommended voice.
+    const chosen = id === "" ? null : { engine: id, language: vesta.language, voice: engine?.voices[0]?.id ?? null };
+    setting("vesta_voice", chosen, change({ chosen }), "ui.settings.vesta.voice");
   }
   function chooseVoice(id: string): void {
     if (!voiceNow) return;
-    setting("vesta_voice", { engine: voiceNow.engine, language: vesta?.language ?? null, voice: id || null });
-    setTimeout(() => get("settings"), 300);
+    const chosen = { engine: voiceNow.engine, language: vesta?.language ?? null, voice: id || null };
+    setting("vesta_voice", chosen, change({ chosen }), "ui.settings.vesta.voice");
   }
 </script>
 
 {#if vesta}
   <section data-section="vesta">
-    <h3>{vesta.name}</h3>
+    <h3>{name}</h3>
+    <p class="muted">{t("ui.settings.vesta.hint", { name })}</p>
     <label class="field">{t("ui.settings.vesta.name")}
-      <input maxlength="24" bind:value={vestaName} onchange={() => vestaName.trim() && setting("vesta_name", vestaName.trim())} />
+      <input maxlength="24" value={vesta.name} onchange={(e) => { const typed = e.currentTarget.value.trim(); setting("vesta_name", typed, change({ name: typed }), "ui.settings.vesta.name"); }} />
     </label>
     <label class="field">{t("ui.settings.vesta.engine")}
       <select value={vesta.chosen ? vesta.chosen.engine : ""} onchange={(e) => chooseEngine(e.currentTarget.value)}>
@@ -69,23 +59,14 @@
         </select>
       </label>
     {/if}
-    <p class="muted">{t("ui.settings.vesta.hint", { name: vesta.name })}</p>
     {#if houseLanguage}
+      <p class="muted">{t("ui.settings.vesta.house_language_hint", { name })}</p>
       <label class="field">{t("ui.settings.vesta.house_language")}
-        <select value={pickedLanguage ?? vesta.houseLanguage} onchange={(e) => (pickedLanguage = e.currentTarget.value === vesta.houseLanguage ? null : e.currentTarget.value)}>
-          {#each Object.entries(vesta.languages) as [code, name] (code)}<option value={code}>{name}</option>{/each}
+        <!-- A yes or no first (E10.13): Bewaren asks it. -->
+        <select value={vesta.houseLanguage} onchange={(e) => { const code = e.currentTarget.value; setting("house_language", code, change({ houseLanguage: code }), "ui.settings.vesta.house_language"); }}>
+          {#each Object.entries(vesta.languages) as [code, title] (code)}<option value={code}>{title}</option>{/each}
         </select>
       </label>
-      {#if pickedLanguage}
-        <div class="confirm" role="group" aria-label={t("ui.settings.vesta.house_language")}>
-          <p>{t("ui.settings.vesta.house_language_confirm", { chosen: vesta.languages[pickedLanguage] ?? pickedLanguage, name: vesta.name })}</p>
-          <div class="buttons">
-            <button class="primary" onclick={() => changeLanguage(true)}>{t("ui.yes")}</button>
-            <button onclick={() => changeLanguage(false)}>{t("ui.no")}</button>
-          </div>
-        </div>
-      {/if}
-      <p class="muted">{t("ui.settings.vesta.house_language_hint", { name: vesta.name })}</p>
     {/if}
   </section>
 {/if}
@@ -95,10 +76,5 @@
   h3 { margin: 0; font-size: calc(14px * var(--text-scale)); color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
   .muted { margin: 0; color: var(--muted); font-size: calc(14px * var(--text-scale)); }
   .field { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: calc(14px * var(--text-scale)); }
-  .confirm { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
-  .confirm p { margin: 0; }
-  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-  .confirm button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; }
-  .confirm .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
   select, input:not([type="checkbox"]) { min-height: 44px; border-radius: 12px; border: 1px solid var(--edge); background: var(--raised); color: var(--text); padding: 0 12px; font: inherit; }
 </style>

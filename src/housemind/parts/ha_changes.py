@@ -33,22 +33,25 @@ from housemind.energy.manager import EnergyManager
 from housemind.energy.setup import energy_words
 from housemind.ha.adapter import HAConfig, HomeAssistant, Installation
 from housemind.i18n.catalog import Languages
-from housemind.knowledge.area_roles import PASSING_ROLES, area_role, role_words
+from housemind.knowledge.area_roles import PASSING_ROLES, SLEEPING_ROLES, area_role, role_words
 from housemind.knowledge.catalog import Catalog
 from housemind.knowledge.compat import Compatibility
 from housemind.knowledge.matcher import recognise
+from housemind.memory import moving
 from housemind.memory.database import Database
 from housemind.parts import Part
 from housemind.safety.gate import SafetyGate
-from housemind.safety.hard_limits import find_openers
+from housemind.safety.hard_limits import find_guarded, load_guard_words
+from housemind.world.boxes import BOX_ROLES
 from housemind.world.climate import Temperatures, sort_temperatures
+from housemind.world.coverings import apply_awnings
 from housemind.world.openings import house_openings
 from housemind.world.world import World, WorldState
 from housemind.world.zones import open_spaces, sort_zones
 
 if TYPE_CHECKING:
     from housemind.brain.daylight import DaylightBook
-    from housemind.runtime import Status
+    from housemind.runtime import Paths, Status
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -56,6 +59,7 @@ _LOGGER = logging.getLogger(__name__)
 GROUPABLE = frozenset({"light", "switch", "cover", "fan", "lock", "valve", "media_player"})
 RECOVER_S = 60  # coming back after HA was away may take this long; then the next tick tries again
 UNTESTED_TRIAL = timedelta(hours=24)
+NO_PHONE_WORD = timedelta(hours=24)  # nobody could be followed for this long: one word (E3.31)
 INSTALL_AGAIN = timedelta(hours=24)  # how Home Assistant is installed: read once a day (E13.3)
 
 
@@ -70,6 +74,7 @@ class HAChangesPart(Part):
 
     if TYPE_CHECKING:  # what this part uses of HouseMind (it is mixed into HouseMind)
         daylight: DaylightBook
+        paths: Paths
         _alarm_sensors: list[str]
 
         async def _emergencies_now(self) -> None: ...
@@ -100,6 +105,11 @@ class HAChangesPart(Part):
 
         async def _refresh_labels(self) -> None: ...
         async def _apply_label_roles(self) -> None: ...
+        def curtain_words(self) -> list[str]: ...
+
+        _opener_covers: set[str]
+
+        def sure_lamps(self) -> tuple[set[str], set[str]]: ...
         def _cooking_roles(self) -> None: ...
 
         _refresh_orb: Any
@@ -124,10 +134,14 @@ class HAChangesPart(Part):
         household: Household | None
         installation: Installation | None
         _install_read: datetime | None
+        _no_phone_since: datetime | None
+        activated: bool
         knowledge: HouseKnowledge
         languages: Languages
         model: HouseModel
         openings: set[str]
+        restart_requested: asyncio.Event
+        safe_mode: str | None
 
         def _use_config(self, config: HAConfig) -> None: ...
         def place(self) -> tuple[float, float] | None: ...
@@ -147,6 +161,9 @@ class HAChangesPart(Part):
         world: World | None
 
     async def _load_area_roles(self) -> None:
+        """What each room is: what a person said, else what its name says. A room whose name
+        did not change keeps the kind it had: HouseMind knowing more words after an update is no
+        reason for another light and temperature there. One it did not know can get a kind."""
         words = role_words(self.languages)
         stored = {r["area_id"]: r for r in await self.db.fetchall("SELECT * FROM areas")}
         for area in self.model.areas.values():
@@ -154,7 +171,8 @@ class HAChangesPart(Part):
             if row is not None and row["role_source"] == "person" and row["role"]:
                 self.area_roles[area.id] = str(row["role"])
                 continue
-            self.area_roles[area.id] = area_role(area, words)
+            had = str(row["role"] or "") if row is not None and row["name"] == area.name else ""
+            self.area_roles[area.id] = had if had in words else area_role(area, words)
             await self.db.execute(
                 "INSERT INTO areas(area_id, name, floor_id, role, role_source) "
                 "VALUES(?,?,?,?, 'auto') ON CONFLICT(area_id) DO UPDATE SET "
@@ -205,6 +223,11 @@ class HAChangesPart(Part):
         house right now (modes, who is where, people winning) stays as it is."""
         assert self.world is not None and self.gate is not None
         fresh = await self.ha.load_model()
+        if await self._other_ids(fresh):
+            # What changed while it was away still counts: a detector that went quiet meanwhile
+            # ends the emergency, and only then HouseMind starts anew.
+            self.world.load_states(await self.ha.get_states())
+            return
         for part in ("floors", "areas", "devices", "entities", "labels", "categories"):
             target = getattr(self.model, part)
             target.clear()
@@ -215,13 +238,13 @@ class HAChangesPart(Part):
             self.world.lux_cache.clear()  # the house changed: find its light sensors again
         await self._read_z2m_groups()
         self._index_groups()
+        self._opener_roles()  # right after: a group with a door or an oven in it steers nothing
         self.daylight.index()  # which lamps its groups name, as the house is now (E5.20)
         self.world.occupancy.index()
         self._alarm_sensors = alarm_sensors(self.model, daily_words(self.languages, "alarm"))
         self._sort_temperatures()
         self._sort_openings()
         self.world.prime(self.clock.now())
-        self._opener_roles()
         security.rebuild(self._hm)
         new = set(history.entities_to_read(self._hm)) - self._history_seen
         if self.history_status.read_at and new:
@@ -245,6 +268,27 @@ class HAChangesPart(Part):
         self._measurements_changed = True
         if self.skills is not None:
             self.skills.forget()  # new devices, rooms or roles: find each room's devices again
+
+    async def _other_ids(self, fresh: HouseModel) -> bool:
+        """Someone gave a device another id in Home Assistant (E3.7). Everything HouseMind has in
+        memory is by the old one, so it starts anew: with all of it on the new id (see
+        ``memory/moving.py``). Until then it does not know the new id and leaves it alone. Not
+        in the middle of an emergency or a test: then a moment later."""
+        if self.safe_mode is not None:
+            return False
+        before = await self.db.get_setting(moving.IDS) or {}
+        now = moving.ids_of(fresh.entities.values())
+        ids = moving.moved(before, now)
+        if not ids or not await self.db.keeps(ids):
+            if (known := {**before, **now}) != before:
+                await self.db.set_setting(moving.IDS, known)
+            return False
+        if self.status.emergency is not None or self._hm.testing():
+            self._model_dirty = self.clock.now()
+        elif not self.restart_requested.is_set():
+            _LOGGER.info("%s devices have another id in Home Assistant: starting anew", len(ids))
+            self.restart_requested.set()
+        return True
 
     async def _read_z2m_groups(self) -> None:
         """Zigbee2MQTT groups whose members HA does not list (older HA or Zigbee2MQTT): their
@@ -288,10 +332,8 @@ class HAChangesPart(Part):
         assert self.world is not None and self.gate is not None
         m = self.model
         m.groups.clear()
-        m.steered_by.clear()
         m.group_area.clear()
         m.group_source.clear()
-        m.steering.clear()
         raw: dict[str, list[str]] = {}
         for entity_id, state in self.world.states.items():
             if entity_id.split(".", 1)[0] not in GROUPABLE or not groups.is_group(state.attributes):
@@ -329,10 +371,21 @@ class HAChangesPart(Part):
         m.held |= {lamp for g in m.held for lamp in m.groups[g]}
         m.held |= {g for g in raw if m.groups[g] and set(m.groups[g]) <= m.held}
         m.left_alone = set(ticked) | m.held
+        self._steer()
+
+    def _steer(self) -> None:
+        """Which group steers which lamps, from the groups and what is left alone. A group with
+        something in it that may never go on or open (E9.3, E9.5) – a gate relay between the
+        lamps of the hall – steers nothing: the gate refuses the whole of it, and its other
+        lamps would never go on, not even at smoke. Those are addressed one by one."""
+        assert self.gate is not None
+        m, guarded = self.model, self.gate.state.guarded.every
+        m.steered_by.clear()
+        m.steering.clear()
         steering = [
             g
             for g in m.group_area
-            if m.groups[g] and g not in m.held and not set(m.groups[g]) & m.held
+            if m.groups[g] and g not in m.held | guarded and not set(m.groups[g]) & m.held
         ]
         radio = sorted(
             (g for g in steering if m.group_source.get(g) in groups.RADIO),
@@ -374,12 +427,27 @@ class HAChangesPart(Part):
             self.skills.openings_left = there & excluded
             self.skills.open_space = open_spaces(zones, self.model)
         if self.world is not None:
+            self.world.doors = self._way_out()
             self.world.occupancy.excluded = set(self.gate.state.excluded)
             self.world.occupancy.zones = zones
             self.world.occupancy.index()
             # Who still sleeps in a bedroom (E6.2): bed words from every language file.
             self.world.sleep_watch.bed_words = tuple(daily_words(self.languages, "bed"))
             self.world.index_sleep()
+
+    def _way_out(self) -> frozenset[str]:
+        """The doors people may leave the house by (E3.31): of its openings the doors, not a
+        window, nor the door of a bedroom, a bathroom or a toilet."""
+        inner = SLEEPING_ROLES | BOX_ROLES
+        found = set()
+        for entity_id in self.openings:
+            entity = self.model.entities.get(entity_id)
+            if entity is None or entity.device_class not in ("door", "opening", "garage_door"):
+                continue
+            area = self.model.area_of(entity_id)
+            if area is None or self.area_roles.get(area.id) not in inner:
+                found.add(entity_id)
+        return frozenset(found)
 
     def _opener_roles(self) -> None:
         """A garage door, gate or door opener is protected whatever HA calls it and whatever
@@ -388,17 +456,63 @@ class HAChangesPart(Part):
         gets the role, as before, so the rest of the house knows it."""
         assert self.gate is not None
         garage_rooms = {a for a, role in self.area_roles.items() if role == "garage"}
-        openers = find_openers(
-            self.model,
-            garage_rooms,
-            daily_words(self.languages, "garage_door"),
-            daily_words(self.languages, "opener"),
-            self.gate.state.roles,
+        words = load_guard_words(
+            [p / "security" for p in self.paths.knowledge],
+            {
+                "covers": daily_words(self.languages, "garage_door"),
+                "openers": daily_words(self.languages, "opener"),
+                "cooking": self._words_here("cooking"),
+                "alarm": daily_words(self.languages, "alarm_system"),
+                "tap": daily_words(self.languages, "main_tap"),
+                "lamp": daily_words(self.languages, "lamp"),
+                "beside": daily_words(self.languages, "child_lock"),
+                "garages": daily_words(self.languages, "garage"),
+                "doors": daily_words(self.languages, "door"),
+                "opens": daily_words(self.languages, "door_opens"),
+                "locks": daily_words(self.languages, "lock"),
+                "spots": daily_words(self.languages, "lamp_spot"),
+                "curtains": [
+                    *self.curtain_words(),
+                    *(w.removeprefix("*") for w in daily_words(self.languages, "awning")),
+                    *daily_words(self.languages, "sunscreen"),
+                ],
+                "awnings": daily_words(self.languages, "awning"),
+            },
         )
-        self.gate.state.openers = openers
-        for entity_id in openers:
-            if entity_id.startswith("cover."):
-                self.gate.state.roles.setdefault(entity_id, "garage_opener")
+        states = self.world.states if self.world is not None else {}
+        state = self.gate.state
+        guessed = state.from_ai | state.derived  # nobody said so yet
+        roles = {e: r for e, r in state.roles.items() if e not in guessed}
+        sure, doors = self.sure_lamps()
+        curtains = {e for e, yes in self.knowledge.decided("covering").items() if yes}
+        state.guarded = find_guarded(
+            self.model, garage_rooms, words, roles, states, sure, doors, curtains
+        )
+        # A sunscreen outside without a kind is one: watched, never moved by HouseMind (E6.5).
+        broad = [*words.awnings, *daily_words(self.languages, "sunscreen")]
+        shutters = daily_words(self.languages, "shutter")
+        apply_awnings(self.model, words.awnings, broad, state.openers, shutters)
+        covers = {e for e in self.gate.state.openers if e.startswith("cover.")}
+        for entity_id in self._opener_covers - covers:  # a person said it is a shutter
+            if state.roles.get(entity_id) == "garage_opener":
+                del state.roles[entity_id]
+        self._opener_covers = {
+            e for e in covers if state.roles.setdefault(e, "garage_opener") == "garage_opener"
+        }
+        if self.skills is not None:
+            # No room is lit by a door, an oven or a tap.
+            self.skills.not_lamps = self.skills.not_lamps | self.gate.state.guarded.every
+        self._steer()  # a group with any of these in it steers nothing
+
+    def _words_here(self, key: str) -> list[str]:
+        """The words of this house's language and English in full; of the other languages only
+        the longer ones: "four" is an oven in French and a number in an English house."""
+        own = {self.languages.resolve(self.config.language if self.config else None), "en"}
+        found = []
+        for language, texts in self.languages.languages.items():
+            words = [w.strip().lower() for w in texts.get(f"daily_words.{key}", "").split(",")]
+            found += [w for w in words if w and (language in own or len(w) > 4)]
+        return found
 
     def _opening_words(self) -> list[str]:
         keys = ("fridge", "appliance", "cooking")
@@ -507,9 +621,14 @@ class HAChangesPart(Part):
                 seen = {"version": version, "since": self.clock.now().isoformat()}
                 await self.db.set_setting("ha_untested", seen)
             since = datetime.fromisoformat(str(seen["since"]))
+            # A day without failures, whichever day it is: one lamp without power on the first
+            # does not hold the whole house for as long as this version is new. Nor does a device
+            # that does not answer: Home Assistant took the command, so its version is no cause.
+            lately = max(since, self.clock.now() - UNTESTED_TRIAL)
             failed = await self.db.fetchone(
-                "SELECT count(*) AS n FROM decisions WHERE outcome = 'failed' AND at >= ?",
-                (since.isoformat(),),
+                "SELECT count(*) AS n FROM decisions WHERE outcome = 'failed' AND at >= ?"
+                " AND coalesce(reason, '') NOT IN ('device_did_not_respond', 'device_unreachable')",
+                (lately.isoformat(),),
             )
             clean = not self.gate.state.broken_actions and not (failed and failed["n"])
             untested = not (clean and self.clock.now() - since >= UNTESTED_TRIAL)
@@ -537,6 +656,27 @@ class HAChangesPart(Part):
         elif "ha:too_old" in self._raised:
             await self._resolve("ha:too_old")
         await self._check_install(snapshot)
+        await self._check_phones(snapshot)
+
+    async def _check_phones(self, snapshot: WorldState) -> None:
+        """E3.31: no person in Home Assistant can be followed, for a day already. The house then
+        counts as lived in and goes by its sensors and doors; the administrators hear that once,
+        with what they can do about it. Told is told: it comes back only after a phone was
+        followed in between."""
+        if self.world is None or not self.activated:
+            return
+        now = self.clock.now()
+        if self.world.modes.followed:
+            self._no_phone_since = None
+            if await self.db.get_setting("no_phone_told"):
+                await self.db.set_setting("no_phone_told", False)
+                await self._resolve("no_phone")
+            return
+        self._no_phone_since = self._no_phone_since or now
+        if now - self._no_phone_since < NO_PHONE_WORD or await self.db.get_setting("no_phone_told"):
+            return
+        await self._raise(Kind.INFO, "no_phone", "notify.no_phone", {}, snapshot, concerns="admins")
+        await self.db.set_setting("no_phone_told", True)
 
     async def _check_install(self, snapshot: WorldState) -> None:
         """E13.3, B-294: Supervised, or a Home Assistant the Supervisor calls not healthy or not

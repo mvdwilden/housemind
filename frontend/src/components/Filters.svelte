@@ -150,7 +150,7 @@
   .finder { display: flex; flex-direction: column; gap: 8px; }
   .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .search { flex: 1 1 220px; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--edge); background: var(--surface); color: var(--muted); }
-  .search:focus-within { border-color: var(--accent); }
+  .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   .search input { flex: 1; min-width: 0; border: none; background: none; color: var(--text); font: inherit; outline: none; min-height: 42px; }
   .filter { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--edge); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
   .filter.on, .filter[aria-expanded="true"] { border-color: var(--accent); }

@@ -16,9 +16,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from housemind.core.model import Entity, State
+from housemind.knowledge.reading import forgiving, read_yaml
 
 Step = tuple[str, dict[str, Any]]  # action, data
 
@@ -41,13 +40,14 @@ class Scene:
     steps: dict[str, Step] = field(default_factory=dict)
 
 
+@forgiving
 def load_start_scenes(directories: Iterable[Path]) -> dict[str, SceneSpec]:
     found: dict[str, SceneSpec] = {}
     for directory in directories:
         if not directory.is_dir():
             continue
         for path in sorted(directory.glob("*.yaml")):
-            raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            raw = read_yaml(path)
             for key, spec in (raw.get("scenes") or {}).items():
                 if not isinstance(spec, dict):
                     continue

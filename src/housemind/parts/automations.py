@@ -39,6 +39,7 @@ from housemind.world.world import World, WorldState
 
 _LOGGER = logging.getLogger(__name__)
 AGREED = "automation_agreed"  # setting: off after a yes, although they do more than HouseMind
+ASKED_BUTTON = "automation_perhaps_button"  # setting: told that a button may have started them
 TRY_AGAIN = timedelta(hours=6)  # one that did not go off by itself: not every quarter
 
 
@@ -205,6 +206,7 @@ class AutomationsPart(Part):
                     ],
                     "stops": list(reading.stops),
                     "other": reading.stops_other,
+                    "start": reading.maybe_hand,
                     "readable": reading.automation.readable,
                     "declined": status is AutomationStatus.DECLINED,
                 }
@@ -215,7 +217,21 @@ class AutomationsPart(Part):
                     "name": reading.automation.name,
                     "declined": entity_id in self._keep_off_chosen,
                 }
+            if ours and status is AutomationStatus.TURNED_OFF and self._perhaps_a_button(reading):
+                return {
+                    "kind": "on",
+                    "id": entity_id,
+                    "name": reading.automation.name,
+                    "start": True,
+                    "declined": False,
+                }
         return None
+
+    def _perhaps_a_button(self, reading: Reading) -> bool:
+        """Taken over without a yes while a button HouseMind does not know may start it, as
+        before 0.5.0: it stays off – nobody's house changes by an update – and HouseMind asks."""
+        kept = self._keep_off_chosen | self._agreed
+        return reading.maybe_hand and reading.entity_id not in kept
 
     def _holds(self, a: Reading, b: Reading) -> bool:
         """Two automations act on the same device, the way the gate sees it (E3.50, E4.9):
@@ -340,11 +356,14 @@ class AutomationsPart(Part):
         alone. Autonomous again, or no longer left alone: off again."""
         self._hm.forget_device_rules()  # a step changed, or what is left alone
         given_back: list[str] = []
+        perhaps: list[Reading] = []
         for entity_id in self.automations.turned_off():
             reading = self.automations.readings.get(entity_id)
             if reading is None or entity_id in self._keep_off_chosen:
                 continue  # not read yet, or an administrator chose to keep it off
             if self._still_ours(reading):
+                if self._perhaps_a_button(reading):
+                    perhaps.append(reading)
                 continue
             result = await self.restore_automation(entity_id, user_id, reason="step_down")
             if result["ok"]:
@@ -359,15 +378,27 @@ class AutomationsPart(Part):
                 continue
             if any(r.danger for r in (reading, *self.family(reading))):
                 continue  # what guards against danger takes a yes of its own (E3.52)
-            if reading.whole and self.ready_to_take_over(reading):
+            if reading.whole and self._hm.does_all(reading) and self.ready_to_take_over(reading):
                 await self.turn_off_automation(reading.entity_id, user_id, itself=True)
         await self._take_over_itself(user_id, again=bool(chosen))
         taken = set(self.automations.turned_off()) - before
         if given_back:
             await self._tell_admins("given_back", given_back)
+        await self._ask_about_buttons(perhaps)
         if taken and user_id is None:  # an administrator's own choice shows it there
-            names = [self.automations.readings[e].automation.name for e in sorted(taken)]
-            await self._tell_admins("taken_over", names)
+            went = [self.automations.readings[e] for e in sorted(taken)]
+            for same, what in ((True, "taken_over"), (False, "taken_over_other")):
+                if names := [r.automation.name for r in went if r.same_moment is same]:
+                    await self._tell_admins(what, names)
+
+    async def _ask_about_buttons(self, perhaps: list[Reading]) -> None:
+        """Once per automation: a button may have started what HouseMind took over earlier. The
+        question stays in its row (E4.25)."""
+        told = await self.db.get_setting(ASKED_BUTTON, []) or []
+        new = [r for r in perhaps if r.entity_id not in told]
+        if new:
+            await self.db.set_setting(ASKED_BUTTON, sorted({*told, *(r.entity_id for r in new)}))
+            await self._tell_admins("perhaps_button", [r.automation.name for r in new])
 
     async def _take_over_itself(self, user_id: str | None, again: bool = False) -> None:
         """Switch off what HouseMind does all of on Autonomous (E3.50): with everything else on
@@ -759,8 +790,12 @@ class AutomationsPart(Part):
         goes and 'Weer aanzetten' stays."""
         if self.automations.status.get(entity_id) is not AutomationStatus.TURNED_OFF:
             return {"ok": False, "reason": "not_turned_off"}
-        self._keep_off_chosen.add(entity_id)
-        await self.db.set_setting("automation_keep_off", sorted(self._keep_off_chosen))
+        reading = self.automations.readings.get(entity_id)
+        if reading is not None and self._perhaps_a_button(reading) and self._still_ours(reading):
+            await self._agree(entity_id, True)  # no button of theirs: HouseMind goes on (E4.20)
+        else:
+            self._keep_off_chosen.add(entity_id)
+            await self.db.set_setting("automation_keep_off", sorted(self._keep_off_chosen))
         await self._notify()
         return {"ok": True}
 

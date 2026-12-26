@@ -95,15 +95,17 @@
   svg { width: 300px; max-width: 100%; height: auto; touch-action: none; }
   .side { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 8px; }
   .line { margin: 0; min-height: 2.6em; color: var(--text); font-variant-numeric: tabular-nums; }
-  .band.negative, .legend i.negative { fill: #3d8bfd; background: #3d8bfd; }
-  .band.low { fill: var(--line); }
-  .band.mid { fill: var(--muted); opacity: 0.55; }
-  .band.high { fill: #ff9150; }
-  .band.peak, .legend i.peak { fill: #e8590c; background: #e8590c; }
-  .sun, .legend i.sun { fill: #f3b65b; background: #f3b65b; }
-  .doing.heat, .doing.preheat, .legend i.heat { fill: #ff9150; background: #ff9150; }
-  .doing.limit, .legend i.limit { fill: #74c0fc; background: #74c0fc; }
-  .doing.start { fill: #f3b65b; }
+  /* The colours of the plan, from the scheme that shows (lib/chartcolours.ts, audit P3-19). */
+  .band.negative, .legend i.negative { fill: var(--chart-blue); background: var(--chart-blue); }
+  .band.low { fill: var(--edge); }
+  .band.mid { fill: var(--muted); }
+  .band.high { fill: var(--chart-orange); }
+  .band.peak, .legend i.peak { fill: var(--chart-dear); background: var(--chart-dear); }
+  .sun, .legend i.sun { fill: var(--chart-yellow); background: var(--chart-yellow); }
+  .doing.heat, .doing.preheat, .legend i.heat { fill: var(--chart-orange); background: var(--chart-orange); }
+  .doing.precool { fill: var(--chart-teal); }
+  .doing.limit, .legend i.limit { fill: var(--chart-sky); background: var(--chart-sky); }
+  .doing.start { fill: var(--chart-yellow); }
   .ring { fill: none; stroke: var(--line); }
   .hand { stroke: var(--muted); stroke-width: 1.5; }
   .hand.picked { stroke: var(--text); }

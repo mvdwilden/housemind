@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -86,10 +87,18 @@ def test_appliance_starts_in_the_cheapest_two_hours() -> None:
 
 
 def test_peak_limit_holds_the_boiler_back() -> None:
-    start = Start(boilers=(boiler_at_50(legionella_due=True),), capacity_minimum_kw=2.5)
-    plan = make_plan(slots([0.30] * 36, house=800.0), start, EnergySettings(), T0)
-    assert max(plan.grid_w) <= 2500.0 + 1
-    assert max(plan.boiler_w) <= 2500.0 - 800.0 + 1
+    """E8.14: the extra warmth moves to a quarter with room under the limit. Not a cut in the
+    drawing: a boiler does not heat with half its power (audit P1-19)."""
+    prices = [0.30] * 4 + [0.10] * 2 + [0.12] * 2 + [0.30] * 28
+    rows = [
+        replace(s, house_w=800.0) if 4 <= i // 4 < 6 else s for i, s in enumerate(slots(prices))
+    ]
+    start = Start(boilers=(boiler_at_50(),))
+    free = make_plan(rows, start, EnergySettings(), T0)
+    assert [s.start for s in free.steps] == [T0 + timedelta(hours=4)]
+    held = make_plan(rows, replace(start, capacity_minimum_kw=2.5), EnergySettings(), T0)
+    assert [s.start for s in held.steps] == [T0 + timedelta(hours=6)]
+    assert max(held.grid_w) <= 2500.0 and max(held.boiler_w) == 2000.0
 
 
 async def test_plan_waits_for_the_baseline_then_acts_through_the_gate(tmp_path: Path) -> None:

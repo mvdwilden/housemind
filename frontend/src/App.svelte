@@ -10,6 +10,7 @@
   import Brief from "./components/Brief.svelte";
   import VestaWindow from "./components/VestaWindow.svelte";
   import Tour from "./components/Tour.svelte";
+  import Trouble from "./components/Trouble.svelte";
   import Readiness from "./components/Readiness.svelte";
   import NoticeCard from "./components/NoticeCard.svelte";
   import About from "./sheets/About.svelte";
@@ -38,17 +39,18 @@
   import { tabFor, type BrainTab } from "./lib/braintabs";
   import { tidyTabFor, type TidyTab } from "./lib/tidytabs";
   import { noticePlace, topLayer, tourMayStart, TOUR_QUIET_MS, type Layers } from "./lib/layers";
+  import { chartVars } from "./lib/chartcolours";
   import { pickScheme, rememberScheme, restoreScheme, schemeVars, startScheme, VARIABLES } from "./lib/schemes";
   import { device } from "./lib/device.svelte";
   import { canListen } from "./lib/listen";
-  import { Connection } from "./lib/connection.svelte";
+  import { Connection, type Notice as ShortMessage } from "./lib/connection.svelte";
   import { sceneOf, weatherIcon } from "./lib/livinghouse";
   import { orbLook, shownOrb } from "./lib/orb";
   import { HeldOrb } from "./lib/orbhold.svelte";
   import { menuTabs, tabsFor, translator } from "./lib/ui";
   import { demoNow, demoTime, percent } from "./lib/play";
   import { detectBrowser } from "./lib/michelp";
-  import { othersWaiting, type Logbook as LogbookData } from "./lib/logbook";
+  import { othersWaiting, type Logbook as LogbookData, type Others } from "./lib/logbook";
   import type { DeviceRow, EnergySettingsView, HouseKnowledgeView, HouseSettings, IntegrationView, Later, MyData, NamingView, Notice, PlayView, ReadyPart, Room, TestView, TidyView, Why } from "./lib/types";
 
   const conn = new Connection();
@@ -191,7 +193,7 @@
     const prefs = snap?.prefs;
     const root = document.documentElement;
     if (!prefs) return;
-    const scheme = pickScheme(snap?.themes ?? [], device.choices.scheme ?? startScheme(prefs.theme), prefersDark);
+    const scheme = pickScheme(snap?.themes ?? [], device.shown.scheme ?? startScheme(prefs.theme), prefersDark);
     for (const variable of [...Object.values(VARIABLES), "--vesta-glow"]) root.style.removeProperty(variable);
     if (scheme) {
       const vars = schemeVars(scheme);
@@ -202,8 +204,10 @@
     } else {
       root.removeAttribute("data-theme");
       root.style.removeProperty("color-scheme");
+      // No scheme could be read: the page has the colours of app.css, the charts theirs.
+      for (const [variable, value] of Object.entries(chartVars({ base: prefersDark ? "dark" : "light", colours: {} }))) root.style.setProperty(variable, value);
     }
-    largeText = (device.choices.textSize ?? prefs.textSize) === "large";
+    largeText = (device.shown.textSize ?? prefs.textSize) === "large";
     root.classList.toggle("large-text", largeText);
     shownTheme = scheme ? scheme.base : null; // the manual follows it (E18.8)
     root.lang = snap?.language ?? "en";
@@ -316,7 +320,12 @@
   // One layer at a time (E11.3, B-107): an emergency, then Vesta's window, then a sheet, then the
   // tour, then a short message. A message waits for the window, the introduction or the tour,
   // and sits at the foot of an open sheet.
-  const notices = $derived(level === 1 ? conn.notices.filter((n) => n.kind !== "said") : conn.notices);
+  // What went wrong does not wait: it lies above every window (audit P2-43). The first set-up, a
+  // wall tablet and the screen after a failed update have no place of their own for messages.
+  const bare = $derived(Boolean(snap?.safeMode || snap?.tablet) || setupPending);
+  const above = (n: ShortMessage): boolean => n.kind === "problem" || (bare && n.kind === "saved");
+  const problems = $derived(conn.notices.filter(above));
+  const notices = $derived(conn.notices.filter((n) => !above(n) && (level > 1 || n.kind !== "said")));
   const layers: Layers = $derived({
     emergency: snap?.orb === "emergency",
     vesta: conn.vesta.open,
@@ -428,10 +437,19 @@
     activeTab = "logbook";
     logFocus = why;
   }
+  // What someone else did (E11.38) comes from Home Assistant, only while it is asked for; the
+  // lines of another period never stay on the screen.
+  let logOthers = $state(false);
+  function showOthers(on: boolean): void {
+    logOthers = on;
+    delete conn.data.logbook_others;
+    if (on) getLog();
+  }
   function getLog(): void {
     logAt = Date.now();
     const { period, day } = logPeriod;
     conn.get("logbook", period === "recent" ? {} : { period, day });
+    if (logOthers) conn.get("logbook_others", { period, day });
   }
   $effect(() => {
     if (activeTab !== "logbook" || !snap) return;
@@ -462,8 +480,8 @@
     }
   }
 
-  function talk(text: string): void {
-    conn.send({ type: "talk", text });
+  function talk(text: string): boolean {
+    return conn.send({ type: "talk", text });
   }
 
   function answer(proposal: number, code: string): void {
@@ -507,7 +525,7 @@
     </Sheet>
   {/if}
 {:else if snap?.tablet}
-  <Tablet {snap} {orb} {t} speaking={conn.speaking} listening={conn.listening} said={conn.said?.text ?? null} send={(m) => conn.send(m)} onpause={() => open("pause")}
+  <Tablet {snap} {orb} {t} online={conn.online} speaking={conn.speaking} listening={conn.listening} said={conn.said?.text ?? null} send={(m) => conn.send(m)} onpause={() => open("pause")}
     onanswer={answer} onexit={() => { setTabletArea(null); location.reload(); }} />
   {#if sheet === "pause"}
     <Sheet title={t("ui.sheet.pause")} closeLabel={t("ui.close")} onclose={() => (sheet = "none")}>
@@ -546,7 +564,7 @@
            My preferences (E11.2, B-108, E11.4). -->
       <div class="top" class:hero>
       {#if hero}
-        <div class="picture" data-scene><LivingHouse {scene} fit={heroFit} vesta={look.color} language={snap.language} numbers={roomy ? 1.1 : 0} did={house?.did} /><div class="veil"></div></div>
+        <div class="picture" data-scene><LivingHouse {scene} fit={heroFit} vesta={look.color} {t} numbers={roomy ? 1.1 : 0} did={house?.did} /><div class="veil"></div></div>
       {/if}
       <header class:stacked={level >= 2} class:with-demo={Boolean(demo)} class:demo-below={demoBelow} class:on-sky={calmHouse || (hero && roomy)}>
         {#if hero && !roomy && house && (house.weatherText || house.sun?.text)}
@@ -652,7 +670,8 @@
           {:else if activeTab === "logbook"}
             <Logbook {snap} log={conn.data.logbook as LogbookData | undefined} {t} send={(m) => conn.send(m)}
               onnotice={noticeAction} onchanged={getLog}
-              period={logPeriod.period} day={logPeriod.day} onperiod={(period, day) => { logPeriod = { period, day }; getLog(); }}
+              period={logPeriod.period} day={logPeriod.day} onperiod={(period, day) => { logPeriod = { period, day }; delete conn.data.logbook_others; getLog(); }}
+              withothers={logOthers} others={conn.data.logbook_others as Others | undefined} onothers={showOthers}
               focus={logFocus} onfocused={() => (logFocus = null)} />
           {:else if activeTab === "energy" && snap.energy}
             <Energy energy={snap.energy} {level} {t} onmore={(id) => { helpFocus = { kind: "manual", id }; open("help"); }}
@@ -668,7 +687,7 @@
               foot={noticesAt === "sheet" && innerSheet && notices.length ? noticeStack : undefined}
               onsheet={(opened) => (innerSheet = opened)}
               knowledge={conn.data.house_knowledge as HouseKnowledgeView | undefined} get={(w) => conn.get(w)} focus={brainFocus}
-              onexclude={(ids) => { conn.send({ type: "house_setting", key: "excluded", value: ids }); setTimeout(() => conn.get("devices"), 300); }} />
+              onexclude={(id, on, kept) => conn.send({ type: "house_setting", key: "excluded", value: { [id]: on } }, (ok) => { kept(ok); conn.get("devices"); })} />
           {:else if activeTab === "tidy"}
             <Tidy tidy={conn.data.tidy as TidyView | undefined} naming={conn.data.naming as NamingView | undefined} lang={snap.language} {t} send={(m) => conn.send(m)}
               tab={tidyTab} ontab={pickTidyTab} />
@@ -717,8 +736,6 @@
       </aside>
     {/if}
 
-    {#if !conn.online}<p class="offline" role="status">{t("ui.offline")}</p>{/if}
-
     {#if snap.onboarding.person}
       <Sheet title={t("ui.intro.title")} closeLabel={t("ui.intro.later")} onclose={() => conn.send({ type: "set_pref", key: "onboarded", value: true })}>
         <Onboarding {snap} settings={conn.data.settings as HouseSettings | undefined} {t} send={(m) => conn.send(m)} get={(w) => conn.get(w)}
@@ -731,7 +748,7 @@
         foot={noticesAt === "sheet" && notices.length ? noticeStack : undefined}
         brief={briefShown && noticesAt === "sheet" ? brief : undefined}>
         {#if sheet === "preferences"}
-          <Preferences {snap} {t} send={(m) => conn.send(m)} onabout={() => open("about")} focus={focusSection}
+          <Preferences {snap} {t} send={(m, answered) => conn.send(m, answered)} onkept={() => conn.kept(t("ui.saved"))} onabout={() => open("about")} focus={focusSection}
             myData={conn.data.my_data as MyData | undefined} />
         {:else if sheet === "pause"}
           <PauseSheet {snap} {t} onpause={pause} />
@@ -745,7 +762,7 @@
            
             integration={conn.data.integration as IntegrationView | undefined}
             muted={conn.data.muted as { key: string; text: string }[] | undefined}
-            {level} lang={snap.language} {t} send={(m) => conn.send(m)} get={(w) => conn.get(w)} onreadiness={() => showReadiness()}
+            {level} lang={snap.language} {t} send={(m, answered) => conn.send(m, answered)} onkept={() => conn.kept(t("ui.saved"))} get={(w) => conn.get(w)} onreadiness={() => showReadiness()}
             onknowledge={() => showReadiness("knowledge")} focus={focusSection} />
         {:else if sheet === "tidy"}
           <TidyGroup tidy={conn.data.tidy as TidyView | undefined} naming={conn.data.naming as NamingView | undefined} lang={snap.language} {t} send={(m) => conn.send(m)}
@@ -776,6 +793,7 @@
   <p class="sr" role="status">{briefShown ? conn.brief?.text : ""}</p>
 </div>
 {/if}
+{#if snap}<Trouble lost={!conn.online && !snap.tablet} notices={problems} {t} onclose={(id) => conn.dismiss(id)} />{/if}
 {#snippet brief(floating = false)}
   {#if conn.brief}
     <Brief text={conn.brief.text} {floating} tappable={conn.timing.briefMs === null} onclose={() => (conn.brief = null)} />
@@ -941,5 +959,4 @@
   .demo-time { color: var(--muted); font-variant-numeric: tabular-nums; }
   .demo-try { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--edge); background: var(--surface); color: var(--text); font-size: inherit; font-weight: 600; cursor: pointer; }
   .play-column { flex: none; width: 420px; min-height: 0; overflow-y: auto; padding: 18px 16px 28px; border-left: 1px solid var(--line); background: var(--surface); }
-  .offline { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); margin: 0; padding: 6px 12px; border-radius: 10px; background: var(--alert); color: var(--on-alert); font-size: calc(14px * var(--text-scale)); z-index: 30; }
 </style>

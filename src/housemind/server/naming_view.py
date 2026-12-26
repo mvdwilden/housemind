@@ -22,7 +22,7 @@ async def naming_view(hm: HouseMind) -> dict[str, Any]:
     return {
         "style": naming.KEEP if style.keep else naming.SHORT,
         "rooms": [{"id": area.id, "name": area.name} for area in rooms],
-        "items": [_item(hm, p) for p in hm.naming_look(house)],
+        "items": [_item(hm, p) for p in await hm.naming_look(house)],
         "done": [
             {
                 "id": int(row["id"]),

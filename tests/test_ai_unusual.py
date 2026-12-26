@@ -7,6 +7,7 @@ the change; what it checks is its docstring."""
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -179,4 +180,21 @@ async def test_no_second_question_when_housemind_already_proposes_it(tmp_path: P
         proposed_seen = proposed_seen or bool(proposed)
         asked_seen = asked_seen or asked is not None
     assert proposed_seen and asked_seen
+    await hm.stop()
+
+
+async def test_no_question_about_a_lamp_that_is_on_by_choice(tmp_path: Path) -> None:
+    """An administrator set the kitchen light to Altijd aan (E5.31), or told HouseMind to leave it
+    alone: on 0.4.58 Vesta asked all the same, and a yes put it out against that choice."""
+    hm, clock, ha = await _house(tmp_path)
+    hm.gate.state.excluded.add(LAMP)
+    await _lamp_on_for(hm, clock, ha, 4)
+    assert await _asked(hm) is None
+    hm.gate.state.excluded.discard(LAMP)
+    hm.light_levels.own[LAMP] = replace(hm.light_levels.standen(LAMP), keep="on")
+    await _hours(hm, clock, 0.5)
+    assert await _asked(hm) is None
+    del hm.light_levels.own[LAMP]
+    await _hours(hm, clock, 0.5)
+    assert await _asked(hm) is not None  # and without that choice she does ask
     await hm.stop()

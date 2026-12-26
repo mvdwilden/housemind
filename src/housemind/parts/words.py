@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from housemind.ai.jobs import AIJobs
     from housemind.ai.service import AIService
     from housemind.brain.learning import Learning
+    from housemind.brain.levels import LightLevels
     from housemind.brain.names import Names
     from housemind.brain.notify import Person
     from housemind.brain.proposals import Proposals
@@ -69,6 +70,7 @@ class WordsPart(Part):
 
         activated: Any
         gate: SafetyGate | None
+        light_levels: LightLevels
         proposals: Proposals
         world: World | None
         _raised: dict[str, Any]
@@ -256,6 +258,10 @@ class WordsPart(Part):
                 snapshot, self.world.states, self.model, self.world.status_led_ids
             )
             if u.entity_id not in proposed
+            # On because an administrator wants it on, or left alone: nothing unusual (E5.31).
+            and self.light_levels.kept(u.entity_id) is None
+            and u.entity_id not in self.model.held
+            and (self.gate is None or u.entity_id not in self.gate.state.excluded)
         ]
         current = {_unusual_topic(u) for u in found}
         for topic in self._tracked("unusual:"):

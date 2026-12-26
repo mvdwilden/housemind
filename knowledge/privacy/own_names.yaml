@@ -1,0 +1,75 @@
+# Integrations where the people of the house type the names themselves: helpers, templates, their own
+# scripts and configuration files. What such an entity is called is a name of theirs, so it never goes
+# to an AI (E12.9). For every other integration the entity's own name comes from its maker.
+typed_by_people:
+  - adaptive_lighting
+  - alarm_control_panel
+  - appdaemon
+  - automation
+  - bayesian
+  - browser_mod
+  - command_line
+  - counter
+  - derivative
+  - device_tracker
+  - emulated_hue
+  - file
+  - filter
+  - folder
+  - generic
+  - generic_hygrostat
+  - generic_thermostat
+  - group
+  - history_stats
+  - homeassistant
+  - input_boolean
+  - input_button
+  - input_datetime
+  - input_number
+  - input_select
+  - input_text
+  - integration
+  - knx
+  - local_calendar
+  - local_todo
+  - manual
+  - manual_mqtt
+  - min_max
+  - mobile_app
+  - modbus
+  - mold_indicator
+  - node_red
+  - nodered
+  - person
+  - powercalc
+  - proximity
+  - pyscript
+  - random
+  - rest
+  - scene
+  - schedule
+  - scrape
+  - script
+  - shopping_list
+  - snmp
+  - sql
+  - statistics
+  - switch_as_x
+  - tag
+  - tcp
+  - telnet
+  - template
+  - threshold
+  - timer
+  - tod
+  - todo
+  - trend
+  - universal
+  - utility_meter
+  - variable
+  - zone
+# These build a device from someone's own configuration unless a maker is named: an empty maker, or
+# the maker of the bare chip.
+unless_made_by:
+  esphome: [espressif]
+  mqtt: []

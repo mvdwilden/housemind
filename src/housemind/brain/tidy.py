@@ -15,8 +15,8 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta
-from difflib import SequenceMatcher
+from datetime import UTC, datetime, timedelta
+from difflib import get_close_matches
 from typing import Any
 
 from housemind.core.model import Entity, HouseModel, State
@@ -37,6 +37,27 @@ AT_ONCE = frozenset(
 )
 SILENT_AFTER = timedelta(hours=24)  # B-266: a whole integration without a value this long
 SILENT_MIN = 3  # entities, so one odd sensor is no 'integration that measures nothing'
+# Kinds whose value is only the moment they were last used: 'unknown' is how they start, and
+# after a restart sometimes again. That says nothing about their integration, and never that
+# something is broken (E14.5, audit P2-39). 'Unavailable' does count for them too.
+MOMENTS = frozenset(
+    {
+        "ai_task",
+        "button",
+        "conversation",
+        "event",
+        "image",
+        "infrared",
+        "input_button",
+        "notify",
+        "radio_frequency",
+        "scene",
+        "stt",
+        "tag",
+        "tts",
+        "wake_word",
+    }
+)
 # How long a meter from the energy settings may stand still before it counts (B-265).
 STILL_AFTER = {
     "grid": timedelta(hours=12),
@@ -86,10 +107,12 @@ class Finding:
 
 @dataclass(slots=True)
 class Round:
-    """What one round found, and the updated ``seen``."""
+    """What one round found, and the updated ``seen``. ``loose``: every finding by itself, for
+    the administrator's choices; ``findings``: the same as cards, without any choice."""
 
     findings: list[Finding]
     seen: dict[str, str]
+    loose: list[Finding] = field(default_factory=list)
 
 
 def shown_name(entity_id: str, model: HouseModel, states: dict[str, State]) -> str:
@@ -110,6 +133,11 @@ def shown_name(entity_id: str, model: HouseModel, states: dict[str, State]) -> s
 
 def _working(state: State | None) -> bool:
     return state is not None and state.state not in NOT_WORKING
+
+
+def _state_of(states: dict[str, State], entity_id: str) -> str | None:
+    state = states.get(entity_id)
+    return state.state if state is not None else None
 
 
 def classify(
@@ -141,29 +169,40 @@ def classify(
     if state.state == "unavailable":
         return "unavailable"
     if state.state == "unknown":
-        return "unknown" if had_value else "never_valued"
+        return "unknown" if had_value and entity.domain not in MOMENTS else "never_valued"
     return "active"
 
 
-def _similar(missing: str, model: HouseModel, states: dict[str, State]) -> str | None:
-    """A working entity of the same domain that looks like a missing one: ``x_2`` or ``x``,
-    or a name that is almost the same."""
-    domain, _, object_id = missing.partition(".")
-    numbered = _NUMBERED.match(object_id)
-    near = [f"{domain}.{object_id}_2"]
-    if numbered:
-        near.append(f"{domain}.{numbered['base']}")
-    for candidate in near:
-        if candidate in model.entities and _working(states.get(candidate)):
-            return candidate
-    best, score = None, 0.0
-    for entity_id in model.entities:
-        if not entity_id.startswith(f"{domain}.") or not _working(states.get(entity_id)):
-            continue
-        ratio = SequenceMatcher(None, object_id, entity_id.partition(".")[2]).ratio()
-        if ratio > score:
-            best, score = entity_id, ratio
-    return best if score >= 0.85 else None
+class _Names:
+    """The ids of the house, sorted out once per round: which ones have a number at the end, and
+    which ones work. Going through the whole house for every broken one made a round in a big,
+    messy house take seconds (audit P2-40)."""
+
+    def __init__(self, model: HouseModel, states: dict[str, State]) -> None:
+        self.numbered: dict[tuple[str, str], list[str]] = {}
+        self.working: dict[str, list[str]] = {}  # by domain, the part after the dot
+        for entity_id in model.entities:
+            domain, _, object_id = entity_id.partition(".")
+            if found := _NUMBERED.match(object_id):
+                self.numbered.setdefault((domain, found["base"]), []).append(entity_id)
+            if _working(states.get(entity_id)):
+                self.working.setdefault(domain, []).append(object_id)
+        self._like: dict[str, str | None] = {}
+
+    def like(self, missing: str) -> str | None:
+        """A working entity of the same domain that looks like a missing one: ``x_2`` or ``x``,
+        or a name that is almost the same."""
+        if missing not in self._like:
+            domain, _, object_id = missing.partition(".")
+            there = self.working.get(domain, [])
+            near = [f"{object_id}_2"]
+            if numbered := _NUMBERED.match(object_id):
+                near.append(numbered["base"])
+            found = next((n for n in near if n in there), None)
+            if found is None:
+                found = next(iter(get_close_matches(object_id, there, n=1, cutoff=0.85)), None)
+            self._like[missing] = f"{domain}.{found}" if found is not None else None
+        return self._like[missing]
 
 
 def _exists(ref: str, model: HouseModel, states: dict[str, State]) -> bool:
@@ -185,15 +224,15 @@ def find(
     seen: dict[str, str],
     valued: set[str],
     extra: Iterable[Finding] = (),
-    skip: frozenset[str] = frozenset(),
 ) -> Round:
     """One round (B-236 – B-238). ``valued``: the entities that had a value in the round
     before, so an ``unknown`` counts only after a real value. Rounds start only 10 minutes
     after Home Assistant started (B-238, in ``parts/tidy.py``). ``entries`` None: the
     integrations could not be read; what depends on them is left as it was in ``seen``.
     ``extra``: the meters and the energy settings (B-265, B-267), found apart; they are
-    weighed, bundled and sorted with the rest. ``skip``: the administrator's choices (B-244),
-    left out before bundling."""
+    weighed, bundled and sorted with the rest. The administrator's choices are not in here:
+    they go over ``loose``, before bundling (E14.12). Reads only what it is given, so it may run
+    beside the core on a copy of the house (E14.1)."""
     by_entry = {e.entry_id: e for e in entries} if entries is not None else None
     new_seen: dict[str, str] = {}
     if by_entry is None:
@@ -230,16 +269,17 @@ def find(
 
     findings: list[Finding] = []
     covered: set[str] = set()  # entities that are a follow-up or have a finding of their own
+    names = _Names(model, states)
+    of_entry: dict[str, list[Entity]] = {}
+    for entity in model.entities.values():
+        if entity.config_entry_id and not entity.disabled:
+            of_entry.setdefault(entity.config_entry_id, []).append(entity)
 
     # 1. An integration that does not start: its entities are its follow-ups (B-237).
     for entry in entries or []:
         if entry.disabled or entry.state not in DOWN_STATES:
             continue
-        follows = {
-            e.entity_id
-            for e in model.entities.values()
-            if e.config_entry_id == entry.entry_id and not e.disabled
-        }
+        follows = {e.entity_id for e in of_entry.get(entry.entry_id, ())}
         covered |= follows
         key = f"integration_down:{entry.entry_id}"
         findings.append(
@@ -262,17 +302,18 @@ def find(
         )
 
     # 1b. An integration that runs but measures nothing: all its entities have had no value for
-    # a day or longer, also when HouseMind never saw one (B-266, E14.5).
+    # a day or longer, also when HouseMind never saw one (B-266, E14.5). What only keeps the
+    # moment it was used (a button, a message, a voice) never measures: 'unknown' there says
+    # nothing, so an integration with only those is not broken (audit P2-39).
     for entry in entries or []:
         if entry.disabled or entry.state != "loaded":
             continue
         its_entities = [
             e.entity_id
-            for e in model.entities.values()
-            if e.config_entry_id == entry.entry_id
-            and not e.disabled
-            and e.platform != "housemind"
+            for e in of_entry.get(entry.entry_id, ())
+            if e.platform != "housemind"
             and e.domain not in ("automation", "script", "scene")
+            and not (e.domain in MOMENTS and _state_of(states, e.entity_id) == "unknown")
         ]
         if len(its_entities) < SILENT_MIN or any(e in covered for e in its_entities):
             continue
@@ -334,33 +375,21 @@ def find(
         )
 
     # 3. A duplicate: x_2 does not work and x of the same integration does, or the other way.
+    # Both ways it must be the same thing twice (E14.4, audit P2-39): Home Assistant numbers two
+    # alike lamps just the same, and the one without power is no duplicate.
     for entity_id, status in sorted(statuses.items()):
         if entity_id in covered or status not in ("unavailable", "unknown", "orphaned"):
             continue
         entity = model.entities[entity_id]
         domain, _, object_id = entity_id.partition(".")
-        other: str | None = None
         numbered = _NUMBERED.match(object_id)
-        if numbered:
-            base = f"{domain}.{numbered['base']}"
-            if _same_source(entity, base, model) and statuses.get(base) == "active":
-                other = base
-        else:
-            siblings = [
-                e
-                for e in model.entities
-                if (m := _NUMBERED.match(e.partition(".")[2]))
-                and e.startswith(f"{domain}.")
-                and m["base"] == object_id
-                and statuses.get(e) == "active"
-                and _same_source(entity, e, model)
-                and (
-                    model.entities[e].device_id == entity.device_id
-                    or model.entities[e].name == entity.name
-                )
-            ]
-            if len(siblings) == 1:
-                other = siblings[0]
+        near = (
+            [f"{domain}.{numbered['base']}"]
+            if numbered
+            else names.numbered.get((domain, object_id), [])
+        )
+        twins = [e for e in near if statuses.get(e) == "active" and _same_twice(entity, e, model)]
+        other = twins[0] if len(twins) == 1 else None
         if other is None:
             continue
         covered.add(entity_id)
@@ -431,7 +460,7 @@ def find(
                 item.name,
                 since(key),
                 missing=missing,
-                suggest=_similar(first.partition(":")[2], model, states) if first else None,
+                suggest=names.like(first.partition(":")[2]) if first else None,
                 detail={"kind": item.kind, "config_id": item.config_id},
             )
         )
@@ -442,36 +471,38 @@ def find(
         findings.append(f)
 
     # What does not pass by itself shows at once: its own rule already waited (B-238).
-    shown = [
-        _weigh(f, now)
-        for f in findings
-        if f.key not in skip and (f.kind in AT_ONCE or now - f.since >= SHOWN_AFTER)
-    ]
-    shown = _bundle(shown)
-    shown.sort(key=lambda f: (not f.heavy, f.since, f.name.lower()))
-    return Round(shown, new_seen)
+    shown = [_weigh(f, now) for f in findings if f.kind in AT_ONCE or now - f.since >= SHOWN_AFTER]
+    return Round(cards(shown), new_seen, shown)
+
+
+def cards(findings: list[Finding]) -> list[Finding]:
+    """The findings as the page shows them: one card per cause, the heaviest and oldest first."""
+    return sorted(_bundle(findings), key=lambda f: (not f.heavy, f.since, f.name.lower()))
 
 
 def _bundle(findings: list[Finding]) -> list[Finding]:
     """Two or more entities of one integration that are no longer provided, or unavailable,
     are one card (B-258): 'Zonnepanelen: 76 entiteiten niet meer geleverd'. Their times stay per
-    entity in ``seen``; one entity alone keeps its own card."""
-    groups: dict[tuple[str, str], list[Finding]] = {}
+    entity in ``seen``; one entity alone keeps its own card. What comes back with 'Klopt dit
+    nog?' is a card of its own, as the answer is about that one choice (E14.12)."""
+    groups: dict[tuple[str, str, str], list[Finding]] = {}
     out: list[Finding] = []
     for f in findings:
         source = f.detail.get("source")
         if f.kind in ("not_provided", "unavailable", "meter_still") and source:
-            groups.setdefault((f.kind, str(source)), []).append(f)
+            review = str(f.detail.get("review") or "")
+            groups.setdefault((f.kind, str(source), review), []).append(f)
         else:
             out.append(f)
-    for (kind, source), items in sorted(groups.items()):
+    for (kind, source, review), items in sorted(groups.items()):
         if len(items) < 2:
             out.extend(items)
             continue
         first = items[0]
+        kept = ("source", "source_name", "domain", *(("review",) if review else ()))
         out.append(
             Finding(
-                f"{kind}_group:{source}",
+                f"{kind}_group:{review or source}",
                 f"{kind}_group",
                 source,
                 str(first.detail.get("source_name") or source),
@@ -480,15 +511,23 @@ def _bundle(findings: list[Finding]) -> list[Finding]:
                 follows=tuple(sorted(f.target for f in items)),
                 depends=tuple(sorted({a for f in items for a in f.depends})),
                 used=sum(f.used for f in items),
-                detail={k: first.detail.get(k) for k in ("source", "source_name", "domain")},
+                detail={k: first.detail.get(k) for k in kept},
             )
         )
     return out
 
 
-def _same_source(entity: Entity, other_id: str, model: HouseModel) -> bool:
+def _same_twice(entity: Entity, other_id: str, model: HouseModel) -> bool:
+    """The same thing twice (E14.4): from the same integration, and on the same device or – when
+    one of the two has no device (any more) – with the same name. Two devices that are both
+    there are two things, also when they have the same name."""
     other = model.entities.get(other_id)
-    return other is not None and other.platform == entity.platform
+    if other is None or other.platform != entity.platform:
+        return False
+    mine, theirs = (e.device_id if e.device_id in model.devices else None for e in (entity, other))
+    if mine and theirs:
+        return mine == theirs
+    return entity.name.strip().casefold() == other.name.strip().casefold()
 
 
 def _entity_detail(entity: Entity, entries: dict[str, HAConfigEntry] | None) -> dict[str, Any]:
@@ -802,6 +841,8 @@ REVIEW_AFTER = timedelta(days=90)  # then: 'Klopt dit nog?'
 MARKABLE = frozenset(
     {"unavailable", "unavailable_group", "device_down", "integration_down", "integration_silent"}
 )
+# The cards that say it about an integration itself: a choice there is about all of it.
+WHOLE = ("integration_down", "integration_silent")
 # What a choice may be about: 'Laat zo' for a reference or for Home Assistant keeping all its
 # backups (E14.9), 'Geen dubbele' for a duplicate, 'Laat aan' and 'Laat staan' for an
 # automation that has not run for long (B-240), 'Ik maak back-ups buiten Home Assistant'
@@ -827,9 +868,13 @@ CHOICES = {
 @dataclass(frozen=True, slots=True)
 class Mark:
     """'Bewust uit' (B-239): an entity, a device or an integration that is away on purpose –
-    always, in the dark, at fixed hours or until a date."""
+    always, in the dark, at fixed hours or until a date. On a card with several things of one
+    integration it is about those things only (``only``), never about what breaks there later
+    (E14.12, audit P2-34)."""
 
-    target: str  # an entity id, a device id, a config entry id or "platform:…"
+    # An entity id, a device id, a config entry id or "platform:…"; for a card with several
+    # things "<that integration>#<number>", as there may be more than one such choice.
+    target: str
     how: str  # "always", "dark", "hours" or "until"
     start: str | None = None  # "22:00" (hours)
     end: str | None = None  # "07:00" (hours)
@@ -837,19 +882,66 @@ class Mark:
     review_at: str = ""  # since when HouseMind asks 'Klopt dit nog?'
     at: str = ""
     by: str | None = None
+    card: str = ""  # the kind of card it was chosen on; "": a choice from before 0.4.59
+    only: tuple[str, ...] = ()  # the entities and devices it is about; empty: all of the target
+
+
+def read_mark(raw: Any) -> Mark | None:
+    """A kept mark, also from an earlier or a later version; None for what is no mark."""
+    if not isinstance(raw, dict):
+        return None
+    known = {k: v for k, v in raw.items() if k in Mark.__dataclass_fields__}
+    only = known.pop("only", None)
+    try:
+        mark = Mark(**known, only=tuple(str(x) for x in only) if isinstance(only, list) else ())
+    except TypeError:  # no target or no how
+        return None
+    return mark if mark.how in ("always", "dark", "hours", "until") else None
+
+
+def mark_target(finding: Finding) -> str | None:
+    """What 'Bewust uit' goes on: the entity, the device or the integration of the card."""
+    if finding.kind not in MARKABLE:
+        return None
+    if finding.kind in ("unavailable_group", *WHOLE):
+        return str(finding.detail.get("source") or finding.target)
+    return finding.target
+
+
+def mark_source(mark: Mark) -> str:
+    """What a mark is on, without the number of a card with several things."""
+    return mark.target.partition("#")[0]
+
+
+def new_target(source: str, marks: Iterable[str]) -> str:
+    """The name of a choice on a card with several things of one integration."""
+    taken = set(marks)
+    number = 1
+    while f"{source}#{number}" in taken:
+        number += 1
+    return f"{source}#{number}"
+
+
+def marked(marks: dict[str, Mark]) -> set[str]:
+    """Everything that is 'Bewust uit': entities, devices and integrations."""
+    return {t for m in marks.values() for t in (m.only or (m.target,))}
 
 
 def mark_targets(finding: Finding, model: HouseModel) -> set[str]:
     """What a mark can be on to cover this finding: itself, and what it belongs to."""
-    found = {finding.target}
+    found = {finding.target} | _belongs_to(finding.target, model)
     if finding.detail.get("source"):
         found.add(str(finding.detail["source"]))
-    entity = model.entities.get(finding.target)
-    if entity is not None:
-        found |= {x for x in (entity.device_id, entity.config_entry_id) if x}
     if finding.detail.get("device_id"):
         found.add(str(finding.detail["device_id"]))
     return found
+
+
+def _belongs_to(entity_id: str, model: HouseModel) -> set[str]:
+    entity = model.entities.get(entity_id)
+    if entity is None:
+        return set()
+    return {x for x in (entity.device_id, entity.config_entry_id) if x}
 
 
 def _minutes(text: str | None) -> int | None:
@@ -903,22 +995,123 @@ def apply_marks(
     local: datetime,
     sun_down: Callable[[datetime], bool] | None = None,
 ) -> list[Finding]:
-    """Leave out what is away on purpose now (B-239). A mark that is 90 days old brings its
-    finding back, as 'Klopt dit nog?'."""
+    """Leave out what is away on purpose now (B-239), finding by finding, before they become
+    cards (E14.12, audit P2-34). A mark that is 90 days old brings its finding back, as 'Klopt
+    dit nog?' – unless another choice still keeps it quiet."""
+    quiet: set[str] = set()  # what may be away now
+    due: dict[str, str] = {}  # what is asked about again, with the mark it is about
+    for key, mark in sorted(marks.items()):
+        targets = mark.only or (mark.target,)
+        if _review_due(mark, now):
+            for target in targets:
+                due.setdefault(target, key)
+        elif quiet_now(mark, local, sun_down):
+            quiet.update(targets)
     out: list[Finding] = []
     for finding in findings:
         if finding.kind in MARKABLE:
-            mark = next(
-                (marks[t] for t in sorted(mark_targets(finding, model)) if t in marks), None
-            )
-            if mark is not None:
-                due = bool(mark.review_at) and now >= datetime.fromisoformat(mark.review_at)
-                if due:
-                    finding = replace(finding, detail={**finding.detail, "review": mark.target})
-                elif quiet_now(mark, local, sun_down):
-                    continue
+            on = [mark_targets(finding, model)]
+            if not on[0] & quiet and finding.kind in ("device_down", "integration_silent"):
+                # Everything in it was put 'Bewust uit' by itself: so is the whole.
+                on = _parts_of(finding, model) or on
+            if all(targets & quiet for targets in on):
+                continue
+            if all(targets & (quiet | due.keys()) for targets in on):
+                asked = min(due[t] for targets in on for t in targets if t in due)
+                finding = replace(finding, detail={**finding.detail, "review": asked})
         out.append(finding)
     return out
+
+
+def _parts_of(finding: Finding, model: HouseModel) -> list[set[str]]:
+    """What a mark can be on for each thing of a whole device or integration. Its settings and
+    diagnostics never had a card of their own, so nobody could choose there."""
+    return [
+        {e} | _belongs_to(e, model)
+        for e in finding.follows
+        if (x := model.entities.get(e)) is None or x.entity_category not in ("diagnostic", "config")
+    ]
+
+
+def settle_marks(
+    marks: dict[str, Mark],
+    loose: list[Finding],
+    model: HouseModel,
+    integrations: set[str],
+    now: datetime,
+    local: datetime,
+) -> dict[str, Mark]:
+    """The choices from before 0.4.59 on a whole integration (audit P2-34). Then a choice on a
+    card with a few things hid all of that integration, also what broke later, and it was not
+    kept what was on the card. Three ways, so nobody is blind and nobody gets everything back:
+
+    - the integration itself was down since before the choice: it was about all of it;
+    - things that have been away since before the choice were on the card: it is about those,
+      and what went away later shows;
+    - only things that went away later: HouseMind can not know, so it asks once 'Klopt dit
+      nog?', and a yes is about what is on that card (``confirmed``).
+
+    A choice for the dark or fixed hours stays as it is: what is really broken shows outside
+    those hours. The same goes for a choice on an entity or a device."""
+    out: dict[str, Mark] = {}
+    for key, mark in marks.items():
+        out[key] = mark
+        if not _on_all(mark, model) or mark.target not in integrations:
+            continue
+        if not quiet_now(mark, local):
+            continue
+        its = [f for f in loose if _of(f, mark.target)]
+        chosen = _moment(mark.at)
+        there = [f for f in its if chosen is not None and f.since <= chosen]
+        if there:
+            out[key] = _about(mark, there)
+        elif its and not _review_due(mark, now):
+            out[key] = replace(mark, review_at=now.isoformat())
+    return out
+
+
+def confirmed(mark: Mark, loose: list[Finding], model: HouseModel) -> Mark:
+    """'Ja, laat zo' on 'Klopt dit nog?': a choice from before 0.4.59 on a whole integration is
+    from now on about what is away now, as that is what was on the card (audit P2-34)."""
+    its = [f for f in loose if _of(f, mark.target)]
+    return _about(mark, its) if its and _on_all(mark, model) else mark
+
+
+def _moment(text: str) -> datetime | None:
+    try:
+        moment = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
+
+
+def _review_due(mark: Mark, now: datetime) -> bool:
+    review = _moment(mark.review_at)
+    return review is not None and now >= review
+
+
+def _on_all(mark: Mark, model: HouseModel) -> bool:
+    """A choice of which only the integration is known, not what was on the card. Not for the
+    dark or fixed hours: then only a part of the day is quiet."""
+    return (
+        not mark.card
+        and not mark.only
+        and mark.how in ("always", "until")
+        and mark.target not in model.entities
+        and mark.target not in model.devices
+    )
+
+
+def _of(finding: Finding, source: str) -> bool:
+    return finding.kind in MARKABLE and finding.detail.get("source") == source
+
+
+def _about(mark: Mark, findings: list[Finding]) -> Mark:
+    whole = next((f.kind for f in findings if f.kind in WHOLE), None)
+    if whole is not None:
+        return replace(mark, card=whole)
+    only = tuple(sorted(f.target for f in findings))
+    return replace(mark, card="unavailable_group", only=only)
 
 
 def suggest_window(

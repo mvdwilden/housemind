@@ -19,6 +19,7 @@ SPARE_W = 1500.0  # sun to spare from which a quarter counts
 SPARE_FOR = timedelta(hours=1)  # at least this long
 AHEAD = timedelta(hours=12)  # sun and negative prices: the coming twelve hours
 CAR_AHEAD = timedelta(hours=24)
+SAME = 0.0005  # per kWh: a smaller difference shows as the same price
 FLOW_W = 100.0  # the battery and the grid: more than this counts as flowing
 
 
@@ -34,11 +35,13 @@ def cheapest_block(
     slots: list[Slot], start: datetime, end: datetime, length: timedelta = BLOCK
 ) -> tuple[datetime, datetime, float] | None:
     """The cheapest unbroken block with known prices between ``start`` and ``end``: its start,
-    its end and its average price. Shorter than ``length`` when less time is left."""
+    its end and its average price. Shorter than ``length`` when less time is left. None when
+    every hour costs the same: then no moment is the cheapest (audit P3-02)."""
     known = [
         s for s in slots if s.buy is not None and start <= s.start and s.start + QUARTER <= end
     ]
-    if not known:
+    prices = [s.buy for s in known if s.buy is not None]
+    if not prices or max(prices) - min(prices) < SAME:
         return None
     count = max(1, min(int(length / QUARTER), len(known)))
     best: tuple[float, int] | None = None

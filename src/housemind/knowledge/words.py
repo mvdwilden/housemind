@@ -44,3 +44,9 @@ def has_word(text: str, words: Iterable[str], whole_up_to: int = 0, whole: bool 
         if re.search(f"(?<!{LETTER}){re.escape(needle)}{end}", haystack):
             return True
     return False
+
+
+def ends_with(text: str, ending: str) -> bool:
+    """A word of ``text`` ends with this one ("schuifpoort 2" with "poort"): in the word lists
+    that is a word with a ``*`` in front."""
+    return re.search(f"{re.escape(fold(ending))}(?!{LETTER})", fold(text)) is not None

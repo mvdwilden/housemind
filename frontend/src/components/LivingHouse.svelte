@@ -5,6 +5,7 @@
   import {
     CLOUD, CLOUDS, cloudStrength, extentOf, Falling, flowsOf, frontSvg, GABLE, GROUND, houseSvg, LEFT, mix, moonPath, numbersOf, SIZE, STARS, windowAt, type Scene,
   } from "../lib/livinghouse";
+  import type { T } from "../lib/ui";
 
   interface Props {
     scene: Scene;
@@ -14,14 +15,14 @@
     // place, at the bottom, something lies over. `wide` and `least`: at most and at least so wide.
     fit: { top: number; bottom: number; at?: number; covered?: number; wide?: number; least?: number };
     vesta: string; // her colour now, in the round window
-    language?: string;
+    t?: T; // for the small numbers: how the reader writes them
     numbers?: number; // how large the small numbers are; 0: none
     label?: string; // for a screen reader; without it the drawing is only decoration
     moving?: boolean; // false: nothing moves (the screen is dark)
     did?: { window: string; at: string } | null; // what Vesta just switched: her light goes there
     from?: HTMLElement | null; // where Vesta is on the screen; else her window in the house
   }
-  let { scene, fit, vesta, language = "en", numbers = 0, label, moving = true, did = null, from = null }: Props = $props();
+  let { scene, fit, vesta, t, numbers = 0, label, moving = true, did = null, from = null }: Props = $props();
 
   const uid = $props.id();
   const id = `${uid}-`;
@@ -32,7 +33,7 @@
   const house = $derived(houseSvg(scene, id));
   const front = $derived(frontSvg(scene, id));
   const flows = $derived(flowsOf(scene));
-  const pills = $derived(numbers ? numbersOf(scene, language) : []);
+  const pills = $derived(numbers && t ? numbersOf(scene, t) : []);
   const gold = $derived(mix("#ffd65c", "#f0a51c", l * 0.8));
   const haze = $derived(scene.weather.fog ? 0.35 + 0.6 * l : snow ? 0.12 : 0);
 

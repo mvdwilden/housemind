@@ -36,6 +36,7 @@ import time as timer
 from collections import Counter
 from dataclasses import asdict, replace
 from datetime import datetime, time, timedelta
+from itertools import batched
 from typing import TYPE_CHECKING, Any
 
 from housemind.brain import release_notes, tidy, tidy_system
@@ -80,6 +81,7 @@ KEEP_ALL_KEY = "backup_keep_all:home_assistant"  # 'Laat zo': Home Assistant kee
 LOOSE_KEY = "backup_loose:local"  # 'Bewust houden': the loose backups there are now (E14.9)
 DOWN_TELLS = timedelta(hours=1)  # an integration that does not start: important after this
 VIEW = (("view", "notify.answer.view"),)  # 'Bekijken' opens Home Assistant netjes (B-245)
+WORDS_AT_ONCE = 15  # changes in one question to the AI: a longer answer would be cut off
 NOTES_AGAIN = timedelta(hours=6)  # release notes that could not be read: try again (E14.16)
 # What an update of Home Assistant itself is called in a message: the same in every language.
 PRODUCT = {"core": "Home Assistant", "os": "Home Assistant OS", "supervisor": "Supervisor"}
@@ -136,6 +138,9 @@ class TidyPart(Part):
     _tidy_lock: asyncio.Lock
     _tidy_looking: asyncio.Task[Any] | None
     _tidy_meters: dict[str, tuple[float, str]] | None
+    _tidy_loose: list[tidy.Finding]
+    _tidy_not_run: list[tidy.Finding]
+    _tidy_patterns: dict[str, dict[str, str]]
     _tidy_marks: dict[str, tidy.Mark]
     _tidy_choices: dict[str, dict[str, Any]]
     _tidy_off: dict[str, dict[str, Any]]
@@ -144,7 +149,7 @@ class TidyPart(Part):
     tidy_update: dict[str, Any] | None
     tidy_history: list[dict[str, Any]]
     tidy_coming: dict[str, Any] | None
-    _tidy_coming_tried: datetime | None
+    _tidy_coming_tried: tuple[datetime, str, str] | None  # when, from and to which version
     _tidy_backups: list[dict[str, Any]] | None
     _tidy_backup_config: dict[str, Any] | None
     _tidy_health: dict[str, Any]
@@ -167,6 +172,11 @@ class TidyPart(Part):
         self._tidy_lock = asyncio.Lock()
         self._tidy_looking = None  # the quarter-hour look, beside the core
         self._tidy_meters = None  # each meter's value and since when (B-265)
+        # What the last round found, before the administrator's choices: every finding by itself,
+        # the automations that did not run for long, and 'Meestal uit tussen …' by card.
+        self._tidy_loose = []
+        self._tidy_not_run = []
+        self._tidy_patterns = {}
         self._tidy_marks = {}  # 'Bewust uit' by target (B-239)
         self._tidy_choices = {}  # 'Laat zo', 'Geen dubbele' … by finding key (B-244)
         self._tidy_off = {}  # what HouseMind switched off, by target (B-243)
@@ -287,26 +297,13 @@ class TidyPart(Part):
         now = self.clock.now()
         await self._tidy_someone_back(states, now)
         extra = await self._tidy_energy(states, entries, now)
-        found = tidy.find(
-            self.model,
-            states,
-            entries,
-            self._tidy_configured(states),
-            self._followed(),
-            now,
-            self._tidy_seen,
-            self._tidy_valued,
-            extra,
-            frozenset(self._tidy_choices),
-        )
-        self._tidy_valued = tidy.valued_next(self._tidy_valued, self.model, states)
+        found, self._tidy_valued = await self._tidy_find(states, entries, extra, now)
         await self._tidy_forget_gone(found.seen, now)
-        local = now.astimezone(self.world.tz)
-        shown = tidy.apply_marks(
-            found.findings, self._tidy_marks, self.model, now, local, self._tidy_sun_down()
-        )
-        unused = await self._tidy_unused(states, now, found.findings)
-        self.tidy_findings = await self._tidy_suggest(shown, now) + unused
+        await self._tidy_settle(found.loose, entries, now)
+        unused = await self._tidy_unused(states, now, found.loose)
+        patterns = await self._tidy_suggest(self._tidy_cards(found.loose, now), now)
+        self._tidy_loose, self._tidy_not_run, self._tidy_patterns = found.loose, unused, patterns
+        self._tidy_show()
         self.tidy_checked = now
         await self._tidy_versions(states, entries, now)
         if found.seen != self._tidy_seen:
@@ -317,6 +314,74 @@ class TidyPart(Part):
             (timer.process_time() - computed) * 1000,
         )
         await self._tidy_tell(now)
+
+    async def _tidy_find(
+        self,
+        states: dict[str, State],
+        entries: list[HAConfigEntry] | None,
+        extra: list[tidy.Finding],
+        now: datetime,
+    ) -> tuple[tidy.Round, set[str]]:
+        """The rules themselves, beside the core in a thread: in a big, messy house they take a
+        while, and a lamp never waits for that (E14.1, E16.1, audit P2-40). They get the house as
+        it is now, standing on its own: what changes meanwhile is for the next round."""
+        model, seen, valued = self.model.apart(), dict(self._tidy_seen or {}), self._tidy_valued
+        configured, followed = self._tidy_configured(states), set(self._followed())
+
+        def work() -> tuple[tidy.Round, set[str]]:
+            found = tidy.find(
+                model, states, entries, configured, followed, now, seen, valued, extra
+            )
+            return found, tidy.valued_next(valued, model, states)
+
+        return await asyncio.to_thread(work)
+
+    def _tidy_cards(self, loose: list[tidy.Finding], now: datetime) -> list[tidy.Finding]:
+        """The findings as cards, after every choice: first each finding by itself, then those
+        of one integration together (E14.12, audit P2-34)."""
+        assert self.world is not None
+        local = now.astimezone(self.world.tz)
+        there = [f for f in loose if self._tidy_open(f)]
+        return tidy.cards(
+            tidy.apply_marks(there, self._tidy_marks, self.model, now, local, self._tidy_sun_down())
+        )
+
+    def _tidy_open(self, finding: tidy.Finding) -> bool:
+        """Still something to look at: no choice about it, and not switched off meanwhile."""
+        if finding.key in self._tidy_choices:
+            return False
+        if (self._tidy_off.get(finding.target) or {}).get("status") == "off":
+            return False
+        entity = self.model.entities.get(finding.target)
+        return entity is None or not entity.disabled
+
+    def _tidy_show(self) -> None:
+        """What the last round found, on the page, with every choice as it is now: so a choice
+        shows at once, also one that was made while a round was still working."""
+        if self.world is None:
+            return
+        shown = [
+            replace(f, detail={**f.detail, "suggest_mark": pattern})
+            if (pattern := self._tidy_patterns.get(f.key)) and "review" not in f.detail
+            else f
+            for f in self._tidy_cards(self._tidy_loose, self.clock.now())
+        ]
+        self.tidy_findings = shown + [f for f in self._tidy_not_run if self._tidy_open(f)]
+
+    async def _tidy_settle(
+        self, loose: list[tidy.Finding], entries: list[HAConfigEntry] | None, now: datetime
+    ) -> None:
+        """Choices from before 0.4.59 on a whole integration: about what was on that card, not
+        about everything that breaks there later (audit P2-34)."""
+        if entries is None or self.world is None:
+            return  # what was on the card can not be told without the integrations
+        sources = {e.entry_id for e in entries}
+        sources |= {str(f.detail["source"]) for f in loose if f.detail.get("source")}
+        local = now.astimezone(self.world.tz)
+        settled = tidy.settle_marks(self._tidy_marks, loose, self.model, sources, now, local)
+        if settled != self._tidy_marks:
+            self._tidy_marks = settled
+            await self._tidy_save()
 
     # -- part D: who hears about it (E14.2, B-246) -------------------------------------------
 
@@ -756,7 +821,11 @@ class TidyPart(Part):
             runs = []  # traces are a help, not a must: the look goes on without them
         await self._tidy_load()
         lost, lost_entries = tidy_system.compare(
-            record["before"], self.model, dict(self.world.states), entries, set(self._tidy_marks)
+            record["before"],
+            self.model,
+            dict(self.world.states),
+            entries,
+            tidy.marked(self._tidy_marks),
         )
         known = {f"{e['domain']}:{e['item']}": e for e in record.get("errors") or []}
         looked = tidy_system.check(record, lost, lost_entries, now)
@@ -806,15 +875,25 @@ class TidyPart(Part):
                 await self.db.set_setting("tidy_coming", None)
             return
         installed, latest = waiting
+        passed = release_notes.months_between(installed, latest)
+        # The newest ones are read; a house further behind hears which ones were not.
+        versions = passed[-release_notes.MAX_VERSIONS :]
+        older = passed[: -release_notes.MAX_VERSIONS]
         coming = self.tidy_coming
-        if coming is not None and coming.get("to") == latest and not coming.get("unread"):
+        if (
+            coming is not None
+            and (coming.get("from"), coming.get("to")) == (installed, latest)
+            # What an earlier HouseMind read was half a year at most (audit P3-27).
+            and len(coming.get("versions") or []) == len(versions)
+            and not coming.get("unread")
+        ):
             return
-        if self._tidy_coming_tried is not None and now - self._tidy_coming_tried < NOTES_AGAIN:
+        tried = self._tidy_coming_tried
+        if tried and tried[1:] == waiting and now - tried[0] < NOTES_AGAIN:
             return
         if not await self.setting("knowledge_updates"):
             return
-        self._tidy_coming_tried = now
-        versions = release_notes.months_between(installed, latest)
+        self._tidy_coming_tried = (now, installed, latest)
         found, unread = await self._tidy_read_notes(versions) if versions else ([], [])
         domains = {d for _, d in self.tidy_entry_names.values() if d}
         domains |= {e.platform for e in self.model.entities.values() if e.platform}
@@ -831,16 +910,21 @@ class TidyPart(Part):
             for c in touching
         ]
         if changes and getattr(self, "ai", None) is not None:
-            sent = [{k: str(change[k]) for k in ("key", "title", "text")} for change in changes]
-            words = await self.ai.release_words(sent, self._language())
-            for change in changes:
-                said = words.answers.get(str(change["key"]))
-                if said:
-                    change["plain"] = said["text"]
+            for some in batched(changes, WORDS_AT_ONCE, strict=False):
+                sent = [{k: str(change[k]) for k in ("key", "title", "text")} for change in some]
+                words = await self.ai.release_words(sent, self._language())
+                for change in some:
+                    said = words.answers.get(str(change["key"]))
+                    if said:
+                        change["plain"] = said["text"]
+                if not words.answers:
+                    break  # no AI now: the rest in Home Assistant's own words
         self.tidy_coming = {
             "from": installed,
             "to": latest,
             "versions": [".".join(v.split(".")[:2]) for v in versions],
+            # The first and the last that were too far back to read.
+            "older": [".".join(v.split(".")[:2]) for v in dict.fromkeys(older[:1] + older[-1:])],
             "unread": [".".join(v.split(".")[:2]) for v in unread],
             "all": len(found),
             "changes": changes,
@@ -861,7 +945,7 @@ class TidyPart(Part):
             return
         marks = await self.setting("tidy_marks")
         self._tidy_marks = {
-            str(k): tidy.Mark(**v) for k, v in (marks or {}).items() if isinstance(v, dict)
+            str(k): mark for k, v in (marks or {}).items() if (mark := tidy.read_mark(v))
         }
         choices = await self.setting("tidy_choices")
         self._tidy_choices = {str(k): dict(v) for k, v in (choices or {}).items()}
@@ -941,7 +1025,7 @@ class TidyPart(Part):
 
     async def _tidy_suggest(
         self, findings: list[tidy.Finding], now: datetime
-    ) -> list[tidy.Finding]:
+    ) -> dict[str, dict[str, str]]:
         """Away at about the same time most days: 'Meestal uit tussen … – bewust?' with those
         hours ready, from Home Assistant's history of the last week (B-239). Never chosen by
         HouseMind itself."""
@@ -951,24 +1035,27 @@ class TidyPart(Part):
             if f.kind in ("unavailable", "device_down") and "review" not in f.detail
         ][:PATTERN_MAX]
         if not wanted or self.world is None:
-            return findings
+            return {}
         probe = {
             f.key: f.target if f.kind == "unavailable" else f.follows[0] for f in wanted if f.target
         }
         try:
             history = await self.ha.history(sorted(set(probe.values())), now - PATTERN_DAYS, now)
         except (ConnectionError, TimeoutError):
-            return findings
-        out: list[tidy.Finding] = []
-        for f in findings:
-            entity_id = probe.get(f.key)
-            if entity_id is not None:
-                changes = [(c.at, c.state) for c in history if c.entity_id == entity_id]
-                found = tidy.suggest_window(changes, self.world.tz, now, self._tidy_sun_down())
-                if found is not None:
-                    f = replace(f, detail={**f.detail, "suggest_mark": found})
-            out.append(f)
-        return out
+            return {}
+        tz, sun_down = self.world.tz, self._tidy_sun_down()
+
+        def work() -> dict[str, dict[str, str]]:  # a week of a restless sensor is a lot
+            changes: dict[str, list[tuple[datetime, str]]] = {}
+            for c in history:
+                changes.setdefault(c.entity_id, []).append((c.at, c.state))
+            found = {
+                key: tidy.suggest_window(changes.get(entity_id, []), tz, now, sun_down)
+                for key, entity_id in probe.items()
+            }
+            return {key: window for key, window in found.items() if window is not None}
+
+        return await asyncio.to_thread(work)
 
     def _tidy_finding(self, key: str) -> tidy.Finding | None:
         return next((f for f in self.tidy_findings if f.key == key), None)
@@ -1001,7 +1088,7 @@ class TidyPart(Part):
             return {"ok": False, "reason": "not_allowed"}
         if done:
             await self._tidy_save()
-            self.tidy_findings = [f for f in self.tidy_findings if f.key != key]
+            self._tidy_show()
         return {
             "ok": bool(done),
             "done": len(done),
@@ -1115,7 +1202,7 @@ class TidyPart(Part):
             entry["ids"] = sorted(set(before) | set(shown))
         self._tidy_choices[key] = entry
         await self._tidy_save()
-        self.tidy_findings = [f for f in self.tidy_findings if f.key != key]
+        self._tidy_show()
         if key in (BACKUP_KEY, KEEP_ALL_KEY, LOOSE_KEY):
             self._tidy_tiles(self.clock.now())
         return True
@@ -1126,6 +1213,7 @@ class TidyPart(Part):
         if self._tidy_choices.pop(key, None) is None:
             return False
         await self._tidy_save()
+        self._tidy_show()  # also while a round is still working
         await self.tidy_round()
         if key in (BACKUP_KEY, KEEP_ALL_KEY, LOOSE_KEY):
             self._tidy_tiles(self.clock.now())
@@ -1141,7 +1229,8 @@ class TidyPart(Part):
         until: str | None = None,
     ) -> bool:
         """'Bewust uit' (B-239): always, in the dark, at fixed hours or until a date. After 90
-        days HouseMind asks whether it still holds."""
+        days HouseMind asks whether it still holds. On a card with several things of one
+        integration it is about the things on that card (E14.12, audit P2-34)."""
         await self._tidy_load()
         if how not in ("always", "dark", "hours", "until"):
             return False
@@ -1152,6 +1241,19 @@ class TidyPart(Part):
                 datetime.fromisoformat(str(until))
             except ValueError:
                 return False
+        card = next(  # a card that asks 'Klopt dit nog?' has its own two answers
+            (
+                f
+                for f in self.tidy_findings
+                if tidy.mark_target(f) == target and "review" not in f.detail
+            ),
+            None,
+        )
+        only: tuple[str, ...] = ()
+        if card is not None and card.kind == "unavailable_group":
+            only, target = card.follows, tidy.new_target(target, self._tidy_marks)
+        elif card is None and not (target in self.model.entities or target in self.model.devices):
+            return False  # the card went meanwhile: then nobody knows what it was about
         now = self.clock.now()
         self._tidy_marks[target] = tidy.Mark(
             target,
@@ -1162,9 +1264,11 @@ class TidyPart(Part):
             (now + tidy.REVIEW_AFTER).isoformat(),
             now.isoformat(),
             user_id,
+            card.kind if card is not None else "",
+            only,
         )
         await self._tidy_save()
-        await self._tidy_requiet()
+        self._tidy_show()
         return True
 
     async def tidy_read_in(self, key: str, value: Any) -> bool:
@@ -1175,11 +1279,8 @@ class TidyPart(Part):
             return False
         for k, raw in value.items():
             if key == "tidy_marks":
-                try:
-                    mark = tidy.Mark(**raw)
-                except TypeError:
-                    continue
-                if mark.target == str(k) and mark.how in ("always", "dark", "hours", "until"):
+                mark = tidy.read_mark(raw)
+                if mark is not None and mark.target == str(k):
                     self._tidy_marks.setdefault(mark.target, mark)
             elif isinstance(raw, dict) and str(k).partition(":")[0] in tidy.CHOICES.get(
                 str(raw.get("choice")), ()
@@ -1194,6 +1295,7 @@ class TidyPart(Part):
         if self._tidy_marks.pop(target, None) is None:
             return False
         await self._tidy_save()
+        self._tidy_show()  # also while a round is still working
         await self.tidy_round()
         return True
 
@@ -1204,24 +1306,11 @@ class TidyPart(Part):
         if mark is None:
             return False
         later = (self.clock.now() + tidy.REVIEW_AFTER).isoformat()
+        mark = tidy.confirmed(mark, self._tidy_loose, self.model)
         self._tidy_marks[target] = replace(mark, review_at=later)
         await self._tidy_save()
-        await self._tidy_requiet()
+        self._tidy_show()
         return True
-
-    async def _tidy_requiet(self) -> None:
-        """Apply the marks to the last round at once, so the page follows the choice."""
-        if self.world is None:
-            return
-        now = self.clock.now()
-        self.tidy_findings = tidy.apply_marks(
-            self.tidy_findings,
-            self._tidy_marks,
-            self.model,
-            now,
-            now.astimezone(self.world.tz),
-            self._tidy_sun_down(),
-        )
 
     def _tidy_configured(self, states: dict[str, Any]) -> list[tidy.Configured]:
         """The automations, scripts and scenes with what they point to."""

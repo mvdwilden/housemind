@@ -126,7 +126,7 @@
   .reader { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
   .top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .ask { flex: 1 1 280px; display: flex; gap: 8px; align-items: center; border: 1px solid var(--edge); border-radius: 26px; padding: 4px 4px 4px 18px; background: var(--raised); }
-  .ask:focus-within { border-color: var(--accent); }
+  .ask:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   .ask input { flex: 1; min-width: 0; height: 44px; border: none; background: transparent; color: var(--text); font: inherit; outline: none; }
   .ask button { width: 44px; height: 44px; border-radius: 22px; border: none; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; cursor: pointer; }
   .ask button:disabled { background: var(--surface); color: var(--muted); cursor: default; }

@@ -17,9 +17,8 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 
-import yaml
-
 from housemind.brain.names import sentence_case, tidy
+from housemind.knowledge.reading import read_yaml
 
 WEIGHTS = {"emergency": 100, "important": 70, "info": 40, "learning": 30}
 EMERGENCY = 100
@@ -98,7 +97,7 @@ class Phrases:
             if not folder.is_dir():
                 continue
             for path in sorted(folder.glob("*.yaml")):
-                raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+                raw = read_yaml(path)
                 banks.setdefault(path.stem, {}).update(raw)  # later folders add or replace
         return cls(banks)
 

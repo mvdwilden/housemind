@@ -447,6 +447,16 @@ know_home_one:
     - "There is one person home right now."
     - "At the moment one person is home."
     - "I can see that one person is home."
+know_home_someone:
+  je:
+    - "There is someone home, but how many people I can't tell."
+    - "At least one person is home."
+    - "I notice someone is home, but not how many people."
+know_home_least:
+  je:
+    - "At least {count} people are home."
+    - "I notice at least {count} people in the house."
+    - "At the moment at least {count} people are home."
 know_home_none:
   je:
     - "Nobody is home right now."
@@ -542,7 +552,7 @@ know_rules_more:
 know_manual:
   je:
     - "Here's how it works: {text}"
-    - "Good question. {text}"
+    - "This is how it is: {text}"
     - "In short: {text}"
 know_unsure:
   je:
@@ -733,6 +743,27 @@ orb_not_understood:
     - "Sorry, I cannot do anything with that. Ask for example: ‘{example}’."
     - "I do not know what you mean. Say for example: ‘{example}’."
     - "That is not something I know. This works: ‘{example}’."
+orb_held:
+  je:
+    - "I am not doing anything yet, because with ‘{word}’ in it I am not sure what you mean. Tell me what I may do now, like: ‘{example}’."
+    - "Because of ‘{word}’ I am not sure enough, so I leave everything as it is. This does work now: ‘{example}’."
+    - "One moment: I cannot follow ‘{word}’ in a command well yet. Tell me what should happen now, like: ‘{example}’."
+    - "I have not changed anything. I am not good with ‘{word}’ yet; say for example: ‘{example}’."
+    - "To be safe I do nothing, because I read ‘{word}’. Something for right now always works: ‘{example}’."
+orb_unknown:
+  je:
+    - "I do not know what you mean by ‘{word}’, so I do nothing. Say for example: ‘{example}’."
+    - "There is nothing I can control by the name ‘{word}’, so everything stays as it is. This does work: ‘{example}’."
+    - "I cannot find anything called ‘{word}’, so I leave everything alone. Try this: ‘{example}’."
+    - "With ‘{word}’ I do not know which device you mean. I can do this: ‘{example}’."
+    - "I have not done anything, because I do not know ‘{word}’. You can say: ‘{example}’."
+orb_two:
+  je:
+    - "Those are two things in one sentence, and I do not want to mix them up. Say them one by one, like: ‘{example}’."
+    - "I have not done anything yet, because I hear two commands at once. Start with one, for example: ‘{example}’."
+    - "I still mix up two commands in one sentence. Give me them one by one, like: ‘{example}’."
+    - "One thing at a time works best. Say for example first: ‘{example}’."
+    - "To be safe I do nothing, because you ask for two things. Say it in two sentences, like: ‘{example}’."
 orb_confirm:
   je:
     - "Shall I {doing}? Just say yes or no."

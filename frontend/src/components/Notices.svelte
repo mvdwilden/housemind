@@ -10,11 +10,12 @@
     notices: Notice[];
     t: T;
     onclose: (id: number) => void;
-    onconfirm: (notice: Notice, yes: boolean) => void;
-    onwhy: (notice: Notice) => void;
-    onundo: (notice: Notice) => void;
+    onconfirm?: (notice: Notice, yes: boolean) => void;
+    onwhy?: (notice: Notice) => void;
+    onundo?: (notice: Notice) => void;
+    urgent?: boolean; // what went wrong: a screen reader says it at once (audit P2-43)
   }
-  let { notices, t, onclose, onconfirm, onwhy, onundo }: Props = $props();
+  let { notices, t, onclose, onconfirm, onwhy, onundo, urgent = false }: Props = $props();
 
   // Per notice: how much time is left, in which round, and whether it is paused.
   const left = new Map<number, number>();
@@ -55,11 +56,12 @@
   }
 </script>
 
-<div class="stack" role="status" aria-live="polite">
+<div class="stack" role={urgent ? "alert" : "status"} aria-live={urgent ? "assertive" : "polite"}>
   {#each notices as n (n.id)}
     <div
       class="notice"
-      class:saved={n.kind === "saved"}
+      class:saved={n.kind === "saved" || n.kind === "problem"}
+      class:problem={n.kind === "problem"}
       role="group"
       onmouseenter={() => hold(n.id, true)}
       onmouseleave={() => hold(n.id, false)}
@@ -70,12 +72,12 @@
       <p>{#if n.voice}<strong class="voice">{n.voice}</strong>{/if}{n.text}</p>
       <div class="row">
         {#if n.confirm}
-          <button class="yes" onclick={() => onconfirm(n, true)}>{t("ui.yes")}</button>
-          <button onclick={() => onconfirm(n, false)}>{t("ui.no")}</button>
+          <button class="yes" onclick={() => onconfirm?.(n, true)}>{t("ui.yes")}</button>
+          <button onclick={() => onconfirm?.(n, false)}>{t("ui.no")}</button>
         {:else}
           {#if n.kind === "action"}
-            <button class="link" onclick={() => onwhy(n)}>{t("ui.why")}</button>
-            {#if n.undo}<button class="link" onclick={() => onundo(n)}>{t("ui.undo")}</button>{/if}
+            <button class="link" onclick={() => onwhy?.(n)}>{t("ui.why")}</button>
+            {#if n.undo}<button class="link" onclick={() => onundo?.(n)}>{t("ui.undo")}</button>{/if}
           {/if}
           <button onclick={() => onclose(n.id)}>{t("ui.ok")}</button>
         {/if}
@@ -91,6 +93,7 @@
   .stack { display: flex; flex-direction: column; gap: 8px; }
   .notice { position: relative; overflow: hidden; padding: 12px 14px 14px; border-radius: 16px; background: var(--raised); border: 1px solid var(--line); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3); display: flex; flex-direction: column; gap: 8px; }
   .notice.saved { flex-direction: row; align-items: center; justify-content: space-between; padding: 8px 8px 10px 14px; }
+  .notice.problem { border: 2px solid var(--error); }
   p { margin: 0; white-space: pre-line; }
   .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
   button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 500; }
@@ -98,6 +101,8 @@
   .yes { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--line); }
   .bar span { display: block; height: 100%; background: var(--accent); }
+  /* Fewer movements: a bar that shrinks is one, so there is none (E11.22); the time is the same. */
+  @media (prefers-reduced-motion: reduce) { .bar { display: none; } }
   .voice { display: block; font-size: calc(13px * var(--text-scale)); letter-spacing: 0.02em; color: var(--accent); margin-bottom: 2px; }
   .heard { margin: 0 0 4px; color: var(--muted); font-size: calc(13px * var(--text-scale)); font-style: italic; }
 </style>

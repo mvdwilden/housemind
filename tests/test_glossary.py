@@ -13,6 +13,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 SAID = (
+    "orb.words.",
     "talk.words.",
     "talk.know.",
     "talk.settings.",

@@ -13,11 +13,11 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
-import yaml
-
 from housemind.core.model import WHOLE_HOUSE, Entity, HouseModel
+from housemind.knowledge.reading import forgiving, read_yaml
 
 # Main parts of a device first: the thing a person calls it by.
 _MAIN = (
@@ -235,6 +235,7 @@ def _states(raw: object) -> dict[str, list[str]]:
     return {str(k): [str(x) for x in v] for k, v in raw.items() if isinstance(v, list)}
 
 
+@forgiving
 def load_lexicons(directories: Iterable[Path]) -> dict[str, Lexicon]:
     out: dict[str, Lexicon] = {}
     for directory in directories:
@@ -242,7 +243,7 @@ def load_lexicons(directories: Iterable[Path]) -> dict[str, Lexicon]:
         if not folder.is_dir():
             continue
         for path in sorted(folder.glob("*.yaml")):
-            raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            raw = read_yaml(path)
             out[path.stem] = Lexicon.from_raw(raw)  # a later folder replaces a language
     return out
 
@@ -868,6 +869,7 @@ class PlainNames:
         return default
 
 
-def _words(name: str) -> set[str]:
+@lru_cache(maxsize=4096)
+def _words(name: str) -> frozenset[str]:
     """The words of a name as a set, in lower case: to find a room's whole name in it."""
-    return {w.lower().strip(".-'’\"") for w in _TOKEN.findall(name)} - {""}
+    return frozenset(w.lower().strip(".-'’\"") for w in _TOKEN.findall(name)) - {""}

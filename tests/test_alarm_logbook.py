@@ -104,6 +104,22 @@ async def test_after_it_is_switched_off_the_house_goes_back(tmp_path: Path) -> N
     await hm.stop()
 
 
+async def test_a_half_open_curtain_goes_back_to_half_open(tmp_path: Path) -> None:
+    """It stood at 40 percent when the alarm went off and stayed fully open afterwards: it goes
+    back to where it stood."""
+    hm, clock, ha = await start(tmp_path, at=EVENING)
+    can = {"supported_features": 15}
+    await ha.simulate("cover.living_curtain", "open", {"current_position": 40, **can})
+    assert await security.set_setting(hm, "alarm_open_covers", ["cover.living_curtain"])
+    await ha.simulate(ALARM, "armed_away")
+    await ha.simulate(ALARM, "triggered")
+    await ha.simulate("cover.living_curtain", "open", {"current_position": 100, **can})
+    await ha.simulate(ALARM, "disarmed")
+    await _seconds(hm, clock, 90)
+    assert ("cover.set_cover_position", "cover.living_curtain", {"position": 40}) in ha.calls
+    await hm.stop()
+
+
 async def test_switched_off_without_going_off_changes_nothing(tmp_path: Path) -> None:
     """Switched on and off again as usual: one line each, and nothing is put back."""
     hm, clock, ha = await start(tmp_path, at=EVENING)

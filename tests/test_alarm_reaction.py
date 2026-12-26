@@ -75,7 +75,9 @@ async def test_a_break_in_quiet_music_red_lamps_and_the_warning_again(tmp_path: 
     for _ in range(12):
         await clock.advance(10)
         await hm.tick()
-    assert len(ha.spoken) == said and len(_calls(ha, SIGNAL, "light.turn_off")) == flashes
+    # No flash more: once off, a minute later, as it was before the alarm (E9.15).
+    assert len(ha.spoken) == said and len(_calls(ha, SIGNAL, "light.turn_off")) == flashes + 1
+    assert ha.states[SIGNAL].state == "off"
     await hm.stop()
 
 

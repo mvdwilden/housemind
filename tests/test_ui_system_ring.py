@@ -12,6 +12,7 @@ Runs only on request, like tests/test_ui.py: ``uv run pytest -m ui tests/test_ui
 
 from __future__ import annotations
 
+import json
 import os
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
@@ -26,6 +27,7 @@ from housemind.core.clock import SimulatedClock
 from housemind.demo.houses import load_demo_house
 from housemind.runtime import HouseMind, Paths
 from housemind.server.web import create_app
+from tests.test_ui_chart_colours import PARTS
 
 playwright = pytest.importorskip("playwright.async_api")
 
@@ -155,4 +157,31 @@ async def test_when_all_is_well_the_system_is_one_sentence(house: tuple[str, Hou
             hm.languages.text("nl", "ui.tidy.system.title"),
         )
         assert after == hm.languages.text("nl", "ui.tidy.system.all_well")
+        await browser.close()
+
+
+@pytest.mark.parametrize("scheme", ["licht", "diep", "contrast", "nacht"])
+async def test_every_part_of_the_ring_can_be_seen(
+    house: tuple[str, HouseMind], scheme: str
+) -> None:
+    """What fills the disk, what is free and how old the backup is, on every colour scheme: at
+    least 3:1 (audit P3-19). What is free is hollow, with an edge."""
+    url, hm = house
+    async with playwright.async_playwright() as p:
+        browser = await p.chromium.launch()
+        context = await browser.new_context(
+            viewport={"width": 1280, "height": 900},
+            extra_http_headers={"X-Remote-User-Id": ADMIN},
+        )
+        page = await context.new_page()
+        chosen = json.dumps(json.dumps({"scheme": scheme}))
+        await page.add_init_script(f"localStorage.setItem('housemind.device', {chosen})")
+        await page.goto(url)
+        await page.wait_for_selector(".orb", timeout=10000)
+        await page.evaluate(LOOK, hm.languages.text("nl", "tabs.tidy"))
+        found = await page.evaluate(PARTS)
+        assert {"part free", "part database", "part backups"} <= set(found), found
+        assert {what: r for what, r in found.items() if r < 3} == {}
+        if SHOT:
+            await page.locator(".ring").screenshot(path=SHOT.replace(".png", f"_{scheme}.png"))
         await browser.close()

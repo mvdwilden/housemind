@@ -71,6 +71,30 @@ def test_help_uses_the_app_s_own_words_in_every_language() -> None:
     assert not wrong, "\n".join(wrong)
 
 
+def test_every_name_the_help_uses_is_still_on_a_screen() -> None:
+    """The languages kept the names of the decision trace and the stream of thoughts long after
+    those screens were gone, so the Help went on sending people there (audit of 0.4.58, P2-44).
+    A name in the map is used by a screen or by what the server sends to it."""
+    files = [
+        path
+        for folder, kinds in (("frontend/src", ("*.svelte", "*.ts")), ("src/housemind", ("*.py",)))
+        for kind in kinds
+        for path in (ROOT / folder).rglob(kind)
+        if ".test." not in path.name
+    ]
+    code = "\n".join(path.read_text() for path in files)
+    whole = set(re.findall(r"""["'`]([a-z_0-9]+(?:\.[a-z_0-9]+)+)["'`]""", code))
+    begun = set(re.findall(r"""["'`]([a-z_0-9]+[a-z_0-9.]*[._])(?:\$\{|\{)""", code))
+    gone = [
+        f"{level}.{q}: {label}"
+        for level in LEVELS
+        for q, entry in MAP[level].items()
+        for label in entry.get("labels", [])
+        if label not in whole and not any(label.startswith(b) for b in begun)
+    ]
+    assert not gone, "\n".join(gone)
+
+
 def test_the_privacy_statement_says_what_the_code_does() -> None:
     """E15.8: the keeping times in the statement are the ones the code uses, and the buttons it
     names are the app's own words, in every language."""

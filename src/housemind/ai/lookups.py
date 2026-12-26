@@ -333,7 +333,7 @@ class HouseLookups:
             for moment in ahead["moments"][:5]
         ]
         if hm.world is not None:
-            snapshot = hm.world.snapshot(hm.clock.now())
+            snapshot = hm.world.look(hm.clock.now())
             wake = hm._wake_at(snapshot)
             bed = hm._bed_at(snapshot)
             if wake is not None:

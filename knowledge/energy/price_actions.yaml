@@ -1,0 +1,54 @@
+# Integrations of Home Assistant that give the coming prices only as the answer of an action
+# (E8.1, audit P1-20). HouseMind only asks when the price entity comes from that integration and
+# Home Assistant lists the action as one that only answers; such an action changes nothing. The
+# answer only counts when it says the same for now as the price entity. Technical data, never
+# shown in the app; a later layer may add an integration or replace one.
+#
+#   action    the action to ask
+#   data      what to send with it: {entry} the integration's entry, {day} the day asked for,
+#             {from} and {until} the beginning of today and the end of the last day asked for
+#   each_day  true: one day per question
+#   time, price  where they stand in each item of the answer
+#   per       the price in the answer is per kWh or per MWh
+#   sensor    words in the technical name of the sensor with the price of now, for a house whose
+#             energy settings name no price; not_sensor: words of one that is something else
+schema: 1
+integrations:
+  nordpool:
+    action: nordpool.get_prices_for_date
+    each_day: true
+    data: {config_entry: "{entry}", date: "{day}"}
+    time: start
+    price: price
+    per: MWh
+    sensor: [current_price]
+  energyzero:
+    action: energyzero.get_energy_prices
+    data: {config_entry: "{entry}", incl_vat: true, start: "{from}", end: "{until}"}
+    time: timestamp
+    price: price
+    per: kWh
+    sensor: [current_hour_price]
+    not_sensor: [gas]
+  easyenergy:
+    action: easyenergy.get_energy_usage_prices
+    data: {config_entry: "{entry}", incl_vat: true, start: "{from}", end: "{until}"}
+    time: timestamp
+    price: price
+    per: kWh
+    sensor: [current_hour_price]
+    not_sensor: [gas, return]
+  tibber:
+    action: tibber.get_prices
+    data: {start: "{from}", end: "{until}"}
+    time: start_time
+    price: price
+    per: kWh
+    sensor: [electricity_price]
+  amberelectric:
+    action: amberelectric.get_forecasts
+    data: {config_entry_id: "{entry}", channel_type: general}
+    time: start_time
+    price: per_kwh
+    per: kWh
+    sensor: [general_price]

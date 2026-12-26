@@ -20,12 +20,12 @@
   interface Props {
     snap: Snapshot;
     t: T;
-    send: (message: Record<string, unknown>) => void;
+    send: (message: Record<string, unknown>) => boolean | void;
     onlimit?: () => void; // an administrator: open "Hoe ver HouseMind mag gaan"
     devices: DeviceRow[] | undefined; // Expert
     why: Record<string, string>;
     onwhynot: (id: string) => void;
-    onexclude: (ids: string[]) => void;
+    onexclude: (id: string, on: boolean, kept: (ok: boolean) => void) => void;
     later?: Later; // Straks, under Ritme
     ontest?: () => void; // an administrator on Expert: open Test het huis
     tab?: string | null; // the open tab: kept per person, or where a jump lands (B-316)

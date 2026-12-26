@@ -78,8 +78,10 @@ def test_the_documents_use_the_apps_own_numbers() -> None:
 
 
 def test_the_app_docs_link_with_home_assistant_as_the_app_does() -> None:
-    """The App documentation described an old way of linking (a token to paste). Now the
-    integration is placed from the App and confirmed in Devices & services."""
+    """The App documentation described an old way of linking twice: a token to paste, and steps in
+    Devices & services. It names the buttons that are there now, by their own words."""
     docs = (ROOT / "docs" / "app" / "DOCS.md").read_text(encoding="utf-8")
-    assert "Place the integration" in docs and "Devices & services" in docs
+    words = yaml.safe_load((ROOT / "knowledge/languages/en.yaml").read_text())["ui"]["integration"]
+    assert f"**{words['link']}**" in docs and f"**{words['link_yes']}**" in docs
+    assert "**Watchdog**" in docs  # without it nothing starts HouseMind again (audit P2-51)
     assert "long-lived" not in docs.lower() and "access token" not in docs.lower()

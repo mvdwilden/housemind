@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { afterText, degrees, keepOrder, type Moment } from "./temps";
 import type { TempValue } from "./types";
 
+const comma = (key: string): string => (key === "format.decimal" ? "," : key);
+const point = (key: string): string => (key === "format.decimal" ? "." : key);
 const t = (key: string, p: Record<string, unknown> = {}): string => `${key}${p.n !== undefined ? `:${p.n}` : ""}`;
 
 function three(home: number, sleep: number, away: number): Record<Moment, TempValue> {
@@ -45,6 +47,6 @@ describe("afterText", () => {
 
 describe("degrees", () => {
   it("writes a temperature as the reader does", () => {
-    expect([degrees(18.5, "nl"), degrees(18.5, "en"), degrees(18, "nl")]).toEqual(["18,5°", "18.5°", "18°"]);
+    expect([degrees(18.5, comma), degrees(18.5, point), degrees(18, comma)]).toEqual(["18,5°", "18.5°", "18°"]);
   });
 });

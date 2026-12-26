@@ -17,6 +17,11 @@ jobs:
   checks:
     uses: ./.github/workflows/ci.yml
 
+  # The long tests too: a year in the time machine, the speed, a real Home Assistant (audit
+  # P2-41). A version that fails one of them is not made.
+  long:
+    uses: ./.github/workflows/full-test.yml
+
   version:
     runs-on: ubuntu-latest
     steps:
@@ -27,7 +32,7 @@ jobs:
           test "${GITHUB_REF_NAME#v}" = "$app" || { echo "tag $GITHUB_REF_NAME is not version $app"; exit 1; }
 
   image:
-    needs: [checks, version]
+    needs: [checks, long, version]
     runs-on: ubuntu-latest
     environment: release # a protected environment: an administrator's go on GitHub
     strategy:

@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-import yaml
+from housemind.knowledge.reading import forgiving, read_yaml
 
 _MONTH = re.compile(r"^(\d{4})\.(\d{1,2})(?:\D|$)")
 FILE = "tested_ha.yaml"
@@ -41,6 +41,7 @@ class Compatibility:
         return f"{self.oldest[0]}.{self.oldest[1]}" if self.oldest else ""
 
 
+@forgiving
 def load_compatibility(paths: list[Path]) -> Compatibility:
     """The shipped list, extended by a knowledge update (a later path adds to it)."""
     tested: set[tuple[int, int]] = set()
@@ -49,10 +50,7 @@ def load_compatibility(paths: list[Path]) -> Compatibility:
         path = base / FILE
         if not path.is_file():
             continue
-        try:
-            raw = yaml.safe_load(path.read_text()) or {}
-        except (OSError, yaml.YAMLError):
-            continue
+        raw = read_yaml(path)
         for version in raw.get("tested") or []:
             month = month_of(str(version))
             if month is not None:

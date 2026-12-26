@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-import yaml
+from housemind.knowledge.reading import forgiving, read_yaml
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +38,7 @@ def _amount(raw: Any) -> float:
     return float(raw) if isinstance(raw, int | float) else 0.0
 
 
+@forgiving
 def load_country(
     directories: list[Path], code: str | None, currency: str | None = None
 ) -> CountryRules:
@@ -49,7 +50,7 @@ def load_country(
     for directory in directories:
         path = directory / f"{code.lower()}.yaml"
         if path.exists():
-            found = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            found = read_yaml(path) or found
     if not found:
         return CountryRules(country=code.upper(), currency=currency or "EUR")
     energy = found.get("energy") or {}

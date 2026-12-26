@@ -47,7 +47,12 @@ SHEET = """async ([button, group, label, untick]) => {
   const box = [...sheet.querySelectorAll("label.check")]
     .find((l) => l.textContent.trim().startsWith(label));
   const found = Boolean(box);
-  if (box && untick) { box.querySelector("input").click(); await wait(600); }
+  if (box && untick) {
+    box.querySelector("input").click();
+    await wait(200);
+    sheet.querySelector("[data-save] .primary").click();  // one Bewaren for the window (E5.18)
+    await wait(600);
+  }
   const text = sheet.textContent;
   sheet.querySelector(".x")?.click();
   await wait(300);

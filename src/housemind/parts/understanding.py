@@ -67,6 +67,7 @@ from housemind.brain.house_knowledge import (
     HouseKnowledge,
     split_key,
 )
+from housemind.brain.levels import LightLevels
 from housemind.brain.names import Names, PlainNames
 from housemind.brain.notify import Kind, Person
 from housemind.brain.rhythm import daily_words
@@ -84,6 +85,9 @@ from housemind.parts.labels import LAMP
 from housemind.safety.gate import SafetyGate
 from housemind.world.boxes import box_rooms
 from housemind.world.climate import Temperatures, temperature_doubts
+from housemind.world.coverings import apply_coverings, covering_doubts
+from housemind.world.detectors import NOT_THE_ALARM, apply_detectors, detector_doubts
+from housemind.world.detectors import WORDS as DETECTOR_WORDS
 from housemind.world.openings import opening_doubts
 from housemind.world.world import World, WorldState
 
@@ -112,6 +116,10 @@ WINDOW = timedelta(days=1)
 LIGHT_UNITS = frozenset({None, "", "lx", "lux"})  # a sensor that may measure light
 # Vesta's one question a day on Geïnformeerd (E3.21, B-360), with Klopt and Klopt niet.
 ASK = "knowledge:"
+# When a lamp that may as well be a door has proven to be a lamp (E9.3).
+LAMP_PROOF = "lamp_proof"
+PROOF_DAYS = 3
+PROOF_ON = timedelta(minutes=10)
 KLOPT = (("yes", "ui.knowledge.yes"), ("no", "ui.knowledge.no"))
 
 
@@ -119,6 +127,7 @@ class UnderstandingPart(Part):
     """Je huis begrijpen (E3.12, E3.13, E3.20, E3.21, E12.3, E12.13, design 50.2, B-343 – B-346)."""
 
     if TYPE_CHECKING:  # what this part uses of HouseMind (it is mixed into HouseMind)
+        light_levels: LightLevels
         ai: AIService
         ai_jobs: AIJobs
         area_roles: dict[str, str]
@@ -141,6 +150,9 @@ class UnderstandingPart(Part):
         temperatures: Temperatures
         world: World | None
         _knowledge_roles: dict[str, str]
+        _coverings_said: set[str]
+        _detectors_said: dict[str, str]
+        _lamp_proof: dict[str, list[str]]
         _knowledge_said: dict[str, str]
         _house_unread: set[str]
         _deriving: asyncio.Task[None] | None
@@ -152,6 +164,7 @@ class UnderstandingPart(Part):
         async def _label_answers(self) -> dict[str, bool]: ...
         def _lamp_candidates(self, answers: dict[str, bool]) -> list[tuple[str, str]]: ...
         async def _load_area_roles(self) -> None: ...
+        def _opener_roles(self) -> None: ...
         def _sort_temperatures(self) -> None: ...
         def _sort_openings(self) -> None: ...
         def _opening_words(self) -> list[str]: ...
@@ -185,7 +198,10 @@ class UnderstandingPart(Part):
         """At the start: the findings into memory, what they say into the gate, the rooms'
         sensors and the openings again with what a person decided, and where the rules doubt."""
         await self.knowledge.load()
+        self._lamp_proof = await self.db.get_setting(LAMP_PROOF) or {}
         await self._label_lamps_known()  # a label's lamp can be changed in Wat ik weet (E3.19)
+        self._opener_roles()
+        await self._prove_lamps()
         if any(f.field in DOUBTS for f in self.knowledge.findings.values()):
             self._sort_temperatures()
             self._sort_openings()
@@ -198,6 +214,16 @@ class UnderstandingPart(Part):
         A role from anywhere else – the catalogue's words, a label someone said yes to, the
         energy setup – goes first. Again after every rebuild of the house and every answer."""
         assert self.gate is not None
+        self._opener_roles()  # what a person said is a lamp, or is none (E9.3)
+        said_so = apply_coverings(
+            self.model, self.knowledge.decided("covering"), self._coverings_said
+        )
+        if said_so != self._coverings_said:
+            self._coverings_said = said_so
+            if self.skills is not None:
+                self.skills.forget()  # the room has a curtain it did not have, or the other way
+        detectors = self.knowledge.detectors()
+        self._detectors_said = apply_detectors(self.model, detectors, self._detectors_said)
         roles = self.gate.state.roles
         for entity_id, given in self._knowledge_roles.items():
             if roles.get(entity_id) == given:
@@ -238,6 +264,11 @@ class UnderstandingPart(Part):
             chosen = self.knowledge.get("area", area_id, "temperature")
             if use and chosen is not None:
                 said[f"area:{area_id}"] = chosen.source
+        # A switch called a door of which a person said it is a lamp (E9.3): one from now on.
+        for entity_id, yes in self.knowledge.decided("lamp").items():
+            if yes and entity_id.startswith("switch.") and entity_id in self.model.entities:
+                if entity_id not in roles:
+                    roles[entity_id] = applied[entity_id] = "light"
         self._knowledge_roles = applied
         self.gate.state.from_ai = from_ai
         self.gate.state.derived = derived
@@ -257,7 +288,7 @@ class UnderstandingPart(Part):
                 set(self.world.status_led_ids)
                 if self.world is not None
                 else {entity_id for entity_id, led in leds.items() if led}
-            )
+            ) | self.gate.state.guarded.every  # a door or an oven "shown as" a lamp (E9.3)
             self.skills.forget()  # a lamp more or less: each room's devices again
         self._index_functions()
         self._sort_boxes()
@@ -269,7 +300,7 @@ class UnderstandingPart(Part):
         if self.world is None:
             return
         said = self.knowledge.decided("one_door")
-        rooms = box_rooms(self.model, self.world.occupancy, self.openings)
+        rooms = box_rooms(self.model, self.world.occupancy, self.openings, is_lamp=self.is_lamp)
         boxes = {area_id: door for area_id, door in rooms.items() if said.get(area_id)}
         self.world.occupancy.set_boxes(boxes, self.world.states, self.clock.now())
 
@@ -384,6 +415,7 @@ class UnderstandingPart(Part):
             self.skills.not_lamps = (
                 set(self.world.status_led_ids)
                 | self.gate.state.leave_alone
+                | self.gate.state.guarded.every
                 | {
                     e
                     for e, f in functions.items()
@@ -575,7 +607,9 @@ class UnderstandingPart(Part):
     async def _reset_room_role(self, area_id: str) -> None:
         """A room's kind taken back (E3.22): the kind its name gives again, or 'onbekend'
         with its one question (E3.23), and everything that hangs on it again."""
-        await self.db.execute("UPDATE areas SET role_source = 'auto' WHERE area_id = ?", (area_id,))
+        await self.db.execute(  # what its name says counts again, not what a person chose
+            "UPDATE areas SET role = NULL, role_source = 'auto' WHERE area_id = ?", (area_id,)
+        )
         await self._load_area_roles()
         self._sort_temperatures()
         if self.skills is not None:
@@ -1034,9 +1068,20 @@ class UnderstandingPart(Part):
             if entity_id not in excluded:
                 found.append(("entity", entity_id, "status_led", {"yes": yes}))
         # A toilet or bathroom with only its door (E3.26): is it a small room with one door?
-        rooms = box_rooms(self.model, self.world.occupancy, self.openings, self.area_roles)
+        rooms = box_rooms(
+            self.model, self.world.occupancy, self.openings, self.area_roles, self.is_lamp
+        )
         for area_id, door in rooms.items():
             found.append(("area", area_id, "one_door", {"yes": True, "door": door}))
+        # A cover Home Assistant does not know the kind of: a curtain, or perhaps a gate?
+        for entity_id, yes in self.covering_doubts().items():
+            found.append(("entity", entity_id, "covering", {"yes": yes}))
+        # A lamp that may as well be a door: left alone until someone or its use says so (E9.3).
+        for entity_id in self.lamp_doubts():
+            found.append(("entity", entity_id, "lamp", {"yes": True}))
+        # A detector without a kind: it does not count until someone says it is one (E9.7).
+        for entity_id, what in self.detector_doubts().items():
+            found.append(("entity", entity_id, "detector", {"yes": True, "what": what}))
         for kind, subject, field, value in found:
             await self.knowledge.suggest(kind, subject, field, value, None, now, None, "rules")
 
@@ -1126,12 +1171,105 @@ class UnderstandingPart(Part):
         entity = self.model.entities[finding.subject]
         area = self.model.area_of(entity.entity_id)
         return {
-            "question": "house_opening" if finding.field == "opening" else "status_light",
+            "question": {
+                "opening": "house_opening",
+                "covering": "covering",
+                "lamp": "lamp_or_door",
+                "detector": f"{finding.value.get('what')}_detector",
+            }.get(finding.field, "status_light"),
             "room": self.area_roles.get(area.id, "other") if area else "unknown",
             "device": entity_facts(self.model, labels, entity),
         }
 
     # -- an administrator's answer (E3.21) ---------------------------------------------------
+
+    def covering_doubts(self) -> dict[str, bool]:
+        """The covers without a kind, and whether each looks like a curtain (E3.2)."""
+        assert self.gate is not None
+        leave = self.gate.state.openers | self.gate.state.excluded
+        doors = self.gate.state.guarded.unsure
+        return covering_doubts(self.model, self.curtain_words(), leave, self.area_roles, doors)
+
+    def curtain_words(self) -> list[str]:
+        """What a curtain, a blind or a shutter is called, in every language."""
+        return [
+            word.strip().lower()
+            for texts in self.languages.languages.values()
+            for word in str(texts.get("orb.kinds.cover") or "").split(",")
+            if word.strip()
+        ]
+
+    def lamp_doubts(self) -> list[str]:
+        """What only goes on and off and may as well be a door (E9.3): a lamp, or a switch of
+        which nothing says yet what it works – that has a question of its own (E3.13)."""
+        assert self.gate is not None
+        unsure = self.gate.state.guarded.unsure - self.gate.state.excluded
+        return sorted(
+            e
+            for e in unsure
+            if e.startswith(("light.", "switch."))
+            and e not in self.model.groups
+            and (entity := self.model.entities.get(e)) is not None
+            and not (entity.hidden or entity.disabled)
+            and (entity.domain == "light" or not self.knowledge.known("entity", e, "role"))
+        )
+
+    def sure_lamps(self) -> tuple[set[str], set[str]]:
+        """What is surely what it says, and what a person said is no lamp (E9.3): their own
+        answer, in whatever place they gave it – also the standen or the wait they set for that
+        lamp –, or what it did (``_prove_lamps``)."""
+        said = self.knowledge.decided("lamp")
+        sure = {e for e, days in self._lamp_proof.items() if len(days) >= PROOF_DAYS}
+        sure |= {*self.light_levels.own, *self.light_levels.waits}
+        for finding in (
+            *self.knowledge.of("entity", "role"),
+            *self.knowledge.of("entity", "function"),
+        ):
+            what = finding.value.get(finding.field)
+            if finding.status == CONFIRMED and what not in ("lock", UNKNOWN):
+                sure.add(finding.subject)
+        sure |= {e for e, yes in said.items() if yes}
+        return sure, {e for e, yes in said.items() if not yes}
+
+    async def _prove_lamps(self) -> None:
+        """Learned instead of asked: what HouseMind itself switched on on three days is a lamp –
+        a door it opened by itself does not stay unnoticed that long. So is what was on for ten
+        minutes on three days: a relay that opens a door gives a short pulse. Not when it is
+        called a door: then "on" may be the door standing open."""
+        assert self.gate is not None and self.world is not None
+        guarded = self.gate.state.guarded
+        unsure = [e for e in guarded.unsure if e.startswith(("light.", "switch."))]
+        lamps = [e for e in unsure if e not in self.model.groups]
+        if not lamps:
+            return
+        now, changed = self.clock.now(), False
+        for entity_id in lamps:
+            days = set(self._lamp_proof.get(entity_id, ()))
+            state = self.world.states.get(entity_id) if entity_id not in guarded.named else None
+            if state is not None and state.state == "on" and now - state.last_changed >= PROOF_ON:
+                days.add(now.date().isoformat())
+            for one in (entity_id, *(g for g, m in self.model.groups.items() if entity_id in m)):
+                rows = await self.db.fetchall(
+                    "SELECT DISTINCT substr(at, 1, 10) AS day FROM decisions WHERE entity_id = ? "
+                    "AND action IN ('light.turn_on', 'switch.turn_on') AND outcome = 'executed' "
+                    "AND source_layer IN ('reflex', 'planner', 'learning', 'house_rule')",
+                    (one,),
+                )
+                days |= {str(row["day"]) for row in rows}
+            if days != set(self._lamp_proof.get(entity_id, ())):
+                self._lamp_proof[entity_id] = sorted(days)[-PROOF_DAYS:]
+                changed = True
+        if changed:
+            await self.db.set_setting(LAMP_PROOF, self._lamp_proof)
+            self._apply_knowledge()
+
+    def detector_doubts(self) -> dict[str, str]:
+        """The on/off sensors that by their name warn of smoke, CO, gas or water, without a kind
+        in Home Assistant (E9.7)."""
+        assert self.gate is not None
+        names = (*DETECTOR_WORDS.values(), NOT_THE_ALARM)
+        words = {name: daily_words(self.languages, name) for name in names}
+        return detector_doubts(self.model, words, self.gate.state.excluded)
 
     async def answer_knowledge(self, key: str, yes: bool, role: str | None = None) -> bool:
         """Klopt or Klopt niet; for a room also another role, for a room's temperature
@@ -1280,9 +1418,12 @@ class UnderstandingPart(Part):
         if finding.field == "role":
             what = {"t": f"ui.knowledge.is.{finding.value.get('role')}"}
             return "notify.knowledge.switch", {"device": name, "what": what}
-        if finding.field == "opening":
+        if finding.field in ("opening", "covering", "lamp"):
             yes = "yes" if finding.value.get("yes") else "no"
-            return f"notify.knowledge.opening_{yes}", {"name": name}
+            return f"notify.knowledge.{finding.field}_{yes}", {"name": name}
+        if finding.field == "detector":
+            what = {"t": f"ui.knowledge.detector.{finding.value.get('what')}"}
+            return "notify.knowledge.detector", {"name": name, "what": what}
         if finding.field == "function":
             what = {"t": f"ui.function.{finding.value.get('function')}"}
             return "notify.knowledge.function", {"name": name, "what": what}
@@ -1292,6 +1433,7 @@ class UnderstandingPart(Part):
         """The quarter-hour look of understanding the house, also without AI: deriving from
         behaviour once a day, beside the core, and Vesta's question on Geïnformeerd."""
         self.derive_soon()
+        await self._prove_lamps()
         await self._ask_knowledge(snapshot)
 
     # -- for the page (E3.21) ----------------------------------------------------------------
@@ -1328,7 +1470,7 @@ class UnderstandingPart(Part):
             # Still a toilet or bathroom with only its door (E3.26): a motion sensor or a second
             # door added, and the question has gone.
             return self.world is not None and finding.subject in box_rooms(
-                self.model, self.world.occupancy, self.openings, self.area_roles
+                self.model, self.world.occupancy, self.openings, self.area_roles, self.is_lamp
             )
         if finding.kind == "area":
             return self.area_roles.get(finding.subject) == "other"
@@ -1341,6 +1483,8 @@ class UnderstandingPart(Part):
             return finding.subject in self.model.entities and not self.knowledge.known(
                 "entity", finding.subject, "function"
             )
+        if finding.kind == "entity" and finding.field == "lamp":
+            return finding.subject in self.lamp_doubts()  # its use may have said it by now
         if finding.kind == "entity":
             return finding.subject in self.model.entities
         return True

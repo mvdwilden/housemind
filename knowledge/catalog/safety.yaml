@@ -10,7 +10,7 @@ kinds:
     max_step: autonomous
     actions:
       - action: lock.lock
-    skills: [lock_when_away]
+    skills: []  # only said at bedtime
 
   - key: alarm_control_panel.any
     match: {domain: alarm_control_panel}
@@ -24,7 +24,7 @@ kinds:
         max_step: propose
       - action: alarm_control_panel.alarm_arm_night
         max_step: propose
-    skills: [propose_arm_when_away]
+    skills: []  # brain/security.py asks, or arms after a yes
 
   - key: valve.water
     match: {domain: valve, device_classes: [water]}
@@ -33,7 +33,7 @@ kinds:
     max_step: autonomous
     actions:
       - action: valve.close_valve
-    skills: [close_on_leak]
+    skills: []  # safety/emergency.py closes it at a leak
 
   - key: valve.gas
     match: {domain: valve, device_classes: [gas]}
@@ -42,7 +42,7 @@ kinds:
     max_step: autonomous
     actions:
       - action: valve.close_valve
-    skills: [close_on_gas]
+    skills: []  # safety/emergency.py closes it at gas
 
   - key: siren.any
     match: {domain: siren}

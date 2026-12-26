@@ -183,9 +183,34 @@ def _recognised(kind: DeviceKind) -> str:
     return "; ".join(bits)
 
 
+# What HouseMind does with a kind outside the skills of a room: the energy plan, an emergency,
+# the alarm, the day's rhythm of the light. Only what is really built.
+BESIDE = {
+    "light.color_temperature": ["the day's rhythm of the light"],
+    "climate.thermostat": ["the heat pump as a buffer", "protection against frost"],
+    "water_heater.any": ["hot water as a buffer", "the weekly round against legionella"],
+    "alarm_control_panel.any": ["asking whether the alarm goes on, or doing it after your yes"],
+    "valve.water": ["closing at a leak"],
+    "valve.gas": ["closing when gas is detected"],
+    "lock.any": ["saying at bedtime that it is unlocked"],
+    "cover.garage_gate_door": ["saying at bedtime that it is open"],
+    "cover.window": ["saying at bedtime that it is open"],
+    "binary_sensor.smoke": ["the alarm for smoke"],
+    "binary_sensor.carbon_monoxide": ["the alarm for carbon monoxide"],
+    "binary_sensor.gas": ["the alarm for gas"],
+    "binary_sensor.moisture": ["the alarm for a leak"],
+    "binary_sensor.cold": ["protection against frost"],
+}
+
+
 def _skills(kind: DeviceKind, english: dict[str, str]) -> str:
-    names = [english.get(f"skills.{s}", s.replace("_", " ")) for s in kind.skills]
-    return ", ".join(names) if names else "–"
+    """What it does with this kind by itself. A skill without English words is left to a test:
+    the list promised things nobody ever built (audit of 0.4.58, P1-21)."""
+    names = [english[f"skills.{s}"] for s in kind.skills if not s.startswith("emergency_")]
+    names += BESIDE.get(kind.key, [])
+    if names:
+        return ", ".join(names)
+    return "only when you ask" if kind.actions else "–"
 
 
 def _commit() -> str:

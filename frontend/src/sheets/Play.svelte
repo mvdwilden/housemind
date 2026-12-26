@@ -5,6 +5,7 @@
   // up: free controls built from what the house has, stories and jumps (B-187 – B-191). Every
   // tap goes to the server; the house answers like a real one.
   import StepPill from "../components/StepPill.svelte";
+  import { decimals } from "../lib/numbers";
   import { byRoom, demoNow, demoTime, lineTime, percent, speedIndex, speedKey } from "../lib/play";
   import type { DemoLive, PlayView } from "../lib/types";
   import type { T } from "../lib/ui";
@@ -243,7 +244,7 @@
           <summary>{t("play.free.weather")}</summary>
           {#if view.weather}
             {@const weather = view.weather}
-            <h4 class="room">{t("play.free.sky")}{#if weather.temperature !== null} · {weather.temperature} °C{/if}</h4>
+            <h4 class="room">{t("play.free.sky")}{#if weather.temperature !== null} · {decimals(weather.temperature, t)} °C{/if}</h4>
             <div class="chips" role="group" aria-label={t("play.free.sky")}>
               {#each weather.choices as choice (choice)}
                 <button aria-pressed={weather.set === choice} disabled={busy} onclick={() => play({ do: "weather", value: choice })}>{t(`play.condition.${choice}`)}</button>
@@ -265,7 +266,7 @@
             <div class="rows">
               {#each view.temperatures as room (room.area)}
                 <div class="row">
-                  <span>{room.name}{#if room.value !== null} · <b>{room.value.toLocaleString(language)} °C</b>{/if}</span>
+                  <span>{room.name}{#if room.value !== null} · <b>{decimals(room.value, t)} °C</b>{/if}</span>
                   <div class="seg small" role="group" aria-label={room.name}>
                     <button disabled={busy} aria-label="{room.name}: {t('play.free.colder')}" title={t("play.free.colder")} onclick={() => play({ do: "room_temp", area: room.area, delta: -0.5 })}>−½</button>
                     <button disabled={busy} aria-label="{room.name}: {t('play.free.warmer')}" title={t("play.free.warmer")} onclick={() => play({ do: "room_temp", area: room.area, delta: 0.5 })}>+½</button>

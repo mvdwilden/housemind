@@ -15,10 +15,11 @@ from urllib.parse import urlencode
 import aiohttp
 
 from housemind.core.clock import Clock
-from housemind.core.model import HouseModel, State, StateChange
+from housemind.core.model import HouseModel, Source, State, StateChange
 from housemind.ha import supervisor
 from housemind.ha.adapter import (
     REGISTRY_FIELDS,
+    URGENT_DOMAINS,
     ActionResult,
     ConnectionListener,
     EventListener,
@@ -34,6 +35,7 @@ from housemind.ha.adapter import (
     RegistryListener,
     StateListener,
     Subscription,
+    UrgentListener,
     Voice,
 )
 from housemind.ha.source import SourceTracker
@@ -89,8 +91,20 @@ class HAConnectionError(ConnectionError):
     pass
 
 
+class HARefused(HAConnectionError):
+    """Home Assistant answered, and the answer is no: this version does not know the question,
+    or HouseMind may not ask it. Asking again gives the same."""
+
+
 class HAAuthError(HAConnectionError):
     """Home Assistant said no to the token: trying again does not help."""
+
+
+def line_lost(err: BaseException) -> bool:
+    """The way to Home Assistant dropped, or an answer did not come: it may well be there again
+    in a moment. Not when it answered, and the answer was no."""
+    lost = aiohttp.ClientError | ConnectionError | TimeoutError
+    return isinstance(err, lost) and not isinstance(err, HARefused | HAAuthError)
 
 
 class WebSocketHomeAssistant:
@@ -115,6 +129,7 @@ class WebSocketHomeAssistant:
         self._pending: dict[int, asyncio.Future[Any]] = {}
         self._reader: asyncio.Task[None] | None = None
         self._state_listeners: list[StateListener] = []
+        self._urgent_listeners: list[UrgentListener] = []
         self._registry_listeners: list[RegistryListener] = []
         self._action_listeners: list[EventListener] = []
         self._event_handlers: dict[int, str] = {}
@@ -123,13 +138,17 @@ class WebSocketHomeAssistant:
         # Assistant something never blocks the reader that brings the answer.
         self._events: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
         self._worker: asyncio.Task[None] | None = None
+        self._answering = asyncio.Lock()  # one answer from a phone after the other
+        self._presses: set[asyncio.Task[None]] = set()
         self._users: tuple[float, list[HAUser]] | None = None
         self._actions: tuple[float, dict[str, set[str]]] | None = None
+        self._answers: set[str] = set()  # of those, the ones that do nothing but answer
         self.tracker = SourceTracker(clock)
         self.units = Units()
         self._connection_listeners: list[ConnectionListener] = []
         self._reconnector: asyncio.Task[None] | None = None
         self._closing = False
+        self._ready = False  # connected once: from then on a lost line is found again
         self._ha_version: str | None = None
         self.retry_delays = RETRY_DELAYS_S
         self.starting_poll_s = 2.0
@@ -145,6 +164,7 @@ class WebSocketHomeAssistant:
         while True:
             try:
                 await self._open()
+                config = await self.ha_config()
                 break
             except HAAuthError:
                 raise
@@ -154,19 +174,24 @@ class WebSocketHomeAssistant:
                 _LOGGER.warning("Home Assistant not reachable yet (%s), trying again", err)
                 await asyncio.sleep(self.retry_delays[min(attempt, len(self.retry_delays) - 1)])
                 attempt += 1
-        return await self.ha_config()
+        self._ready = True
+        if not self.connected:
+            self._reconnector = asyncio.create_task(self._reconnect(), name="housemind-ha-again")
+        return config
 
     async def _open(self) -> None:
         """Connect, sign in, listen again, and wait until HA has finished starting."""
         assert self._session is not None
+        if self._ws is not None:
+            await self._ws.close()
         # History can be a large answer (E4.14): more room than aiohttp's 4 MB.
         ws = await self._session.ws_connect(self._url, heartbeat=30, max_msg_size=64 * 2**20)
         try:
-            hello = await ws.receive_json(timeout=self._timeout)
+            hello = await self._greeting(ws)
             if hello.get("type") != "auth_required":
                 raise HAConnectionError(f"unexpected greeting: {hello.get('type')}")
             await ws.send_json({"type": "auth", "access_token": self._token})
-            auth = await ws.receive_json(timeout=self._timeout)
+            auth = await self._greeting(ws)
             if auth.get("type") != "auth_ok":
                 raise HAAuthError("authentication with Home Assistant failed")
         except BaseException:
@@ -174,11 +199,36 @@ class WebSocketHomeAssistant:
             raise
         self._ha_version = auth.get("ha_version")
         self._ws = ws
+        try:
+            await self._listen(ws)
+        except BaseException:
+            # Half connected is not connected: this line goes, so the next try starts clean.
+            self._ws = None
+            await ws.close()
+            raise
+
+    async def _greeting(self, ws: aiohttp.ClientWebSocketResponse) -> dict[str, Any]:
+        """One message before Home Assistant lets HouseMind in. While it restarts, the way to it
+        is there before it is: the line then closes, or says something else than JSON. That is
+        no connection yet – never an error of its own, which nobody would try again after."""
+        try:
+            said = await ws.receive_json(timeout=self._timeout)
+        except (TypeError, ValueError) as err:
+            raise HAConnectionError("the line closed before Home Assistant said hello") from err
+        if not isinstance(said, dict):
+            raise HAConnectionError("unexpected greeting")
+        return said
+
+    async def _listen(self, ws: aiohttp.ClientWebSocketResponse) -> None:
         self._actions = None  # a (re)started HA may offer other actions
         self._event_handlers.clear()
         self._reader = asyncio.create_task(self._read_loop(ws), name="housemind-ha-reader")
-        user = await self._command({"type": "auth/current_user"})
-        self.tracker.own_user_id = user.get("id")
+        try:
+            user = await self._command({"type": "auth/current_user"})
+        except HARefused as err:  # then HouseMind knows its own actions by their moment only
+            _LOGGER.warning("Home Assistant does not say who HouseMind is: %s", err)
+            user = None
+        self.tracker.own_user_id = (user or {}).get("id")
         await self._subscribe("state_changed")
         for event in _REGISTRY_EVENTS:
             await self._subscribe(event)
@@ -240,7 +290,8 @@ class WebSocketHomeAssistant:
                 _LOGGER.exception("Connection listener failed")
 
     async def _reconnect(self) -> None:
-        """The connection was lost: tell HouseMind, then try again until HA is back."""
+        """The connection was lost: tell HouseMind, then try again until HA is back. There is
+        only ever one of these: what is lost while it is telling, it finds out itself."""
         await self._tell(False)
         attempt = 0
         while not self._closing:
@@ -251,13 +302,18 @@ class WebSocketHomeAssistant:
             except (aiohttp.ClientError, OSError, HAConnectionError, TimeoutError) as err:
                 _LOGGER.info("Home Assistant not reachable yet (%s), trying again", err)
                 continue
+            except Exception:  # whatever it is: a house that stops trying is blind for good
+                _LOGGER.exception("Connecting to Home Assistant again failed, trying again")
+                continue
             _LOGGER.info("Connected to Home Assistant again after %s tries", attempt)
             await self._tell(True)
-            return
+            if self.connected or self._closing:
+                return
+            await self._tell(False)
 
     async def close(self) -> None:
         self._closing = True
-        for task in (self._reconnector, self._reader, self._worker):
+        for task in (self._reconnector, self._reader, self._worker, *self._presses):
             if task is not None:
                 task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
@@ -312,15 +368,20 @@ class WebSocketHomeAssistant:
         async for msg in ws:
             if msg.type is not aiohttp.WSMsgType.TEXT:
                 continue
-            data = msg.json()
-            messages = data if isinstance(data, list) else [data]
-            for message in messages:
-                await self._dispatch(message)
+            try:
+                data = msg.json()
+                messages = data if isinstance(data, list) else [data]
+                for message in messages:
+                    await self._dispatch(message)
+            except Exception:  # one odd message, and HouseMind would be deaf from here on
+                _LOGGER.exception("A message from Home Assistant cannot be read; left out")
         for future in self._pending.values():
             if not future.done():
                 future.set_exception(HAConnectionError("connection lost"))
         if ws is self._ws and not self._closing:
             self._ws = None
+            if not self._ready or (self._reconnector is not None and not self._reconnector.done()):
+                return  # still connecting: whoever does that tries again
             _LOGGER.warning("Lost the connection to Home Assistant; trying again")
             self._reconnector = asyncio.create_task(self._reconnect(), name="housemind-ha-again")
 
@@ -334,13 +395,34 @@ class WebSocketHomeAssistant:
                     future.set_result(message.get("result"))
                 else:
                     error = message.get("error") or {}
-                    future.set_exception(
-                        HAConnectionError(f"{error.get('code')}: {error.get('message')}")
-                    )
+                    future.set_exception(HARefused(f"{error.get('code')}: {error.get('message')}"))
         elif msg_type == "event" and isinstance(msg_id, int) and msg_id in self._streams:
             self._streams[msg_id].put_nowait(message.get("event") or {})
         elif msg_type == "event" and isinstance(msg_id, int):
+            self._urgent(msg_id, message)
             self._events.put_nowait(message)
+
+    def _urgent(self, msg_id: int, message: dict[str, Any]) -> None:
+        """Smoke, gas, water or the alarm (E9.7): told the moment it comes in, also while the
+        change before it still waits for a lamp that does not answer. It comes by once more in
+        its turn, for everything that is not an emergency."""
+        if not self._urgent_listeners or self._event_handlers.get(msg_id) != "state_changed":
+            return
+        data = (message.get("event") or {}).get("data") or {}
+        entity_id = str(data.get("entity_id"))
+        if not entity_id.startswith(URGENT_DOMAINS):
+            return
+        try:
+            change = StateChange(
+                entity_id,
+                self.units.state(parse_state(data.get("old_state"))),
+                self.units.state(parse_state(data.get("new_state"))),
+                Source.PHYSICAL,
+            )
+            for listener in list(self._urgent_listeners):
+                listener(change)
+        except Exception:
+            _LOGGER.exception("Looking at %s first failed", entity_id)
 
     async def _work(self) -> None:
         while True:
@@ -358,8 +440,11 @@ class WebSocketHomeAssistant:
             if event_type == "state_changed":
                 await self._handle_state_changed(event.get("data") or {})
             elif event_type == NOTIFICATION_ACTION:
-                for action_listener in list(self._action_listeners):
-                    await action_listener(dict(event.get("data") or {}))
+                # Beside the queue: the lamp someone said yes to may not answer, and the house
+                # goes on (E16.1).
+                task = asyncio.create_task(self._pressed(dict(event.get("data") or {})))
+                self._presses.add(task)
+                task.add_done_callback(self._presses.discard)
             elif event_type == AUTOMATION_TRIGGERED:
                 context = event.get("context") or {}
                 automation_id = (event.get("data") or {}).get("entity_id")
@@ -371,6 +456,15 @@ class WebSocketHomeAssistant:
             elif event_type in _REGISTRY_EVENTS:
                 for listener in list(self._registry_listeners):
                     await listener(event_type)
+
+    async def _pressed(self, data: dict[str, Any]) -> None:
+        """A button on a notification of a phone."""
+        async with self._answering:
+            for listener in list(self._action_listeners):
+                try:
+                    await listener(data)
+                except Exception:
+                    _LOGGER.exception("Handling a button of a phone failed")
 
     async def _handle_state_changed(self, data: dict[str, Any]) -> None:
         old = self.units.state(parse_state(data.get("old_state")))
@@ -398,17 +492,21 @@ class WebSocketHomeAssistant:
         raw = await self._command({"type": "get_states"})
         states = {}
         for item in raw or []:
-            state = self.units.state(parse_state(item))
+            try:
+                state = self.units.state(parse_state(item))
+            except Exception:  # one odd entity is one less, never a house that does not start
+                _LOGGER.warning("The state of an entity cannot be read; left out", exc_info=True)
+                continue
             if state is not None:
                 states[state.entity_id] = state
         return states
 
     async def load_model(self) -> HouseModel:
         floors, areas, devices, entities, states = await asyncio.gather(
-            self._command({"type": "config/floor_registry/list"}),
-            self._command({"type": "config/area_registry/list"}),
-            self._command({"type": "config/device_registry/list"}),
-            self._command({"type": "config/entity_registry/list"}),
+            self._or_none({"type": "config/floor_registry/list"}),
+            self._or_none({"type": "config/area_registry/list"}),
+            self._or_none({"type": "config/device_registry/list"}),
+            self._or_none({"type": "config/entity_registry/list"}),
             self.get_states(),
         )
         labels = await self._optional({"type": "config/label_registry/list"})
@@ -420,6 +518,16 @@ class WebSocketHomeAssistant:
             floors or [], areas or [], devices or [], entities or [], states, labels, categories
         )
         return self.units.model(model)
+
+    async def _or_none(self, command: dict[str, Any]) -> list[dict[str, Any]]:
+        """A registry Home Assistant refuses – an old version without floors – leaves a house
+        without it: what is there still works, smoke and water first (E16.6). No answer at all
+        is something else: then the house must not suddenly look empty, so that is tried again."""
+        try:
+            return list(await self._command(command) or [])
+        except HARefused as err:
+            _LOGGER.warning("Home Assistant does not give %s: %s", command["type"], err)
+            return []
 
     async def _optional(self, command: dict[str, Any]) -> list[dict[str, Any]]:
         """A registry the house may well do without (labels, categories – E3.14): an older or
@@ -459,8 +567,37 @@ class WebSocketHomeAssistant:
             return self._actions[1]
         raw = await self._command({"type": "get_services"})
         found = {domain: set(services) for domain, services in (raw or {}).items()}
+        # Which only answer, and do nothing else: Home Assistant says so with a response that
+        # is not optional.
+        self._answers = {
+            f"{domain}.{name}"
+            for domain, services in (raw or {}).items()
+            for name, about in services.items()
+            if isinstance(about, dict)
+            and isinstance(answer := about.get("response"), dict)
+            and answer.get("optional") is False
+        }
         self._actions = (now, found)
         return found
+
+    async def read_action(self, action: str, data: dict[str, Any]) -> Any:
+        try:
+            await self.available_actions()
+            if action not in self._answers:
+                return None
+            domain, name = action.split(".", 1)
+            result = await self._command(
+                {
+                    "type": "call_service",
+                    "domain": domain,
+                    "service": name,
+                    "service_data": data,
+                    "return_response": True,
+                }
+            )
+        except (HAConnectionError, TimeoutError):
+            return None
+        return (result or {}).get("response")
 
     async def energy_preferences(self) -> dict[str, Any]:
         try:
@@ -558,6 +695,10 @@ class WebSocketHomeAssistant:
     def on_state_change(self, listener: StateListener) -> Subscription:
         self._state_listeners.append(listener)
         return Subscription(lambda: self._state_listeners.remove(listener))
+
+    def on_urgent_change(self, listener: UrgentListener) -> Subscription:
+        self._urgent_listeners.append(listener)
+        return Subscription(lambda: self._urgent_listeners.remove(listener))
 
     def on_registry_change(self, listener: RegistryListener) -> Subscription:
         self._registry_listeners.append(listener)

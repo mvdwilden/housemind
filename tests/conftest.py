@@ -7,6 +7,7 @@ import pytest
 from housemind.knowledge.catalog import Catalog
 from housemind.knowledge.loader import load_catalog
 from housemind.runtime import HouseMind
+from housemind.safety import gate
 
 ROOT = Path(__file__).resolve().parents[1]
 KNOWLEDGE = ROOT / "knowledge"
@@ -25,3 +26,11 @@ def house_already_on(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyP
     start with a house that is already on. ``@pytest.mark.fresh_install`` tests the wait."""
     if request.node.get_closest_marker("fresh_install") is None:
         monkeypatch.setattr(HouseMind, "FRESH_INACTIVE", False)
+
+
+@pytest.fixture(autouse=True)
+def answers_in_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    """In the house HouseMind waits a quarter of a second for a device's answer and then goes on
+    (E16.1). The pretended devices answer at once, but a busy computer may take longer: so the
+    order of things in a test never depends on that. tests/test_silent_lamp.py tests the wait."""
+    monkeypatch.setattr(gate, "ANSWER_S", 20.0)

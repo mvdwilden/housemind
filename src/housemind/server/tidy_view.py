@@ -9,13 +9,21 @@ from urllib.parse import quote
 
 from housemind.brain import tidy_system
 from housemind.brain.icons import DOMAIN_ICONS
-from housemind.brain.tidy import MARKABLE, Finding, shown_name
+from housemind.brain.tidy import (
+    MARKABLE,
+    Finding,
+    Mark,
+    mark_source,
+    mark_target,
+    shown_name,
+)
 from housemind.core.model import State
 
 if TYPE_CHECKING:
     from housemind.runtime import HouseMind
 
 LISTED = 30  # follow-ups named at most; the rest is a number
+NAMED = 3  # things named in the line of a choice; the rest is a number
 _NO = State("", "", {}, datetime.min)  # no state: no attributes
 UNUSED = frozenset({"unused_on", "unused_off"})  # their own part of the page (B-240)
 
@@ -69,7 +77,7 @@ def tidy_view(hm: HouseMind) -> dict[str, Any]:
         "marks": [
             {
                 "target": mark.target,
-                "name": names.get(mark.target, _source_name(hm, mark.target)),
+                "name": _mark_name(hm, mark, names),
                 "how": mark.how,
                 "start": mark.start,
                 "end": mark.end,
@@ -226,6 +234,7 @@ def _coming(hm: HouseMind) -> dict[str, Any] | None:
         "to": coming.get("to"),
         "versions": coming.get("versions") or [],
         "unread": coming.get("unread") or [],
+        "older": coming.get("older") or [],
         "all": coming.get("all") or 0,
         "changes": [
             {
@@ -256,12 +265,16 @@ def _device_names(hm: HouseMind) -> dict[str, str]:
     return {d: x.name for d, x in hm.model.devices.items()}
 
 
-def _source_name(hm: HouseMind, target: str) -> str:
-    """The name of an integration a mark is on: from a finding that has it, else its id."""
-    for f in hm.tidy_findings:
-        if f.detail.get("source") == target and f.detail.get("source_name"):
-            return str(f.detail["source_name"])
-    return target.removeprefix("platform:")
+def _mark_name(hm: HouseMind, mark: Mark, names: dict[str, str]) -> str:
+    """What a mark is on, in Home Assistant's names. On a card with several things: the
+    integration and those things, as the mark is about them only (E14.12)."""
+    target = mark_source(mark)
+    title, _ = hm.tidy_entry_names.get(target, (target.removeprefix("platform:"), ""))
+    if not mark.only:
+        return names.get(target, title)
+    listed = ", ".join(names.get(x, x) for x in mark.only[:NAMED])
+    more = f" +{len(mark.only) - NAMED}" if len(mark.only) > NAMED else ""
+    return f"{title}: {listed}{more}"
 
 
 def _can(f: Finding) -> list[str]:
@@ -365,7 +378,7 @@ def _finding(hm: HouseMind, f: Finding) -> dict[str, Any]:
         "used": f.used,
         "open": _open(hm, f),
         "can": _can(f),
-        "markTarget": _mark_target(f),
+        "markTarget": mark_target(f),
         "rooms": sorted(
             {area.name for e in (f.target, *f.follows) if (area := hm.model.area_of(e))}
         ),
@@ -403,12 +416,3 @@ def _finding(hm: HouseMind, f: Finding) -> dict[str, Any]:
         out["never"] = bool(f.detail.get("never"))
         out["season"] = bool(f.detail.get("season"))
     return out
-
-
-def _mark_target(f: Finding) -> str | None:
-    """What 'Bewust uit' goes on: the entity, the device or the integration of the card."""
-    if f.kind not in MARKABLE:
-        return None
-    if f.kind in ("unavailable_group", "integration_down", "integration_silent"):
-        return str(f.detail.get("source") or f.target)
-    return f.target

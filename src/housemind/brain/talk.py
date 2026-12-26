@@ -7,6 +7,7 @@ rules are recognised by their first word ("never" …) and always read back befo
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 
 from housemind.core.model import HouseModel
 from housemind.i18n.catalog import Languages
@@ -30,6 +31,9 @@ INTENTS = (
     "status",
     "help",
 )
+# The kinds of device Vesta controls by kind ("het licht", "de rolluiken"), by their function
+# (design 51): words per kind in orb.kinds.<function>.
+KINDS = ("lamp", "cover", "room_climate", "fan", "player", "appliance_start", "vacuum", "lock")
 _TIME = re.compile(r"(?<!\d)([01]?\d|2[0-3])(?:[:.]([0-5]\d))?(?!\d|\s*%)")
 _PCT = re.compile(r"(\d{2,3})\s*%")
 
@@ -43,6 +47,81 @@ def _words(languages: Languages, lang: str, key: str) -> list[str]:
 
 def normalise(text: str) -> str:
     return " ".join(re.sub(r"[?!.,;]+", " ", text.lower()).split())
+
+
+# Scripts without spaces between the words, or with the ending written on: a name in them is
+# looked for anywhere.
+_NO_SPACES = re.compile(r"[\u0e00-\u0e7f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
+_LONG_NAME = 5  # letters: only a longer room name may be the start of a longer word
+# What stands between the two parts of one word: "keuken-lamp", "Küchenlampe", "stationslicht".
+_JOINTS = ("", "-", "s", "n", "en", "es", "e")
+# More than one, or a small one: "vloerlampen", "bureaulampje", "Stehlampen", "lampadaires".
+_ENDINGS = "(?:'?s|es|n|en|er|x|jes?|tjes?|pjes?|chen|lein)?"
+_ROOM_ENDINGS = "(?:s|es|je|tje|pje|chen|lein)?"
+
+
+def name_in(
+    text: str, name: str, room: bool = False, loose: bool = False, kinds: Iterable[str] = ()
+) -> re.Match[str] | None:
+    """Where a sentence names something of the house: only as a word of its own (E10.43), a
+    longer name also as more than one or a small one. "Hallo" is not the hall, and "half elf"
+    neither. ``room``: with a genitive or as a small one ("des Wohnzimmers", "het kantoortje"),
+    but "de slaapkamers" is not one of them; ``loose``: also a long room name at the start of a
+    longer word, for a question about "het keukenraam"; ``kinds``: also with a word for its kind
+    written on, "Kerstboom" in "kerstboomverlichting". Both come in through ``normalise``."""
+    if len(name) < 2:
+        return None
+    said = re.escape(name)
+    if _NO_SPACES.search(name):
+        return re.search(said, text)
+    ending = "" if len(name) < _LONG_NAME else _ROOM_ENDINGS if room else _ENDINGS
+    found = re.search(rf"(?<!\w){said}{ending}(?!\w)", text)
+    if found is None and len(name) >= _LONG_NAME and (tails := [re.escape(k) for k in kinds]):
+        joints = "|".join(_JOINTS)
+        found = re.search(rf"(?<!\w){said}(?:{joints})(?:{'|'.join(tails)})(?!\w)", text)
+    if found is None and loose and len(name) >= _LONG_NAME:
+        found = re.search(rf"(?<!\w){said}", text)
+    return found
+
+
+def kind_words(languages: Languages, lang: str) -> set[str]:
+    """The everyday words for the devices Vesta controls: licht, lamp, gordijnen …"""
+    return {w for kind in KINDS for w in _words(languages, lang, f"orb.kinds.{kind}")}
+
+
+def apart(text: str, rooms: Iterable[str], kinds: set[str], keep: Iterable[str] = ()) -> str:
+    """One word for a room and a device taken apart: "keukenlamp" is "keuken lamp" (E10.43).
+    Only when both halves are known, and never a word that is a name itself (``keep``): what
+    she does not know stays a word she does not know."""
+    names = sorted({normalise(r) for r in rooms if r}, key=len, reverse=True)
+    whole = {*names, *kinds, *keep}
+
+    def split(found: re.Match[str]) -> str:
+        word = found.group().lower()
+        if word in whole:
+            return found.group()
+        for name in names:
+            if len(name) < 2 or not word.startswith(name):
+                continue
+            rest = word[len(name) :]
+            for joint in _JOINTS:
+                if rest.startswith(joint) and rest[len(joint) :] in kinds:
+                    return f"{name} {rest[len(joint) :]}"
+        return found.group()
+
+    return re.sub(r"[\w'’-]+", split, text)
+
+
+def area_named(text: str, model: HouseModel) -> str | None:
+    """The room a sentence names: the longest name that is a word of its own, or else a long
+    name at the start of a longer word ("keukendeur")."""
+    t = normalise(text)
+    areas = sorted(model.areas.values(), key=lambda a: -len(a.name))
+    for loose in (False, True):
+        for area in areas:
+            if name_in(t, normalise(area.name), room=True, loose=loose) is not None:
+                return area.id
+    return None
 
 
 def intent(text: str, lang: str, languages: Languages) -> str | None:
@@ -90,12 +169,9 @@ def find_target(text: str, model: HouseModel) -> tuple[str | None, str | None]:
     """A device or room named in the text: (entity_id, area_id)."""
     t = normalise(text)
     for entity in sorted(model.entities.values(), key=lambda e: -len(e.name or "")):
-        if entity.name and normalise(entity.name) in t:
+        if entity.name and name_in(t, normalise(entity.name)) is not None:
             return entity.entity_id, entity.area_id
-    for area in sorted(model.areas.values(), key=lambda a: -len(a.name)):
-        if normalise(area.name) in t:
-            return None, area.id
-    return None, None
+    return None, area_named(text, model)
 
 
 def part_named(text: str, lang: str, languages: Languages) -> str | None:
@@ -126,13 +202,16 @@ def answer_word(text: str, lang: str, languages: Languages) -> str | None:
     return None
 
 
-# The parts one can pause by voice, and the Home Assistant domains of their devices (E4.33).
-PARTS = {
-    "lighting": ("light",),
-    "covers": ("cover",),
-    "climate": ("climate", "water_heater"),
-    "air": ("fan", "humidifier"),
-    "media": ("media_player",),
-    "cleaning": ("vacuum",),
-    "garden": ("lawn_mower",),
-}
+# The parts one can pause by voice (E4.33).
+PARTS = (
+    "lighting",
+    "covers",
+    "climate",
+    "air",
+    "energy",
+    "water",
+    "media",
+    "cleaning",
+    "garden",
+    "household",
+)

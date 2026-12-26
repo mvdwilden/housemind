@@ -25,6 +25,7 @@ from housemind.core.model import (
 )
 from housemind.ha.adapter import (
     REGISTRY_FIELDS,
+    URGENT_DOMAINS,
     ActionResult,
     ConnectionListener,
     EventListener,
@@ -42,6 +43,7 @@ from housemind.ha.adapter import (
     RegistryListener,
     StateListener,
     Subscription,
+    UrgentListener,
     Voice,
 )
 from housemind.ha.source import SourceTracker
@@ -120,6 +122,12 @@ def _position(state: State, data: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     return ("open" if position > 0 else "closed"), attrs
 
 
+def _setpoints(state: State, data: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    """One temperature, or – a thermostat that keeps between two limits – both."""
+    keys = ("temperature", "target_temp_low", "target_temp_high")
+    return state.state, {**state.attributes, **{k: data[k] for k in keys if k in data}}
+
+
 def _hvac(state: State, data: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     return str(data.get("hvac_mode", state.state)), dict(state.attributes)
 
@@ -181,7 +189,7 @@ EFFECTS: dict[str, _Effect] = {
     "cover.stop_cover": lambda s, d: (s.state, dict(s.attributes)),
     "cover.set_cover_position": _position,
     "cover.set_cover_tilt_position": _set_attr("current_tilt_position", "tilt_position"),
-    "climate.set_temperature": _set_attr("temperature"),
+    "climate.set_temperature": _setpoints,
     "climate.set_preset_mode": _set_attr("preset_mode"),
     "climate.set_hvac_mode": _hvac,
     "water_heater.set_temperature": _set_attr("temperature"),
@@ -233,6 +241,9 @@ class FakeHomeAssistant:
         self.units = Units(self.config.temperature_unit)
         self.energy = energy or {}
         self.solar_forecast_wh: dict[datetime, float] = {}  # hour start -> Wh (demo)
+        # Actions that only answer (E8.1): what each says to what is sent, and what was asked.
+        self.answers: dict[str, Callable[[dict[str, Any]], Any]] = {}
+        self.asked: list[tuple[str, dict[str, Any]]] = []
         self.calls: list[tuple[str, str, dict[str, Any]]] = []
         self._connection_listeners: list[ConnectionListener] = []
         self.down = False  # Home Assistant restarting (see drop / come_back)
@@ -244,6 +255,7 @@ class FakeHomeAssistant:
         self.tracker.own_user_id = OWN_USER_ID
         self._ids = itertools.count(1)
         self._state_listeners: list[StateListener] = []
+        self._urgent_listeners: list[UrgentListener] = []
         self._registry_listeners: list[RegistryListener] = []
         self._action_listeners: list[EventListener] = []
         self.users_list: list[HAUser] = []
@@ -375,6 +387,8 @@ class FakeHomeAssistant:
         current = self.states.get(entity_id)
         if current is None:
             return ActionResult(ok=False, error=f"unknown entity {entity_id}")
+        if current.state == "unavailable":
+            return ActionResult(ok=True)  # as Home Assistant: it takes the order, nothing happens
         self.tracker.expect(entity_id)
         context = Context(id=f"ctx-{next(self._ids)}", user_id=OWN_USER_ID)
         self.tracker.record_own_context(context.id)
@@ -394,6 +408,13 @@ class FakeHomeAssistant:
         if self.notify_services:
             result["notify"] = set(self.notify_services)
         return result
+
+    async def read_action(self, action: str, data: dict[str, Any]) -> Any:
+        answer = self.answers.get(action)
+        if answer is None:
+            return None  # not an action that only answers
+        self.asked.append((action, data))
+        return answer(data)
 
     async def energy_preferences(self) -> dict[str, Any]:
         return dict(self.energy)
@@ -689,6 +710,10 @@ class FakeHomeAssistant:
         self._state_listeners.append(listener)
         return Subscription(lambda: self._state_listeners.remove(listener))
 
+    def on_urgent_change(self, listener: UrgentListener) -> Subscription:
+        self._urgent_listeners.append(listener)
+        return Subscription(lambda: self._urgent_listeners.remove(listener))
+
     def on_registry_change(self, listener: RegistryListener) -> Subscription:
         self._registry_listeners.append(listener)
         return Subscription(lambda: self._registry_listeners.remove(listener))
@@ -782,6 +807,9 @@ class FakeHomeAssistant:
             self.recorded.append(
                 HistoryChange(entity_id, new_state, dict(attrs), new.last_changed, source, cause)
             )
+        if entity_id.startswith(URGENT_DOMAINS):
+            for first in list(self._urgent_listeners):
+                first(change)
         for listener in list(self._state_listeners):
             await listener(change)
         if old is None or old.state != new.state:

@@ -19,8 +19,9 @@
   --emergency: #ff5468; /* the three status colours (design system: nood, belangrijk, leren) */
   --important: #ff9150;
   --learning: #f3b65b;
+  --error: #ff8a96; /* the words that say what went wrong (design system: fout, audit P2-45) */
   --vesta-glow: 1; /* how strong Vesta's glow is; a colour scheme may soften it */
-  --alert: #6e2a0c; /* a banner that something is wrong (no connection); same in every theme */
+  --alert: #6e2a0c; /* a banner that something is wrong (no connection), never words on a card; same in every theme */
   --rhythm-sleep: #8592e0; /* the rhythm bar: sleeping and away, as in the manual (E3.42) */
   --rhythm-away: #2d3a62;
   --ai: #9c8cff; /* the AI's own violet, everywhere something comes from AI (E11.48) */
@@ -46,6 +47,7 @@
     --emergency: #c4213a;
     --important: #b04a0e;
     --learning: #8a5a10;
+    --error: #b3261e;
     --rhythm-sleep: #3f4fb0;
     --rhythm-away: #c9d1e2;
     --ai: #5b4ad0; /* on a light background the violet is too pale for its word */
@@ -68,6 +70,7 @@
   --emergency: #c4213a;
   --important: #b04a0e;
   --learning: #8a5a10;
+  --error: #b3261e;
   --rhythm-sleep: #3f4fb0;
   --rhythm-away: #c9d1e2;
   --ai: #5b4ad0;
@@ -128,7 +131,10 @@ html, body {
    mode that grey gave too little contrast). Components still style their own buttons. */
 button { font: inherit; color: inherit; background-color: var(--raised); border: 1px solid var(--line); border-radius: 10px; }
 button.link { align-self: flex-start; border: none; background: none; color: var(--accent); font-weight: 600; cursor: pointer; min-height: 40px; padding: 0; }
-button:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Where the keyboard is, always to be seen (E11.21, audit P3-17). A field in a round bar gives
+   its edge to the bar (:focus-within); nothing else takes it away. The last stop inside a time
+   field is its little clock: then the browser no longer calls the field itself focused. */
+button:focus-visible, select:focus-visible, input:focus-visible, input:focus-within:not(:focus), textarea:focus-visible, a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input, select { font: inherit; }
 
 /* "van AI" (E11.48): one small label in the AI's violet, wherever something comes from AI – in

@@ -5,6 +5,7 @@
   // Counted over the whole list, so it does not jump while choosing. Folded on a phone.
   import { toggle, type Chosen, type FilterDef } from "../lib/filters";
   import { overview } from "../lib/lists";
+  import { percentage } from "../lib/numbers";
   import type { T } from "../lib/ui";
   import DeviceIcon from "./DeviceIcon.svelte";
 
@@ -27,7 +28,6 @@
   const rest = $derived(kinds.slice(listed.length));
   const bad = $derived(kinds.reduce((sum, k) => sum + k.problem, 0));
   const number = $derived(new Intl.NumberFormat(lang));
-  const percent = $derived(new Intl.NumberFormat(lang, { style: "percent", maximumFractionDigits: 1 }));
   const wide = typeof matchMedia === "undefined" || matchMedia("(min-width: 640px)").matches;
   // The shades of the accent, darker to lighter: the order says which part is which, the
   // label in the table says it in words (E11.21).
@@ -49,7 +49,7 @@
           <button aria-pressed={k.on} onclick={() => (chosen = toggle(chosen, def.key, k.value))}>
             <span class="label"><span class="swatch" style:background={shade(i)}></span>{k.label}</span>
             <!-- The kind's icon on the second line (E11.14): the name keeps the whole width. -->
-            <span class="num">{#if icon}<span class="kind-icon" aria-hidden="true"><DeviceIcon name={icon} size={16} /></span>{/if}<b>{number.format(k.count)}</b> · {percent.format(k.share)}</span>
+            <span class="num">{#if icon}<span class="kind-icon" aria-hidden="true"><DeviceIcon name={icon} size={16} /></span>{/if}<b>{number.format(k.count)}</b> · {percentage(k.share, lang, t)}</span>
           </button>
           {#if problem && k.problem}
             {#if problemKey}
@@ -61,7 +61,7 @@
       {#if rest.length}
         <li class="tile rest">
           <span class="label">{t("ui.list.others", { n: number.format(rest.length) })}</span>
-          <span class="num"><b>{number.format(rest.reduce((sum, k) => sum + k.count, 0))}</b> · {percent.format(rest.reduce((sum, k) => sum + k.share, 0))}</span>
+          <span class="num"><b>{number.format(rest.reduce((sum, k) => sum + k.count, 0))}</b> · {percentage(rest.reduce((sum, k) => sum + k.share, 0), lang, t)}</span>
         </li>
       {/if}
     </ul>

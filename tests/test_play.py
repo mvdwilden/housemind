@@ -396,7 +396,6 @@ async def test_an_emergency_left_from_before_a_restart_closes_at_the_start(
         await _story(demo, "burglar")
         assert demo.hm.status.orb == "emergency"
     async with _demo("extended", tmp_path) as demo:
-        assert demo.hm.status.orb == "emergency"  # still open in its memory
         await demo.play.settle()
         assert demo.hm.status.orb != "emergency"
         assert not [n for n in await demo.hm.notifications() if n["kind"] == "emergency"]

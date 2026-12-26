@@ -1,5 +1,6 @@
 // Colour schemes as files (E11.23, E11.24, B-113): the server sends the schemes that passed the
 // readability check; each device chooses one. "Same as my device" (auto) takes Diep or Licht.
+import { chartVars } from "./chartcolours";
 import type { SchemeView } from "./types";
 
 /** The app's colour variables per design-system role (tokens.json, the files' own words). */
@@ -16,6 +17,7 @@ export const VARIABLES: Record<string, string> = {
   nood: "--emergency",
   belangrijk: "--important",
   leren: "--learning",
+  fout: "--error", // the words that say what went wrong (audit P2-45)
 };
 
 const DEFAULTS = { dark: "diep", light: "licht" } as const;
@@ -29,9 +31,9 @@ export function pickScheme(schemes: SchemeView[], choice: string, prefersDark: b
   return schemes.find((s) => s.id === DEFAULTS[base]) ?? schemes.find((s) => s.base === base) ?? schemes[0] ?? null;
 }
 
-/** The CSS variables of a scheme, plus how strong Vesta's glow is. */
+/** The CSS variables of a scheme, with the colours of its charts and how strong Vesta's glow is. */
 export function schemeVars(scheme: SchemeView): Record<string, string> {
-  const vars: Record<string, string> = {};
+  const vars = chartVars(scheme);
   for (const [role, variable] of Object.entries(VARIABLES)) {
     if (scheme.colours[role]) vars[variable] = scheme.colours[role];
   }

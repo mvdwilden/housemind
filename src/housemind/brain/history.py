@@ -165,6 +165,10 @@ class Replay:
         self.world.functions = hm.world.functions  # every entity's function (E3.11)
         self.world.function_sources = hm.world.function_sources
         self.world.light_sensors = hm.world.light_sensors
+        self.world.is_lamp, self.world.kept = hm.world.is_lamp, hm.world.kept
+        self.world.occupancy.is_lamp = hm.world.occupancy.is_lamp
+        self.world.doors = hm.world.doors  # what someone leaves by (E3.31)
+        self.world.modes.phoneless = hm.world.modes.phoneless
         # What each light sensor sees of the day, and the light outside (B-508): as live.
         self.world.daylight = hm.world.daylight
         self.world.lux_skip = hm.world.lux_skip

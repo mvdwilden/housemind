@@ -1,15 +1,17 @@
 <script lang="ts">
-  // The safe mode after a failed update (E13.13): Vesta in grey, what is wrong and what you can
-  // do. Only the emergency reactions work; nothing else is switched, learned or kept.
+  // The safe mode (E13.13): Vesta in grey, what is wrong and what you can do. Only the
+  // emergency reactions work; nothing else is switched, learned or kept. Where it may pass by
+  // itself, HouseMind tries again, and says so.
   import Orb from "../lib/Orb.svelte";
   import type { T } from "../lib/ui";
 
   interface Props {
-    reason: string; // failed | newer
+    reason: string; // failed, newer, older, damaged, or what may pass: connection, start …
     admin: boolean;
     t: T;
   }
   let { reason, admin, t }: Props = $props();
+  const waits = $derived(["failed", "newer", "older", "damaged"].includes(reason));
 </script>
 
 <main class="safe">
@@ -18,7 +20,7 @@
   <p>{t(`safe.${reason}`)}</p>
   <h2>{t("safe.what")}</h2>
   <ol>
-    <li>{t("safe.backup")}</li>
+    <li>{t(waits ? "safe.backup" : "safe.again")}</li>
     <li>{t("safe.share")}</li>
   </ol>
   {#if admin}

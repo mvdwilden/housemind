@@ -135,11 +135,16 @@ class Hands:
         model = self.hm.model
         if intent.entities:
             return [e for e in intent.entities if e in model.entities]
-        openers = self.hm.gate.state.openers if self.hm.gate else set()
+        # "Alle lampen" is never a door, an oven, or what may be one (E9.3): only by its name.
+        # Off is always allowed: it opens nothing.
+        guarded = self.hm.gate.state.guarded if self.hm.gate else None
+        never = guarded.every if guarded else frozenset()
+        if guarded and intent.action == "off":
+            never -= guarded.unsure
         found: list[str] = []
         for kind in intent.kinds:
             for entity in model.entities.values():
-                if entity.entity_id in openers or not self._usable(entity):
+                if entity.entity_id in never or not self._usable(entity):
                     continue
                 if entity.entity_id in model.groups:
                     continue  # a group comes in through its lamps
@@ -150,6 +155,20 @@ class Hands:
                 if chosen not in found:
                     found.append(chosen)
         return sorted(found)
+
+    def perhaps_doors(self, intent: Intent) -> list[str]:
+        """What a command for lamps leaves alone because it may as well be a door, until an
+        administrator says what it is (E9.3): she says so, and not that there is no lamp."""
+        if self.hm.gate is None or intent.entities or intent.everywhere:
+            return []
+        return sorted(
+            e
+            for e in self.hm.gate.state.guarded.unsure
+            if (entity := self.hm.model.entities.get(e)) is not None
+            and self._usable(entity)
+            and any(self._of_kind(entity, kind) for kind in intent.kinds)
+            and self._in_place(e, intent)
+        )
 
     def rooms_with(self, intent: Intent) -> list[str]:
         """The rooms that have something of the command's kinds, to ask which one is meant:
@@ -173,13 +192,21 @@ class Hands:
     def never(self, one: Step, user_id: str | None) -> bool:
         """What the fixed limits never allow (a door, a lock, a garage, the alarm off), asked
         before anything else so she can say so plainly."""
+        return self.why_not(one, user_id).startswith("hard_limit")
+
+    def cannot(self, one: Step, user_id: str | None) -> bool:
+        """HouseMind does this with no device of its kind: she says so, and does not first ask
+        whether she shall."""
+        return self.why_not(one, user_id) in ("action_not_allowed", "not_allowed")
+
+    def why_not(self, one: Step, user_id: str | None) -> str:
+        """What the gate would say to it now; empty when it may."""
         if self.hm.gate is None:
-            return False
+            return ""
         request = ActionRequest(
             Layer.PERSON, one.entity_id, one.action, dict(one.data), user_id=user_id
         )
-        reason = self.hm.gate.evaluate(request).reason or ""
-        return reason.startswith("hard_limit")
+        return str(self.hm.gate.evaluate(request).reason or "")
 
     # -- what to do with each ------------------------------------------------------------
 
@@ -192,16 +219,46 @@ class Hands:
         attrs = state.attributes if state is not None else {}
         domain, action, value = entity.domain, intent.action, intent.value
         area = self.area_of(entity_id)
+        if intent.way is not None:
+            # "20% omhoog", "2 graden omlaag", "hoger": from how it is now, by what it is.
+            up = intent.way == "up"
+            if domain == "light":
+                action = "brighter" if up else "dimmer"
+            elif domain == "climate":
+                action = "warmer" if up else "colder"
 
         def make(service: str, data: dict[str, Any], after: str, already: bool) -> Step:
             return Step(entity_id, f"{domain}.{service}", data, area, after, already)
 
         switching = ("light", "switch", "fan", "media_player", "input_boolean", "humidifier")
+        if (
+            action == "off"
+            and domain == "climate"
+            and "off" not in attrs.get("hvac_modes", ["off"])
+        ):
+            return None  # a radiator valve: it has no off
         if action in ("on", "off") and domain in (*switching, "climate", "water_heater"):
             off = now in ("off", "standby") if domain == "media_player" else now == "off"
             return make(f"turn_{action}", {}, action, off == (action == "off"))
         if action == "on" and domain in ("scene", "script"):
             return make("turn_on", {}, "on", False)
+        part = value is not None or action in ("warmer", "colder")  # "hoger": a part of it
+        if domain == "cover" and intent.way is not None and part and intent.unit != "°":
+            position = attrs.get("current_position")
+            if not entity.supported_features & SET_POSITION:
+                return None
+            if not isinstance(position, int | float):
+                position = 0 if now == "closed" else 100
+            part_pct = int(value) if value is not None else STEP_PCT
+            to = max(0, min(100, int(position) + (part_pct if intent.way == "up" else -part_pct)))
+            return make("set_cover_position", {"position": to}, "set", to == position)
+        if domain == "fan" and intent.way is not None and intent.unit != "°":
+            speed = attrs.get("percentage")
+            if not isinstance(speed, int | float):
+                return None  # it has no speed to go up or down from
+            part_pct = int(value) if value is not None else STEP_PCT
+            to = max(0, min(100, int(speed) + (part_pct if intent.way == "up" else -part_pct)))
+            return make("set_percentage", {"percentage": to}, "set", to == speed)
         if domain == "cover" and action in ("open", "close", "stop"):
             if action == "stop":
                 return make("stop_cover", {}, "stopped", False)
@@ -221,7 +278,8 @@ class Hands:
             if action == "set" and value is not None and intent.unit != "%":
                 target = value
             elif action in ("warmer", "colder") and isinstance(current, int | float):
-                target = float(current) + (STEP_C if action == "warmer" else -STEP_C)
+                more = value if value is not None and intent.unit != "%" else STEP_C
+                target = float(current) + (more if action == "warmer" else -more)
             if target is None:
                 return None
             same = isinstance(current, int | float) and abs(float(current) - target) < 0.1
@@ -237,10 +295,12 @@ class Hands:
                 pct = 100 if now == "on" else 0  # on without a level: full
             if action == "set" and value is not None and intent.unit != "°":
                 target_pct = int(value)
+            elif action == "dimmer" and now != "on":
+                return make("turn_off", {}, "off", True)  # it is off: no darker than that
             elif action in ("brighter", "dimmer"):
                 base = pct if now == "on" else 0
-                change = STEP_PCT if action == "brighter" else -STEP_PCT
-                target_pct = base + change
+                more = int(value) if value is not None and intent.unit != "°" else STEP_PCT
+                target_pct = base + (more if action == "brighter" else -more)
             else:
                 return None
             target_pct = max(1, min(100, target_pct))

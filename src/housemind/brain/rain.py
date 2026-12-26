@@ -2,10 +2,11 @@
 
 When it rains, or will within the hour, while a window or an outside door of the house is open,
 everyone gets one important word with what is open: "It will rain within the hour, and the
-garden door is open." Raining now is any weather entity saying so; soon is the first hour of
-an hourly forecast with rain, a chance of 70% or more, or more than a little. While the house
-sleeps, what is open in a bedroom is left out: a window open on purpose at night. The word goes
-by itself once all is closed or the rain is over, and comes back at most every three hours.
+garden door is open." Raining now is what the weather source the house goes by says
+(world/weather.py); soon is the first hour of an hourly forecast with rain, a chance of 70% or
+more, or more than a little. While the house sleeps, what is open in a bedroom is left out: a
+window open on purpose at night. The word goes by itself once all is closed or the rain is over,
+and comes back at most every three hours.
 HouseMind only says it; it closes nothing.
 """
 
@@ -16,16 +17,18 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from housemind.core.model import State
+from housemind.world.weather import RAIN, weather_now
 
-RAIN = frozenset({"rainy", "pouring", "lightning-rainy", "snowy-rainy", "hail"})
 CHANCE = 70.0  # % – or more
 MM = 0.3  # more than a drizzle in the coming hour
 WITHIN = timedelta(hours=1)
 AGAIN_AFTER = timedelta(hours=3)
 
 
-def raining_now(states: Mapping[str, State]) -> bool:
-    return any(e.startswith("weather.") and s.state in RAIN for e, s in states.items())
+def raining_now(states: Mapping[str, State], chosen: str | None = None) -> bool:
+    """``chosen``: the weather source the house goes by (world/weather.py)."""
+    weather = weather_now(states, chosen)
+    return weather is not None and weather.state in RAIN
 
 
 def _number(value: Any) -> float | None:

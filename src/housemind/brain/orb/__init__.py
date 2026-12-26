@@ -25,7 +25,7 @@ from housemind.brain.names import sentence_case
 from housemind.brain.orb.act import Hands, Result, Step
 from housemind.brain.orb.say import Words
 from housemind.brain.orb.understand import Intent, Understanding
-from housemind.brain.talk import normalise
+from housemind.brain.talk import apart, kind_words, name_in, normalise
 
 if TYPE_CHECKING:
     from housemind.brain.conversation import Conversation
@@ -57,6 +57,16 @@ class Memory:
     done_at: datetime | None = None
 
 
+def _goes_on(
+    first: tuple[str | None, float | None, str | None],
+    then: tuple[str | None, float | None, str | None],
+) -> bool:
+    """ "Dim de keuken en de hal naar 30%": the value belongs to the action before it."""
+    dims = first[0] in ("dimmer", "brighter", "open", "close") and then[2] != "°"
+    warms = first[0] in ("warmer", "colder") and then[2] != "%"
+    return first[1] is None and then[0] == "set" and (dims or warms)
+
+
 class Orb:
     def __init__(self, hm: Any) -> None:
         self.hm = hm
@@ -74,12 +84,11 @@ class Orb:
     def read(self, text: str, lang: str) -> Intent:
         """The sentence's build, with the rooms, floors and devices of this house."""
         hm = self.hm
+        text = self.apart(text, lang)
         intent = self.understanding.read(text, lang)
         t = normalise(text)
         knowing = hm.knowing
-        area = knowing._area(t, lang)
-        if area is not None:
-            intent.areas = [area]
+        intent.areas = knowing.areas(t, lang, loose=intent.kind != "do")
         down, up = self.understanding.floor_words(text, lang, intent.phrase)
         if (down or up) and not intent.areas:
             for floor in hm.model.floors.values():
@@ -89,9 +98,94 @@ class Orb:
         intent.kinds = self.understanding.kinds(text, lang)
         if not intent.kinds:
             device = knowing._device(t, lang)
-            if device is not None:
+            if device is not None and not self._elsewhere(device, intent, t):
                 intent.entities = [device]
+            elif self.understanding.warmth(text, lang):  # "zet de temperatuur omlaag"
+                intent.kinds = ["room_climate"]
+        if intent.kinds == ["room_climate"] and intent.value is not None and intent.unit is None:
+            intent.unit = "°"  # "de verwarming op 18"
+        rest = self._without_names(text.lower(), intent, lang)
+        intent.held = self.understanding.held(rest, lang)
+        if intent.held is None and intent.kind == "do":
+            intent.held = self.understanding.loose_number(rest, lang)
+        if not intent.target:
+            intent.unknown = self.understanding.unknown(rest, lang)
+            if intent.unknown is not None and intent.kind == "do":
+                self._the_only_lamp(intent, lang)
         return intent
+
+    def _the_only_lamp(self, intent: Intent, lang: str) -> None:
+        """ "De plafondlamp in de keuken", "de keukentafellamp": nothing here is called that. With
+        one lamp in that room it is clear which one is meant; with more she says that she does not
+        know it (E10.43)."""
+        word = str(intent.unknown)
+        lamps = tuple(w for w in self.understanding.words(lang, "orb.kinds.lamp") if len(w) > 3)
+        if " " in word or not word.endswith(lamps):
+            return
+        intent.areas = intent.areas or self.hm.knowing.areas(word, lang, loose=True)
+        if intent.areas and len(self.hands.devices(replace(intent, kinds=["lamp"]))) == 1:
+            intent.kinds, intent.unknown = ["lamp"], None
+
+    def two_things(self, text: str, lang: str) -> bool:
+        """ "Doe de keukenlamp uit en de hallamp aan": two commands in one sentence, each about
+        something of its own. Before, both lamps did what one of them had to (E10.43)."""
+        said: list[tuple[tuple[str | None, float | None, str | None], set[str]]] = []
+        for clause in self.understanding.clauses(self.apart(text, lang), lang):
+            wants = self.understanding.says(clause, lang)
+            if wants is None:
+                continue
+            one = self.read(clause, lang)
+            about = {*one.areas, *one.floors, *one.kinds, *one.entities}
+            said.append((wants, about))
+        first, *more = said or [((None, None, None), set())]
+        return any(
+            wants != first[0] and about and not about <= first[1] and not _goes_on(first[0], wants)
+            for wants, about in more
+        )
+
+    def apart(self, text: str, lang: str) -> str:
+        """ "Keukenlamp" as "keuken lamp", when no device is called that (E10.43)."""
+        hm = self.hm
+        t = normalise(text)
+        rooms = [n for a in hm.model.areas.values() for n in hm.knowing.room_names(a)]
+        if hm.names is not None:
+            rooms += [hm.names.room(a, lang) for a in hm.model.areas]
+        named = (normalise(e.name) for e in hm.knowing._candidates() if e.name)
+        keep = {w for name in named if name_in(t, name) for w in re.findall(r"[\w'’-]+", name)}
+        return apart(text, rooms, kind_words(hm.languages, lang), keep)
+
+    def _elsewhere(self, entity_id: str, intent: Intent, t: str) -> bool:
+        """ "De deur in de woonkamer", and the only door she knows is in the hall: not that one,
+        unless it was called by its full name."""
+        if intent.kind != "do" or not intent.areas:
+            return False
+        area = self.hands.area_of(entity_id)
+        name = normalise(self.hm.model.entities[entity_id].name or "")
+        return area is not None and area not in intent.areas and not name_in(t, name)
+
+    def _without_names(self, text: str, intent: Intent, lang: str) -> str:
+        """The sentence without the names of the rooms and devices found in it: "Morgenkamer",
+        "Lamp 2" and "Als het regent" say nothing about when or not."""
+        hm = self.hm
+        names: list[str] = []
+        for area_id in intent.areas:
+            area = hm.model.areas[area_id]
+            room = hm.names.room(area_id, lang)
+            names += [area.name, *area.aliases, room, *re.findall(r"[\w'’-]+", room)]
+        for floor_id in intent.floors:
+            names.append(hm.model.floors[floor_id].name)
+        for entity_id in intent.entities:
+            names.append(hm.model.entities[entity_id].name or "")
+            thing = hm.names.thing(entity_id, lang)
+            if thing is not None:
+                names += re.findall(r"[\w'’-]+", f"{thing.noun} {thing.place} {thing.side}")
+        held = set(self.understanding.words(lang, "orb.words.hold"))
+        small = "|".join(map(re.escape, self.understanding.words(lang, "orb.words.small")))
+        for name in sorted({n.lower() for n in names if n}, key=len, reverse=True):
+            # A room called "Morgen" is meant in "in Morgen", not in "doe het morgen".
+            after = rf"(?<!\w)(?:{small})\s+" if name in held else r"(?<!\w)"
+            text = re.sub(rf"{after}{re.escape(name)}(?!\w)", " \0 ", text)
+        return text.replace("\0", " ")
 
     def _memory(self, conversation: Conversation | None) -> Memory | None:
         if conversation is None:
@@ -114,13 +208,20 @@ class Orb:
             return replace(
                 before, areas=intent.areas, floors=intent.floors, everywhere=intent.everywhere
             )
+        too = intent.place and intent.kinds == before.kinds and not intent.entities
+        if too and intent.kind != "ask" and intent.action is None and intent.value is None:
+            intent = replace(intent, kinds=[])  # "en de hallamp ook", after another lamp
         if intent.kind != "ask" and not intent.target and (intent.place or intent.action):
+            # "Iets feller" after "op 40%" is a step brighter, not 40% brighter.
+            new = intent if intent.action or intent.value is not None else before
             return replace(
                 before,
                 kind="do",
-                action=intent.action or before.action,
-                value=intent.value if intent.value is not None else before.value,
-                unit=intent.unit or before.unit,
+                action=new.action,
+                value=new.value,
+                unit=new.unit,
+                way=new.way,
+                relative=new.relative,
                 areas=intent.areas or before.areas,
                 floors=intent.floors or before.floors,
                 everywhere=intent.everywhere or (before.everywhere and not intent.place),
@@ -162,8 +263,7 @@ class Orb:
             if not result["ok"]:
                 return {"text": result["message"]}
             reply = t(lang, "talk.rule_confirm", rule=result["read_back"].rstrip("."))
-            if result["conflicts"]:
-                reply = f"{reply} {t(lang, 'talk.rule_conflict')}"
+            reply += hm.rules.clash(result["conflicts"], lang, hm.languages, hm.model)
             return {"text": reply, "confirm_rule": result}
         # "Zet dat terug": what she did in this conversation after your yes (E12.19).
         topic = conversation.topic if conversation is not None else None
@@ -177,16 +277,23 @@ class Orb:
                 ok = all([(await hm.undo(i, user_id))["ok"] for i in memory.done])
                 memory.done, memory.done_at = [], None
                 return {"text": t(lang, "talk.undone" if ok else "talk.cannot_undo")}
-        why = self.understanding.why(text, lang)
-        intent = self._follow(self.read(text, lang), memory, now)
+        plain = self.apart(text, lang)
+        why = self.understanding.why(plain, lang)
+        said = self.read(plain, lang)
+        intent = self._follow(said, memory, now)
+        if intent is not said:  # "en niet in de keuken": the command of before, but not as such
+            intent = replace(intent, held=said.held, unknown=said.unknown)
         named = intent.target or intent.place
         # A why about something in the house; "Waarom werkt mijn microfoon niet?" is about the
         # app, and goes on to the manual or the AI (QA 2, M-14).
         if why == "why_not" and named:
-            return {"text": hm._why_not_said(text, lang)}
+            return {"text": hm._why_not_said(plain, lang)}
         if why == "why" and (named or len(normalise(text).split()) <= 4):
             return {"text": self._why(intent, lang, level)}
-        if intent.kind == "do" and (intent.target or intent.place):
+        two = intent.kind == "do" and self.two_things(plain, lang)
+        if two and hm.ai.status() != "on":  # an AI understands both; without one, one by one
+            return {"text": self.words.fact(lang, "orb_two", user_id, example=self._example(lang))}
+        if intent.kind == "do" and (intent.target or intent.place) and not two:
             done = await self._do(intent, lang, user_id, channel, here, memory, now)
             if done is not None:
                 return done
@@ -195,15 +302,17 @@ class Orb:
             and intent.target
             and intent.action in ("on", "off", "open", "close")
         ):
-            asked = self._which_now(intent, text, lang, user_id)
+            asked = self._which_now(intent, plain, lang, user_id)
             if asked is not None:
                 return {"text": asked}
-        known = await self._self(found, text, lang, level, user_id, channel)
+        known = await self._self(found, plain, lang, level, user_id, channel)
         if known is not None:
             return known
         if sure:
             return None
-        return await self._beyond(text, lang, level, user_id, channel, conversation, on_partial)
+        return await self._beyond(
+            text, lang, level, user_id, channel, conversation, on_partial, intent.kind == "do"
+        )
 
     # -- commands --------------------------------------------------------------------------
 
@@ -220,13 +329,24 @@ class Orb:
         hm, words = self.hm, self.words
         if intent.action is None and intent.value is None:
             return None  # "Pauzeer de verlichting": nothing to switch, something else
+        if intent.held is not None or intent.unknown is not None:
+            # Never guessed (E10.43): the AI understands it, or she says what she did not.
+            if hm.ai.status() == "on":
+                return None
+            doors = self.understanding.words(lang, "orb.words.doors")
+            if intent.held is None and intent.action == "open" and intent.unknown in doors:
+                why = t_(hm, lang, "orb.never.door")
+                return {"text": words.fact(lang, "orb_never", user_id, why=why)}
+            topic = "orb_held" if intent.held is not None else "orb_unknown"
+            word, example = intent.held or intent.unknown, self._example(lang)
+            return {"text": words.fact(lang, topic, user_id, word=word, example=example)}
         if not intent.target:
             # A place and an action only: on, off, lighter for the lamps; open and closed for
             # the covers; warmer and a temperature for the heating.
-            if intent.action in ("open", "close", "stop"):
-                intent.kinds = ["cover"]
-            elif intent.action in ("warmer", "colder") or intent.unit == "°":
+            if intent.action in ("warmer", "colder") or intent.unit == "°":
                 intent.kinds = ["room_climate"]
+            elif intent.action in ("open", "close", "stop") and intent.unit is None:
+                intent.kinds = ["cover"]
             else:
                 intent.kinds = ["lamp"]
         if intent.action is None:
@@ -246,13 +366,20 @@ class Orb:
                 choices = [sentence_case(n) for n in names] + [t_(hm, lang, "orb.everywhere")]
                 return {"text": words.fact(lang, "orb_which_room", user_id), "choices": choices}
         devices = self.hands.devices(intent)
+        if not devices and (unsure := self.hands.perhaps_doors(intent)):
+            from housemind.brain.orb.act import Result
+
+            first = self.hands.step(unsure[0], intent)
+            if first is not None:
+                left = Result(refused=[(first, "maybe_a_door")])
+                return {"text": words.result(left, lang, user_id)}
         if not devices:
             return {"text": self._not_found(intent, lang, user_id)}
         steps: list[Step] = []
         cannot: list[str] = []
         for device in devices:
             one = self.hands.step(device, intent)
-            if one is None:
+            if one is None or self.hands.cannot(one, user_id):
                 cannot.append(device)
             else:
                 steps.append(one)
@@ -261,7 +388,7 @@ class Orb:
             # A door, a lock, a garage, the alarm off: never, also when asked (E9, E10.44).
             from housemind.brain.orb.act import Result
 
-            refused = Result(refused=[(s, "hard_limit") for s in never])
+            refused = Result(refused=[(s, self.hands.why_not(s, user_id)) for s in never])
             return {"text": words.result(refused, lang, user_id)}
         shut = [
             s.entity_id for s in steps if not self.hands.exposed(hm.model.entities[s.entity_id])
@@ -313,6 +440,8 @@ class Orb:
         first = steps[0]
         key = first.action.replace(".", "_")
         said, _, _ = self.words.names([s.entity_id for s in steps], lang)
+        if value := self.words.value(first, lang):  # "op 18 °C zetten", "op 40% zetten"
+            return str(hm.languages.text(lang, "ask.number_set_value", device=said, value=value))
         text = hm.languages.text(lang, f"ask.{key}", device=said)
         if text == f"ask.{key}":
             text = hm.languages.text(lang, "ask.other", device=said)
@@ -434,7 +563,7 @@ class Orb:
         hm = self.hm
         t = hm.languages.text
         from housemind.brain.days import day_wish
-        from housemind.brain.talk import PARTS, part_named
+        from housemind.brain.talk import part_named
 
         wish = day_wish(text, hm._day_words) if found in (None, "status") else None
         if wish is not None:
@@ -447,7 +576,9 @@ class Orb:
         moment = hm._scene_from_text(text) if found in (None, "status") else None
         if moment is not None:
             scene_area, scene = moment
-            await hm.activate_scene(scene_area, scene.id, user_id)
+            result = await hm.activate_scene(scene_area, scene.id, user_id)
+            if result.get("failed"):  # never "Goed" for what did not happen (audit P2-42)
+                return {"text": t(lang, "ui.done_partly" if result["done"] else "ui.not_done")}
             area = hm.model.areas.get(scene_area)
             name = hm.scene_name(scene, lang)
             return {"text": t(lang, "scenes.said.done", name=name, area=area.name if area else "")}
@@ -478,9 +609,8 @@ class Orb:
         if found in ("pause", "resume"):
             part = part_named(text, lang, hm.languages)
             if part is not None:
-                for domain in PARTS[part]:
-                    minutes = 60 if found == "pause" else None
-                    await hm.pause_domain(domain, minutes, user_id, await hm.admin_user(user_id))
+                minutes = 60 if found == "pause" else None
+                await hm.pause_part(part, minutes, user_id, await hm.admin_user(user_id))
                 key = "talk.paused_part" if found == "pause" else "talk.resumed_part"
                 return {"text": sentence_case(t(lang, key, part=t(lang, f"ui.domain.{part}")))}
             if found == "pause":
@@ -521,9 +651,11 @@ class Orb:
         channel: str,
         conversation: Conversation | None,
         on_partial: Any,
+        command: bool = False,
     ) -> dict[str, Any]:
         """The AI understands it, when there is one (E10.48); else the manual for a real
-        question about HouseMind, else honestly and short: not understood, with an example."""
+        question about HouseMind, else honestly and short: not understood, with an example. A
+        command is never answered with a piece of the manual, only with where to look."""
         hm = self.hm
         from housemind.brain.library import STRONG, WEAK
 
@@ -537,7 +669,7 @@ class Orb:
             )
             if reply is not None:
                 return reply
-        if best is not None and fits and best[0] >= STRONG:
+        if best is not None and fits and best[0] >= STRONG and not command:
             return dict(hm._from_help(best[1], lang, user_id, channel))
         if channel == "assist" and hm.ai.status() != "on":
             return {"text": await hm._forward(text, lang)}

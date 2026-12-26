@@ -11,6 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
+from housemind.energy.prices import QUARTER
+from housemind.energy.solar import watts_at
 from housemind.memory.database import Database
 
 KEEP = timedelta(days=14)
@@ -40,8 +42,10 @@ class SolarMargin:
         self._measured_wh += solar_kwh * 1000
         if start.minute < 45:
             return
-        planned = forecast.get(hour)
-        if planned is None or planned < MIN_FORECAST_WH:
+        # Of this hour, also where the forecast's own hours begin at half past (audit P3-01).
+        expected = watts_at(forecast, [hour + q * QUARTER for q in range(4)])
+        known = [watts for watts in expected if watts is not None]
+        if len(known) < 4 or (planned := sum(known) / 4) < MIN_FORECAST_WH:
             return
         self.hours[hour.isoformat()] = (planned, self._measured_wh)
         oldest = (hour - KEEP).isoformat()

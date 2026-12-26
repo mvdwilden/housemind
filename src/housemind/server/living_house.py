@@ -19,6 +19,7 @@ from housemind.core.model import Area, State
 from housemind.runtime import HouseMind
 from housemind.safety.gate import Outcome
 from housemind.world.sun import elevation, horizon_and_noon
+from housemind.world.weather import NOTHING, weather_now
 
 # Which window of the drawing a room looks out of, by the role of the room. Every room indoors
 # has one, so any lamp that is on lights a window; "other" goes with the living room.
@@ -41,7 +42,6 @@ WINDOWS = {
 NOT_CURTAINS = frozenset({"garage", "gate", "door", "awning", "damper", "window"})
 GARAGE_DOOR = {"cover": ("garage",), "binary_sensor": ("garage_door",)}
 DIMMED = 45.0  # % – at most this: a window with a soft glow
-NOTHING = ("unknown", "unavailable", "")
 HIGH = 45.0  # degrees – from here the sun stands high
 MIDDLE = 50.0  # degrees – how far north a house is taken to be whose place is not known
 JUST = timedelta(seconds=20)  # what HouseMind just did still shows as a small light
@@ -52,18 +52,16 @@ NEW_MOON = date(2000, 1, 6)
 _DAY: dict[tuple[float, float, date, str], tuple[datetime, datetime, datetime]] = {}
 
 
-def weather_state(states: dict[str, State]) -> State | None:
-    """The weather of the house: the first weather entity that says something."""
-    for entity_id in sorted(e for e in states if e.startswith("weather.")):
-        if states[entity_id].state not in NOTHING:
-            return states[entity_id]
-    return None
+def weather_state(hm: HouseMind) -> State | None:
+    """The weather of the house, from the source the morning briefing goes by too (E10.11): one
+    that agrees with itself. Says that one nothing now, then the first that says something."""
+    assert hm.world is not None
+    return weather_now(hm.world.states, hm._briefing_weather)
 
 
 def weather_text(hm: HouseMind, lang: str) -> str | None:
     """ "12 °C, sunny", in the language and the unit of the house."""
-    assert hm.world is not None
-    state = weather_state(hm.world.states)
+    state = weather_state(hm)
     if state is None:
         return None
     temp = state.attributes.get("temperature")
@@ -188,13 +186,14 @@ def windows(hm: HouseMind) -> dict[str, dict[str, Any]]:
                 shut = state.state in ("closed", "closing", "off")
                 curtains.setdefault("garage", []).append(shut)
             continue
-        if entity.domain not in ("light", "cover"):
+        lamp = hm.is_lamp(entity.entity_id)  # also one behind a switch or plug (E5.33)
+        if not lamp and entity.domain != "cover":
             continue
         area = hm.model.area_of(entity.entity_id)
         if area is None:
             continue
         names = places(hm, area)
-        if entity.domain == "light":
+        if lamp:
             if state.state != "on" or entity.entity_id in leds:
                 continue
             if functions.get(entity.entity_id, UNKNOWN) in ("status_light", "setting"):
@@ -282,7 +281,7 @@ def living_house(
     """The house as it is now, for the drawing; ``live``: the energy now, as on Energie."""
     if hm.world is None:
         return None
-    state = weather_state(hm.world.states)
+    state = weather_state(hm)
     return {
         "weather": state.state if state is not None else None,
         "weatherText": weather_text(hm, lang),

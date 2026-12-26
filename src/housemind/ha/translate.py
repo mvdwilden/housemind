@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from collections import Counter
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -33,6 +35,8 @@ from housemind.ha.adapter import (
 )
 from housemind.knowledge.words import plain
 
+_LOGGER = logging.getLogger(__name__)
+
 # Steps inside an automation's actions that change no device (waiting, checking, variables).
 _NO_EFFECT = frozenset(
     {"delay", "wait_template", "wait_for_trigger", "condition", "stop", "variables"}
@@ -59,7 +63,10 @@ _FLIP_TYPES = {
 def parse_time(value: str | None) -> datetime:
     if not value:
         return datetime.now(UTC)
-    parsed = datetime.fromisoformat(value)
+    try:
+        parsed = datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        return datetime.now(UTC)
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
@@ -69,13 +76,60 @@ def parse_context(raw: dict[str, Any] | None) -> Context | None:
     return Context(id=str(raw["id"]), user_id=raw.get("user_id"), parent_id=raw.get("parent_id"))
 
 
+def _whole(value: Any) -> int:
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _each(rows: Iterable[dict[str, Any]], what: str) -> Iterator[tuple[dict[str, Any], str]]:
+    """Every row of a registry that has an id. An odd integration once gave one without: that
+    is one device less, never a house that does not start (E16.6)."""
+    for row in rows:
+        name = row.get(what) if isinstance(row, dict) else None
+        if name:
+            yield row, str(name)
+        else:
+            _LOGGER.warning("Home Assistant gave a row without %s; left out", what)
+
+
+# What Home Assistant means as text, whatever an integration put there.
+_TEXTS = ("unit_of_measurement", "device_class", "state_class", "friendly_name")
+# What it means as a list: what these can do, and which trackers a person has.
+_LISTS = (
+    "device_trackers",
+    "effect_list",
+    "fan_modes",
+    "hvac_modes",
+    "options",
+    "preset_modes",
+    "source_list",
+    "supported_color_modes",
+    "swing_modes",
+)
+
+
+def _attributes(raw: Any) -> dict[str, Any]:
+    """The attributes of a state, the ones that are text as text and lists as a list: a unit
+    that was a number once kept the whole house from starting (E16.6)."""
+    out = dict(raw) if isinstance(raw, dict) else {}
+    for key in _TEXTS:
+        if out.get(key) is not None and not isinstance(out[key], str):
+            out[key] = str(out[key])
+    for key in _LISTS:
+        if out.get(key) is not None and not isinstance(out[key], list):
+            out[key] = [out[key]] if isinstance(out[key], str) else []
+    return out
+
+
 def parse_state(raw: dict[str, Any] | None) -> State | None:
-    if not raw:
+    if not raw or not raw.get("entity_id"):
         return None
     return State(
         entity_id=str(raw["entity_id"]),
         state=str(raw.get("state", "unknown")),
-        attributes=dict(raw.get("attributes") or {}),
+        attributes=_attributes(raw.get("attributes")),
         last_changed=parse_time(raw.get("last_changed")),
         context=parse_context(raw.get("context")),
     )
@@ -107,23 +161,21 @@ def build_model(
                 model.categories[str(raw["category_id"])] = Category(
                     str(raw["category_id"]), scope, str(raw.get("name") or ""), raw.get("icon")
                 )
-    for f in floors:
-        model.floors[f["floor_id"]] = Floor(
-            f["floor_id"], f.get("name", f["floor_id"]), f.get("level")
-        )
-    for a in areas:
-        model.areas[a["area_id"]] = Area(
-            a["area_id"],
-            a.get("name", a["area_id"]),
+    for f, floor_id in _each(floors, "floor_id"):
+        model.floors[floor_id] = Floor(floor_id, f.get("name") or floor_id, f.get("level"))
+    for a, area_id in _each(areas, "area_id"):
+        model.areas[area_id] = Area(
+            area_id,
+            a.get("name") or area_id,
             a.get("floor_id"),
             tuple(str(x) for x in a.get("aliases") or ()),
             tuple(str(x) for x in a.get("labels") or ()),
             a.get("icon") or None,
         )
-    for d in devices:
-        name = d.get("name_by_user") or d.get("name") or d["id"]
-        model.devices[d["id"]] = Device(
-            d["id"],
+    for d, device_id in _each(devices, "id"):
+        name = d.get("name_by_user") or d.get("name") or device_id
+        model.devices[device_id] = Device(
+            device_id,
             name,
             d.get("area_id"),
             d.get("integration"),
@@ -139,14 +191,15 @@ def build_model(
             disabled=d.get("disabled_by") is not None,
             named_by_person=bool(d.get("name_by_user")),
         )
-    registry = {e["entity_id"]: e for e in entities}
+    registry = {entity_id: e for e, entity_id in _each(entities, "entity_id")}
     for entity_id in sorted(set(registry) | set(states)):
         reg = registry.get(entity_id, {})
         state = states.get(entity_id)
         attrs = state.attributes if state else {}
         capabilities: dict[str, Any] = dict(reg.get("capabilities") or {})
-        if "supported_color_modes" in attrs:
-            capabilities["supported_color_modes"] = list(attrs["supported_color_modes"])
+        modes = attrs.get("supported_color_modes")
+        if isinstance(modes, list | tuple | set | frozenset):
+            capabilities["supported_color_modes"] = list(modes)
         name = (
             reg.get("name") or reg.get("original_name") or attrs.get("friendly_name") or entity_id
         )
@@ -159,8 +212,8 @@ def build_model(
             device_class=attrs.get("device_class")
             or reg.get("device_class")
             or reg.get("original_device_class"),
-            supported_features=int(
-                attrs.get("supported_features") or reg.get("supported_features") or 0
+            supported_features=_whole(
+                attrs.get("supported_features") or reg.get("supported_features")
             ),
             unit=attrs.get("unit_of_measurement") or reg.get("unit_of_measurement"),
             entity_category=reg.get("entity_category"),
@@ -334,6 +387,8 @@ def parse_trigger(raw: Any) -> HATrigger | None:
         to = _single(raw.get("type"))
     elif platform == "event":
         to = _single(raw.get("event_type"))  # which event: a button, an action in the app (E4.20)
+    elif platform == "mqtt":
+        to = _single(raw.get("topic"))  # where it comes from: "zigbee2mqtt/button/action"
     else:
         to = _single(raw.get("to"))
     attribute = raw.get("attribute")

@@ -1,7 +1,9 @@
 <script lang="ts">
   // House settings for administrators (E2.5): learning, how far HouseMind may go, pets, AI.
   // What you look at and correct is in Brein (E11.45, B-448): Wat HouseMind van je huis weet,
-  // the existing automations and the thresholds; this sheet keeps what you set.
+  // the existing automations and the thresholds; this sheet keeps what you set – with one
+  // Bewaren for everything in it (E5.18, audit P2-46). What does something (read the history
+  // again, forget someone, the link, starting again) stays a button of its own.
   import IntegrationSettings from "./IntegrationSettings.svelte";
   import AISettings from "./AISettings.svelte";
   import VestaVoice from "./VestaVoice.svelte";
@@ -9,13 +11,17 @@
   import SettingsGroups, { type SettingsGroup } from "../components/SettingsGroups.svelte";
   import HistoryProgress from "../components/HistoryProgress.svelte";
   import ChoosePerRoom from "../components/ChoosePerRoom.svelte";
+  import SaveBar from "../components/SaveBar.svelte";
+  import { aiConfig, type AiConfig } from "../lib/ai";
   import { chosenLabels, type Choice } from "../lib/choose";
+  import { Draft, type Send } from "../lib/draft.svelte";
   import { historyLine } from "../lib/history";
+  import { decimals } from "../lib/numbers";
   import type { EnergySettingsView, HouseSettings, IntegrationView, SchemeProblem } from "../lib/types";
   import type { T } from "../lib/ui";
 
   interface Props {
-    settings: HouseSettings | undefined;
+    settings: HouseSettings | undefined; // as kept now
     energy?: EnergySettingsView | null;
     preview: string | undefined;
     integration?: IntegrationView;
@@ -23,19 +29,51 @@
     level: number;
     lang: string; // numbers and the export of the long lists (E11.8)
     t: T;
-    send: (message: Record<string, unknown>) => void;
+    send: Send;
+    onkept: () => void; // 'Bewaard.' when there was nothing to send
     get: (what: string) => void;
     onreadiness?: () => void; // "Bekijk hoe ver HouseMind is" (E4.27)
     onknowledge?: () => void; // Wat HouseMind van je huis weet, in Brein (E11.48)
     focus?: string | null; // a part to open, when Vesta offered it (E10.25)
   }
-  let { settings, energy = null, preview, integration, muted, level, lang, t, send, get, onreadiness, onknowledge, focus = null }: Props = $props();
+  let { settings: stored, energy: storedEnergy = null, preview, integration: storedLink, muted, level, lang, t, send, onkept, get, onreadiness, onknowledge, focus = null }: Props = $props();
+
+  const herName = $derived(stored?.vesta?.name ?? "Vesta"); // as kept, not as being typed
+
+  // What you change is a draft over what is kept, until Bewaren (E5.18). It is of this window:
+  // closing it without Bewaren keeps nothing.
+  interface Kept { settings: HouseSettings; energy: EnergySettingsView | null; link: IntegrationView | undefined; ai: AiConfig; aiKey: string }
+  const draft = new Draft<Kept>();
+  const kept = $derived(stored ? { settings: stored, energy: storedEnergy, link: storedLink, ai: aiConfig(stored.ai), aiKey: "" } : null);
+  const shown = $derived(kept ? draft.over(kept) : null);
+  const settings = $derived(shown?.settings);
+  const energy = $derived(shown?.energy ?? null);
+  const integration = $derived(shown?.link);
+  type View = (now: HouseSettings) => HouseSettings;
+  /** One choice for the house. `what`: the text that names it, if it cannot be kept. */
+  function setting(key: string, value: unknown, view: View, what = ""): void {
+    if (kept) draft.put(key, { command: { type: "house_setting", key, value, what }, view: (k) => ({ ...k, settings: view(k.settings) }) }, kept);
+  }
+  type Security = NonNullable<HouseSettings["security"]>;
+  const security = (part: (now: Security) => Partial<Security>): View => (s) => (s.security ? { ...s, security: { ...s.security, ...part(s.security) } } : s);
+  /** A list with these ticks on or off. */
+  const ticked = (list: string[], ticks: Record<string, boolean>) => [...list.filter((x) => ticks[x] !== false), ...Object.keys(ticks).filter((x) => ticks[x] && !list.includes(x))];
+  // What needs a yes at Bewaren: another language for the house (E10.13).
+  const houseLanguage = $derived(settings?.vesta && draft.has("house_language") ? settings.vesta.houseLanguage : null);
+  const askFirst = $derived(houseLanguage && settings?.vesta
+    ? t("ui.settings.vesta.house_language_confirm", { chosen: settings.vesta.languages[houseLanguage] ?? houseLanguage, name: herName }) : "");
+  let round = $state(0); // after Bewaren the AI's form starts from what is kept
+  function save(): void {
+    if (!draft.open) return onkept(); // nothing changed: all you see is kept
+    draft.save(send, ["settings", "energy_settings", "integration"], () => round++);
+  }
   // What an administrator switched off for everyone with "Niet meer tonen" (E10.42).
   $effect(() => get("muted"));
   // Five groups and a search (E11.50, B-112).
   let query = $state("");
   // What opens at an alarm, the signal lamps, what goes up at a fire: a short line here, the
-  // choice per room in a window of its own with one Bewaren (the administrator, 30-11-2026).
+  // choice per room in a window of its own with its own Bewaren (E11.53, the administrator,
+  // 30-11-2026): that one keeps at once, apart from the draft here.
   let choosing = $state<null | { key: string; title: string; note: string; items: Choice[]; chosen: string[] }>(null);
   const LABELS_SHOWN = 8;
   // While the history is read, the bar moves (E4.14).
@@ -49,7 +87,7 @@
   // eerdere dag is the lightest way to start again; care is about a resident.
   const groups: SettingsGroup[] = $derived([
     { key: "learning", title: t("ui.settings.group.learning"), hint: t("ui.settings.group.learning_hint"), sections: ["learning", "history", "max_step"] },
-    { key: "vesta", title: settings?.vesta?.name ?? "Vesta", hint: t("ui.settings.group.vesta_hint"), sections: ["vesta", ...(level >= 4 ? ["vesta_window"] : []), "pipeline", "assist", "ai"] },
+    { key: "vesta", title: herName, hint: t("ui.settings.group.vesta_hint"), sections: ["vesta", ...(level >= 4 ? ["vesta_window"] : []), "pipeline", "assist", "ai"] },
     { key: "house", title: t("ui.settings.group.house"), hint: t("ui.settings.group.house_hint"), sections: ["people", "experimental", "muted", "pets", "security"] },
     ...(energy ? [{ key: "energy", title: t("ui.settings.group.energy"), hint: t("ui.settings.group.energy_hint"), sections: ["energy"] }] : []),
     { key: "upkeep", title: t("ui.settings.group.upkeep"), hint: t("ui.settings.group.upkeep_hint"), sections: ["upkeep", ...(level >= 4 ? ["settings_file"] : []), "themes", "integration"] },
@@ -59,22 +97,25 @@
   /** Why a colour scheme file is left out, in plain words (E11.24). */
   function why(problem: SchemeProblem): string {
     const role = (r: string | null) => (r ? t(`ui.settings.themes.role.${r}`) : "");
-    const number = (n: number | null) => (n ?? 0).toLocaleString(document.documentElement.lang || undefined, { maximumFractionDigits: 2 });
+    const number = (n: number | null) => decimals(n ?? 0, t, 2);
     return t(`ui.settings.themes.problem.${problem.code}`, {
       role: role(problem.role), on: role(problem.on), ratio: number(problem.ratio), need: number(problem.need), value: problem.value ?? "",
     });
   }
-  /** What went to the AI, readable: the data block as indented JSON when it is JSON. */
-  const energySet = (key: string, value: unknown) => {
-    send({ type: "energy_setting", [key]: value });
-    setTimeout(() => get("energy_settings"), 300);
-  };
+  function energySet(key: "goal" | "priceMode" | "peakLimitKw", value: string | number | null, what: string): void {
+    if (kept) draft.put(`energy.${key}`, { command: { type: "energy_setting", [key]: value, what }, view: (k) => ({ ...k, energy: k.energy && { ...k.energy, [key]: value } }) }, kept);
+  }
+  const setCare = (care: NonNullable<HouseSettings["care"]>) => setting("care", care, (s) => ({ ...s, care }), "ui.domain.care");
+  function setPart(part: string, state: string): void {
+    const value = draft.among("parts", part, state, stored?.parts?.find((p) => p.part === part)?.state ?? "");
+    setting("parts", value, (s) => ({ ...s, parts: s.parts?.map((p) => ({ ...p, state: value[p.part] ?? p.state })) }), "ui.parts.title");
+  }
   let confirmRemove = $state(false);
   let forgetting = $state<string | null>(null); // someone who left HA (QA 2, M-9)
   // An earlier day (20.13), on Expert, at Opnieuw beginnen (E11.45).
   let confirmSnapshot = $state(false);
   // Reading a settings file back in (E13.21): first the list of what changes, then a yes.
-  type FilePreview = { ok: boolean; reason?: string; changes: { settings: string[]; house_rules: number; scenes: number; area_roles: number }; skipped: string[] };
+  type FilePreview = { ok: boolean; reason?: string; changes: { settings: string[]; house_rules: number; scenes: number; area_roles: number; house_knowledge?: number }; skipped: string[] };
   let fileData = $state<unknown>(null);
   let filePreview = $state<FilePreview | null>(null);
   let fileError = $state("");
@@ -116,26 +157,24 @@
   let typed = $state("");
   const word = $derived(t("ui.restart.factory.word"));
   const wordOk = $derived(typed.trim().toLocaleUpperCase() === word.toLocaleUpperCase());
-  const herName = $derived(settings?.vesta?.name ?? "Vesta");
-  const setting = (k: string, value: unknown) => send({ type: "house_setting", key: k, value });
-
-
 </script>
 
-{#if !settings}
+{#if !settings || !stored || !shown}
   <p class="muted">…</p>
 {:else}
+  <p class="muted first">{t("ui.save_first")}</p>
   <input class="search" type="search" bind:value={query} placeholder={t("ui.settings.search")} aria-label={t("ui.settings.search")} />
   <SettingsGroups {groups} focus={jump ?? focus} {query} back={`← ${t("ui.house_settings")}`} none={t("ui.settings.search_none")}>
     {#snippet content(group: string)}
       {#if group === "learning"}
         <section data-section="learning">
           <h3>{t("ui.settings.learning")}</h3>
+          <p class="muted">{t("ui.settings.learning_note")}</p>
           <label class="check">
-            <input type="checkbox" checked={settings.consentLearning} onchange={(e) => { setting("consent_learning", e.currentTarget.checked); setTimeout(() => get("settings"), 300); }} />
+            <input type="checkbox" checked={settings.consentLearning}
+              onchange={(e) => { const on = e.currentTarget.checked; setting("consent_learning", on, (s) => ({ ...s, consentLearning: on }), "ui.settings.learning"); }} />
             {t("ui.settings.learning_consent")}
           </label>
-          <p class="muted">{t("ui.settings.learning_note")}</p>
           <p class="muted">{t("ui.restart.pointer")}</p>
           <button class="link" onclick={() => (jump = "learn_again")}>{t("ui.restart.go")}</button>
         </section>
@@ -143,17 +182,17 @@
         <!-- Learning from the history in Home Assistant (E4.14): read only, never to an AI. -->
         <section data-section="history">
           <h3>{t("ui.history.title")}</h3>
+          <p class="muted">{t("ui.history.note")}{#if settings.history?.available} {t("ui.history.keeps", { days: settings.history.available })}{/if}</p>
           <label class="check">
-            <input type="checkbox" checked={settings.historyLearning !== false} onchange={(e) => { setting("history_learning", e.currentTarget.checked); setTimeout(() => get("settings"), 300); }} />
+            <input type="checkbox" checked={settings.historyLearning !== false}
+              onchange={(e) => { const on = e.currentTarget.checked; setting("history_learning", on, (s) => ({ ...s, historyLearning: on }), "ui.history.title"); }} />
             {t("ui.history.switch")}
           </label>
-          {#if settings.history?.available}<p class="muted">{t("ui.history.keeps", { days: settings.history.available })}</p>{/if}
           <HistoryProgress view={settings.history} {t} />
           {#if settings.history?.state !== "reading" && historyLine(settings.history, t, lang)}<p class="muted">{historyLine(settings.history, t, lang)}</p>{/if}
-          {#if settings.consentLearning && settings.historyLearning !== false && settings.history?.state !== "reading"}
+          {#if stored.consentLearning && stored.historyLearning !== false && stored.history?.state !== "reading"}
             <button onclick={() => { send({ type: "history_again" }); setTimeout(() => get("settings"), 500); }}>{t("ui.history.again")}</button>
           {/if}
-          <p class="muted">{t("ui.history.note")}</p>
         </section>
 
         <section data-section="max_step">
@@ -161,7 +200,7 @@
                experimental ticks; off for a core part only on Expert. -->
           <h3>{t("ui.parts.title")}</h3>
           <PartsList parts={settings.parts ?? []} expert={level >= 4} {lang} {t}
-            onchange={(part, state) => { setting("parts", { [part]: state }); setTimeout(() => get("settings"), 300); }} />
+            onchange={setPart} />
           {#if level >= 3}
             <!-- What you look at and correct is in Brein (E11.45, B-448). -->
             <div class="to-brain">
@@ -175,49 +214,53 @@
         </section>
 
       {:else if group === "vesta"}
-        <VestaVoice {settings} {t} {send} {get} houseLanguage />
+        <VestaVoice {settings} name={herName} {t} {setting} houseLanguage />
         {#if level >= 4}
           <!-- Her window with a question, on or off for everyone in the house (E10.29, B-364). -->
           <section data-section="vesta_window">
             <label class="check"><input type="checkbox" checked={settings.vestaWindow ?? true}
-              onchange={(e) => { setting("vesta_window", e.currentTarget.checked); setTimeout(() => get("settings"), 300); }} />
+              onchange={(e) => { const on = e.currentTarget.checked; setting("vesta_window", on, (s) => ({ ...s, vestaWindow: on })); }} />
               {t("ui.settings.vesta_window", { name: herName })}</label>
             <p class="muted">{t("ui.settings.vesta_window_hint", { name: herName })}</p>
           </section>
         {/if}
-        <IntegrationSettings info={integration} part="pipeline" name={settings.vesta?.name ?? "Vesta"} {t} {send} />
-        <IntegrationSettings info={integration} part="assist" name={settings.vesta?.name ?? "Vesta"} {t} {send} />
-        <AISettings {settings} {preview} {level} {t} {send} {get} />
+        <IntegrationSettings info={integration} part="pipeline" name={herName} {t} {send} />
+        <IntegrationSettings info={integration} part="assist" name={herName} {t} {send}
+          onforward={(value) => kept && draft.put("forward", { command: { type: "integration", do: "forward", value, what: "ui.integration.forward" }, view: (k) => ({ ...k, link: k.link && { ...k.link, forward: value } }) }, kept)} />
+        {#key round}
+          <AISettings settings={stored} chosen={shown.ai} chosenKey={shown.aiKey} {preview} {level} {t} {send} {get}
+            onedit={(config, key) => kept && draft.put("ai", { command: { type: "ai_config", config, key: key || undefined, what: "ui.settings.ai" }, view: (k) => ({ ...k, ai: config, aiKey: key }) }, kept)} />
+        {/key}
       {:else if group === "house"}
         <section data-section="people">
           <h3>{t("ui.settings.people")}</h3>
           <label class="field">{t("ui.settings.new_level")}
-            <select value={settings.newPersonLevel ?? 1} onchange={(e) => { setting("new_person_level", Number(e.currentTarget.value)); setTimeout(() => get("settings"), 300); }}>
+            <select value={settings.newPersonLevel ?? 1} onchange={(e) => { const n = Number(e.currentTarget.value); setting("new_person_level", n, (s) => ({ ...s, newPersonLevel: n }), "ui.settings.new_level"); }}>
               {#each [1, 2, 3, 4] as n (n)}<option value={n}>{t(`levels.${["carefree", "informed", "involved", "expert"][n - 1]}`)}</option>{/each}
             </select>
           </label>
           <p class="muted">{t("ui.settings.new_level_note")}</p>
           <!-- No higher than this for anyone who is not an administrator (QA 3, gat 3). -->
           <label class="field">{t("ui.settings.resident_top_level")}
-            <select value={settings.residentTopLevel ?? 3} onchange={(e) => { setting("resident_top_level", Number(e.currentTarget.value)); setTimeout(() => get("settings"), 300); }}>
+            <select value={settings.residentTopLevel ?? 3} onchange={(e) => { const n = Number(e.currentTarget.value); setting("resident_top_level", n, (s) => ({ ...s, residentTopLevel: n }), "ui.settings.resident_top_level"); }}>
               {#each [1, 2, 3, 4] as n (n)}<option value={n}>{t(`levels.${["carefree", "informed", "involved", "expert"][n - 1]}`)}</option>{/each}
             </select>
           </label>
           <p class="muted">{t("ui.settings.resident_top_level_note")}</p>
           <label class="check"><input type="checkbox" checked={settings.phonelessResidents ?? false}
-            onchange={(e) => { setting("phoneless_residents", e.currentTarget.checked); setTimeout(() => get("settings"), 300); }} />
+            onchange={(e) => { const on = e.currentTarget.checked; setting("phoneless_residents", on, (s) => ({ ...s, phonelessResidents: on })); }} />
             {t("ui.settings.phoneless")}</label>
           <p class="muted">{t("ui.settings.phoneless_note")}</p>
           {#if settings.phonelessResidents}
             <!-- Their first names, only so that they never reach an AI (QA 2, B-174). -->
             <label class="field">{t("ui.settings.private_names")}
               <input type="text" value={(settings.privateNames ?? []).join(", ")} autocomplete="off"
-                onchange={(e) => { setting("private_names", e.currentTarget.value.split(",").map((n) => n.trim()).filter(Boolean)); setTimeout(() => get("settings"), 300); }} />
+                onchange={(e) => { const names = e.currentTarget.value.split(",").map((n) => n.trim()).filter(Boolean); setting("private_names", names, (s) => ({ ...s, privateNames: names }), "ui.settings.private_names"); }} />
             </label>
             <p class="muted">{t("ui.settings.private_names_note")}{#if settings.namesInRooms?.length} {t("ui.settings.private_names_found", { names: settings.namesInRooms.join(", ") })}{/if}</p>
           {/if}
           <label class="check"><input type="checkbox" checked={settings.livedIn ?? true}
-            onchange={(e) => { setting("lived_in", e.currentTarget.checked); setTimeout(() => get("settings"), 300); }} />
+            onchange={(e) => { const on = e.currentTarget.checked; setting("lived_in", on, (s) => ({ ...s, livedIn: on })); }} />
             {t("ui.settings.lived_in.label")}</label>
           <p class="muted">{t("ui.settings.lived_in.note")}</p>
           {#if settings.departed?.length}
@@ -245,13 +288,13 @@
             <h3>{t("ui.domain.care")}</h3>
             <p>{t("ui.settings.care.text")}</p>
             <label class="field">{t("ui.settings.care.person")}
-              <select value={care.person} onchange={(e) => { setting("care", { ...care, person: e.currentTarget.value }); setTimeout(() => get("settings"), 300); }}>
+              <select value={care.person} onchange={(e) => setCare({ ...care, person: e.currentTarget.value })}>
                 <option value="">{t("ui.settings.care.choose")}</option>
                 {#each settings.persons as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
               </select>
             </label>
             <label class="field">{t("ui.settings.care.contact")}
-              <select value={care.contact} onchange={(e) => { setting("care", { ...care, contact: e.currentTarget.value }); setTimeout(() => get("settings"), 300); }}>
+              <select value={care.contact} onchange={(e) => setCare({ ...care, contact: e.currentTarget.value })}>
                 <option value="">{t("ui.settings.care.choose")}</option>
                 {#each settings.contacts as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
               </select>
@@ -261,7 +304,7 @@
               <p class="muted">{t(care.agreed ? "ui.settings.care.agreed" : "ui.settings.care.waiting")}</p>
             {:else if care.person}
               <label class="check"><input type="checkbox" checked={care.consent}
-                onchange={(e) => { setting("care", { ...care, consent: e.currentTarget.checked }); setTimeout(() => get("settings"), 300); }} />
+                onchange={(e) => setCare({ ...care, consent: e.currentTarget.checked })} />
                 {t("ui.settings.care.consent")}</label>
             {/if}
           {/if}
@@ -288,68 +331,76 @@
             {#each settings.areas as area (area.id)}
               <label class="check small">
                 <input type="checkbox" checked={settings.petAreas.includes(area.id)}
-                  onchange={(e) => { const set = new Set(settings.petAreas); if (e.currentTarget.checked) set.add(area.id); else set.delete(area.id); setting("pet_areas", [...set]); setTimeout(() => get("settings"), 300); }} />
+                  onchange={(e) => {
+                    const ticks = draft.among("pet_areas", area.id, e.currentTarget.checked, stored.petAreas.includes(area.id));
+                    setting("pet_areas", ticks, (s) => ({ ...s, petAreas: ticked(s.petAreas, ticks) }), "ui.settings.pets");
+                  }} />
                 {area.name}
               </label>
             {/each}
           </div>
         </section>
         {#if settings.security && (settings.security.alarms.length || settings.security.cameras || settings.security.hasAlarm || settings.security.fireCovers?.length)}
-          {@const security = settings.security}
+          {@const safe = settings.security}
           <!-- Which alarm is "the alarm" (B-67), and the sounds that only count after a choice:
                a crying baby with consent, the others from level 4 (16.2). -->
           <section data-section="security">
             <h3>{t("ui.settings.security.title")}</h3>
-            {#if security.alarms.length}
+            {#if safe.alarms.length}
+              <p class="muted">{t("ui.settings.security.alarm_note")}</p>
               <label class="field">{t("ui.settings.security.alarm")}
                 <!-- Without a choice: the only alarm in use, by itself (E9.10). -->
-                <select value={security.alarm ?? ""} onchange={(e) => { setting("alarm_entity", e.currentTarget.value || null); setTimeout(() => get("settings"), 300); }}>
-                  <option value="">{security.auto ? t("ui.settings.security.alarm_auto", { name: security.alarms.find((a) => a.id === security.auto)?.name ?? "" }) : t("ui.settings.security.alarm_none")}</option>
-                  {#each security.alarms as alarm (alarm.id)}<option value={alarm.id}>{alarm.name}{alarm.inUse ? ` – ${t("ui.settings.security.in_use")}` : ""}</option>{/each}
+                <select value={safe.alarm ?? ""} onchange={(e) => { const alarm = e.currentTarget.value || null; setting("alarm_entity", alarm, security(() => ({ alarm })), "ui.settings.security.alarm"); }}>
+                  <option value="">{safe.auto ? t("ui.settings.security.alarm_auto", { name: safe.alarms.find((a) => a.id === safe.auto)?.name ?? "" }) : t("ui.settings.security.alarm_none")}</option>
+                  {#each safe.alarms as alarm (alarm.id)}<option value={alarm.id}>{alarm.name}{alarm.inUse ? ` – ${t("ui.settings.security.in_use")}` : ""}</option>{/each}
                 </select>
               </label>
-              <p class="muted">{t("ui.settings.security.alarm_note")}</p>
             {/if}
-            {#if security.hasAlarm && security.selfArm && security.selfCan}
+            {#if safe.hasAlarm && safe.selfArm && safe.selfCan}
               <!-- The alarm on by itself (E9.11): the administrator's standing yes, per moment. -->
               <p>{t("ui.settings.security.self")}</p>
               <p class="muted">{t("ui.settings.security.self_note")}</p>
               <div class="areas">
                 {#each ["away", "night"] as const as moment (moment)}
                   <label class="check small">
-                    <input type="checkbox" checked={security.selfArm[moment]} disabled={!security.selfCan[moment] && !security.selfArm[moment]}
-                      onchange={(e) => { setting("alarm_self", { [moment]: e.currentTarget.checked }); setTimeout(() => get("settings"), 300); }} />
+                    <input type="checkbox" checked={safe.selfArm[moment]} disabled={!safe.selfCan[moment] && !safe.selfArm[moment]}
+                      onchange={(e) => {
+                        const on = draft.among("alarm_self", moment, e.currentTarget.checked, stored.security?.selfArm?.[moment] ?? false);
+                        setting("alarm_self", on, security((x) => ({ selfArm: { away: false, night: false, ...x.selfArm, ...on } })), "ui.settings.security.self");
+                      }} />
                     {t(`ui.settings.security.self_${moment}`)}
                   </label>
                 {/each}
               </div>
-              {#if !security.selfCan.away && !security.selfCan.night}<p class="muted">{t("ui.settings.security.self_code")}</p>{/if}
+              {#if !safe.selfCan.away && !safe.selfCan.night}<p class="muted">{t("ui.settings.security.self_code")}</p>{/if}
             {/if}
-            {#if security.hasAlarm && security.coverings.length}
+            {#if safe.hasAlarm && safe.coverings.length}
               <!-- What opens when the alarm goes off: only what an administrator chose (B-170). -->
-              {@render pick("alarm_open_covers", t("ui.settings.security.open_covers"), t("ui.settings.security.open_covers_note"), security.coverings, security.open)}
+              {@render pick("alarm_open_covers", t("ui.settings.security.open_covers"), t("ui.settings.security.open_covers_note"), safe.coverings, safe.open)}
             {/if}
-            {#if security.hasAlarm && security.signalLamps?.length}
+            {#if safe.hasAlarm && safe.signalLamps?.length}
               <!-- Signal lamps at a break-in (E9.14): red, flashing; nothing until chosen. -->
-              {@render pick("alarm_signal_lamps", t("ui.settings.security.signal"), t("ui.settings.security.signal_note"), security.signalLamps, security.signal ?? [])}
+              {@render pick("alarm_signal_lamps", t("ui.settings.security.signal"), t("ui.settings.security.signal_note"), safe.signalLamps, safe.signal ?? [])}
             {/if}
-            {#if security.fireCovers?.length}
+            {#if safe.fireCovers?.length}
               <!-- What goes up at a fire, to get out (E9.9): nothing until chosen. -->
-              {@render pick("fire_open_covers", t("ui.settings.security.fire_covers"), t("ui.settings.security.fire_covers_note"), security.fireCovers, security.fireOpen ?? [])}
+              {@render pick("fire_open_covers", t("ui.settings.security.fire_covers"), t("ui.settings.security.fire_covers_note"), safe.fireCovers, safe.fireOpen ?? [])}
             {/if}
-            {#if security.cameras}
+            {#if safe.cameras}
               <p>{t("ui.settings.security.sounds")}</p>
-              <p class="muted">{t("ui.settings.security.sounds_note")}</p>
+              <p class="muted">{t("ui.settings.security.sounds_note")} {t("ui.settings.security.baby_note")}</p>
               <div class="areas">
-                {#each security.sounds.filter((s) => s === "baby" || level >= 4) as sound (sound)}
+                {#each safe.sounds.filter((s) => s === "baby" || level >= 4) as sound (sound)}
                   <label class="check small">
-                    <input type="checkbox" checked={security.chosen.includes(sound)}
-                      onchange={(e) => { const set = new Set(security.chosen); if (e.currentTarget.checked) set.add(sound); else set.delete(sound); setting("camera_sounds", [...set]); setTimeout(() => get("settings"), 300); }} />
+                    <input type="checkbox" checked={safe.chosen.includes(sound)}
+                      onchange={(e) => {
+                        const ticks = draft.among("camera_sounds", sound, e.currentTarget.checked, stored.security?.chosen.includes(sound) ?? false);
+                        setting("camera_sounds", ticks, security((x) => ({ chosen: ticked(x.chosen, ticks) })), "ui.settings.security.sounds");
+                      }} />
                     {t(`ui.camera.kind.${sound}`)}
                   </label>
                 {/each}
               </div>
-              <p class="muted">{t("ui.settings.security.baby_note")}</p>
             {/if}
           </section>
         {/if}
@@ -357,18 +408,18 @@
         {#if energy}
           <section data-section="energy">
             <h3>{t("ui.energy.settings")}</h3>
+            <p class="muted">{t("ui.energy.goal_hint")}</p>
             <label class="field">{t("ui.energy.goal")}
-              <select value={energy.goal} onchange={(e) => energySet("goal", e.currentTarget.value)}>
+              <select value={energy.goal} onchange={(e) => energySet("goal", e.currentTarget.value, "ui.energy.goal")}>
                 {#each ["cost", "own_power", "co2", "mix"] as g (g)}<option value={g}>{t(`ui.energy.goals.${g}`)}</option>{/each}
               </select>
             </label>
-            <p class="muted">{t("ui.energy.goal_hint")}</p>
             <label class="field">{t("ui.energy.price_mode")}
-              <select value={energy.priceMode} onchange={(e) => energySet("priceMode", e.currentTarget.value)}>
+              <select value={energy.priceMode} onchange={(e) => energySet("priceMode", e.currentTarget.value, "ui.energy.price_mode")}>
                 {#each ["auto", "market", "all_in"] as m (m)}<option value={m}>{t(`ui.energy.price_modes.${m}`)}</option>{/each}
               </select>
             </label>
-            <label class="field">{t("ui.energy.peak")}<input type="number" min="1" max="50" step="0.5" value={energy.peakLimitKw ?? ""} onchange={(e) => energySet("peakLimitKw", e.currentTarget.value === "" ? null : Number(e.currentTarget.value))} /></label>
+            <label class="field">{t("ui.energy.peak")}<input type="number" min="1" max="50" step="0.5" value={energy.peakLimitKw ?? ""} onchange={(e) => energySet("peakLimitKw", e.currentTarget.value === "" ? null : Number(e.currentTarget.value), "ui.energy.peak_label")} /></label>
           </section>
         {/if}
       {:else if group === "upkeep"}
@@ -377,13 +428,13 @@
           <!-- Fetching public knowledge: Home Assistant's release notes before an update (E14.16),
                and knowledge bundles once they are published (QA 3, schermen 19). Always to turn off. -->
           <label class="check"><input type="checkbox" checked={settings.knowledgeUpdates}
-            onchange={(e) => { setting("knowledge_updates", e.currentTarget.checked); setTimeout(() => get("settings"), 300); }} />
+            onchange={(e) => { const on = e.currentTarget.checked; setting("knowledge_updates", on, (s) => ({ ...s, knowledgeUpdates: on })); }} />
             {t("ui.settings.upkeep.knowledge")}</label>
           {#if settings.updatesPublished}
             <p class="muted">{settings.knowledgeVersion ? t("ui.settings.upkeep.knowledge_version", { version: settings.knowledgeVersion }) : t("ui.settings.upkeep.knowledge_none")}</p>
           {/if}
           <label class="check"><input type="checkbox" checked={settings.calendar ?? false}
-            onchange={(e) => { setting("calendar", e.currentTarget.checked); setTimeout(() => get("settings"), 300); }} />
+            onchange={(e) => { const on = e.currentTarget.checked; setting("calendar", on, (s) => ({ ...s, calendar: on }), "ui.settings.calendar.label"); }} />
             {t("ui.settings.calendar.label")}</label>
           <p class="muted">{t("ui.settings.calendar.note")}</p>
           {#if level >= 3}
@@ -411,6 +462,7 @@
                   <li>{t("ui.settings.file.rules", { count: filePreview.changes.house_rules })}</li>
                   <li>{t("ui.settings.file.scenes", { count: filePreview.changes.scenes })}</li>
                   <li>{t("ui.settings.file.roles", { count: filePreview.changes.area_roles })}</li>
+                  {#if filePreview.changes.house_knowledge}<li>{t("ui.settings.file.known", { count: filePreview.changes.house_knowledge })}</li>{/if}
                   {#if filePreview.skipped.length}<li>{t("ui.settings.file.skipped", { names: filePreview.skipped.join(", ") })}</li>{/if}
                 </ul>
                 <button class="primary" onclick={() => applyFile()}>{t("ui.yes")}</button>
@@ -448,7 +500,7 @@
             {/if}
           {/if}
         </section>
-        <IntegrationSettings info={integration} part="link" name={settings.vesta?.name ?? "Vesta"} {t} {send} />
+        <IntegrationSettings info={integration} part="link" name={herName} {t} {send} />
       {:else if group === "restart"}
         {#if level >= 4}
           <!-- What was learned, kept every night; one day back after a yes (20.13). -->
@@ -485,7 +537,7 @@
           <p class="muted">{t("ui.restart.learn.text")}</p>
           {#if confirmLearn}
             <p>{t("ui.restart.learn.gone")}</p>
-            {#if settings.historyLearning}<p class="muted">{t("ui.restart.learn.history")}</p>{/if}
+            {#if stored.historyLearning}<p class="muted">{t("ui.restart.learn.history")}</p>{/if}
             <p>{t("ui.restart.learn.confirm")}</p>
             <div class="row">
               <button class="primary" onclick={() => { send({ type: "relearn", yes: true }); confirmLearn = false; setTimeout(() => get("settings"), 300); }}>{t("ui.restart.learn.confirm_yes")}</button>
@@ -542,6 +594,7 @@
       {/if}
     {/snippet}
   </SettingsGroups>
+  <SaveBar open={draft.open} busy={draft.busy} ask={askFirst} {t} onsave={save} />
 {/if}
 
 {#snippet pick(key: string, title: string, note: string, items: Choice[] | undefined, chosen: string[])}
@@ -565,7 +618,7 @@
 {#if choosing}
   {@const c = choosing}
   <ChoosePerRoom title={c.title} note={c.note} items={c.items} chosen={c.chosen} {t}
-    onsave={(ids) => { setting(c.key, ids); setTimeout(() => get("settings"), 300); }}
+    onsave={(ids) => { send({ type: "house_setting", key: c.key, value: ids }); setTimeout(() => get("settings"), 300); }}
     onclose={() => (choosing = null)} />
 {/if}
 
@@ -582,7 +635,7 @@
   button.link { align-self: flex-start; background: none; border: none; padding: 0; min-height: 40px; color: var(--accent); font-weight: 600; cursor: pointer; }
   .check { display: flex; gap: 10px; align-items: center; min-height: 44px; }
   .check.small { min-height: 36px; }
-  .check input { width: 22px; height: 22px; accent-color: var(--accent); }
+  .check input { flex: none; width: 22px; height: 22px; accent-color: var(--accent); }
   .areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .pick { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
   .pick-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -596,7 +649,7 @@
   button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: var(--raised); cursor: pointer; }
   .primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
   .row { display: flex; gap: 8px; }
-  .error { margin: 0; color: var(--alert); }
+  .error { margin: 0; color: var(--error); }
   .link { border: none; background: none; color: var(--accent); font-weight: 600; cursor: pointer; min-height: 44px; padding: 0; font: inherit; }
   .plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
   .problems li { color: var(--important); }

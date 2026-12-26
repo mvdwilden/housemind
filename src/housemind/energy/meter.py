@@ -123,6 +123,9 @@ class Quarter:
     learn: list[tuple[str, float, float, float]] = field(default_factory=list)
 
     hours: float = 0.25  # how long it was measured: the first after a start is shorter
+    # The average power taken from the grid (kW), when that was really measured: what a grid
+    # company that counts peaks would count (E8.14, audit P1-19). Not stored.
+    peak_kw: float | None = None
 
     @property
     def house_kwh(self) -> float:
@@ -160,6 +163,11 @@ class Meter:
         row: dict[str, float] = {}
         if flows.grid.watts is not None:
             row["grid"] = flows.grid.watts
+            if not flows.grid.about:
+                row["measured"] = max(0.0, flows.grid.watts)
+        taken = [_number(states.get(e)) for e in setup.grid_import]
+        if taken and None not in taken:
+            row["taken"] = sum(v for v in taken if v is not None)
         if flows.solar.watts is not None:
             row["solar"] = flows.solar.watts
         for i, value in enumerate(flows.solar_parts):
@@ -227,6 +235,15 @@ class Meter:
         imported, exported = delta(setup.grid_import), delta(setup.grid_export)
         quarter.import_kwh = imported if imported is not None else kwh(grid)
         quarter.export_kwh = exported if exported is not None else kwh(grid, -1.0)
+        if 0.2 <= hours < 1.0:  # a whole quarter: a kettle in five minutes is no peak
+            # A counter that kept counting is what the grid company reads; one that counts once
+            # an hour says nothing about a quarter: then the power itself.
+            counts = len({s["taken"] for s in self.samples if "taken" in s}) >= 3
+            power = mean("measured")
+            if imported is not None and counts:
+                quarter.peak_kw = imported / hours
+            elif power is not None:
+                quarter.peak_kw = power / 1000
 
         # The sun: every meter, its counter where it has one (E8.22) – never one that is only
         # the total of the others twice.
@@ -372,17 +389,17 @@ def prices_for(
     day_of: datetime,
     export_raw: float | None,
 ) -> tuple[float | None, float | None]:
-    """The price a household pays for a kWh, and what a kWh given back is worth (E8.3)."""
+    """The price a household pays for a kWh, and what a kWh given back is worth (E8.3). What the
+    house's own energy settings in Home Assistant say about giving back goes first; the
+    country's rules are for a house that says nothing (audit P2-11)."""
     if raw is None:
-        return None, None
+        return None, export_raw
     buy = country.all_in(raw) if market else raw
+    if export_raw is not None:
+        return buy, export_raw  # at a negative price giving back costs money
     if country.net_metering(day_of.date()):
         return buy, buy  # netted: a kWh given back is worth a kWh taken
-    if export_raw is not None:
-        sell = export_raw
-    else:
-        sell = raw if market else raw / (1 + country.vat) - country.energy_tax_per_kwh
-    return buy, sell  # at a negative price giving back costs money
+    return buy, raw if market else raw / (1 + country.vat) - country.energy_tax_per_kwh
 
 
 def _all_counters(setup: EnergySetup) -> list[str]:

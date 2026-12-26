@@ -14,9 +14,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import yaml
-
 from housemind.core.model import Entity, HouseModel
+from housemind.knowledge.reading import forgiving, read_yaml
 from housemind.knowledge.words import plain as words_plain
 
 SYSTEM = "system"  # Home Assistant itself, the network, a tablet: no house device
@@ -28,6 +27,7 @@ class LabelHints:
     system: tuple[set[str], set[str]] = field(default_factory=lambda: (set(), set()))
 
 
+@forgiving
 def load_label_hints(directories: Iterable[Path]) -> LabelHints:
     """The words and pictograms of every knowledge folder together (a house may add its own)."""
     hints = LabelHints()
@@ -35,7 +35,7 @@ def load_label_hints(directories: Iterable[Path]) -> LabelHints:
         path = directory / "labels.yaml"
         if not path.is_file():
             continue
-        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        raw = read_yaml(path)
         for part, spec in (raw.get("parts") or {}).items():
             words, icons = hints.parts.setdefault(str(part), (set(), set()))
             words.update(_plain(str(w)) for w in (spec or {}).get("words") or ())

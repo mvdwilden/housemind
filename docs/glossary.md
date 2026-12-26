@@ -9,6 +9,7 @@ keep other words, so that Vesta still understands them.
 |---|---|---|---|---|---|
 | A room of the house (an area in Home Assistant) | `area` | ruimte | room | Raum | pièce |
 | A part of the house, like Lighting | `domain` | onderdeel | part | Bereich | domaine |
+| Who is home and whether the house sleeps: home, away, asleep, vacation, guests | `house_mode` | huisstand | house mode | Hausmodus | mode de la maison |
 | A part that is still on trial | `experimental` | proefonderdeel | trial part | Testbereich | domaine à l'essai |
 | Something HouseMind learns, like light on entry | `skill` | vaardigheid | skill | Fähigkeit | compétence |
 | Observe, Propose or Autonomous | `step` | stap | step | Schritt | étape |

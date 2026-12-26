@@ -6,6 +6,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
+from zoneinfo import ZoneInfo
 
 from housemind.brain import room_temps
 from housemind.brain.learning import Learning
@@ -19,12 +20,22 @@ from housemind.parts import Part
 from housemind.safety.gate import Decision, SafetyGate
 
 if TYPE_CHECKING:
+    from housemind.ha.adapter import HAConfig
     from housemind.world.world import World
 
 _LOGGER = logging.getLogger(__name__)
 
 ROOM_MAX_C = 40.0
 HEAT_COOL_ECHO = timedelta(minutes=15)
+# A thermostat that still tells its old temperature right after HouseMind's change. Later it is
+# someone turning it back.
+STILL_OLD = timedelta(seconds=90)
+SETPOINTS = ("temperature", "target_temp_low", "target_temp_high")
+# The thermostat's own week program: the same temperature at the same time of the day, on this
+# many days before.
+PROGRAM_MINUTES = 3
+PROGRAM_DAYS = 2
+PROGRAM_KEEP = 30  # what is kept per thermostat to see that
 
 
 class HeatCoolPart(Part):
@@ -32,6 +43,8 @@ class HeatCoolPart(Part):
 
     if TYPE_CHECKING:  # what this part uses of HouseMind (it is mixed into HouseMind)
         _hc_sent: dict[str, tuple[str, Any, datetime]]
+        _hc_before: dict[str, tuple[float, datetime]]
+        config: HAConfig | None
         _heat_cool: dict[str, dict[str, Any]]
         _heat_cool_dirty: Any
         db: Database
@@ -55,12 +68,9 @@ class HeatCoolPart(Part):
         rooms = self.skills.room_climates
         excluded = self.gate.state.excluded if self.gate is not None else set()
         out: list[Entity] = []
-        for entity in self.model.entities.values():
-            area = self.model.area_of(entity.entity_id)
+        for entity in self.model.in_area(area_id):
             if (
                 entity.domain != "climate"
-                or area is None
-                or area.id != area_id
                 or entity.disabled
                 or entity.entity_id in excluded
                 or entity.entity_id in self.model.held
@@ -139,6 +149,11 @@ class HeatCoolPart(Part):
         self._heat_cool = {
             "wish": {str(k): float(v) for k, v in (kept.get("wish") or {}).items()},
             "away": {str(k): str(v) for k, v in (kept.get("away") or {}).items()},
+            "turned": {
+                str(k): [t for t in v if isinstance(t, list) and len(t) == 3]
+                for k, v in (kept.get("turned") or {}).items()
+                if isinstance(v, list)
+            },
         }
         self._known_fahrenheit()
         assert self.skills is not None
@@ -213,10 +228,48 @@ class HeatCoolPart(Part):
         if changed:
             await self._save_heat_cool()
 
-    async def _heat_cool_done(self, decision: Decision) -> None:
+    async def _thermostat_turned(self, change: StateChange, now: datetime) -> bool:
+        """Someone chose another temperature on the thermostat itself or in its maker's app
+        (E4.17, E7.2): as much their hand as in Home Assistant. Not HouseMind's own change
+        coming back, and not the thermostat's own week program: the same temperature at the
+        same time of the day as on two days before."""
+        new, old = change.new, change.old
+        if change.source is not Source.PHYSICAL or change.online_only or not new or not old:
+            return False
+        eid, target = change.entity_id, None
+        for what in SETPOINTS:
+            value = new.attributes.get(what)
+            if isinstance(value, int | float) and value != old.attributes.get(what):
+                if what == "temperature" and self._hc_echo(eid, what, value, now):
+                    continue
+                target = float(value)
+        if target is None:
+            return False
+        before = self._hc_before.get(eid)
+        if before is not None and now - before[1] < STILL_OLD and abs(before[0] - target) < 0.3:
+            return False
+        local = now.astimezone(ZoneInfo(self.config.time_zone if self.config else "UTC"))
+        day, minute = local.date().isoformat(), local.hour * 60 + local.minute
+        seen = self._heat_cool["turned"].setdefault(eid, [])
+        same = {
+            d
+            for d, at, was in seen
+            if d != day
+            and min(abs(at - minute), 1440 - abs(at - minute)) <= PROGRAM_MINUTES
+            and abs(was - target) < 0.3
+        }
+        seen.append([day, minute, target])
+        del seen[:-PROGRAM_KEEP]
+        await self._save_heat_cool()
+        return len(same) < PROGRAM_DAYS
+
+    async def _heat_cool_done(self, decision: Decision, previous: State | None = None) -> None:
         """HouseMind changed a thermostat: remember it, so its echo is no person's wish; and
         the preset before its "away", to put back when someone is home (E7.3)."""
         r = decision.request
+        was = previous.attributes.get("temperature") if previous is not None else None
+        if isinstance(was, int | float):
+            self._hc_before[r.entity_id] = (float(was), decision.at)
         for what in ("temperature", "preset_mode"):
             if what in r.data:
                 self._hc_sent[r.entity_id] = (what, r.data[what], decision.at)

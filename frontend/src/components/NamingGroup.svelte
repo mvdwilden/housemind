@@ -7,7 +7,7 @@
   import Pager from "./Pager.svelte";
   import { listChoice } from "../lib/device.svelte";
   import { pageOf, ROWS } from "../lib/lists";
-  import { can, KINDS, roomOf, shownItems, tickAll, ticked, valueOf, wanted, warnLine, whyLine, type NamingKind, type Owns } from "../lib/naming";
+  import { can, inParts, KINDS, roomOf, shownItems, tickAll, ticked, valueOf, wanted, warnLine, whyLine, type NamingKind, type Owns } from "../lib/naming";
   import type { NamingItem, NamingView } from "../lib/types";
   import type { T } from "../lib/ui";
 
@@ -47,7 +47,7 @@
   function go(): void {
     busy = true;
     editing = null;
-    act({ do: "apply", items: chosen });
+    for (const part of inParts(chosen)) act({ do: "apply", ...part });
   }
   function say(item: NamingItem, value: string): void {
     own = { ...own, [item.key]: { value, ticked: value.trim() !== "" } };

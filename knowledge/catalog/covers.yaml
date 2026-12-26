@@ -18,8 +18,7 @@ kinds:
     max_changes_per_day: 24
     people_win: until_next_daypart
     people_win_max_hours: 6
-    skills: [covers_close_dark, covers_open_morning, covers_open_wake, privacy_street_side,
-             sun_protection]
+    skills: [covers_close_dark, covers_open_morning, covers_open_wake]
 
   - key: cover.awning
     match: {domain: cover, device_classes: [awning]}
@@ -35,7 +34,9 @@ kinds:
     min_interval_s: 120
     max_changes_per_day: 16
     people_win: until_next_daypart
-    skills: [sun_protection, retract_wind_rain]
+    # Sun, wind and rain: promised in the requirements, not built yet. A screen that stays out in
+    # a storm breaks, so nothing here until it goes by a wind sensor (audit of 0.4.58, P1-21).
+    skills: []
 
   - key: cover.window
     match: {domain: cover, device_classes: [window]}
@@ -48,7 +49,7 @@ kinds:
         max_step: propose
     min_interval_s: 300
     people_win: until_next_daypart
-    skills: [close_on_rain]
+    skills: []  # rain is said, not closed (brain/rain.py)
 
   - key: cover.damper
     match: {domain: cover, device_classes: [damper]}
@@ -71,4 +72,4 @@ kinds:
     actions:
       - action: cover.close_cover
         max_step: propose
-    skills: [report_open_when_away]
+    skills: []  # only said at bedtime

@@ -310,19 +310,44 @@ async def test_answers_are_shared_between_rooms(tmp_path: Path) -> None:
     assert learning.steps[("heat_on_presence", "kitchen")] is Step.AUTONOMOUS
 
 
-async def test_no_in_another_room_does_not_send_this_one_back(tmp_path: Path) -> None:
-    """E4.11: "mostly no" is about the room itself; other rooms' no counts only half towards
-    the share of yes."""
+async def test_a_step_back_takes_five_real_noes_and_only_in_that_room(tmp_path: Path) -> None:
+    """E4.9: a step back comes with at least five times no within seven days, more than a
+    quarter of what HouseMind asked; "not now" is no no (E4.13), and each room has its own
+    (E4.11). Four noes, or two times "never", once sent a rule back to watching (round 2)."""
     learning = await _learning(tmp_path, start={"heat_on_presence"})
     learning.answers_only = {"heat_on_presence"}
-    for n in range(8):
-        learning.answered(
-            "heat_on_presence", "living", CTX, False, T0 + timedelta(hours=n), setback=False
-        )
-    for n in range(2):
-        learning.answered("heat_on_presence", "kitchen", CTX, True, T0 + timedelta(hours=n))
+    pair, other = ("heat_on_presence", "living"), ("heat_on_presence", "kitchen")
     for room in ("living", "kitchen"):
         learning.steps[("heat_on_presence", room)] = Step.PROPOSE
+    for n in range(8):
+        learning.answered(*pair, CTX, False, T0 + timedelta(hours=n), setback=False)
+    for n in range(4):
+        learning.answered(*pair, CTX, False, T0 + timedelta(hours=10 + n), strong=True)
     await learning.review_steps(T0 + timedelta(days=1))
-    assert learning.steps[("heat_on_presence", "living")] is Step.OBSERVE  # mostly no here
-    assert learning.steps[("heat_on_presence", "kitchen")] is Step.PROPOSE
+    assert learning.steps[pair] is Step.PROPOSE  # four noes: not yet
+    learning.answered(*pair, CTX, False, T0 + timedelta(days=1, hours=1))
+    changes = await learning.review_steps(T0 + timedelta(days=1, hours=2))
+    assert learning.steps[pair] is Step.OBSERVE and [c.skill for c in changes] == [pair[0]]
+    assert learning.steps[other] is Step.PROPOSE
+
+
+async def test_after_a_step_back_nothing_is_tried_for_a_week(tmp_path: Path) -> None:
+    """E4.10: doing it without asking, also after a step back, takes seven days. In a house where
+    everyone is on Carefree the light went on again at the very next moment (round 2)."""
+    learning = await _learning(tmp_path, start={"light_on_entry"})
+    pair = ("light_on_entry", "kitchen")
+    for n in range(40):
+        learning._add(*pair, CTX, Result.HIT, T0 + timedelta(hours=6 * n))
+    later = T0 + timedelta(days=11)
+    learning.steps[pair] = Step.AUTONOMOUS
+    assert learning.may_try(*pair, later)
+    for n in range(5):
+        learning.corrected(*pair, CTX, later + timedelta(minutes=30 * n))
+    after = later + timedelta(hours=3)
+    await learning.review_steps(after)
+    assert learning.steps[pair] is Step.PROPOSE
+    assert not learning.may_try(*pair, after + timedelta(minutes=5))
+    for n in range(24):  # and people keep doing it themselves
+        learning._add(*pair, CTX, Result.HIT, after + timedelta(hours=6 * n))
+    assert not learning.may_try(*pair, after + timedelta(days=6))
+    assert learning.may_try(*pair, after + timedelta(days=7, minutes=1))

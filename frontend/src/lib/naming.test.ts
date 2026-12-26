@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { roomOf, shownItems, tickAll, ticked, valueOf, wanted, warnLine, whyLine, type Owns } from "./naming";
+import { inParts, PART, roomOf, shownItems, tickAll, ticked, valueOf, wanted, warnLine, whyLine, type Owns } from "./naming";
 import type { NamingItem } from "./types";
 
 const t = (key: string, params: Record<string, string | number> = {}) => `${key} ${JSON.stringify(params)}`;
@@ -19,6 +19,17 @@ describe("Namen en indeling (E14.3)", () => {
   it("sends a person's own name, without the spaces around it", () => {
     const own: Owns = { "naming_name:1": { value: "  Leeslamp ", ticked: true } };
     expect(wanted([item({})], own)).toEqual([{ key: "naming_name:1", value: "Leeslamp" }]);
+  });
+
+  it("sends a long list in parts, all of it, and says which one is the last (audit P3-27)", () => {
+    const list = Array.from({ length: PART * 2 + 1 }, (_, i) => ({ key: `naming_name:${i}` }));
+    const parts = inParts(list);
+    expect(parts.map((p) => [p.items.length, p.more])).toEqual([[PART, true], [PART, true], [1, false]]);
+    expect(parts.flatMap((p) => p.items)).toEqual(list);
+    expect(inParts(list.slice(0, PART)).map((p) => p.more)).toEqual([false]);
+    // Also with long names of their own, a part fits in one message (64 kB).
+    const own = { key: `naming_name:${"d".repeat(32)}`, value: "é".repeat(60) };
+    expect(new TextEncoder().encode(JSON.stringify(Array(PART).fill(own))).length).toBeLessThan(64 * 1024);
   });
 
   it("never asks for a name nobody said", () => {

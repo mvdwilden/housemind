@@ -139,6 +139,8 @@ def steer_view(hm: HouseMind, lang: str, skill: str, area_id: str, admin: bool) 
         if along:
             lines.append(t(lang, "ui.ready.steer.along", what=_and(hm, lang, along)))
         stops = list(question["stops"])
+        if question.get("start"):
+            stops.append(t(lang, "ui.ready.steer.start"))
         if question["other"]:
             stops.append(t(lang, "ui.ready.steer.other", count=int(question["other"])))
         if not question["readable"]:
@@ -156,7 +158,10 @@ def steer_view(hm: HouseMind, lang: str, skill: str, area_id: str, admin: bool) 
             return out
         button = t(lang, "ui.ready.steer.off_button", name=name)
     else:
-        lines = [t(lang, "ui.ready.steer.ask_on", name=name)]
+        if question.get("start"):  # taken over while a button may start it too (E4.20)
+            lines = [t(lang, "ui.ready.steer.ask_button", name=name)]
+        else:
+            lines = [t(lang, "ui.ready.steer.ask_on", name=name)]
         button = t(lang, "ui.ready.steer.on_button", name=name)
     out["question"] = {
         "kind": question["kind"],

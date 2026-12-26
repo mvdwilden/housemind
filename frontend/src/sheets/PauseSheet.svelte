@@ -1,16 +1,16 @@
 <script lang="ts">
-  // Pause the whole house or one domain (E4.33). Emergencies keep working.
+  // Pause the whole house or one part (E4.33). Emergencies keep working.
   import type { Snapshot } from "../lib/types";
   import type { T } from "../lib/ui";
 
   let { snap, t, onpause }: { snap: Snapshot; t: T; onpause: (minutes: number | null, domain: string | null) => void } = $props();
   let domain = $state<string | null>(null);
-  const DOMAINS = ["lighting", "covers", "climate"];
+  const parts = $derived(snap.paused.parts ?? []);
 </script>
 
 <div class="group" role="group" aria-label={t("ui.pause_what")}>
   <button aria-pressed={domain === null} onclick={() => (domain = null)}>{t("ui.pause_house")}</button>
-  {#each DOMAINS as d (d)}
+  {#each parts as d (d)}
     <button aria-pressed={domain === d} onclick={() => (domain = d)}>{t(`ui.domain.${d}`)}</button>
   {/each}
 </div>

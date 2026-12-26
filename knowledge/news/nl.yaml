@@ -1,5 +1,24 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.5.0":
+  one: "Een grote onderhoudsronde: sneller en zekerder bij nood, eerlijker over wat lukte, en beter in huizen die anders zijn dan de meeste."
+  list:
+    - "Bij rook, gas of water gaat het bericht meteen weg, ook als een apparaat in huis niet antwoordt. HouseMind kijkt daarna na of alles deed wat het moest."
+    - "Een garagedeur, poort of slot gaat nooit vanzelf open, ook niet als hij als lamp of schakelaar in Home Assistant staat. Een oven of kookplaat gaat nooit vanzelf aan. Twijfelt HouseMind of iets een lamp of een deur is, dan vraagt het dat één keer."
+    - "Eén lamp die niet antwoordt, houdt het licht in de rest van het huis niet meer op."
+    - "Gaat het inbraakalarm af, dan blijven de lampen aan tot het alarm uit is. En het alarm gaat niet vanzelf aan als HouseMind van een bewoner niet kan zien of die thuis is."
+    - "Een huisregel voor een hele ruimte maakt alleen een beheerder, nu ook als je het via Home Assistant vraagt."
+    - "Gaat er iets stuk in één onderdeel, dan werkt de rest door. De beheerder ziet wat er mist."
+    - "Draai je zelf aan een thermostaat, ook aan de muur, dan blijft jouw stand tot het volgende deel van de dag, of tot de huisstand wisselt."
+    - "Geef je een apparaat in Home Assistant een andere code, dan verhuist alles wat HouseMind erover weet mee."
+    - "Kent HouseMind een knop niet, dan blijft de automatisering die erbij hoort aan. Het vraagt eerst."
+    - "Kan Vesta een woord niet volgen, zoals ‘niet’ of ‘straks’, dan doet ze niets en zegt ze welk woord het was. ‘Twee graden warmer’ begrijpt ze nu wel. Vraag je zonder AI twee dingen in één zin, dan vraagt ze om ze los te zeggen."
+    - "HouseMind werkt nu ook goed in een huis zonder gekoppelde telefoons, met een huisdier, met nachtdiensten of met lampen achter schakelaars."
+    - "Energie: de piekgrens telt nu echt mee, prijzen van morgen worden bij meer koppelingen gevonden, en de warmtepomp kan ook iets vooraf koelen."
+    - "Naar AI gaat nooit een naam van een mens of een naam die jullie zelf gaven."
+    - "Huisinstellingen en Mijn voorkeuren hebben één knop Bewaren. ‘Bewaard.’ staat er alleen als het echt zo is."
+    - "In het Logboek kun je ook zien wat iemand anders deed, met een schakelaar, een app of een automatisering. De handleiding staat nu ook op de website."
+    - "Na de update hoef je niets opnieuw in te stellen."
 "0.4.58":
   one: "Een fel dagritme zet je lampen niet meer op Maximaal: overdag krijgen ze gewoon jouw Helder."
   list:

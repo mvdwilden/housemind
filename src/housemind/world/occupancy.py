@@ -53,7 +53,7 @@ device coming back online or a group following its lamps.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -156,6 +156,9 @@ class AreaOccupancy:
     # – unless it is a small room with one door whose door says so now (E3.27).
     sensed: bool = True
     box: str | None = None  # in a small room with one door: what its door says (E3.27)
+    # Quiet, pets may be here, and nothing in this room itself says it is a person (E3.36):
+    # someone in the hall made it somebody's, but it may still be the dog that walks about.
+    maybe_pet: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -212,6 +215,8 @@ class OccupancyModel:
         # Sensors that sense no people by their function, from AI or a person (E3.17).
         self.not_people: set[str] = set()
         self.ignored: set[str] = set()  # sensors that do not sense people in a room
+        # A lamp, also a switch or plug that is one (E5.30); set by the runtime.
+        self.is_lamp: Callable[[str], bool] = lambda entity_id: entity_id.startswith("light.")
         self.zones = Zones()  # set by the runtime (world/zones.py)
         self.showers = ShowerWatch()  # set by the world (world/shower.py, E3.37)
         self._robots: set[str] = set()  # robot vacuums driving now
@@ -314,6 +319,29 @@ class OccupancyModel:
         there."""
         return any(e not in self._offline for e in signals.presence_ids)
 
+    def watched(self, area_id: str) -> bool:
+        """A sensor that works sees who sits still in this room (E3.46)."""
+        signals = self.areas.get(area_id)
+        return signals is not None and self._watched(signals)
+
+    def senses(self, area_id: str) -> bool:
+        """Something that works can see people in this room at all (E3.31)."""
+        signals = self.areas.get(area_id)
+        return signals is not None and self._sensing(area_id, signals)
+
+    def seen_in(self, area_id: str) -> tuple[datetime | None, datetime | None]:
+        """When someone was last seen to begin moving here or did something, and when that was
+        surely a person: a hand, a camera that knows people, a room where no pets may be."""
+        signals = self.areas.get(area_id)
+        if signals is None:
+            return None, None
+        person = [signals.last_person_action, signals.last_seen]
+        if area_id not in self.pet_areas:
+            person.append(signals.last_start)
+        sure = max((at for at in person if at is not None), default=None)
+        seen = max((at for at in (sure, signals.last_start) if at is not None), default=None)
+        return seen, sure
+
     def _sensing(self, area_id: str, signals: AreaSignals) -> bool:
         """A sensor that works can see people here – a presence sensor or a zone, a motion
         sensor, or a camera that tells a person from a pet: it says who stays (E5.3)."""
@@ -394,7 +422,7 @@ class OccupancyModel:
         signals.lit = {
             e.entity_id
             for e in self.model.entities.values()
-            if e.domain == "light"
+            if self.is_lamp(e.entity_id)
             and (area := self.model.area_of(e.entity_id)) is not None
             and area.id == area_id
             and getattr(states.get(e.entity_id), "state", None) == "on"
@@ -623,7 +651,7 @@ class OccupancyModel:
             if signals.box == "empty" and change.new.state == "on" and eid not in self.over:
                 # A lamp put on by hand while the door is shut: someone is in (E3.27).
                 signals.box, signals.box_since = "in", now
-        if entity.domain == "light" and area.id in self.boxes:
+        if area.id in self.boxes and self.is_lamp(eid):
             self._box_lamp(area.id, signals, eid, change.new.state, now)
 
     def _started(self, area_id: str, signals: AreaSignals, now: datetime) -> None:
@@ -985,5 +1013,6 @@ class OccupancyModel:
                 watched or bool(general) or bool(self.zones.in_area(area_id)),
                 self.sees_people(area_id) or box in BOX_SURE,
                 s.box if area_id in self.boxes else None,
+                quiet and not self._person_sign(area_id, s, now, arrived, indoors, True),
             )
         return result

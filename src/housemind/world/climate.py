@@ -72,6 +72,9 @@ AIR = frozenset(
     }
 )
 SENSING_PEOPLE = frozenset({"occupancy", "motion", "presence"})
+# A thermostat of a room can be set to all of this, and to nothing outside the second pair.
+ROOM_C = (20.0, 23.0)
+LOWEST_C, HIGHEST_C = -5.0, 45.0
 ROOM_RANGE = (5.0, 35.0)  # a room outside this is a broken or misplaced sensor
 
 
@@ -130,6 +133,18 @@ def reading(entity_id: str, states: Mapping[str, State]) -> float | None:
     return value if low <= value <= high else None
 
 
+def within(state: State, wanted: float) -> float:
+    """A wish inside what this device can be set to: 12 degrees for an open window is 16 on an
+    air conditioner that starts there – Home Assistant refuses anything else, and then nothing
+    happens at all."""
+    low, high = state.attributes.get("min_temp"), state.attributes.get("max_temp")
+    if isinstance(low, int | float) and not isinstance(low, bool):
+        wanted = max(wanted, float(low))
+    if isinstance(high, int | float) and not isinstance(high, bool):
+        wanted = min(wanted, float(high))
+    return wanted
+
+
 def _room_climate(model: HouseModel, entity: Entity, words: list[str]) -> bool:
     """A thermostat or airco of a room – not a pool heat pump, a wine cooler, a fridge zone
     or a tank shown as climate, which never gets a room's setpoint."""
@@ -137,10 +152,12 @@ def _room_climate(model: HouseModel, entity: Entity, words: list[str]) -> bool:
         return False
     caps = entity.capabilities
     low, high = caps.get("min_temp"), caps.get("max_temp")
-    if isinstance(low, int | float) and low < 4:
-        return False  # a fridge or freezer zone
-    if isinstance(high, int | float) and high > 40:
-        return False  # a pool, a sauna, a hot-water tank
+    # By what it can be set to: a room is between these. Many ordinary thermostats go from 0,
+    # 1 or 3 degrees up to 40 or 45, so the ends alone say nothing (E1.11).
+    if isinstance(low, int | float) and not LOWEST_C <= low <= ROOM_C[0]:
+        return False  # a freezer; or it starts too warm for a room: a tank, a sauna
+    if isinstance(high, int | float) and not ROOM_C[1] <= high <= HIGHEST_C:
+        return False  # a fridge or a wine cooler; or a tank, a sauna, an oven
     modes = caps.get("hvac_modes")
     return not isinstance(modes, list) or bool(
         {"heat", "cool", "heat_cool", "auto"} & {str(m) for m in modes}

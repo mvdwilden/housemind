@@ -23,7 +23,7 @@
         "name": "Toestand"
       },
       "house_mode": {
-        "name": "Huismodus",
+        "name": "Huisstand",
         "state": {
           "home": "Thuis",
           "away": "Weg",
@@ -89,12 +89,12 @@
       "description": "HouseMind doet weer mee."
     },
     "house_mode": {
-      "name": "Huismodus zetten",
-      "description": "Zet de huismodus met de hand; die blijft tot er iemand komt of gaat.",
+      "name": "Huisstand zetten",
+      "description": "Zet de huisstand met de hand; die blijft tot er iemand komt of gaat.",
       "fields": {
         "mode": {
-          "name": "Modus",
-          "description": "De huismodus."
+          "name": "Stand",
+          "description": "De huisstand."
         }
       }
     },

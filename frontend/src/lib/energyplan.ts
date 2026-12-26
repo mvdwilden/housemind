@@ -3,6 +3,7 @@
 // touched. The home battery and the car only before now, as measured (E8.4); in and out add up
 // on both sides of now (E8.21). Showing only: nothing here changes the house.
 
+import { decimals } from "./numbers";
 import type { EnergyBlock, EnergyPoint } from "./types";
 import type { T } from "./ui";
 
@@ -73,15 +74,13 @@ export function total(parts: [Flow, number][]): number {
 }
 
 export function kw(watts: number, t: T): string {
-  return `${(Math.round(Math.abs(watts) / 100) / 10).toFixed(1).replace(".", t("format.decimal"))} kW`;
+  return `${decimals(Math.round(Math.abs(watts) / 100) / 10, t, 1, 1)} kW`;
 }
 
 /** A price per kWh as the server shows it (E8.19): with its sign, three decimals where two say too little. */
 export function price(value: number, currency: string, t: T): string {
-  let digits = Math.abs(value).toFixed(3);
-  if (digits.endsWith("0")) digits = digits.slice(0, -1);
   const minus = Math.round(value * 1000) < 0 ? "−" : "";
-  return `${minus}${currency} ${digits.replace(".", t("format.decimal"))}`;
+  return `${minus}${currency} ${decimals(Math.abs(value), t, 3, 2)}`;
 }
 
 /** The line above the plan for one point: everything at that moment, in words. */

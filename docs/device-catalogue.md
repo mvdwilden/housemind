@@ -1,6 +1,6 @@
 # HouseMind – Device catalogue
 
-*HouseMind 0.4.26, commit `05a7ba3`, 2026-12-07. 46 kinds of device. Generated from HouseMind's own knowledge files, so it says what this version really does.*
+*HouseMind 0.5.0, commit `72c89ae3`, 2026-12-25. 48 kinds of device. Generated from HouseMind's own knowledge files, so it says what this version really does.*
 
 HouseMind recognises devices by Home Assistant's own terms – the domain, the device class, the colour modes and the supported features – and never by brand or model. For every kind of device, the catalogue says what HouseMind may do with it, how far it may go on its own, and what it learns. Every action, whatever its source, passes the same safety gate, and a person always wins: switch something yourself, and HouseMind leaves it alone for a while.
 
@@ -40,8 +40,8 @@ Lamps, and switches or plugs that power a lamp.
 | Device | Recognised by | Safety class | Highest step | Who decides | What HouseMind may do | A person wins | Skills |
 |---|---|---|---|---|---|---|---|
 | Light that only switches on and off | `light`; colour modes `onoff` | Free | Autonomous | House | turn on (transition 0–30 s); turn off (transition 0–30 s) | until the room is empty, at most 0.5 h | light when entering, light off when leaving, night light |
-| Dimmable light | `light`; colour modes `brightness` | Free | Autonomous | House | turn on (brightness 1–100 %, transition 0–300 s); turn off (transition 0–30 s) | until the room is empty, at most 0.5 h | light when entering, light off when leaving, night light, dim warning |
-| Light with colour temperature or colour | `light`; colour modes `color_temp`, `hs`, `rgb`, `rgbw`, `rgbww`, `xy` | Free | Autonomous | House | turn on (brightness 1–100 %, colour temperature 2000–6500 K, transition 0–300 s, color name gold / hotpink / limegreen / mediumpurple / orange / red / royalblue / turquoise, hs color 0–360 and 0–100, flash long); turn off (transition 0–30 s) | until the room is empty, at most 0.5 h | light when entering, light off when leaving, night light, dim warning, daylight rhythm |
+| Dimmable light | `light`; colour modes `brightness` | Free | Autonomous | House | turn on (brightness 1–100 %, transition 0–300 s); turn off (transition 0–30 s) | until the room is empty, at most 0.5 h | light when entering, light off when leaving, night light |
+| Light with colour temperature or colour | `light`; colour modes `color_temp`, `hs`, `rgb`, `rgbw`, `rgbww`, `xy` | Free | Autonomous | House | turn on (brightness 1–100 %, colour temperature 2000–6500 K, transition 0–300 s, color name gold / hotpink / limegreen / mediumpurple / orange / red / royalblue / turquoise, hs color 0–360 and 0–100, flash long); turn off (transition 0–30 s) | until the room is empty, at most 0.5 h | light when entering, light off when leaving, night light, the day's rhythm of the light |
 | Switch or plug that powers a lamp | `switch`; role `light` (HouseMind gives this role) | Free | Autonomous | House | turn on; turn off | until the room is empty, at most 0.5 h | light when entering, light off when leaving |
 
 ## Curtains, blinds, windows and doors
@@ -50,11 +50,11 @@ Everything that opens and closes.
 
 | Device | Recognised by | Safety class | Highest step | Who decides | What HouseMind may do | A person wins | Skills |
 |---|---|---|---|---|---|---|---|
-| Curtain, blind, shade or shutter | `cover`; device class `curtain`, `blind`, `shade`, `shutter` | Careful | Autonomous | House | open cover; close cover; stop cover; set cover position (position 0–100 %); set cover tilt position (tilt 0–100 %) | until the next part of the day, at most 6 h | closing the curtains at dusk, opening the curtains in the morning, opening the curtains when you get up, privacy street side, sun protection |
-| Awning | `cover`; device class `awning` | Careful | Autonomous | House | open cover; close cover; stop cover; set cover position (position 0–100 %) | until the next part of the day, at most 4 h | sun protection, retract wind rain |
-| Motorised window | `cover`; device class `window` | Safe direction only | Autonomous | House | close cover; open cover (propose only) | until the next part of the day, at most 4 h | close on rain |
-| Ventilation damper | `cover`; device class `damper` | Free | Autonomous | House | open cover; close cover; set cover position (position 0–100 %) | until the situation changes, at most 4 h | – |
-| Garage door, gate or door | `cover`; device class `garage`, `gate`, `door` | Propose only | Propose | Person | close cover (propose only) | until the situation changes, at most 4 h | report open when away |
+| Curtain, blind, shade or shutter | `cover`; device class `curtain`, `blind`, `shade`, `shutter` | Careful | Autonomous | House | open cover; close cover; stop cover; set cover position (position 0–100 %); set cover tilt position (tilt 0–100 %) | until the next part of the day, at most 6 h | closing the curtains at dusk, opening the curtains in the morning, opening the curtains when you get up |
+| Awning | `cover`; device class `awning` | Careful | Autonomous | House | open cover; close cover; stop cover; set cover position (position 0–100 %) | until the next part of the day, at most 4 h | only when you ask |
+| Motorised window | `cover`; device class `window` | Safe direction only | Autonomous | House | close cover; open cover (propose only) | until the next part of the day, at most 4 h | saying at bedtime that it is open |
+| Ventilation damper | `cover`; device class `damper` | Free | Autonomous | House | open cover; close cover; set cover position (position 0–100 %) | until the situation changes, at most 4 h | only when you ask |
+| Garage door, gate or door | `cover`; device class `garage`, `gate`, `door` | Propose only | Propose | Person | close cover (propose only) | until the situation changes, at most 4 h | saying at bedtime that it is open |
 
 ## Climate
 
@@ -62,10 +62,12 @@ Heating, cooling, ventilation, humidity and hot water.
 
 | Device | Recognised by | Safety class | Highest step | Who decides | What HouseMind may do | A person wins | Skills |
 |---|---|---|---|---|---|---|---|
-| Thermostat, heat pump or air conditioning | `climate` | Careful | Autonomous | House | set temperature (temperature 5–30 °C); set preset mode (preset away / comfort / eco / home / none / sleep); set hvac mode (mode auto / cool / heat / heat_cool / off) (propose only) | until house mode changes, at most 4 h | heating when someone is home, cooling when someone is home, reaching the temperature you set, saving when everyone is away for long, preheat arrival, lower heating with an open window, frost protection |
-| Fan or ventilation unit | `fan` | Free | Autonomous | House | turn on; turn off; set percentage (speed 0–100 %) | until the situation changes, at most 2 h | ventilating when stuffy, ventilating when humid, kitchen hood |
-| Humidifier or dehumidifier | `humidifier` | Careful | Autonomous | House | turn on; turn off; set humidity (humidity 30–70 %) | until the situation changes, at most 4 h | keep humidity |
-| Water heater or boiler | `water_heater` | Careful | Autonomous | House | set temperature (temperature 45–70 °C) | until the situation changes, at most 4 h | hot water ready, boost on surplus |
+| Thermostat, heat pump or air conditioning | `climate` | Careful | Autonomous | House | set temperature (temperature 5–32 °C, target temp low 5–32, target temp high 5–32); set preset mode (preset away / comfort / eco / home / none / sleep); set hvac mode (mode auto / cool / heat / heat_cool / off) (propose only) | until house mode changes, at most 24 h | heating when someone is home, cooling when someone is home, reaching the temperature you set, saving when everyone is away for long, lower heating with an open window, the heat pump as a buffer, protection against frost |
+| Fan or ventilation unit | `fan` | Free | Autonomous | House | turn on; turn off; set percentage (speed 0–100 %) | until the situation changes, at most 2 h | ventilating when stuffy, ventilating when humid |
+| Switch or plug that powers a fan or extractor | `switch`; role `fan` (HouseMind gives this role) | Free | Autonomous | House | turn on; turn off | until the situation changes, at most 2 h | ventilating when stuffy, ventilating when humid |
+| Switch or plug that powers a heater | `switch`; role `heater` (HouseMind gives this role) | Careful | Autonomous | House | turn on; turn off | until house mode changes, at most 24 h | heating when someone is home, reaching the temperature you set, saving when everyone is away for long, lower heating at night, warm when you get up, lower heating with an open window |
+| Humidifier or dehumidifier | `humidifier` | Careful | Autonomous | House | turn on; turn off; set humidity (humidity 30–70 %) | until the situation changes, at most 4 h | only when you ask |
+| Water heater or boiler | `water_heater` | Careful | Autonomous | House | set temperature (temperature 45–70 °C) | until the situation changes, at most 4 h | hot water as a buffer, the weekly round against legionella |
 
 ## Energy
 
@@ -83,20 +85,20 @@ Locks, alarms, valves, sirens, cameras and the sensors that warn.
 
 | Device | Recognised by | Safety class | Highest step | Who decides | What HouseMind may do | A person wins | Skills |
 |---|---|---|---|---|---|---|---|
-| Lock | `lock` | Safe direction only | Autonomous | Person | lock | until the situation changes, at most 4 h | lock when away |
-| Alarm system | `alarm_control_panel` | Propose only | Propose | Person | alarm arm away (propose only); alarm arm home (propose only); alarm arm night (propose only) | until the situation changes, at most 4 h | propose arm when away |
-| Main water valve | `valve`; device class `water` | Safe direction only | Autonomous | House | close valve | until the situation changes, at most 4 h | close on leak |
-| Gas valve | `valve`; device class `gas` | Safe direction only | Autonomous | House | close valve | until the situation changes, at most 4 h | close on gas |
+| Lock | `lock` | Safe direction only | Autonomous | Person | lock | until the situation changes, at most 4 h | saying at bedtime that it is unlocked |
+| Alarm system | `alarm_control_panel` | Propose only | Propose | Person | alarm arm away (propose only); alarm arm home (propose only); alarm arm night (propose only) | until the situation changes, at most 4 h | asking whether the alarm goes on, or doing it after your yes |
+| Main water valve | `valve`; device class `water` | Safe direction only | Autonomous | House | close valve | until the situation changes, at most 4 h | closing at a leak |
+| Gas valve | `valve`; device class `gas` | Safe direction only | Autonomous | House | close valve | until the situation changes, at most 4 h | closing when gas is detected |
 | Siren | `siren` | Never | Observe | Person | Nothing: read only | – | – |
 | Camera | `camera` | Never | Observe | Person | Nothing: read only | – | – |
-| Smoke detector | `binary_sensor`; device class `smoke` | Never | Observe | House | Nothing: read only | – | emergency smoke |
-| Carbon monoxide detector | `binary_sensor`; device class `carbon_monoxide`, `co` | Never | Observe | House | Nothing: read only | – | emergency co |
-| Gas detector | `binary_sensor`; device class `gas` | Never | Observe | House | Nothing: read only | – | emergency gas |
-| Water leak sensor | `binary_sensor`; device class `moisture` | Never | Observe | House | Nothing: read only | – | emergency leak |
-| Frost sensor | `binary_sensor`; device class `cold` | Never | Observe | House | Nothing: read only | – | emergency frost |
+| Smoke detector | `binary_sensor`; device class `smoke` | Never | Observe | House | Nothing: read only | – | the alarm for smoke |
+| Carbon monoxide detector | `binary_sensor`; device class `carbon_monoxide`, `co` | Never | Observe | House | Nothing: read only | – | the alarm for carbon monoxide |
+| Gas detector | `binary_sensor`; device class `gas` | Never | Observe | House | Nothing: read only | – | the alarm for gas |
+| Water leak sensor | `binary_sensor`; device class `moisture` | Never | Observe | House | Nothing: read only | – | the alarm for a leak |
+| Frost sensor | `binary_sensor`; device class `cold` | Never | Observe | House | Nothing: read only | – | protection against frost |
 | Motion, occupancy or presence sensor | `binary_sensor`; device class `motion`, `occupancy`, `presence` | Never | Observe | House | Nothing: read only | – | – |
 | Door, window or garage door contact | `binary_sensor`; device class `door`, `window`, `opening`, `garage_door` | Never | Observe | House | Nothing: read only | – | – |
-| Power switch of a hob or oven (only off, after a person's yes) | `switch`; role `cooking_off` (HouseMind gives this role) | Safe direction only | Propose | Person | turn off | until the situation changes, at most 4 h | – |
+| Power switch of a hob or oven (only off, after a person's yes) | `switch`; role `cooking_off` (HouseMind gives this role) | Safe direction only | Propose | Person | turn off | until the situation changes, at most 4 h | only when you ask |
 
 ## Other devices
 
@@ -104,7 +106,7 @@ The careful fallback for every kind of device in Home Assistant.
 
 | Device | Recognised by | Safety class | Highest step | Who decides | What HouseMind may do | A person wins | Skills |
 |---|---|---|---|---|---|---|---|
-| Any other light | `light` | Free | Autonomous | House | turn on; turn off | until the room is empty, at most 4 h | – |
+| Any other light | `light` | Free | Autonomous | House | turn on; turn off | until the room is empty, at most 4 h | only when you ask |
 | Any other cover | `cover` | Propose only | Observe | Person | Nothing: read only | – | – |
 | Any other switch | `switch` | Propose only | Observe | Person | Nothing: read only | – | – |
 | Any other valve (garden tap, sprinkler …) | `valve` | Propose only | Observe | Person | Nothing: read only | – | – |
@@ -114,9 +116,9 @@ The careful fallback for every kind of device in Home Assistant.
 | Any other number setting | `number` | Propose only | Observe | Person | Nothing: read only | – | – |
 | Any other choice setting | `select` | Propose only | Observe | Person | Nothing: read only | – | – |
 | Any other button | `button` | Never | Observe | Person | Nothing: read only | – | – |
-| Media player *(experimental: off until an administrator turns it on)* | `media_player` | Careful | Propose | Person | turn off (propose only); media pause (propose only) | until the situation changes, at most 4 h | – |
-| Robot vacuum *(experimental: off until an administrator turns it on)* | `vacuum` | Careful | Autonomous | Shared | start; return to base | until the situation changes, at most 4 h | – |
-| Robot lawn mower *(experimental: off until an administrator turns it on)* | `lawn_mower` | Propose only | Propose | Shared | start mowing (propose only); dock | until the situation changes, at most 4 h | – |
+| Media player *(experimental: off until an administrator turns it on)* | `media_player` | Careful | Propose | Person | turn off (propose only); media pause (propose only) | until the situation changes, at most 4 h | only when you ask |
+| Robot vacuum *(experimental: off until an administrator turns it on)* | `vacuum` | Careful | Autonomous | Shared | start; return to base | until the situation changes, at most 4 h | only when you ask |
+| Robot lawn mower *(experimental: off until an administrator turns it on)* | `lawn_mower` | Propose only | Propose | Shared | start mowing (propose only); dock | until the situation changes, at most 4 h | only when you ask |
 | Event (button presses, doorbell, detections) | `event` | Never | Observe | Person | Nothing: read only | – | – |
 
 ## Existing automations
@@ -125,8 +127,8 @@ The automations you already have in Home Assistant.
 
 | Device | Recognised by | Safety class | Highest step | Who decides | What HouseMind may do | A person wins | Skills |
 |---|---|---|---|---|---|---|---|
-| An automation you made in Home Assistant | `automation` | Propose only | Propose | Person | turn off (propose only); turn on (propose only) | – | – |
-| The switch of a group of lamps that follow the day | `switch` | Propose only | Propose | Person | turn off (propose only); turn on (propose only) | – | – |
+| An automation you made in Home Assistant | `automation` | Propose only | Propose | Person | turn off (propose only); turn on (propose only) | – | only when you ask |
+| The switch of a group of lamps that follow the day | `switch` | Propose only | Propose | Person | turn off (propose only); turn on (propose only) | – | only when you ask |
 
 ## Not in the catalogue
 

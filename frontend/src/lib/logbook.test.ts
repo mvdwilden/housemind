@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { filtered, grouped } from "./filters";
 import { chosenColumns, table } from "./lists";
-import { attention, byDay, othersWaiting, dayName, groupKey, KINDS, kindOf, lineKeys, lineText, logFilters, logId, logList, logText, PERIODS, stamp, VIEWS, type LogItem } from "./logbook";
+import { attention, byDay, othersWaiting, dayName, groupKey, KINDS, kindOf, lineKeys, lineText, logFilters, logId, logList, logText, PERIODS, stamp, VIEWS, type LogItem, type LogOther, withOthers } from "./logbook";
 import type { Notice, ProposalView } from "./types";
 
 const when = (day: string, at: string) => ({ when: `${day}T${at}:00+02:00`, day, at });
@@ -20,6 +20,20 @@ describe("the logbook (E11.34)", () => {
     expect(stamp("2026-12-10", "08:22", "de")).toBe("10. Dez.\u00a008:22");
     expect(stamp("2026-12-10", "08:22", "fr")).toBe("10 déc.\u00a008:22");
     expect(stamp(undefined, "08:22", "nl")).toBe("08:22"); // no day known: only the time
+  });
+
+  it("puts what someone else did between the other lines, with its room and who (E11.38)", () => {
+    const other: LogOther = { type: "other", id: "light.x|1", text: "Leeslamp ging uit", who: "Met een schakelaar, of door het apparaat zelf.", area: "Keuken", part: "lighting", ...when("2026-10-19", "09:03") };
+    const all = withOthers(items, [other]);
+    expect(all.map((i) => i.at)).toEqual(["09:10", "09:05", "09:03", "09:00", "07:00", "20:00"]);
+    expect(withOthers(items, [])).toBe(items); // not asked for: nothing changes
+    expect(kindOf(other)).toBe("others");
+    expect(logText(other)).toContain("schakelaar");
+    expect(lineText(other)).toBe("Leeslamp ging uit. Met een schakelaar, of door het apparaat zelf.");
+    expect(groupKey("room", other)).toBe("Keuken");
+    const defs = logFilters(all, 3, (k) => k);
+    expect(filtered(all, defs, { kind: ["others"] }, "", logText)).toEqual([other]);
+    expect(filtered(all, defs, { room: ["Keuken"] }, "", logText)).toHaveLength(2);
   });
 
   it("goes back a week at most: no Laatste 30 dagen (the administrator, 10-12-2026)", () => {
@@ -104,6 +118,14 @@ describe("the logbook (E11.34)", () => {
     expect(filtered(lines, defs, { room: ["Keuken"] })).not.toContain(ai); // no room
     expect(lineText(ai)).toContain("claude-haiku-5-5");
     expect(logId(ai)).toBe("ai-5");
+  });
+
+  it("what was done in a test is found by 'test' and by who started it (E17.9)", () => {
+    const tested: LogItem = { ...(items.find((i) => i.type === "done") as LogItem), test: "Test, gestart door Anna." } as LogItem;
+    const lines = [...items, tested];
+    const defs = logFilters(lines, 2, (key: string) => key);
+    expect(filtered(lines, defs, {}, "gestart door anna", logText)).toEqual([tested]);
+    expect(kindOf(tested)).toBe("done"); // still something HouseMind did, in its own room
   });
 
   it("names and rooms changed after 'Doe maar' are something HouseMind did, found by their words (E14.3)", () => {

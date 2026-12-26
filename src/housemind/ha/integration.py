@@ -39,6 +39,7 @@ from housemind.safety.gate import SafetyGate
 from housemind.world.world import World
 
 if TYPE_CHECKING:
+    from housemind.brain.names import Names
     from housemind.runtime import HouseMind, Paths, Status
 
 _LOGGER = logging.getLogger(__name__)
@@ -100,6 +101,10 @@ class IntegrationLink:
 
         proposals: Proposals
 
+        async def rule_refused(
+            self, user_id: str | None, made: dict[str, Any] | None
+        ) -> str | None: ...
+
         async def save_rule(
             self, rule: HouseRule, user_id: str | None, replace_ids: list[int] | None = None
         ) -> int: ...
@@ -118,6 +123,9 @@ class IntegrationLink:
             on_partial: Any = None,
             here: str | None = None,
         ) -> dict[str, Any]: ...
+
+        names: Names
+
         def vesta_name(self, language: str) -> str: ...
         def vesta_says(self, language: str, topic: str, user_id: str | None = None) -> str: ...
 
@@ -374,7 +382,9 @@ class IntegrationLink:
             yes = set(t(rule_lang, "talk.words.yes").lower().replace(",", " ").split())
             no = set(t(rule_lang, "talk.words.no").lower().replace(",", " ").split())
             if words and words[0] in yes:
-                done = await self._hm.keep_rule(rule, user_id)  # a change replaces (E12.20)
+                done = await self._hm.rule_refused(user_id, rule)  # once more, at the yes
+                if done is None:
+                    done = await self._hm.keep_rule(rule, user_id)  # a change replaces (E12.20)
                 return {"text": t(rule_lang, done), "continue": False}
             if words and words[0] in no:
                 return {"text": t(rule_lang, "talk.rule_cancelled"), "continue": False}
@@ -432,15 +442,14 @@ class IntegrationLink:
                 return {"text": t(lang, "talk.step.level"), "continue": False}
             self._assist_pending[key] = (now, wish, lang)
             return {"text": result["text"], "continue": True}
-        if result.get("confirm_rule") and user_id is None:
+        if result.get("confirm_rule"):
             # A shared speaker or satellite gives no user: a house rule is made where she
-            # knows who you are (E10.21).
-            return {"text": t(lang, "talk.rule_where"), "continue": False}
-        if result.get("confirm_rule") and level >= 3:
+            # knows who you are (E10.21), by whoever may make it in the app too (E4.31).
+            refused = await self._hm.rule_refused(user_id, result["confirm_rule"])
+            if refused is not None:
+                return {"text": t(lang, refused), "continue": False}
             self._assist_pending[key] = (now, result["confirm_rule"], lang)
             return {"text": result["text"], "continue": True}
-        if result.get("confirm_rule"):
-            return {"text": t(lang, "talk.rule_level"), "continue": False}
         return {"text": result["text"], "continue": False}
 
     def _assist_choices(self, asked: Asked, lang: str) -> dict[str, str]:
@@ -568,17 +577,22 @@ class IntegrationLink:
         if setting == "ai" and self.ai.status() == "on":
             answer = await self.ai.general(text, lang)
             if answer.ok:
-                return answer.text
+                labels = self.ai.labels
+                return labels.people_back(labels.restore(answer.text, self.names))
         elif isinstance(setting, str) and setting.startswith("agent:"):
             agent = setting[6:]
             if agent not in self.forward_agents():
                 # It can control the house now (or is gone): never a way around the gate
                 # (QA 2, B-169).
                 return self.languages.text(lang, "talk.assist_unknown")
-            reply = await self.ha.converse(agent, text, lang)
-            await self.ai.log_forward(agent, text, reply)
+            # Only the question goes along, without names, addresses or codes – as to HouseMind's
+            # own AI (E12.8, E15.4); in the answer they are back.
+            labels = self.ai.labels
+            question = labels.pseudonymise(text)
+            reply = await self.ha.converse(agent, question, lang)
+            await self.ai.log_forward(agent, question, reply)
             if reply:
-                return reply
+                return labels.people_back(labels.restore(reply, self.names))
         if setting == "off" and not spoken:
             # On screen: where to turn it on – in her own group of the house settings.
             return self.languages.text(lang, "talk.general_off", name=self.vesta_name(lang))

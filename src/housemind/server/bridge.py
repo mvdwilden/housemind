@@ -74,15 +74,18 @@ def routes(app: web.Application, key: web.AppKey[HouseMind]) -> None:
             result["ok"] = await hm.set_house_mode(str(data["mode"]))
         elif name == "house_rule" and (text := _text(data.get("text"), 300)):
             lang = hm.languages.resolve(_text(data.get("language"), 16) or hm._language())
-            # Only someone HouseMind knows, from level Involved (E4.30, E10.21): a speaker or
-            # an automation without a user cannot make a house rule.
+            # Only someone HouseMind knows, as in the app (E4.31, E10.21): a speaker or an
+            # automation without a user cannot make a house rule.
             user_id = _text(data.get("user_id"), 64)
-            if user_id is None or await hm.person_level(user_id) < 3:
-                key = "talk.rule_where" if user_id is None else "talk.rule_level"
-                return web.json_response({"ok": False, "message": hm.languages.text(lang, key)})
-            understood = await hm.understand_rule_text(text, lang)
-            if not understood["ok"]:
-                return web.json_response({"ok": False, "message": understood["message"]})
+            understood = None
+            if (key := await hm.rule_refused(user_id, None)) is None:
+                understood = await hm.understand_rule_text(text, lang)
+                if not understood["ok"]:
+                    return web.json_response({"ok": False, "message": understood["message"]})
+                key = await hm.rule_refused(user_id, understood)
+            if key is not None or understood is None:
+                said = hm.languages.text(lang, key or "talk.rule_where")
+                return web.json_response({"ok": False, "message": said})
             result = {"ok": True, "read_back": understood["read_back"], "saved": False}
             if data.get("confirm") is True:
                 await hm.save_rule(understood["rule"], user_id, understood["conflicts"])

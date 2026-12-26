@@ -1,5 +1,6 @@
 // Temperaturen per ruimte (E7.2): the order of the three temperatures and the words for
 // "Pas na", shared by the window and the list.
+import { decimals } from "./numbers";
 import type { TempValue } from "./types";
 import type { T } from "./ui";
 
@@ -24,10 +25,10 @@ export function afterText(hours: number, t: T): string {
   if (hours <= 0) return t("ui.temps.after.now");
   if (hours < 1) return t("ui.temps.after.minutes", { n: Math.round(hours * 60) });
   if (hours >= 24) return t("ui.temps.after.day");
-  return t("ui.temps.after.hours", { n: hours });
+  return t("ui.temps.after.hours", { n: decimals(hours, t) });
 }
 
 /** A temperature as the reader writes it: 18,5° in Dutch, 18.5° in English (E7.2). */
-export function degrees(value: number, lang: string): string {
-  return `${value.toLocaleString(lang, { minimumFractionDigits: value % 1 ? 1 : 0, maximumFractionDigits: 1 })}°`;
+export function degrees(value: number, t: T): string {
+  return `${decimals(value, t)}°`;
 }

@@ -16,6 +16,14 @@ if TYPE_CHECKING:
     from housemind.brain.orb.act import Result, Step
 
 MOVING = ("open", "closed")  # a cover is on its way after its command
+# Which of the fixed limits it was, in words (orb.never): by what it is, else by the limit.
+NEVER_DOMAIN = {"alarm_control_panel": "alarm", "scene": "scene", "script": "scene"}
+NEVER_LIMIT = {
+    "alarm_disarm": "alarm",
+    "cooking_on": "cooking",
+    "protected_by_admin": "protected",
+    "valve_open": "tap",
+}
 
 
 class Words:
@@ -40,7 +48,7 @@ class Words:
         thing = names.thing(leaves[0], lang) if leaves else None
         return said, len(leaves) > 1, thing.gender if thing is not None else "m"
 
-    def _value(self, one: Step, lang: str) -> str:
+    def value(self, one: Step, lang: str) -> str:
         data = one.data
         if "temperature" in data:
             value = float(data["temperature"])
@@ -56,7 +64,7 @@ class Words:
         parts: list[str] = []
         by_state: dict[str, list[Step]] = {}
         for one in steps:
-            key = f"set:{self._value(one, lang)}" if one.state == "set" else one.state
+            key = f"set:{self.value(one, lang)}" if one.state == "set" else one.state
             by_state.setdefault(key, []).append(one)
         for key, group in by_state.items():
             ids = [s.entity_id for s in group]
@@ -98,9 +106,10 @@ class Words:
 
     def refused(self, reason: str, one: Step, lang: str, user_id: str | None) -> str:
         """Why the gate said no, in one sentence."""
-        code = reason.split(":", 1)[0]
+        code, _, limit = reason.partition(":")
         if code == "hard_limit":
-            kind = "alarm" if one.entity_id.startswith("alarm_control_panel.") else "door"
+            domain = one.entity_id.split(".", 1)[0]
+            kind = NEVER_DOMAIN.get(domain) or NEVER_LIMIT.get(limit, "door")
             return self.fact(lang, "orb_never", user_id, why=self.t(lang, f"orb.never.{kind}"))
         thing, _, _ = self.names([one.entity_id], lang)
         if code in ("action_not_allowed", "not_allowed", "unknown_device_kind") or code.startswith(

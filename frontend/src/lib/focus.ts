@@ -14,8 +14,19 @@ function inside(node: HTMLElement): HTMLElement[] {
 function onkey(event: KeyboardEvent): void {
   const node = open[open.length - 1];
   if (event.key !== "Tab" || !node) return;
-  const items = inside(node);
+  // A message that something went wrong lies above every window (audit P2-43): its button comes
+  // after the last one of the window, and Tab goes round over both.
+  const above = document.querySelector<HTMLElement>("[data-above]");
+  const own = inside(node);
+  const items = above ? [...own, ...inside(above)] : own;
   const active = document.activeElement;
+  const at = items.indexOf(active as HTMLElement);
+  const next = at + (event.shiftKey ? -1 : 1);
+  if (items.length > own.length && at >= 0 && (at >= own.length || next >= own.length || next < 0)) {
+    event.preventDefault();
+    items[(next + items.length) % items.length].focus();
+    return;
+  }
   if (!items.length) {
     event.preventDefault();
     node.focus();

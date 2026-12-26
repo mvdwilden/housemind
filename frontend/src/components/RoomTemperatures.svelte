@@ -4,18 +4,18 @@
   // long nobody is home before Weg. Nothing changes until Bewaren: one button for everything
   // in the window. "Terug naar wat ik leer" gives the room back to what HouseMind learns.
   import { untrack } from "svelte";
+  import { decimals } from "../lib/numbers";
   import { afterText, degrees, keepOrder, MOMENTS, type Mode, type Moment } from "../lib/temps";
   import type { TempsView } from "../lib/types";
   import type { T } from "../lib/ui";
 
   interface Props {
     temps: TempsView;
-    lang: string; // numbers as the reader writes them: 18,5° (E7.2)
     t: T;
-    onsend: (message: Record<string, unknown>) => void;
+    onsend: (message: Record<string, unknown>) => boolean | void; // false: it did not go out
     onclose: () => void;
   }
-  let { temps, lang, t, onsend, onclose }: Props = $props();
+  let { temps, t, onsend, onclose }: Props = $props();
 
   const modes = $derived(Object.keys(temps.values) as Mode[]);
   // A copy to change: the window's own until Bewaren (the window opens anew for another room).
@@ -39,7 +39,7 @@
 
   function fromText(moment: Moment): string {
     const from = values[mode]?.[moment].from ?? "start";
-    return from === "start_away" ? t(`ui.temps.from.start_away_${mode}`, { n: temps.setback.toLocaleString(lang) }) : t(`ui.temps.from.${from}`);
+    return from === "start_away" ? t(`ui.temps.from.start_away_${mode}`, { n: decimals(temps.setback, t) }) : t(`ui.temps.from.${from}`);
   }
 
 
@@ -49,8 +49,7 @@
       const v = values[m]!;
       out[m] = { home: v.home.value, sleep: v.sleep.value, away: v.away.value };
     }
-    onsend({ do: "save", area: temps.area, temps: { ...out, after_h: after } });
-    onclose();
+    if (onsend({ do: "save", area: temps.area, temps: { ...out, after_h: after } }) !== false) onclose();
   }
 
   function learn(): void {
@@ -79,8 +78,8 @@
         <span class="label">{t(`ui.temps.${moment}`)}<small>{t(`ui.temps.${moment}_sub`)}</small></span>
         <input type="range" min={low} max={high} step={temps.step} value={v.value}
           oninput={(e) => set(moment, Number(e.currentTarget.value))}
-          aria-label={t(`ui.temps.${moment}`)} aria-valuetext={degrees(v.value, lang)} />
-        <span class="value" class:own={v.from === "own"}>{degrees(v.value, lang)}</span>
+          aria-label={t(`ui.temps.${moment}`)} aria-valuetext={degrees(v.value, t)} />
+        <span class="value" class:own={v.from === "own"}>{degrees(v.value, t)}</span>
       </label>
       <p class="from">{fromText(moment)}</p>
     {/each}

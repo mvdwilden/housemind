@@ -15,6 +15,11 @@ from typing import Any, Protocol
 from housemind.core.model import HouseModel, Source, State, StateChange
 
 StateListener = Callable[[StateChange], Awaitable[None]]
+# Told at once, before everything that waits its turn (E9.7): it only starts something, so it is
+# no coroutine and never holds up the connection.
+UrgentListener = Callable[[StateChange], None]
+# What can be an emergency: nothing else is looked at twice.
+URGENT_DOMAINS = ("binary_sensor.", "alarm_control_panel.")
 RegistryListener = Callable[[str], Awaitable[None]]
 EventListener = Callable[[dict[str, Any]], Awaitable[None]]
 ConnectionListener = Callable[[bool], Awaitable[None]]  # False: lost, True: back again
@@ -265,6 +270,12 @@ class HomeAssistant(Protocol):
 
     async def available_actions(self) -> dict[str, set[str]]: ...
 
+    async def read_action(self, action: str, data: dict[str, Any]) -> Any:
+        """The answer of an action that does nothing but answer, such as the coming prices of a
+        price integration (E8.1). Reading only: nothing is called that Home Assistant does not
+        list as such an action. None when it is not there or gives no answer."""
+        ...
+
     async def energy_preferences(self) -> dict[str, Any]: ...
 
     async def solar_forecast(self) -> dict[datetime, float]:
@@ -362,6 +373,8 @@ class HomeAssistant(Protocol):
         ...
 
     def on_state_change(self, listener: StateListener) -> Subscription: ...
+
+    def on_urgent_change(self, listener: UrgentListener) -> Subscription: ...
 
     def on_registry_change(self, listener: RegistryListener) -> Subscription: ...
 

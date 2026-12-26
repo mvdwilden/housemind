@@ -17,6 +17,7 @@ import logging
 import random
 import re
 import secrets
+import sqlite3
 import time as timer
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
@@ -26,13 +27,20 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import aiohttp
-import yaml
 
 from housemind import __version__
 from housemind.ai.jobs import AIJobs
 from housemind.ai.keystore import KeyStore
 from housemind.ai.lookups import HouseLookups
-from housemind.ai.privacy import Labels, device_facts, is_safe_entity, names_in_rooms
+from housemind.ai.privacy import (
+    Labels,
+    OwnNames,
+    device_facts,
+    is_safe_entity,
+    load_own_names,
+    names_in_rooms,
+    words_of,
+)
 from housemind.ai.providers import OnText
 from housemind.ai.service import AIService, RuleChange
 from housemind.brain import (
@@ -59,7 +67,7 @@ from housemind.brain.conversation import Conversation, Topic
 from housemind.brain.daylight import DaylightBook
 from housemind.brain.days import DayNotes, calendar_kind, day_words
 from housemind.brain.explain import Explainer
-from housemind.brain.filters import PARTS_BY_DOMAIN
+from housemind.brain.filters import PARTS_BY_DOMAIN, part_of
 from housemind.brain.house_knowledge import HouseKnowledge
 from housemind.brain.household import EXPERIMENTAL, Household
 from housemind.brain.icons import Icons
@@ -99,7 +107,14 @@ from housemind.brain.report import domain_of, due, week_key
 from housemind.brain.report import lines as report_lines
 from housemind.brain.rhythm import Rhythm, alarm_sensors, daily_words, next_alarm
 from housemind.brain.room_drawings import RoomDrawings
-from housemind.brain.rules import HouseRule, RuleBook, parse_rule, read_back, rule_text
+from housemind.brain.rules import (
+    HouseRule,
+    RuleBook,
+    not_known,
+    parse_rule,
+    read_back,
+    rule_text,
+)
 from housemind.brain.scenes import (
     Scene,
     SceneSpec,
@@ -113,21 +128,20 @@ from housemind.brain.scenes import (
 )
 from housemind.brain.skills import SkillEngine, load_skill_params, quiet_copy
 from housemind.brain.speech import Speech, speakers, tts_engine
-from housemind.brain.talk import PARTS as VOICE_PARTS
 from housemind.brain.talk import (
     charge_wish,
     find_target,
     normalise,
     part_named,
 )
-from housemind.brain.undo import inverse
+from housemind.brain.undo import UNDO_FOR, before_from, inverse
 from housemind.brain.voice import (
     Phrases,
 )
 from housemind.brain.water import WaterWatch, flow_sensors, meters
 from housemind.core import degrees
 from housemind.core.clock import Clock
-from housemind.core.model import Entity, HouseModel
+from housemind.core.model import Entity, HouseModel, State
 from housemind.energy.country import load_country
 from housemind.energy.integrations import load_integrations
 from housemind.energy.manager import EnergyManager
@@ -135,10 +149,12 @@ from housemind.energy.meter import power
 from housemind.energy.model import EnergySettings
 from housemind.energy.money import per_euro
 from housemind.energy.money import sign as money_sign
+from housemind.energy.price_actions import load_price_actions
 from housemind.energy.prices import load_price_words
 from housemind.energy.setup import energy_words, load_managers
 from housemind.energy.tips import cheapest_block
 from housemind.ha.adapter import (
+    ActionResult,
     HAConfig,
     HALightRhythm,
     HAScript,
@@ -148,6 +164,7 @@ from housemind.ha.adapter import (
     Voice,
 )
 from housemind.ha.integration import FOREVER, IntegrationLink
+from housemind.ha.websocket import line_lost
 from housemind.i18n.catalog import Languages, load_languages
 from housemind.knowledge import updates
 from housemind.knowledge.area_roles import PASSING_ROLES, SLEEPING_ROLES
@@ -156,10 +173,11 @@ from housemind.knowledge.compat import Compatibility, load_compatibility
 from housemind.knowledge.labels import load_label_hints
 from housemind.knowledge.loader import load_catalog
 from housemind.knowledge.matcher import recognise
+from housemind.knowledge.reading import forgiving, left_out, read_yaml
 from housemind.knowledge.roles import EntityRole, entity_role
 from housemind.knowledge.themes import Schemes, load_schemes, signature
-from housemind.memory import snapshots
-from housemind.memory.database import LOGBOOK_DAYS, Database, MigrationError
+from housemind.memory import forgetting, moving, snapshots
+from housemind.memory.database import LOGBOOK_DAYS, Database, MigrationError, why_not
 from housemind.parts.automations import AutomationsPart
 from housemind.parts.daylight import DaylightPart
 from housemind.parts.emergencies import EmergenciesPart
@@ -171,7 +189,7 @@ from housemind.parts.proof import ProofPart
 from housemind.parts.rules_follow import RulesFollowPart
 from housemind.parts.switches import SwitchesPart
 from housemind.parts.testing import Play, Quarter, TestingPart, Try
-from housemind.parts.thinking import LEARN_SHOW, WAKE_SKILLS, Recent, ThinkingPart
+from housemind.parts.thinking import LEARN_SHOW, WAKE_SKILLS, Asked, Recent, ThinkingPart
 from housemind.parts.tidy import TidyPart
 from housemind.parts.understanding import UnderstandingPart
 from housemind.parts.vesta import VestaPart
@@ -194,6 +212,7 @@ from housemind.world.daylight_sense import seed as daylight_from_history
 from housemind.world.house_mode import HouseMode
 from housemind.world.shower import SETTING as SHOWER_SIGHT
 from housemind.world.shower import sight_from
+from housemind.world.weather import sources
 from housemind.world.world import World, WorldState
 
 _LOGGER = logging.getLogger(__name__)
@@ -251,6 +270,18 @@ PART_TOPICS = {
 }
 
 
+def known_zone(name: str) -> str:
+    """The house's time zone, or UTC when this computer does not know it: every hour is then
+    off, but smoke and water are still heard (E16.6)."""
+    try:
+        ZoneInfo(name)
+    except (KeyError, ValueError, OSError):
+        _LOGGER.error("Unknown time zone %s; UTC until Home Assistant gives another", name)
+        return "UTC"
+    return name
+
+
+@forgiving
 def _speech_engines(folders: list[Path], name: str = "speech_engines.yaml") -> dict[str, list[str]]:
     """Which words in a speech engine's id mean in the house or in the cloud (20.19); the same
     for an AI task of Home Assistant (``ai_tasks.yaml``, E12.4)."""
@@ -259,7 +290,7 @@ def _speech_engines(folders: list[Path], name: str = "speech_engines.yaml") -> d
         path = folder / name
         if not path.is_file():
             continue
-        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        raw = read_yaml(path)
         for place in found:
             found[place] += [str(w).lower() for w in raw.get(place, []) or []]
     return found
@@ -332,6 +363,7 @@ class HouseMind(
         self.clock = clock
         self.ha = ha
         self.paths = paths
+        self.usual_paths = paths  # the safe mode leaves the own files out, the next start not
         self.pet_areas = set(pet_areas or ())
         self._default_pets = set(self.pet_areas)  # until an administrator chooses
         self.catalog = Catalog()
@@ -354,6 +386,7 @@ class HouseMind(
         self.knowing = Knowing(self)  # what she knows herself (E10.24, E10.25)
         self.orb = Orb(self)  # one road for every sentence to her (E10.43, B-535)
         self.assist_exposed: set[str] | None = None  # what Assist may control (E10.44)
+        self._own_names = OwnNames()  # integrations where people type the names (E12.9)
         self.library = Library()  # the Help and the manual, for her answers (E10.26, B-94)
         self.news: dict[str, dict[str, dict[str, Any]]] = {}  # what is new, per level (E18.6)
         self.settings_catalog: dict[str, Any] = {}  # where each setting is (E10.25)
@@ -374,11 +407,19 @@ class HouseMind(
         # last one is off, not when the first clears. Unavailable since when.
         self._active: dict[str, Emergency] = {}
         self._lost_since: dict[str, datetime] = {}
+        # The emergency way of their own (parts/emergencies.py): what goes on per sensor, and
+        # what was told last.
+        self._urgent: dict[str, asyncio.Task[Any]] = {}
+        self._urgent_seen: dict[str, State] = {}
+        # What each emergency message said was done, to set right when it was not (E9.8).
+        self._told_done: dict[str, tuple[Emergency, dict[str, Any], list[Decision]]] = {}
         self.world: World | None = None
         self.skills: SkillEngine | None = None
         self.learning: Learning | None = None
         self.proposals = Proposals(self.db)
         self.status = Status()
+        self._moment: str | None = None  # home, away or asleep: what a chosen temperature lasts
+        self._kept_hands: dict[str, Any] = {}  # what people chose, as it is in the memory
         self._reactions_unsaved = False  # reaction times to keep at the next round
         self.area_roles: dict[str, str] = {}
         self.temperatures = Temperatures()  # which sensor measures a room, which a device
@@ -398,6 +439,10 @@ class HouseMind(
         # they gave the gate, and which questions to read the house wait for a next try.
         self.knowledge = HouseKnowledge(self.db)
         self._knowledge_roles: dict[str, str] = {}
+        self._lamp_proof: dict[str, list[str]] = {}  # what proved to be a lamp by its use (E9.3)
+        self._coverings_said: set[str] = set()  # a curtain because a person said so (E3.2)
+        self._opener_covers: set[str] = set()  # covers with the role of a garage door (E9.3)
+        self._detectors_said: dict[str, str] = {}  # a smoke detector for that reason (E9.7)
         self._house_unread: set[str] = set()
         # Where what a decision rests on came from, for Waarom? (E12.2), and deriving from
         # behaviour beside the core, without AI too (E3.13).
@@ -414,6 +459,9 @@ class HouseMind(
         self.security = security.Watch()  # cameras and the alarm (16.2 – 16.6)
         self._orb_timer: asyncio.TimerHandle | None = None
         self.last_not_done: dict[str, Decision] = {}
+        self.waiting_for: dict[str, Asked] = {}  # asked, and not seen to be so yet (E1.8)
+        # A late "no", before what was asked is written down: by the decision's id().
+        self.refused: dict[int, tuple[Decision, ActionResult]] = {}
         self._listeners: list[Listener] = []
         self._action_listeners: list[ActionListener] = []
         # What HouseMind knows changed (code QA 3, punt 11): something decided, learned, set or
@@ -495,6 +543,7 @@ class HouseMind(
         self.self_check: dict[str, Any] = {}
         self.installation: Installation | None = None  # as the Supervisor says (E13.3)
         self._install_read: datetime | None = None
+        self._no_phone_since: datetime | None = None  # nobody can be followed (E3.31)
         self._ticker: asyncio.Task[None] | None = None
         self._side: set[asyncio.Task[Any]] = set()  # work beside the queue of changes (M-31)
         self._tries: dict[int, Try] = {}  # a device tried in Test het huis (E17.5)
@@ -530,12 +579,21 @@ class HouseMind(
         # A heat pump that heats and cools (E7.3): the wish a person set per device, the preset
         # it had before HouseMind chose "away", and what HouseMind itself sent last (its own
         # echo, through a cloud integration, is no person's wish).
-        self._heat_cool: dict[str, dict[str, Any]] = {"wish": {}, "away": {}}
+        self._heat_cool: dict[str, dict[str, Any]] = {"wish": {}, "away": {}, "turned": {}}
+        # What a thermostat stood at when HouseMind changed it, and when.
+        self._hc_before: dict[str, tuple[float, datetime]] = {}
         self._heat_cool_dirty = False
         self._hc_sent: dict[str, tuple[str, Any, datetime]] = {}
         self._calendar_ok = False  # the calendar is read only after an administrator's yes
         # The safe mode (E13.13): the data could not be converted, or is from a newer version.
         self.safe_mode: str | None = None
+        # Start in the safe mode at once, and why (brain/start_over.py: start_safely).
+        self.start_safe: str | None = None
+        self.safe_before: str | None = None  # the safe mode this start came from, and how often
+        self.safe_tries = 0
+        self.started = False  # only then is there something to keep when it stops
+        self.last_try = False  # rather without a part than not at all
+        self.parts_left_out: list[str] = []  # could not start: the rest goes on without it
         # Which speech engines work in the house and which in the cloud (20.19), and where
         # Vesta's voice goes now: checked now and then, shown in the privacy statement.
         self.speech_engines: dict[str, list[str]] = {}
@@ -555,6 +613,7 @@ class HouseMind(
             None
         )
         self._briefing_weather: str | None = None  # the weather source the briefing tells
+        self._weather_read: datetime | None = None  # when that was chosen
 
     # -- lifecycle ----------------------------------------------------------------------
 
@@ -569,10 +628,15 @@ class HouseMind(
         self.room_drawings = RoomDrawings(self.languages)
         self.vesta_phrases = Phrases.load(self.paths.knowledge)
         self.load_schemes()
-        try:
-            await self.db.open()
-        except MigrationError as err:
-            await self._safe_mode(err)
+        if self.start_safe is not None:
+            await self._safe_mode(self.start_safe)
+        else:
+            try:
+                await self.db.open()
+            except (MigrationError, sqlite3.Error, OSError) as err:
+                # A damaged file, a disk that takes nothing: not only a failed update (E13.13).
+                _LOGGER.error("The memory cannot be opened: %s", err)
+                await self._safe_mode(why_not(err))
         self._vesta_name = good_name(await self.setting("vesta_name"))
         # One name, also in Assist (E11.50): a name the administrator once gave the brain for
         # Assist (E10.1) becomes her name, once, if she has none of her own yet.
@@ -587,11 +651,17 @@ class HouseMind(
         self.config = await self.ha.connect()
         self._use_config(self.config)
         self.model = await self.ha.load_model()
+        await self._follow_ids()
         self.names = Names(self.model, load_lexicons(self.paths.knowledge))
         self.settings_catalog = load_settings(list(self.paths.knowledge))
-        await self._load_area_roles()
+        await self._start_part("area_roles", self._load_area_roles, needed=True)
         self.gate = SafetyGate(self.clock, self.ha, self.catalog, self.model, GateState())
+        self.gate.beside = self._beside
+        self.gate.refused_late = lambda decision, result: self._beside(
+            self._refused_late(decision, result), "late-answer"
+        )
         self.emergencies = EmergencyReactions(self.clock, self.catalog, self.model, self.area_roles)
+        self.emergencies.known = self.gate.state
         self.emergencies.not_leak = daily_words(self.languages, "not_leak")
         self.emergencies.fridge = daily_words(self.languages, "fridge")
         self.world = World(
@@ -602,25 +672,9 @@ class HouseMind(
         self.world.camera_dark_words = tuple(daily_words(self.languages, "camera_dark"))
         self.world.status_words = tuple(daily_words(self.languages, "status_light"))
         self.world.load_states(await self.ha.get_states())
-        await self._read_z2m_groups()
-        self._index_groups()
-        country = load_country(
-            [p / "countries" for p in self.paths.knowledge],
-            self.config.country,
-            self.config.currency,
-        )
-        self.energy = EnergyManager(
-            self.db, self.ha, self.clock, country, self.config.time_zone, self.config.country
-        )
-        await self.energy.start(
-            self.model,
-            self.world.states,
-            energy_words(self.languages),
-            load_managers([p / "energy" for p in self.paths.knowledge]),
-            load_price_words([p / "energy" for p in self.paths.knowledge]),
-            load_integrations([p / "energy" for p in self.paths.knowledge]),
-        )
-        self._energy_roles()
+        await self._start_part("z2m_groups", self._read_z2m_groups, needed=True)
+        await self._start_part("groups", self._index_groups, needed=True)
+        await self._start_part("energy", self._start_energy)
         installed = await self.db.get_setting("installed_at")
         if installed is None:
             installed = self.clock.now().isoformat()
@@ -691,12 +745,14 @@ class HouseMind(
         )
         # A lamp on Altijd aan in a bedroom is nobody awake there (E5.31).
         self.world.kept = self.light_levels.kept
+        self.world.is_lamp = self.is_lamp  # a lamp behind a switch is one too (E5.30)
+        self.world.occupancy.is_lamp = self.is_lamp
         self._alarm_sensors = alarm_sensors(self.model, daily_words(self.languages, "alarm"))
-        self._sort_temperatures()
-        self._sort_openings()
+        await self._start_part("temperatures", self._sort_temperatures, needed=True)
+        await self._start_part("openings", self._sort_openings, needed=True)
         self.world.prime(self.clock.now())
-        self._opener_roles()
-        await security.start(self)
+        await self._start_part("opener_roles", self._opener_roles, needed=True)
+        await self._start_part("security", lambda: security.start(self), needed=True)
         self.skills.wake_at = self._wake_at
         self.skills.bed_at = self._bed_at
         self.skills.camera_lit = lambda entity_id: entity_id in self.security.lit
@@ -707,61 +763,60 @@ class HouseMind(
         )
         # The words that make an outside place the entrance, in every language (E5.7).
         self.skills.entrance_words = tuple(daily_words(self.languages, "entrance"))
-        await self._load_heat_cool()
-        await self._load_room_temps()  # Temperaturen per ruimte (E7.2)
+        await self._start_part("heat_cool", self._load_heat_cool, needed=True)
+        # Temperaturen per ruimte (E7.2)
+        await self._start_part("room_temps", self._load_room_temps, needed=True)
         self._day_words = day_words(self.languages)
-        await self._load_days()
-        self.speech.devices = speakers(self.model)
-        self.speech.warn = speakers(self.model, warning=True)  # emergencies only (E10.49)
-        self.speech.tts = tts_engine(self.model, self.world.states)
-        self.speech.voice = await self.voice_for(None, await self.vesta_voice())
-        await self._update_integration()
-        await self._announce_again()
-        configured = self.energy.setup.water if self.energy is not None else []
-        found = meters(self.model, self.world.states, configured)
-        self.water = WaterWatch(found, flow_sensors(self.model, found))
-        self.water.load(await self.db.get_setting("water"))
+        await self._start_part("days", self._load_days, needed=True)
+        await self._start_part("speech", self._start_speech)
+        await self._start_part("link", self._start_link)
+        await self._start_part("water", self._start_water)
         words = ("cooking", "fridge", "appliance", "tv", "power_switch", "not_power_switch")
         self.household = Household(
             self.model, {k: daily_words(self.languages, k) for k in words}, self.skill_params
         )
-        self._cooking_roles()
-        tz = ZoneInfo(self.config.time_zone if self.config else "UTC")
-        now = self.clock.now()
-        self.water.update(self.world.states, now, now.astimezone(tz).date().isoformat())
+        await self._start_part("cooking", self._cooking_roles, needed=True)
         self.scene_specs = load_start_scenes([p / "scenes" for p in self.paths.knowledge])
+        self._own_names = load_own_names(self.paths.knowledge)
         self.speech_engines = _speech_engines(self.paths.knowledge)  # local or cloud (20.19)
         self._ai_task_words = _speech_engines(self.paths.knowledge, "ai_tasks.yaml")  # E12.4
         self._scene_words = scene_words(self.languages, self.scene_specs)
-        await self._load_scenes()
-        await self._load_habit_words()
+        await self._start_part("scenes", self._load_scenes)
+        await self._start_part("habit_words", self._load_habit_words, needed=True)
+        self.gate.state.reachable = self._reachable
         self.gate.state.skill_step = self._skill_step
         self.gate.state.device_step = self._skill_step  # with a device's own step (20.10)
         self.gate.state.inactive = not self.activated
         self.gate.state.house_rule_veto = self._rule_veto
         self.gate.state.kept = self.light_levels.kept  # Altijd aan or Altijd uit (E5.31)
+        self.gate.state.burglary = lambda: security.burglary(self)
         self.skills.hands = self.gate.state.hand_at  # a lamp's own wait counts from a hand
         self.gate.state.part_off = self.part_off  # a part that is off (E4.3)
         self.gate.state.part_of = self._part_of  # a testkwartier is per part (E17.8)
+        self.gate.state.pause_keys = lambda request: part_list.pause_keys(self._part_of(request))
         self.gate.state.conditions = self._start_conditions
-        await self._load_house_settings()
-        await self._apply_label_roles()  # after the settings: a label never undoes 'met rust'
-        await self._load_knowledge()  # after every other role: what AI or a person said (E3.20)
-        await self._restore_house_mode()  # vacation or guests, kept over a restart (E3.40)
-        await self._restore_lamps()  # when bedroom lamps went on, kept over a restart (E3.46)
-        await self._restore_shower_sight()  # which presence sensors see a shower (E3.37)
+        for name, part in (
+            ("settings", self._load_house_settings),
+            ("labels", self._apply_label_roles),  # after them: a label never undoes 'met rust'
+            ("knowledge", self._load_knowledge),  # after every role: what AI or a person said
+            ("house_mode", self._restore_house_mode),  # vacation or guests (E3.40)
+            ("hands", self._restore_hands),  # what people chose themselves (E4.17)
+            ("curtains", self._restore_curtains),  # closed again today is closed (E6.1)
+            ("lamps", self._restore_lamps),  # when bedroom lamps went on (E3.46)
+            ("showers", self._restore_shower_sight),  # which sensors see a shower (E3.37)
+        ):
+            await self._start_part(name, part, needed=True)
         known = self._knowledge_said  # what HouseMind knows of the house, confirmed (E12.2)
         self.explainer = Explainer(self.languages, self.model, self.learning, known=known)
         self.explainer.rooms = self.names  # "de eetkamer" in a question about a stand (E5.16)
         self.vesta_explainer = Explainer(
             self.languages, self.model, self.learning, self.names, known=known
         )
-        await history.load(self)
+        await self._start_part("history", lambda: history.load(self))
         await self.automations.load()
         await self.load_agreed()
-        await self._sync_automations()
-        await self._daylight_start(self.clock.now())
-        await self._test_start()  # a test still open before a restart goes back (B-394)
+        await self._start_part("automations", self._sync_automations, needed=True)
+        await self._start_part("daylight", lambda: self._daylight_start(self.clock.now()))
         secret = await self.db.get_setting("signing_secret")
         if not secret:
             secret = secrets.token_hex(32)
@@ -790,7 +845,7 @@ class HouseMind(
         self._subscriptions.append(self.ha.on_notification_action(self._on_phone_action))
         await self.ai.load()
         self.ai_jobs.start()
-        await self._refresh_labels()
+        await self._start_part("label_words", self._refresh_labels, needed=True)
         self.derive_soon()  # first what behaviour says, without AI (E3.12, E3.13)
         self.read_house_soon()  # shortly after the start, beside the core (E3.12, E12.2)
         paused = await self.db.get_setting("paused_until")
@@ -809,12 +864,19 @@ class HouseMind(
             self.world.daylight = DaylightSense.from_json(
                 await self.db.get_setting("daylight_seen")
             )
+        # Whose phones there are, before HouseMind listens: smoke that begins while it is still
+        # starting reaches them too (E9.7).
+        await self._refresh_people()
         self._subscriptions += [
+            self.ha.on_urgent_change(self._first),
             self.ha.on_state_change(self._on_change),
             self.ha.on_state_change(self._tidy_count),  # what changes most often (B-241)
             self.ha.on_connection(self._on_connection),
             self.ha.on_registry_change(self._on_registry),
         ]
+        # A test still open before a restart goes back (B-394) – now that HouseMind listens, so
+        # it also sees the thermostat at its old temperature again.
+        await self._start_part("test", self._test_start, needed=True)
         await self._caught_up()
         await self._refresh_people()
         # 'Was dat goed?' left the app with the thumbs (B-505): one still open from before the
@@ -823,18 +885,86 @@ class HouseMind(
         for topic in [t for t in self._raised if t.startswith("thumbs:")]:
             await self._resolve(topic)
         self.compatibility = load_compatibility(self.paths.knowledge)
-        await self._self_check()
+        await self._start_part("self_check", self._self_check, needed=True)
         await self._emergencies_now()
         self._refresh_orb()
         if self.learning_allowed and self.history_status.read_at is None:
             self.start_history()  # learning was allowed before the history could be read
         await start_over.maybe_activate(self)
-        if self.safe_mode is not None:
-            await self._tell_safe_mode()
+        self.started = True
+        if self.safe_mode is None and self.safe_before is not None:
+            await self._tell_safe("safe.over")
+            self.safe_before, self.safe_tries = None, 0
+        elif self.safe_mode is not None and self.safe_mode != self.safe_before:
+            await self._tell_safe(f"safe.{self.safe_mode}")  # once, not after every try
+        await self._start_part("left_out", self._tell_left_out, needed=True)
         if autorun:
             self._ticker = asyncio.create_task(self._tick_loop(), name="housemind-tick")
             if self.world is not None and not self.world.daylight.days:
                 self._beside(self.seed_daylight(), "daylight")
+
+    async def _start_part(
+        self, name: str, work: Callable[[], Awaitable[None] | None], needed: bool = False
+    ) -> None:
+        """One part of the start by itself (E16.6). A fault in it costs that part, and an
+        administrator hears which. ``needed``: without it HouseMind would do the wrong thing, so
+        then it is the safe mode – where nothing at all may keep the guard on smoke and water
+        from starting. A line that dropped is no fault: the whole start is tried again first."""
+        try:
+            done = work()
+            if done is not None:
+                await done
+        except Exception as err:
+            again = line_lost(err) and not self.last_try
+            if self.safe_mode is None and (needed or again):
+                raise
+            _LOGGER.exception("HouseMind starts without %s", name)
+            self.parts_left_out.append(name)
+
+    async def _start_energy(self) -> None:
+        assert self.config is not None and self.world is not None
+        folders = [p / "energy" for p in self.paths.knowledge]
+        country = load_country(
+            [p / "countries" for p in self.paths.knowledge],
+            self.config.country,
+            self.config.currency,
+        )
+        energy = EnergyManager(
+            self.db, self.ha, self.clock, country, self.config.time_zone, self.config.country
+        )
+        await energy.start(
+            self.model,
+            self.world.states,
+            energy_words(self.languages),
+            load_managers(folders),
+            load_price_words(folders),
+            load_integrations(folders),
+            load_price_actions(folders),
+        )
+        self.energy = energy
+        self._energy_roles()
+
+    async def _start_speech(self) -> None:
+        assert self.world is not None
+        self.speech.devices = speakers(self.model)
+        self.speech.warn = speakers(self.model, warning=True)  # emergencies only (E10.49)
+        self.speech.tts = tts_engine(self.model, self.world.states)
+        self.speech.voice = await self.voice_for(None, await self.vesta_voice())
+
+    async def _start_link(self) -> None:
+        await self._update_integration()
+        await self._announce_again()
+
+    async def _start_water(self) -> None:
+        assert self.world is not None
+        configured = self.energy.setup.water if self.energy is not None else []
+        found = meters(self.model, self.world.states, configured)
+        water = WaterWatch(found, flow_sensors(self.model, found))
+        water.load(await self.db.get_setting("water"))
+        tz = ZoneInfo(self.config.time_zone if self.config else "UTC")
+        now = self.clock.now()
+        water.update(self.world.states, now, now.astimezone(tz).date().isoformat())
+        self.water = water
 
     async def seed_daylight(self) -> None:
         """What the light sensors saw on the last ten days, from Home Assistant's history
@@ -845,9 +975,7 @@ class HouseMind(
         sensors: dict[str, list[str]] = {}
         for area_id in self.model.areas:
             for sensor in world._lux_sensors(area_id):
-                sensors[sensor] = [
-                    e.entity_id for e in self.model.in_area(area_id) if e.domain == "light"
-                ]
+                sensors[sensor] = world.lamps_in(area_id)
         if not sensors:
             return
         now = self.clock.now()
@@ -868,6 +996,7 @@ class HouseMind(
     def _use_config(self, config: HAConfig) -> None:
         """What Home Assistant says of the house itself; its unit of temperature is the one
         people read and type (E1.11)."""
+        config = replace(config, time_zone=known_zone(config.time_zone))
         self.config = config
         self.languages.unit = config.temperature_unit
         self.languages.weekend = weekend(config.country, self.clock.now().year)
@@ -912,12 +1041,34 @@ class HouseMind(
             self.world.snapshot(self.clock.now()),
         )
 
+    async def _follow_ids(self) -> None:
+        """A device got another id in Home Assistant: what HouseMind keeps moves along, before
+        anything of it is read (E3.7). Then it remembers the ids as they are now."""
+        if self.safe_mode is not None:
+            return
+        before = dict(await self.db.get_setting(moving.IDS) or {})
+        now = moving.ids_of(self.model.entities.values())
+        if ids := moving.moved(before, now):
+            await self.db.move_entities(ids)
+            folder = self.paths.data / "snapshots"
+            await asyncio.to_thread(moving.move_in_files, folder, ids)
+            _LOGGER.info("%s devices have another id in Home Assistant: moved along", len(ids))
+        if (known := {**before, **now}) != before:
+            await self.db.set_setting(moving.IDS, known)
+
     async def stop(self) -> None:
-        if self._reactions_unsaved and self.db is not None:
+        # A start that failed halfway has nothing to keep: what it knows is not read yet, and
+        # writing that down wiped what was learned.
+        if self._reactions_unsaved and self.started:
             try:
                 await self.db.set_setting("reactions", self.status.reactions)
             except Exception:  # a database already closed keeps what it had
                 _LOGGER.debug("Reaction times not kept at stop", exc_info=True)
+        if self.gate is not None and self.safe_mode is None and self.started:
+            try:
+                await self._remember_hands()
+            except Exception:
+                _LOGGER.debug("Choices by hand not kept at stop", exc_info=True)
         # Everything HouseMind set itself on the energy devices goes back first (E8.16).
         try:
             await self.give_back_energy("stopping")
@@ -944,9 +1095,10 @@ class HouseMind(
             with contextlib.suppress(asyncio.CancelledError):
                 await self._recheck_task
         await self._daylight_stop()
-        if self.learning is not None:
+        if self.learning is not None and self.started:
             await self.learning.save()
-        await self.db.set_setting("rhythm", self.rhythm.to_json())
+        if self.started:
+            await self.db.set_setting("rhythm", self.rhythm.to_json())
         await self.ai_jobs.stop()  # never waits for an AI that does not answer (E12.2)
         await self.ai.close()
         await self.ha.close()
@@ -1108,6 +1260,59 @@ class HouseMind(
                 continue
         self._kept_lamps = {k: v.isoformat() for k, v in self.world.lamps_on_since.items()}
 
+    async def _remember_hands(self) -> None:
+        """What people chose themselves and until when HouseMind keeps off it (E4.17): an update
+        or a restart in between must not turn a thermostat or a curtain back (audit P2-07)."""
+        assert self.gate is not None
+        state, now = self.gate.state, self.clock.now()
+        kept = {
+            entity_id: {
+                "until": until.isoformat(),
+                "at": state.hand_at.get(entity_id, now).isoformat(),
+                "left": entity_id in state.released,
+                "come_in": entity_id in state.come_in,
+            }
+            for entity_id, until in state.people_win_until.items()
+            if now < until and entity_id in self.model.entities
+        }
+        if kept != self._kept_hands:
+            self._kept_hands = kept
+            await self.db.set_setting("hands", kept)
+
+    async def _restore_hands(self) -> None:
+        assert self.gate is not None
+        state, now = self.gate.state, self.clock.now()
+        raw = await self.db.get_setting("hands")
+        for entity_id, one in (raw if isinstance(raw, dict) else {}).items():
+            try:
+                until, at = (datetime.fromisoformat(str(one[k])) for k in ("until", "at"))
+                over = now >= until
+            except (KeyError, TypeError, ValueError):
+                continue
+            if over or entity_id not in self.model.entities:
+                continue
+            state.people_win_until[entity_id], state.hand_at[entity_id] = until, at
+            if one.get("left"):
+                state.released.add(entity_id)
+            if one.get("come_in"):
+                state.come_in.add(entity_id)
+
+    async def _restore_curtains(self) -> None:
+        """What HouseMind did or asked with the curtains today, from its own decisions: it does
+        that once a day, so curtains someone closed again stay closed after an update (E6.1)."""
+        assert self.skills is not None and self.world is not None
+        now = self.clock.now()
+        local = now.astimezone(self.world.tz)
+        midnight = local.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(now.tzinfo)
+        for row in await self.db.fetchall(
+            "SELECT trace FROM decisions WHERE at >= ? AND entity_id LIKE 'cover.%' "
+            "AND outcome IN ('executed', 'proposed')",
+            (midnight.isoformat(),),
+        ):
+            with contextlib.suppress(ValueError, AttributeError):  # one damaged line is skipped
+                trace = json.loads(str(row["trace"]))
+                self.skills.did_today(str(trace.get("skill")), str(trace.get("area")), local.date())
+
     async def _remember_shower_sight(self) -> None:
         """Whether the presence sensor of each bathroom sees someone under the shower, as the
         showers showed it (E3.37): kept, so it is not learned again after a restart."""
@@ -1163,9 +1368,9 @@ class HouseMind(
             )
             decision = await self.gate.submit(request)
             await self._record(decision)
-            if decision.executed and step.action == "light.turn_on":
+            if decision.executed and step.action.endswith(".turn_on"):
                 self._lived_in_lit.add(step.entity_id)
-            elif step.action == "light.turn_off":
+            elif step.action.endswith(".turn_off"):
                 self._lived_in_lit.discard(step.entity_id)
             self.status.thoughts.append(decision)  # in Logboek as looking lived-in
             del self.status.thoughts[:-100]
@@ -1186,6 +1391,8 @@ class HouseMind(
                 return False
             if any(self.light_levels.kept(e) is not None for e in whole):
                 return False  # Altijd aan or Altijd uit (E5.31)
+            if self._rhythm_skill(area_id) is None:
+                return False  # no light rule of this room is HouseMind's own on Autonomous
             return all(
                 caps.get(key, Step.AUTONOMOUS) is Step.AUTONOMOUS
                 for key in ("light", f"area:{area_id}", *whole)
@@ -1193,7 +1400,7 @@ class HouseMind(
 
         rooms: dict[str, list[str]] = {}
         for entity in self.model.entities.values():
-            if entity.domain != "light" or entity.entity_id in self.model.groups:
+            if entity.entity_id in self.model.groups or not self.is_lamp(entity.entity_id):
                 continue
             # Through the group that steers it, once; nothing left alone (E3.29).
             unit = self.model.unit(entity.entity_id)
@@ -1218,25 +1425,46 @@ class HouseMind(
         except Exception:
             _LOGGER.debug("Could not see which speech engines Vesta uses", exc_info=True)
 
-    async def _safe_mode(self, err: MigrationError) -> None:
-        """After a failed update (E13.13): the old data is back and stays untouched; HouseMind
-        runs on an empty scratch memory where only the emergency reactions work."""
-        _LOGGER.error("Safe mode: %s", err)
-        self.safe_mode = err.reason
+    async def _safe_mode(self, reason: str) -> None:
+        """After a failed update (E13.13), or when HouseMind cannot start as usual (E16.6): the
+        old data stays untouched; HouseMind runs on an empty scratch memory where only the
+        emergency reactions work."""
+        _LOGGER.error("Safe mode: %s", reason)
+        self.safe_mode = reason
         await self.db.open_scratch(self.paths.data / "safe-mode.db")
 
-    async def _tell_safe_mode(self) -> None:
-        """The administrators hear it in Home Assistant: in its notification panel and on
-        their phones (E13.13)."""
+    async def _tell_safe(self, key: str) -> None:
+        """The safe mode began, or is over: the administrators hear it in Home Assistant, in
+        its notification panel and on their phones (E13.13)."""
         lang = self._language()
         t = self.languages.text
-        title = t(lang, "safe.title")
-        message = t(lang, f"safe.{self.safe_mode}")
+        title = t(lang, "safe.title_over" if key == "safe.over" else "safe.title")
+        message = t(lang, key)
         await self.ha.notify("notify.persistent_notification", title, message, None)
         for person in self._people:
             if person.is_admin:
                 for service in person.notify_services:
                     await self.ha.notify(service, title, message, None)
+
+    async def _tell_left_out(self) -> None:
+        """The files of their own that HouseMind could not read, and the house rules that no
+        longer protect: the administrators hear it, and it goes by itself once it is right."""
+        assert self.world is not None
+        snapshot = self.world.snapshot(self.clock.now())
+        found: dict[str, tuple[str, dict[str, Any]]] = {}
+        for path, why in left_out(self.paths.knowledge[1:]).items():
+            root = next(f for f in self.paths.knowledge[1:] if path.is_relative_to(f))
+            name = str(path.relative_to(root))
+            found[f"left_out:file:{name}"] = ("notify.left_out.file", {"name": name, "why": why})
+        for said in self.rules.unreadable if self.rules is not None else ():
+            found[f"left_out:rule:{said}"] = ("notify.left_out.rule", {"rule": said})
+        for part in self.parts_left_out:
+            found[f"left_out:part:{part}"] = (f"notify.left_out.part_{part}", {})
+        for topic in [t for t in self._raised if t.startswith("left_out:") and t not in found]:
+            await self._resolve(topic)
+        for topic, (key, params) in found.items():
+            if topic not in self._raised:
+                await self._raise(Kind.IMPORTANT, topic, key, params, snapshot, concerns="admins")
 
     def _calendars(self) -> list[str]:
         """The calendars HouseMind may read: none without an administrator's yes (20.19)."""
@@ -1306,8 +1534,9 @@ class HouseMind(
         part = self.skill_params.get(request.skill or "", {}).get("domain")
         if part:
             return str(part)
-        domain = request.entity_id.split(".", 1)[0]
-        return next((p for p, ha in DOMAINS.items() if domain in ha), None)
+        roles = self.gate.state.roles if self.gate is not None else {}
+        found = part_of(request.entity_id, roles)  # also a lamp, a fan or a heater on a switch
+        return found if found in part_list.PLAIN else None
 
     # -- the weekly house report (E11.41) -------------------------------------------------
 
@@ -1497,7 +1726,7 @@ class HouseMind(
         if scene is None:
             return {"ok": False}
         now = self.clock.now()
-        done = 0
+        done = failed = 0
         for entity_id, (action, data) in scene.steps.items():
             state = self.world.states.get(entity_id)
             if state is not None and (
@@ -1519,11 +1748,12 @@ class HouseMind(
             decision = await self.gate.submit(request)
             await self._record(decision)
             done += int(decision.executed)
+            failed += int(not decision.executed)
         key = f"{area_id}|{scene.id}"
         self._scene_uses[key] = self._scene_uses.get(key, 0) + 1
         await self.db.set_setting("scene_uses", self._scene_uses)
         await self._notify()
-        return {"ok": True, "done": done}
+        return {"ok": True, "done": done, "failed": failed}
 
     async def save_scene(self, area_id: str, name: str) -> Scene | None:
         """ "Remember this": how the room looks now becomes a moment of its own."""
@@ -1572,6 +1802,21 @@ class HouseMind(
         return None
 
     # -- maintenance and reminders (domain 16) -------------------------------------------
+
+    async def _device_dangers(self, snapshot: WorldState) -> None:
+        """A device that says itself it is too hot, overloaded or has too much voltage or current
+        for two minutes (E9.29): looked at every round, not once a quarter of an hour."""
+        assert self.world is not None
+        words = daily_words(self.languages, "fault_danger")
+        for finding in problems(self.model, self.world.states, snapshot.now, words):
+            if finding.kind == "problem_danger" and finding.topic not in self._raised:
+                await self._raise(
+                    Kind.IMPORTANT,
+                    finding.topic,
+                    f"notify.maintenance.{finding.kind}",
+                    {"device": finding.device, "value": finding.value},
+                    snapshot,
+                )
 
     async def _maintenance(self, snapshot: WorldState) -> None:
         """Batteries, devices that went silent, filters and the bins – a word, never an act."""
@@ -1725,11 +1970,11 @@ class HouseMind(
         if not open_now:
             return False
         now = snapshot.now
-        raining = rain.raining_now(states)
+        raining = rain.raining_now(states, self._briefing_weather)
         if not raining:
             if self._hourly is None or now - self._hourly[0] >= timedelta(minutes=30):
                 hours: list[dict[str, Any]] = []
-                for weather in sorted(e for e in states if e.startswith("weather.")):
+                for weather in sources(states, self._briefing_weather):
                     hours = await self.ha.hourly_forecast(weather)
                     if hours:
                         break
@@ -1891,6 +2136,21 @@ class HouseMind(
         )
         return "installed"
 
+    def _every_name(self) -> list[str]:
+        """Everything in this house that bears a name someone gave: none of it goes into the
+        diagnostics package (E15.4, E18.15)."""
+        names = [n for a in self.model.areas.values() for n in (a.name, a.id, *a.aliases)]
+        names += [n for f in self.model.floors.values() for n in (f.name, f.id)]
+        names += [d.name for d in self.model.devices.values()]
+        names += [
+            e.name for e in self.model.entities.values() if self._own_names.named(self.model, e)
+        ]
+        names += [name for name, _ in self.ai.labels.people]  # also the parts of a name
+        names += [p.name for p in self._people if p.name]
+        for folder in self.paths.knowledge[1:]:  # what someone called a file of their own
+            names += [path.stem for path in folder.rglob("*") if path.is_file()]
+        return names
+
     async def diagnostics(self) -> dict[str, Any]:
         """The diagnostics package (E18.15): counts and versions, anonymised logs."""
         domains: dict[str, int] = {}
@@ -1901,15 +2161,10 @@ class HouseMind(
         if self.learning is not None:
             for step in self.learning.steps.values():
                 steps[step.name.lower()] = steps.get(step.name.lower(), 0) + 1
-        names = [a.name for a in self.model.areas.values()]
-        names += [d.name for d in self.model.devices.values()]
-        names += [p.name for p in self._people if p.name]
-        if self.world is not None:
-            names += [
-                str(s.attributes.get("friendly_name") or "")
-                for e, s in self.world.states.items()
-                if e.startswith("person.")
-            ]
+        titles: list[str] = []
+        with contextlib.suppress(Exception):  # Home Assistant away: the package still comes
+            titles = [entry.title for entry in await self.ha.config_entries()]
+        names = [*self._every_name(), *titles]
         states = self.world.states if self.world else {}
         persons = sum(1 for e in states if e.startswith("person."))
         # Open messages per kind and subject ("automation", "proposal" …) with the oldest
@@ -2287,13 +2542,15 @@ class HouseMind(
             today = day_type(local.date(), country)
             if snapshot.day_type.value == "deviant" and local.date() == snapshot.local.date():
                 today = snapshot.day_type
+            before = (self.rhythm.away_from, self.rhythm.asleep_from)
             learned = self._learns_now() and self.rhythm.record(
                 self._last_mode, mode, local, today, tomorrow
             )
             # The last vacation and guests (E3.41): after the yes to learning, also while the
             # house is on vacation or has guests – that is when they begin.
             marked = self.learning_allowed and self.rhythm.mark(self._last_mode, mode, local)
-            if learned or marked:
+            went = before != (self.rhythm.away_from, self.rhythm.asleep_from)
+            if learned or marked or went:  # also since when, for a restart in between
                 await self.db.set_setting("rhythm", self.rhythm.to_json())
             if (
                 self._last_mode is HouseMode.SLEEP
@@ -2373,7 +2630,7 @@ class HouseMind(
     def understand_rule(self, text: str, language: str) -> dict[str, Any]:
         lang = self.languages.resolve(language)
         rule = parse_rule(text, lang, self.languages, self.model)
-        if rule is None:
+        if rule is None or not_known(text, rule, lang, self.languages, self.model):
             return {"ok": False, "message": self.languages.text(lang, "rules.not_understood")}
         return {
             "ok": True,
@@ -2430,6 +2687,27 @@ class HouseMind(
         for rule_id in replace_ids or []:
             await self.rules.remove(self.db, rule_id)
         return await self.rules.add(self.db, rule, user_id, self.clock.now())
+
+    def rules_touched(self, made: dict[str, Any]) -> list[HouseRule]:
+        """Every house rule a yes makes or takes away: the new one, what stays beside it and
+        what it replaces."""
+        gone = {*made.get("conflicts", []), *made.get("replaces", [])}
+        old = [rule for rule in self.rules.rules if rule.id in gone]
+        return [made["rule"], *made.get("also", []), *old]
+
+    async def rule_refused(self, user_id: str | None, made: dict[str, Any] | None) -> str | None:
+        """Why this person may not make this house rule (E4.31), as a text key; None: they may.
+        HouseMind has to know who it is, from level Betrokken; for a room, a kind of device or
+        the whole house only an administrator – also through Home Assistant (E15.9). ``made``
+        None: before the rule is understood."""
+        if user_id is None:
+            return "talk.rule_where"
+        if await self.person_level(user_id) < 3:
+            return "talk.rule_level"
+        wide = made is not None and any(
+            rule.scope_type != "entity" for rule in self.rules_touched(made)
+        )
+        return "rules.admin_scope" if wide and not await self.admin_user(user_id) else None
 
     async def keep_rule(self, pending: dict[str, Any], user_id: str | None) -> str:
         """A yes to a house rule read back (E4.30): it is saved, and a changed rule replaces
@@ -2936,25 +3214,29 @@ class HouseMind(
         row = await self.db.fetchone("SELECT 1 FROM people WHERE user_id = ?", (user_id,))
         if row is None:
             return False
-        for sql in (
-            "DELETE FROM people WHERE user_id = ?",
-            "DELETE FROM conversations WHERE user_id = ?",
-            "DELETE FROM vesta_said WHERE user_id = ?",
-            "DELETE FROM presence_history WHERE user_id = ?",
-            "UPDATE proposals SET answered_by = NULL WHERE answered_by = ?",
-            "UPDATE house_rules SET created_by = NULL WHERE created_by = ?",
-            # The thumbs from before they left the app (B-505): kept until they age out, no
-            # longer theirs.
-            "UPDATE thumbs SET user_id = NULL WHERE user_id = ?",
-            "UPDATE naming_changes SET user_id = NULL WHERE user_id = ?",
-            "UPDATE naming_changes SET back_by = NULL WHERE back_by = ?",
-        ):
-            await self.db.execute(sql, (user_id,))
-        await self.db.execute("DELETE FROM notifications WHERE concerns = ?", (f"user:{user_id}",))
+        care = CareSettings.from_json(await self.db.get_setting("care"))
+        await self.db.transaction(lambda conn: forgetting.forget(conn, user_id))
+        await self.db.checkpoint()  # and out of the file, not only out of sight
+        await asyncio.to_thread(forgetting.forget_in_copies, self.db.path.parent, user_id)
+        ai = self.ai.config
+        ai.consent_by = None if ai.consent_by == user_id else ai.consent_by
+        ai.images_by = None if ai.images_by == user_id else ai.images_by
         if self.router is not None:
             tz = ZoneInfo(self.config.time_zone if self.config else "UTC")
             await self.router.forget(user_id, self.clock.now().astimezone(tz))
         await self._refresh_people()
+        await self._load_house_settings()
+        if care is not None and care.contact == user_id and self.world is not None:
+            # Whom a message of care goes to is gone: nobody would hear it (E9.24).
+            await self.db.set_setting("care", None)
+            await self._raise(
+                Kind.IMPORTANT,
+                "care_contact_gone",
+                "notify.care.contact_gone",
+                {},
+                self.world.snapshot(self.clock.now()),
+                concerns="admins",
+            )
         await self._notify()
         return True
 
@@ -3040,6 +3322,10 @@ class HouseMind(
         await self.learning.reload()
         self.rhythm = Rhythm.from_json(await self.db.get_setting("rhythm"))
         await history.load(self)
+        await self.knowledge.load()  # what people answered about the house (E3.20)
+        self._sort_temperatures()
+        self._sort_openings()
+        self._apply_knowledge()
         await self._notify()
         return True
 
@@ -3246,9 +3532,10 @@ class HouseMind(
                 continue
             await self._resolve(f"proposal:{other.id}")
             if approved and not other.facts.get("planned_for"):
-                await self._record(
-                    await self.gate.submit(other.request(Layer.PERSON_ANSWER, now, user_id))
-                )
+                also = await self.gate.submit(other.request(Layer.PERSON_ANSWER, now, user_id))
+                await self._record(also)
+                if not also.executed:
+                    result["partly"] = True  # never "Gedaan." for what did not happen (P2-42)
         if answer in (Answer.ALWAYS, Answer.NEVER):
             result["suggest_rule"] = True  # becomes a house rule after confirmation (E4.30)
         await self._notify()
@@ -3257,10 +3544,10 @@ class HouseMind(
     async def undo(self, decision_id: int, user_id: str | None) -> dict[str, Any]:
         """Put a device back as it was (E4.22). Counts as a correction for learning."""
         assert self.gate is not None and self.learning is not None
-        recent = self.recent.get(decision_id)
+        now = self.clock.now()
+        recent = self.recent.get(decision_id) or await self._done_before(decision_id, now)
         if recent is None or recent.undone or not recent.decision.executed:
             return {"ok": False, "reason": "cannot_undo"}
-        now = self.clock.now()
         request = (
             inverse(recent.decision.request, recent.previous, now, user_id)
             if recent.previous is not None
@@ -3273,6 +3560,10 @@ class HouseMind(
         if not decision.executed:
             return {"ok": False, "reason": decision.reason}
         recent.undone = True
+        await self.db.execute(
+            "UPDATE decisions SET trace = json_set(trace, '$.undone', json('true')) WHERE id = ?",
+            (decision_id,),
+        )
         original = recent.decision.request
         entity = self.model.entities.get(original.entity_id)
         if entity is not None:
@@ -3280,12 +3571,24 @@ class HouseMind(
             hours = kind.people_win_max_hours if kind is not None else 2
             self.gate.state.people_win_until[entity.entity_id] = now + timedelta(hours=hours)
             self.gate.state.hand_at[entity.entity_id] = now
-        if original.skill and original.area_id and self.learning_allowed:
+        tested = bool(original.facts.get("test"))  # a test counts for nothing (E17.10)
+        if original.skill and original.area_id and self.learning_allowed and not tested:
             context = str(original.facts.get("context", ""))
             self.learning.corrected(original.skill, original.area_id, context, now)  # 20.9
             await self._store_correction(now, original.skill, original.area_id, original.entity_id)
         await self._notify()
         return {"ok": True}
+
+    async def _done_before(self, decision_id: int, now: datetime) -> Recent | None:
+        """A change the brain no longer has in memory – only its last fifty, none after a
+        restart: from the database, for a day (E4.22)."""
+        decision = await self.stored_decision(decision_id)
+        if decision is None or now - decision.at > UNDO_FOR:
+            return None
+        row = await self.db.fetchone("SELECT trace FROM decisions WHERE id = ?", (decision_id,))
+        trace = json.loads(row["trace"] or "{}") if row is not None else {}
+        was = before_from(trace.get("was"), decision.request.entity_id, decision.at)
+        return Recent(decision_id, decision, was, bool(trace.get("undone")))
 
     def why(self, decision_id: int, level: int, language: str, plain: bool = False) -> list[str]:
         recent = self.recent.get(decision_id)
@@ -3332,10 +3635,10 @@ class HouseMind(
             for key, value in caps.items()
             if value in STEP_NAMES and key not in ha_domains  # those come from the parts now
         }
-        for part, domains in part_list.HA_DOMAINS.items():
-            if self.parts.get(part) in ("observe", "propose"):
-                for domain in domains:
-                    self.gate.state.admin_max_step[domain] = STEP_NAMES[self.parts[part]]
+        for part, state in self.parts.items():
+            if state in ("observe", "propose"):  # every part, whatever its devices are (E4.3)
+                for key in (f"part:{part}", *part_list.HA_DOMAINS.get(part, ())):
+                    self.gate.state.admin_max_step[key] = STEP_NAMES[state]
         if await self.db.get_setting("given_back", False):
             # E13.19: everything back to Observe; emergency reactions keep working.
             for domain in {e.domain for e in self.model.entities.values()}:
@@ -3806,7 +4109,7 @@ class HouseMind(
         that was – and "Dat weet ik niet" when she tried or stopped nothing there (M-14)."""
         t = self.languages.text
         entity_id, area_id = find_target(text, self.model)
-        domains = VOICE_PARTS.get(part_named(text, lang, self.languages) or "", ())
+        domains = part_list.kinds(part_named(text, lang, self.languages))
         if entity_id is None:
             candidates = [
                 (d.at, e)
@@ -3924,7 +4227,14 @@ class HouseMind(
                 if e.startswith("person.")
             ]
         people = [u.name for u in users] + others  # every name stays home (E15.4)
-        self.ai.labels = Labels.build(self.model, self.area_roles, people)
+        self.ai.labels = Labels.build(
+            self.model,
+            self.area_roles,
+            people,
+            words_of(self.languages),
+            tuple(daily_words(self.languages, "street_ends")),
+            self._own_names,
+        )
         brands = {
             d.id: {w.lower() for w in f"{d.manufacturer or ''} {d.model or ''}".split() if w}
             for d in self.model.devices.values()
@@ -4262,20 +4572,32 @@ class HouseMind(
     async def pause_domain(
         self, domain: str, minutes: int | None, who: str | None = None, admin: bool = True
     ) -> int | None:
-        """Pause one domain (lighting, covers, climate …), E4.33. Emergencies keep working. The
-        same hour for anyone who is not an administrator."""
+        """Pause one kind of device (light, cover, climate …), E4.33."""
+        return await self._pause_these((domain,), minutes, who, admin)
+
+    async def pause_part(
+        self, part: str, minutes: int | None, who: str | None = None, admin: bool = True
+    ) -> int | None:
+        """Pause one part (E4.33): any of them, not only lamps, curtains and heating."""
+        return await self._pause_these(part_list.pause_keys(part), minutes, who, admin)
+
+    async def _pause_these(
+        self, domains: tuple[str, ...], minutes: int | None, who: str | None, admin: bool
+    ) -> int | None:
+        """Emergencies keep working. The same hour for anyone who is not an administrator."""
         assert self.gate is not None
         minutes = self._pause_allowed(minutes, admin)
         until = self._pause_until(minutes)
-        if until is None:
-            self.gate.state.paused_domains.pop(domain, None)
-        else:
-            self.gate.state.paused_domains[domain] = until
+        for domain in domains:
+            if until is None:
+                self.gate.state.paused_domains.pop(domain, None)
+            else:
+                self.gate.state.paused_domains[domain] = until
         await self.db.set_setting(
             "paused_domains",
             {d: u.isoformat() for d, u in self.gate.state.paused_domains.items()},
         )
-        await self._log_pause(domain, until, who, admin)
+        await self._log_pause(domains[0], until, who, admin)
         await self._notify()
         return minutes
 

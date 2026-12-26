@@ -222,11 +222,10 @@
   .levels { display: flex; flex-direction: column; gap: 6px; }
   .level { text-align: left; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--raised); cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-height: 48px; }
   .level[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-  .row button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
   .level span { color: var(--muted); font-size: calc(14px * var(--text-scale)); }
   .row { display: flex; gap: 8px; }
   .nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
-  .row button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); outline: none; }
+  .row button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .row button { flex: 1; }
   button { min-height: 48px; padding: 0 18px; border-radius: 24px; border: 1px solid var(--line); background: var(--raised); cursor: pointer; font-weight: 500; }
   .primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }

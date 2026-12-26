@@ -17,10 +17,13 @@ __all__ = [
     "CORE",
     "EXPERIMENTAL",
     "HA_DOMAINS",
+    "PLAIN",
     "STATES",
     "default",
     "from_before",
+    "kinds",
     "merged",
+    "pause_keys",
 ]
 
 STATES = ("off", "observe", "propose", "autonomous")
@@ -28,6 +31,31 @@ CORE = ("lighting", "covers", "climate", "air", "water", "energy")
 ALL = CORE + EXPERIMENTAL
 # The Home Assistant domains of the parts HouseMind always limited per domain (E4.1).
 HA_DOMAINS = {"lighting": ("light",), "covers": ("cover",), "climate": ("climate",)}
+# The parts a device belongs to by what it is, also when no skill asked (E4.3).
+PLAIN = ("lighting", "covers", "climate", "air", "water")
+
+
+# Under which names a pause of a part is kept (E4.33): Home Assistant's kinds of its devices,
+# and the part itself for what they do not say, such as an extractor on a switch.
+_PAUSED = {
+    "lighting": ("light",),
+    "covers": ("cover",),
+    "climate": ("climate", "water_heater"),
+    "air": ("air", "fan", "humidifier"),
+    "media": ("media", "media_player"),
+    "cleaning": ("cleaning", "vacuum"),
+    "garden": ("garden", "lawn_mower"),
+}
+
+
+def pause_keys(part: str | None) -> tuple[str, ...]:
+    return _PAUSED.get(part, (part,)) if part else ()
+
+
+def kinds(part: str | None) -> tuple[str, ...]:
+    """Home Assistant's kinds of a part's devices; none where the part has no kind of its own
+    (energy, water)."""
+    return tuple(k for k in _PAUSED.get(part or "", ()) if k != part or k == "climate")
 
 
 def default(part: str) -> str:

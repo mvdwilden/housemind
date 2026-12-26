@@ -128,20 +128,25 @@ async def test_laat_zo_is_not_asked_again(tmp_path: Path) -> None:
 
 
 async def test_what_is_broken_needs_no_better_name(tmp_path: Path) -> None:
-    """A thing Check-up already calls double or gone is not in the list too."""
+    """A thing Check-up already calls double or gone is not in the list too – also not when it is
+    on one card with others of its integration."""
     clock = SimulatedClock(NOON)
     house = load_demo_house("extended", clock, "nl")
+    gone, code = "switch.old_freezer", "SW_0x00158d0001"
+    devices = house.ha.model.devices
+    devices[gone] = replace(devices[gone], name=code)
+    house.ha.model.entities[gone] = replace(house.ha.model.entities[gone], name=code)
     hm = HouseMind(clock, house.ha, Paths([ROOT / "knowledge"], tmp_path), set(house.pet_areas))
     await hm.start(autorun=False)
-    double = "sensor.garage_door_openings_2"
     await hm.naming_load()
-    assert double in {p.entity_id for p in hm.naming_look()}
+    assert gone in {p.entity_id for p in await hm.naming_look()}
     await clock.advance(16 * 60)
     hm._last_review = None
     await hm.tick()
     await hm.settled()
-    assert f"duplicate:{double}" in {f.key for f in hm.tidy_findings}
-    assert double not in {p.entity_id for p in hm.naming_look()}
+    card = next(f for f in hm.tidy_findings if f.kind == "not_provided_group")
+    assert gone in card.follows
+    assert gone not in {p.entity_id for p in await hm.naming_look()}
     await hm.stop()
 
 

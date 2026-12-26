@@ -10,6 +10,7 @@ curtains now teaches the row.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -172,6 +173,32 @@ async def test_people_win_closed_again_stays_closed_today(tmp_path: Path) -> Non
     await ha.simulate(CURTAIN, "closed", by=Source.PERSON)
     await _until(hm, clock, clock.now() + timedelta(minutes=30))
     assert _state(ha) == "closed"
+
+
+async def test_closed_again_stays_closed_after_an_update_the_same_morning(tmp_path: Path) -> None:
+    """HouseMind opened them, someone closed them, and then HouseMind started again, as after an
+    update: they stay closed that day (E6.1). The next morning is a new one."""
+    hm, clock, ha = await _start(tmp_path, bed=True)
+    await _night(hm, clock, ha, BED)
+    await _wake_house(hm, clock, ha, DAWN)
+    await ha.simulate(BED, "off")
+    await _until(hm, clock, LIGHT.replace(tzinfo=clock.now().tzinfo))
+    assert _state(ha) == "open"
+    await ha.simulate(CURTAIN, "closed", by=Source.PERSON)
+    await hm.settled()
+    await hm.stop()
+    again = HouseMind(clock, ha, hm.paths, set())
+    await again.start(autorun=False)
+    assert again.gate is not None
+    again.gate.state.people_win_until.clear()  # also when their own choice is over
+    await _until(again, clock, clock.now() + timedelta(minutes=30))
+    assert _state(ha) == "closed"
+    skills = again.skills
+    assert skills is not None and again.world is not None
+    today = again.world.look(clock.now())
+    tomorrow = replace(today, local=today.local + timedelta(days=1))
+    assert not skills._done("wake-open:bedroom", tomorrow)
+    await again.stop()
 
 
 async def test_an_automation_opening_bedroom_curtains_teaches_the_row(tmp_path: Path) -> None:

@@ -51,12 +51,11 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from housemind.core.model import Entity, HouseModel, Source, daypart
 from housemind.ha.adapter import HAAutomation, HAFlip, HAStep, HATrigger
 from housemind.knowledge.catalog import Catalog
 from housemind.knowledge.matcher import recognise
+from housemind.knowledge.reading import forgiving, read_yaml
 from housemind.memory.database import Database
 
 TURN_OFF = "automation.turn_off"
@@ -182,6 +181,12 @@ class Reading:
     # The lamps it switches on for people coming in, per room (E5.30): (area, lamp) – also a
     # switch or plug that powers a lamp.
     lit: frozenset[tuple[str, str]] = frozenset()
+    # A person may start it, but not only: a button besides a motion sensor, or a start
+    # HouseMind cannot place. Off by itself, someone would stand at a dead button (E4.20).
+    maybe_hand: bool = False
+    # What it does, HouseMind does at the same moment: its triggers teach the rules, and nothing
+    # but light, presence and people must be so. Else the administrators hear that too (E4.26).
+    same_moment: bool = False
 
     @property
     def entity_id(self) -> str:
@@ -199,12 +204,18 @@ class HandWords:
     domains: set[str] = field(default_factory=set)  # a switch or button in Home Assistant
     does: set[str] = field(default_factory=set)  # what a press may operate
     along: set[str] = field(default_factory=set)  # what may come along: a message
+    tapped: set[str] = field(default_factory=set)  # other triggers that are a press: a tag
+    spoken: set[str] = field(default_factory=set)  # … or a person's word
+    ends: set[str] = field(default_factory=set)  # the last word of what tells of a press
+    known: set[str] = field(default_factory=set)  # triggers that are surely no person's act
+    known_kinds: set[str] = field(default_factory=set)  # the same: "motion" of "motion.detected"
     # A danger or bad weather in a sensor's name (E3.52), in every language: no trigger of these
     # is everyday life.
     hazard: set[str] = field(default_factory=set)
     storm: set[str] = field(default_factory=set)
 
 
+@forgiving
 def load_hand_words(directories: Iterable[Path]) -> HandWords:
     """The words of every knowledge folder together (a house may add its own)."""
     words = HandWords()
@@ -212,7 +223,7 @@ def load_hand_words(directories: Iterable[Path]) -> HandWords:
         path = directory / "hand.yaml"
         if not path.is_file():
             continue
-        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        raw = read_yaml(path)
         events = raw.get("events") or {}
         words.app.update(str(e) for e in events.get("app") or ())
         words.buttons.update(str(e) for e in events.get("button") or ())
@@ -221,6 +232,12 @@ def load_hand_words(directories: Iterable[Path]) -> HandWords:
         words.domains.update(str(d) for d in raw.get("domains") or ())
         words.does.update(str(d) for d in raw.get("does") or ())
         words.along.update(str(d) for d in raw.get("along") or ())
+        platforms = raw.get("platforms") or {}
+        words.tapped.update(str(p) for p in platforms.get("button") or ())
+        words.spoken.update(str(p) for p in platforms.get("app") or ())
+        words.ends.update(str(w).lower() for w in raw.get("ends") or ())
+        words.known.update(str(p) for p in raw.get("known") or ())
+        words.known_kinds.update(str(k) for k in raw.get("known_kinds") or ())
     return words
 
 
@@ -404,20 +421,66 @@ def trigger_areas(
     return areas
 
 
+def _tells_a_press(name: str, words: HandWords) -> bool:
+    """What a button's own name ends with ("…_action"), of an event, a topic or a sensor – and
+    nothing of a sensor that has actions of its own."""
+    said = [w for w in re.split(r"[^a-z0-9]+", name.lower()) if w]
+    return bool(said) and said[-1] in words.ends and not set(said) & words.not_words
+
+
+def _placed(trigger: HATrigger, words: HandWords) -> bool:
+    """HouseMind knows what starts this: a time, the sun, a sensor, a device. A remote whose
+    press it does not recognise is none of these."""
+    family, _, what = trigger.platform.partition(".")
+    if what:  # "motion.detected", "light.turned_on": of a kind of entity, also of a whole room
+        return family in words.known_kinds or bool(trigger.entity_ids)
+    return family in words.known and (family != "device" or bool(trigger.entity_ids))
+
+
+def _natural(condition: HATrigger, model: HouseModel, registry: dict[str, Entity]) -> bool:
+    """What must be true for it says something HouseMind looks at too: the sun, the light in a
+    room, who is home, whether someone is there. A film mode or a time does not."""
+    if condition.platform in ("sun", "zone"):
+        return True
+    if condition.platform not in ("state", "numeric_state") or not condition.entity_ids:
+        return False
+    for ref in condition.entity_ids:
+        entity = _entity(model, registry, ref)
+        domain = ref.split(".", 1)[0] if entity is None else entity.domain
+        kind = entity.device_class if entity is not None else None
+        if domain not in ("sun", "person", "device_tracker", "zone", "light") and not (
+            kind == "illuminance" or kind in PRESENCE or kind in OPENINGS
+        ):
+            return False
+    return True
+
+
 def _hand_trigger(
     trigger: HATrigger, model: HouseModel, registry: dict[str, Entity], words: HandWords
 ) -> Source | None:
     """Whose act this trigger is (E4.20): a person in the app, a switch, button or remote, or
     None – a time, the sun, motion, a door, a number, another event."""
-    if trigger.platform == "event":
+    if trigger.platform in words.spoken:
+        return Source.PERSON
+    if trigger.platform in words.tapped:
+        return Source.PHYSICAL
+    if trigger.platform in ("event", "mqtt"):
         if trigger.to in words.app:
             return Source.PERSON
-        return Source.PHYSICAL if trigger.to in words.buttons else None
+        known = trigger.to in words.buttons or _tells_a_press(trigger.to or "", words)
+        return Source.PHYSICAL if known else None
     refs = [_entity(model, registry, ref) for ref in trigger.entity_ids]
     if (trigger.for_s or 0.0) > PRESS_SETTLES:
         return None  # a switch that has been on for ten minutes is a clock, no press (E5.34)
     if trigger.platform in ("state", "device") and refs:
-        domains = {e.domain for e in refs if e is not None}
+        # A button that tells its presses with a sensor counts as a button.
+        domains = {
+            "button"
+            if e.domain == "sensor" and _tells_a_press(e.entity_id.split(".", 1)[1], words)
+            else e.domain
+            for e in refs
+            if e is not None
+        }
         known = all(e is not None for e in refs)
         return Source.PHYSICAL if known and domains <= words.domains else None
     if trigger.platform == "device":  # a remote or button: no entity, what was pressed
@@ -666,6 +729,14 @@ def read_automation(
         and (_gives_a_sign(automation, blinks) or all(d == "hazard" for d in dangers))
     )
     devices_only = plain and hand is None and not signal and bool(controls)
+    maybe_hand = (
+        words is not None
+        and hand is None
+        and any(
+            _hand_trigger(t, model, registry, words) is not None or not _placed(t, words)
+            for t in automation.triggers
+        )
+    )
     return Reading(
         automation,
         frozenset(controls),
@@ -684,6 +755,8 @@ def read_automation(
         # A lamp has nothing to fear from the weather.
         "hazard" in dangers or ("storm" in dangers and controls != lamps),
         frozenset(lit),
+        maybe_hand,
+        own and all(_natural(c, model, registry) for c in automation.conditions),
     )
 
 

@@ -95,7 +95,11 @@ skills:
       values: [brightness_pct, color_temp_kelvin]
   night_light:
     domain: lighting
-    only_in: [hall, toilet, bathroom]
+    # Someone coming in while the house sleeps gets the lamps on Gedimd, in every room but where
+    # people sleep. In a room with a pet a motion sensor alone is nobody then (E3.36) – also not
+    # when someone walked through the hall, except in the rooms people get up for.
+    never_in: [bedroom, child_bedroom, guest_room, outside]
+    with_pets_in: [hall, toilet, bathroom]
     # Under the same lamps: goes along when an automation that puts them on is taken over (E4.9).
     goes_with: light_on_entry
     brightness_pct: 15  # Gedimd, felt (E5.14)

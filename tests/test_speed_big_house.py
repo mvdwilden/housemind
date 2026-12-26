@@ -22,6 +22,7 @@ from housemind.demo.houses import load_demo_house
 from housemind.ha.fake import FakeHomeAssistant
 from housemind.knowledge.catalog import Step
 from housemind.runtime import HouseMind, Paths
+from housemind.server import views
 from housemind.world.house_mode import HouseMode
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -201,3 +202,28 @@ async def test_the_meter_keeps_what_it_measured_over_a_restart(tmp_path: Path) -
     await again.start(autorun=False)
     assert again.status.reactions == measured
     await again.stop()
+
+
+async def test_the_list_of_devices_works_things_out_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Opening Apparaten works out per part how far HouseMind goes, not per device – the house
+    waits meanwhile, also for smoke – and only looks: the house mode stays as it is."""
+    hm, _ha, _clock = await _big_house(tmp_path, 3)
+    asked: list[str] = []
+    original = HouseMind.domain_step
+
+    def counted(self: HouseMind, domain: str) -> Step:
+        asked.append(domain)
+        return original(self, domain)
+
+    monkeypatch.setattr(HouseMind, "domain_step", counted)
+    assert hm.world is not None
+    monkeypatch.setattr(
+        type(hm.world), "snapshot", lambda self, now: pytest.fail("a screen only looks")
+    )
+    rows = views.devices(hm, "nl")
+    assert len(rows) > 300
+    assert asked and len(asked) == len(set(asked))
+    monkeypatch.undo()
+    await hm.stop()

@@ -3,6 +3,9 @@ import { contrast, extentOf, Falling, fenceColour, flowsOf, frontSvg, houseSvg, 
 import type { LivingHouseView } from "./types";
 
 const WORDS = ["sunny", "clear-night", "partlycloudy", "cloudy", "fog", "hail", "lightning", "lightning-rainy", "pouring", "rainy", "snowy", "snowy-rainy", "windy", "windy-variant", "exceptional"];
+const comma = (key: string): string => (key === "format.decimal" ? "," : key);
+const point = (key: string): string => (key === "format.decimal" ? "." : key);
+
 const view = (more: Partial<LivingHouseView> = {}, height = 30, way = 0.4): LivingHouseView => ({
   weather: "sunny", weatherText: "20 °C, sunny", windows: {}, energy: {},
   sun: { height, top: 55, day: height > 0, way, morning: way < 0.5, moon: 0.3, text: null }, ...more,
@@ -80,12 +83,12 @@ describe("the living house", () => {
   it("lets energy flow only where it flows, with small numbers in the language of the screen", () => {
     const energy = { solar: { watts: 2300 }, battery: { pct: 63, watts: 800 }, charger: { car: true, pct: 71, watts: 0 } };
     expect(flowsOf(sceneOf(view({ energy }), 12)).map((f) => f.from)).toEqual(["sun", "sun"]);
-    expect(numbersOf(sceneOf(view({ energy }), 12), "nl").map((p) => p.text)).toEqual(["2,3 kW", "63%", "71%"]);
+    expect(numbersOf(sceneOf(view({ energy }), 12), comma).map((p) => p.text)).toEqual(["2,3 kW", "63%", "71%"]);
     const evening = { solar: { watts: 0 }, battery: { pct: 40, watts: -600 } };
     expect(flowsOf(sceneOf(view({ energy: evening }), 20)).map((f) => f.from)).toEqual(["battery"]);
-    expect(numbersOf(sceneOf(view({ energy: evening }), 20), "en").map((p) => p.text)).toEqual(["40%"]);
+    expect(numbersOf(sceneOf(view({ energy: evening }), 20), point).map((p) => p.text)).toEqual(["40%"]);
     const unknown = { solar: { watts: null }, battery: { pct: null, watts: null }, charger: { car: true, pct: null, watts: 7400 } };
-    expect(numbersOf(sceneOf(view({ energy: unknown }), 20), "en").map((p) => p.text)).toEqual(["7.4 kW"]);
+    expect(numbersOf(sceneOf(view({ energy: unknown }), 20), point).map((p) => p.text)).toEqual(["7.4 kW"]);
   });
 
   it("lights a window when a lamp behind it is on, and closes the curtains", () => {
@@ -144,7 +147,7 @@ describe("the living house", () => {
     it("puts the car, the charge point and the battery beside the garage, with their numbers", () => {
       const plain = sceneOf(view({ energy }), 12);
       const garage = sceneOf(view({ energy, windows: { garage: lit(0) } }), 12);
-      const x = (s: typeof plain) => numbersOf(s, "nl").map((p) => p.x);
+      const x = (s: typeof plain) => numbersOf(s, comma).map((p) => p.x);
       expect(x(garage)[0]).toBe(x(plain)[0]); // the panels stay on the roof
       for (const i of [1, 2]) expect(x(garage)[i]).toBeGreaterThan(x(plain)[i] + 60);
       expect(flowsOf(garage).map((f) => f.from)).toEqual(flowsOf(plain).map((f) => f.from));

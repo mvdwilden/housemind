@@ -26,6 +26,7 @@
     onexit: () => void;
     speaking?: boolean;
     listening?: boolean;
+    online?: boolean; // connected with HouseMind (audit P2-43)
     // In the example (E11.56): at a time someone chooses, in a frame on the page instead of over
     // the whole screen – so no kiosk mode, and no Stop. onfull: show it over the whole screen.
     at?: Date;
@@ -33,7 +34,7 @@
     full?: boolean;
     onfull?: () => void;
   }
-  let { snap, orb, t, said, send, onpause, onanswer, onexit, speaking = false, listening = false, at, framed = false, full = false, onfull }: Props = $props();
+  let { snap, orb, t, said, send, onpause, onanswer, onexit, speaking = false, listening = false, online = true, at, framed = false, full = false, onfull }: Props = $props();
   const tablet = $derived(snap.tablet!);
   const orbState = $derived(orb ?? snap.orb);
   const look = $derived(orbLook(orbState, Math.max(1, snap.level)));
@@ -124,13 +125,14 @@
   style:--words={scene.words} style:--veil={scene.veil} style:--ground={scene.ground} onpointerdown={touch} onkeydown={touch}>
   {#if !black}
     <div class="scene" data-scene>
-      <LivingHouse {scene} fit={upright ? { top: framed ? -200 : -120, bottom: framed ? 940 : 1020 } : { top: 96, bottom: 896, wide: 1280, at: 0.715 }} vesta={look.color} language={snap.language} numbers={awake ? 1 : 0}
+      <LivingHouse {scene} fit={upright ? { top: framed ? -200 : -120, bottom: framed ? 940 : 1020 } : { top: 96, bottom: 896, wide: 1280, at: 0.715 }} vesta={look.color} {t} numbers={awake ? 1 : 0}
         did={snap.livingHouse?.did} from={orbAt} />
     </div>
     <div class="veil"></div>
   {/if}
 
   <div class="page">
+  {#if !online}{@render lost()}{/if}
   <header>
     <div class="when">
       <span class="clock">{clock}</span>
@@ -192,6 +194,7 @@
 
   {#if alarm}
     <div class="alarm" class:fire={alarm.kind !== "burglary"} role="alertdialog" aria-modal="true" aria-label={alarm.title} tabindex="-1" use:trap data-alarm>
+      {#if !online}{@render lost()}{/if}
       <h2>{alarm.title}</h2>
       <p class="where">{alarm.where ? `${alarm.where} · ` : ""}{alarm.at}</p>
       {#if alarm.url}<img src={alarm.url} alt={alarm.title} />{/if}
@@ -200,6 +203,7 @@
     </div>
   {:else if ring && doorbellLeft > 0}
     <div class="doorbell" role="dialog" aria-modal="true" aria-label={t("ui.tablet.doorbell")} tabindex="-1" use:trap data-doorbell>
+      {#if !online}{@render lost()}{/if}
       <h2>{t("ui.tablet.doorbell")}{ring.where ? ` · ${ring.where}` : ""}</h2>
       {#if ring.url}<img src={ring.url} alt={t("ui.tablet.doorbell")} />{:else}<p class="none">{t("ui.tablet.doorbell_no_image")}</p>{/if}
       <div class="bar" style="--left: {doorbellLeft / ring.seconds}"></div>
@@ -207,6 +211,10 @@
     </div>
   {/if}
 </div>
+
+<!-- What it shows may be old, and a tap does not arrive (audit P2-43, E16.7): also over an alarm,
+     and at night as quiet as the rest. -->
+{#snippet lost()}<p class="offline" role="status">{t("ui.offline")}</p>{/snippet}
 
 <style>
   /* One size for everything, --u: worked out above from the place it has. --w and --h are 1% of
@@ -219,6 +227,8 @@
   .scene { position: absolute; inset: 0; z-index: -2; transition: filter 1.2s, opacity 1.2s; }
   .veil { position: absolute; inset: 0; z-index: -1; pointer-events: none; transition: background 0.6s; background: linear-gradient(90deg, color-mix(in srgb, var(--veil) 62%, transparent), color-mix(in srgb, var(--veil) 57%, transparent) 46%, color-mix(in srgb, var(--veil) 40%, transparent) 50%, color-mix(in srgb, var(--veil) 18%, transparent) 55%, color-mix(in srgb, var(--veil) 5%, transparent) 60%, transparent 64%); }
   header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-left: calc(2.2 * var(--u)); }
+  .offline { align-self: center; margin: 0; padding: 8px 18px; border-radius: 22px; background: #fff; color: #06122e; font-size: calc(max(16px, 1.6 * var(--u)) * var(--text-scale)); font-weight: 600; }
+  .night .page .offline { background: #0b0e16; color: #9099b0; box-shadow: inset 0 0 0 1.5px #2a3145; }
   .when { display: flex; flex-direction: column; }
   .clock { font-family: var(--font-display); font-weight: 600; font-size: calc(max(60px, 10.2 * var(--u)) * var(--text-scale)); line-height: 1; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; margin-left: -0.04em; }
   .date { font-size: calc(max(17px, 2.05 * var(--u)) * var(--text-scale)); margin-top: 0.4em; }

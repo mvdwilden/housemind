@@ -157,40 +157,50 @@
   .line { margin: 0; min-height: 1.5em; color: var(--text); font-variant-numeric: tabular-nums; }
   .wrap { width: 100%; }
   svg { display: block; width: 100%; height: auto; touch-action: pan-y; background: var(--ink); border: 1px solid var(--line); border-radius: 14px; }
-  .neg-band { fill: #3d8bfd; opacity: 0.1; }
-  .band.negative, .legend i.negative { fill: #3d8bfd; background: #3d8bfd; }
-  .band.low { fill: var(--line); }
-  .band.mid { fill: var(--muted); opacity: 0.6; }
-  .band.high { fill: #ff9150; }
-  .band.peak, .legend i.peak { fill: #e8590c; background: #e8590c; }
-  .solar, .legend i.solar { fill: #f3b65b; background: #f3b65b; }
-  .from_grid, .legend i.from_grid { fill: var(--muted); background: var(--muted); opacity: 0.7; }
-  .house, .legend i.house { fill: var(--text); background: var(--text); opacity: 0.45; }
-  .from_battery, .legend i.from_battery { fill: #9c8cff; background: #9c8cff; }
-  .to_battery, .legend i.to_battery { fill: #5ed4c4; background: #5ed4c4; }
-  .car, .legend i.car { fill: #f06595; background: #f06595; }
-  .extra, .legend i.extra { fill: #69db7c; background: #69db7c; }
-  .gap, .legend i.gap { fill: #ff6b6b; background: #ff6b6b; opacity: 0.6; }
-  .boiler, .legend i.boiler { fill: #ff9150; background: #ff9150; }
-  .to_grid, .legend i.to_grid { fill: #74c0fc; background: #74c0fc; }
-  .margin-band, .legend i.margin { fill: #f3b65b; background: #f3b65b; opacity: 0.22; }
+  /* The colours come from the scheme that shows (lib/chartcolours.ts), never fixed and never
+     see-through: each reaches 3:1 on its background (audit P3-19). */
+  .neg-band { fill: var(--chart-blue); opacity: 0.1; }
+  .band.negative, .legend i.negative { fill: var(--chart-blue); background: var(--chart-blue); }
+  .band.low { fill: var(--edge); }
+  .band.mid { fill: var(--muted); }
+  .band.high { fill: var(--chart-orange); }
+  .band.peak, .legend i.peak { fill: var(--chart-dear); background: var(--chart-dear); }
+  .solar, .legend i.solar { fill: var(--chart-yellow); background: var(--chart-yellow); }
+  .from_grid, .legend i.from_grid { fill: var(--muted); background: var(--muted); }
+  .house, .legend i.house { fill: var(--chart-quiet); background: var(--chart-quiet); }
+  .from_battery, .legend i.from_battery { fill: var(--chart-violet); background: var(--chart-violet); }
+  .to_battery, .legend i.to_battery { fill: var(--chart-teal); background: var(--chart-teal); }
+  .car, .legend i.car { fill: var(--chart-pink); background: var(--chart-pink); }
+  .extra, .legend i.extra { fill: var(--chart-green); background: var(--chart-green); }
+  .gap, .legend i.gap { fill: var(--chart-red); background: var(--chart-red); }
+  .boiler, .legend i.boiler { fill: var(--chart-orange); background: var(--chart-orange); }
+  .to_grid, .legend i.to_grid { fill: var(--chart-sky); background: var(--chart-sky); }
+  .margin-band { fill: var(--chart-yellow); fill-opacity: 0.22; stroke: var(--chart-yellow); }
+  .legend i.margin { box-sizing: border-box; border: 1.5px solid var(--chart-yellow); }
   .sell-line { fill: none; stroke: var(--text); stroke-width: 1.2; stroke-dasharray: 3 3; }
   .legend i.sell { height: 2px; background: var(--text); }
   .zero { stroke: var(--line); }
   .zero.strong { stroke: var(--muted); }
   .grid { stroke: var(--line); stroke-width: 0.6; }
   .past-band { fill: var(--text); opacity: 0.04; }
-  .now-line { stroke: var(--text); opacity: 0.5; stroke-dasharray: 2 3; }
+  .now-line { stroke: var(--muted); stroke-dasharray: 2 3; }
   .cross { stroke: var(--text); opacity: 0.5; }
   .axis-label { fill: var(--muted); font-size: 11px; font-family: var(--font-mono); }
   .axis-label.end { text-anchor: end; }
   .axis-label.mid { text-anchor: middle; }
   .block { cursor: pointer; }
-  .block rect { fill: var(--muted); }
-  .block.heat rect, .block.preheat rect { fill: #ff9150; }
-  .block.limit rect { fill: #74c0fc; }
-  .block.start rect { fill: #f3b65b; }
-  .block.measuring rect { opacity: 0.5; }
-  .block text { fill: #10141a; font-size: 11px; pointer-events: none; }
+  .block rect { fill: var(--muted); stroke: var(--muted); }
+  .block text { fill: var(--ink); font-size: 11px; pointer-events: none; }
+  .block.heat rect, .block.preheat rect { fill: var(--chart-orange); stroke: var(--chart-orange); }
+  .block.heat text, .block.preheat text { fill: var(--chart-orange-word); }
+  .block.precool rect { fill: var(--chart-teal); stroke: var(--chart-teal); }
+  .block.precool text { fill: var(--chart-teal-word); }
+  .block.limit rect { fill: var(--chart-sky); stroke: var(--chart-sky); }
+  .block.limit text { fill: var(--chart-sky-word); }
+  .block.start rect { fill: var(--chart-yellow); stroke: var(--chart-yellow); }
+  .block.start text { fill: var(--chart-yellow-word); }
+  /* Only measuring: hollow, so it cannot be taken for something that happens. */
+  .block.measuring rect { fill-opacity: 0.15; }
+  .block.measuring text { fill: var(--text); }
   .block:focus-visible rect { stroke: var(--text); stroke-width: 2; }
 </style>

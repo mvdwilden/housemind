@@ -26,9 +26,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from housemind.core.model import Entity, HouseModel, State, StateChange
+from housemind.knowledge.reading import forgiving, read_yaml
 
 # The sounds and detections HouseMind knows; what each means is in brain/security.py (16.2).
 # Device classes Home Assistant itself gives an emergency sensor: those stay with E9.7.
@@ -56,6 +55,7 @@ class CameraWords:
     optional_sounds: frozenset[str] = frozenset()
 
 
+@forgiving
 def load_camera_words(directories: Iterable[Path]) -> CameraWords:
     """The camera knowledge from every knowledge folder (an update adds to what is there)."""
     types: dict[str, str] = {}
@@ -70,7 +70,7 @@ def load_camera_words(directories: Iterable[Path]) -> CameraWords:
         path = directory / "cameras.yaml"
         if not path.exists():
             continue
-        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        raw = read_yaml(path)
         for kind, entry in (raw.get("detections") or {}).items():
             for event_type in (entry or {}).get("event_types") or []:
                 types[_norm(str(event_type))] = str(kind)

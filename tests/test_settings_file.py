@@ -76,7 +76,8 @@ async def test_after_the_yes_those_parts_are_replaced_and_the_rest_stays(tmp_pat
     done = await settings_file.apply(hm, made)
     assert done["ok"]
     assert hm.gate is not None and hm.gate.state.excluded == {"light.garden"}
-    assert hm.gate.state.admin_max_step == {"cover": Step.PROPOSE}
+    # The part, and Home Assistant's kind of its devices (E4.3).
+    assert hm.gate.state.admin_max_step == {"part:covers": Step.PROPOSE, "cover": Step.PROPOSE}
     assert len(hm.rules.rules) == 1
     assert sorted(hm.pet_areas) == ["living"]  # not in the file: it stays
     await hm.stop()

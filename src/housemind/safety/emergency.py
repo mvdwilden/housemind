@@ -17,9 +17,12 @@ diagnostic, or hides, is no emergency sensor.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from datetime import timedelta
 from enum import StrEnum
+from typing import Any
 
 from housemind.brain.levels import LightLevels, white
 from housemind.core.clock import Clock
@@ -27,7 +30,11 @@ from housemind.core.model import Entity, HouseModel, State, StateChange
 from housemind.knowledge.catalog import Catalog
 from housemind.knowledge.matcher import recognise
 from housemind.knowledge.words import has_word as words_have
-from housemind.safety.gate import ActionRequest, Layer
+from housemind.safety.gate import ActionRequest, GateState, Layer
+from housemind.safety.hard_limits import ROOM_HEAT_MAX_C
+from housemind.world.climate import within
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class Emergency(StrEnum):
@@ -60,10 +67,19 @@ _CLASS_TO_EMERGENCY = {
 ALARMS = frozenset({Emergency.SMOKE, Emergency.CARBON_MONOXIDE, Emergency.GAS})
 SEVERITY = (Emergency.SMOKE, Emergency.GAS, Emergency.CARBON_MONOXIDE, Emergency.LEAK)
 FROST_MIN_C = 8.0
+# An emergency sensor or an alarm that stops responding while it goes off keeps the house careful
+# this long, then HouseMind says so and carries on: the house never stays frozen.
+EMERGENCY_LOST_AFTER = timedelta(hours=2)
 # Measurements that show a moisture sensor is about rain, soil or a plant, not a leak.
 NOT_A_LEAK_CLASSES = frozenset(
     {"moisture", "conductivity", "precipitation", "precipitation_intensity", "wind_speed"}
 )
+
+
+def for_a_room(state: State) -> bool:
+    """A thermostat that does not go higher than a room heater does."""
+    most = state.attributes.get("max_temp")
+    return not isinstance(most, int | float) or most <= ROOM_HEAT_MAX_C
 
 
 def _has_word(text: str, words: Iterable[str]) -> bool:
@@ -99,6 +115,15 @@ class EmergencyReactions:
         # CO class (brain/cameras.py, 16.2): an emergency sensor like any other.
         self.heard: dict[str, Emergency] = {}
         self.stands: LightLevels | None = None  # white where a lamp can show it (E5.8)
+        # What the gate knows of the house: a "lamp" that opens a door stays as it is, an oven
+        # is no heating, and a switch that works the ventilation is ventilation (E9.3, E9.5).
+        self.known: GateState = GateState()
+
+    def _role(self, entity_id: str) -> str | None:
+        """What someone confirmed that it is; not what HouseMind only thinks (E3.12, E3.13)."""
+        if entity_id in self.known.from_ai or entity_id in self.known.derived:
+            return None
+        return self.known.roles.get(entity_id)
 
     def emergency_for(self, entity_id: str) -> Emergency | None:
         entity = self.model.entities.get(entity_id)
@@ -184,55 +209,69 @@ class EmergencyReactions:
         for entity_id, entity in sorted(self.model.entities.items()):
             if entity.hidden or entity.entity_category or entity_id in self.model.groups:
                 continue  # an indicator LED or a group is not a lamp to see the way out by
-            kind = recognise(self.catalog, entity).kind
-            if kind is None:
+            if entity_id in self.known.openers:
+                continue  # it opens a door, whatever Home Assistant shows it as (E9.3)
+            try:
+                asked = self._device(emergency, entity, lit)
+            except Exception:  # one odd device never costs the house its light or its message
+                _LOGGER.exception("Left out of an emergency reaction: %s", entity_id)
                 continue
-            if emergency in (Emergency.SMOKE, Emergency.CARBON_MONOXIDE):
-                # A relay shown as a lamp ("switch as x") may power anything – a heater, a
-                # door opener – so it stays as it is (QA 2, M-3).
-                if entity.domain == "light" and entity.platform != "switch_as_x":
-                    # Through the group that steers it, once – one radio message for a room –
-                    # and nothing left alone (E3.29); a group with a relay in it is no group.
-                    unit = self.model.unit(entity_id)
-                    if unit is not None and unit != entity_id:
-                        members = self.model.groups.get(unit, ())
-                        if any(
-                            (m := self.model.entities.get(e)) is not None
-                            and m.platform == "switch_as_x"
-                            for e in members
-                        ):
-                            unit = None if entity_id in self.model.left_alone else entity_id
-                    if unit is None or unit in lit:
-                        continue
-                    lit.add(unit)
-                    entity_id = unit
-                    turn_on = kind.allowed("light.turn_on")  # full and white (E5.8)
-                    data = white(entity_id, self.stands, turn_on.values) if turn_on else {}
-                    requests.append(
-                        ActionRequest(
-                            Layer.EMERGENCY,
-                            entity_id,
-                            "light.turn_on",
-                            data,
-                            reason,
-                            created_at=now,
-                        )
-                    )
-                if emergency is Emergency.SMOKE and kind.key == "fan.ventilation":
-                    requests.append(
-                        ActionRequest(
-                            Layer.EMERGENCY, entity_id, "fan.turn_off", {}, reason, created_at=now
-                        )
-                    )
-            elif (emergency is Emergency.GAS and kind.key == "valve.gas") or (
-                emergency is Emergency.LEAK and kind.key == "valve.water"
-            ):
-                requests.append(
-                    ActionRequest(
-                        Layer.EMERGENCY, entity_id, "valve.close_valve", {}, reason, created_at=now
-                    )
-                )
+            requests += [
+                ActionRequest(Layer.EMERGENCY, device, action, data, reason, created_at=now)
+                for device, action, data in asked
+            ]
         return requests
+
+    def _device(
+        self, emergency: Emergency, entity: Entity, lit: set[str]
+    ) -> list[tuple[str, str, dict[str, Any]]]:
+        """What this device does in this emergency: which device, the action and its values.
+        ``lit``: the groups and lamps that were asked already."""
+        entity_id = entity.entity_id
+        kind = recognise(self.catalog, entity, self._role(entity_id)).kind
+        if kind is None:
+            return []
+        if emergency in (Emergency.SMOKE, Emergency.CARBON_MONOXIDE):
+            out: list[tuple[str, str, dict[str, Any]]] = []
+            # An oven or the main tap is no lamp, whatever Home Assistant shows it as (E9.5).
+            lamp = entity_id not in self.known.guarded.every
+            # A relay shown as a lamp ("switch as x") may power anything – a heater, a
+            # door opener – so it stays as it is (QA 2, M-3).
+            if entity.domain == "light" and entity.platform != "switch_as_x":
+                unit = self._lamp_unit(entity_id) if lamp else None
+                if unit is None or unit in lit:
+                    return []
+                lit.add(unit)
+                turn_on = kind.allowed("light.turn_on")  # full and white (E5.8)
+                data = white(unit, self.stands, turn_on.values) if turn_on else {}
+                out.append((unit, "light.turn_on", data))
+            elif (
+                lamp
+                and self.known.lamp_switch(entity_id)
+                and entity_id not in self.model.left_alone
+            ):
+                # A lamp behind a switch or plug: only once someone said it is one.
+                out.append((entity_id, "switch.turn_on", {}))
+            if emergency is Emergency.SMOKE and kind.key in ("fan.ventilation", "switch.fan"):
+                # Also ventilation on a relay or plug, once HouseMind knows that it is.
+                out.append((entity_id, f"{entity.domain}.turn_off", {}))
+            return out
+        if (emergency is Emergency.GAS and kind.key == "valve.gas") or (
+            emergency is Emergency.LEAK and kind.key == "valve.water"
+        ):
+            return [(entity_id, "valve.close_valve", {})]
+        return []
+
+    def _lamp_unit(self, entity_id: str) -> str | None:
+        """Through the group that steers it, once – one radio message for a room – and nothing
+        left alone (E3.29); a group with a relay in it is no group."""
+        unit = self.model.unit(entity_id)
+        if unit is None or unit == entity_id:
+            return unit
+        members = (self.model.entities.get(e) for e in self.model.groups.get(unit, ()))
+        if any(m is not None and m.platform == "switch_as_x" for m in members):
+            return None if entity_id in self.model.left_alone else entity_id
+        return unit
 
     def _frost(
         self, reason: str, area_id: str | None, states: Mapping[str, State]
@@ -252,6 +291,8 @@ class EmergencyReactions:
             target = state.attributes.get("temperature") if state is not None else None
             if state is None or state.state in ("unavailable", "unknown"):
                 continue
+            if entity_id in self.known.guarded.cookers or not for_a_room(state):
+                continue  # an oven or a sauna is no heating (E9.5)
             if state.state == "off":
                 if "heat" not in (state.attributes.get("hvac_modes") or ()):
                     continue  # it cannot heat (an air conditioner that only cools)
@@ -266,15 +307,18 @@ class EmergencyReactions:
                     )
                 )
                 target = None  # its own number counts no more: it was off
+            # Not under what the device can be set to: Home Assistant refuses that, and then
+            # it would stay as cold as it is.
+            least = within(state, FROST_MIN_C)
             # A thermostat in Fahrenheit takes the nearest whole degree.
-            if isinstance(target, int | float) and target > FROST_MIN_C - 0.3:
+            if isinstance(target, int | float) and target > least - 0.3:
                 continue
             out.append(
                 ActionRequest(
                     Layer.EMERGENCY,
                     entity_id,
                     "climate.set_temperature",
-                    {"temperature": FROST_MIN_C},
+                    {"temperature": least},
                     reason,
                     created_at=now,
                 )

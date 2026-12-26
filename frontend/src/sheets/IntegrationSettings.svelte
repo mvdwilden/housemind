@@ -12,8 +12,9 @@
     name: string; // hers, also in Assist
     t: T;
     send: (message: Record<string, unknown>) => void;
+    onforward?: (value: string) => void; // who answers other questions: kept with Bewaren (E5.18)
   }
-  let { info, part, name, t, send }: Props = $props();
+  let { info, part, name, t, send, onforward }: Props = $props();
   let confirmRestart = $state(false);
   let confirmReplace = $state(false);
   const act = (message: Record<string, unknown>) => send({ type: "integration", ...message });
@@ -58,19 +59,18 @@
 {:else if part === "assist"}
   <section data-section="assist">
     <h3>{t("ui.integration.assist_title")}</h3>
+    <p class="muted">{t("ui.integration.one_name", { name })} {t("ui.integration.forward_hint")}</p>
     {#if !info}
       <p class="muted">…</p>
     {:else}
       <label class="field">{t("ui.integration.forward")}
-        <select value={info.forward} onchange={(e) => act({ do: "forward", value: e.currentTarget.value })}>
+        <select value={info.forward} onchange={(e) => onforward?.(e.currentTarget.value)}>
           <option value="off">{t("ui.integration.forward_off")}</option>
           <option value="ai">{t("ui.integration.forward_ai")}</option>
           {#each info.agents as agent (agent)}<option value={`agent:${agent}`}>{agent}</option>{/each}
         </select>
       </label>
-      <p class="muted">{t("ui.integration.forward_hint")}</p>
     {/if}
-    <p class="muted">{t("ui.integration.one_name", { name })}</p>
   </section>
 {:else}
 <section data-section="integration">

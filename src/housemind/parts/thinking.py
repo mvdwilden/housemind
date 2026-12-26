@@ -19,11 +19,12 @@ from datetime import datetime, time, timedelta
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
-from housemind.brain import alarm_reaction, security
+from housemind.brain import security, start_over
 from housemind.brain.automations import Automations
 from housemind.brain.briefing import (
     findings,
 )
+from housemind.brain.carried_out import STILL_MOVING, carried_out, on_its_way, patience
 from housemind.brain.days import DayNotes
 from housemind.brain.learning import Learning, StepChange
 from housemind.brain.notify import (
@@ -37,10 +38,11 @@ from housemind.brain.rhythm import Rhythm
 from housemind.brain.rules import RuleBook
 from housemind.brain.skills import SkillEngine
 from housemind.brain.speech import Speech
+from housemind.brain.undo import kept_before
 from housemind.core.clock import Clock
 from housemind.core.model import Entity, HouseModel, Source, State, StateChange
 from housemind.energy.manager import LEGACY_SKILLS, EnergyManager
-from housemind.ha.adapter import HAConfig, HomeAssistant
+from housemind.ha.adapter import URGENT_DOMAINS, ActionResult, HAConfig, HomeAssistant
 from housemind.i18n.catalog import Languages
 from housemind.knowledge.area_roles import SLEEPING_ROLES
 from housemind.knowledge.catalog import Catalog, Step
@@ -52,14 +54,17 @@ from housemind.safety.emergency import ALARMS, Emergency, EmergencyReactions
 from housemind.safety.gate import (
     KEPT_AS_SET,
     ActionRequest,
+    Check,
     Decision,
     Layer,
     Outcome,
     SafetyGate,
+    not_done,
 )
 from housemind.world.climate import Temperatures
 from housemind.world.house_mode import HouseMode
 from housemind.world.occupancy import ZONE_SETTLE_S
+from housemind.world.weather import WET, weather_now
 from housemind.world.world import World, WorldState
 
 if TYPE_CHECKING:
@@ -72,10 +77,6 @@ _LOGGER = logging.getLogger(__name__)
 LEARN_SHOW = timedelta(minutes=10)
 # Registry changes come in bursts (an integration adds twenty entities): wait until quiet.
 MODEL_SETTLE = timedelta(seconds=30)
-# Weather in which a mower stays home (and without a forecast it does too).
-RAINY = frozenset(
-    {"rainy", "pouring", "lightning-rainy", "snowy", "snowy-rainy", "hail"}
-)  # 'Was dat goed?' closes by itself after this (QA 2)
 REPEAT_AFTER = timedelta(minutes=5)
 REVIEW_EVERY = timedelta(minutes=15)
 
@@ -89,6 +90,15 @@ class Recent:
     previous: State | None
     undone: bool = False
     ms: float | None = None  # from what HouseMind saw to the request (E17.9)
+
+
+@dataclass(slots=True)
+class Asked:
+    """Something asked of a device that did not show yet that it is done (E1.8)."""
+
+    decision: Decision
+    until: datetime  # not so by then: it did not happen
+    decision_id: int | None = None
 
 
 # A new or changed colour scheme file comes in by itself, without a restart (E11.24). Files change
@@ -135,13 +145,14 @@ def _carry_on(step: str) -> Iterator[None]:
     try:
         yield
     except Exception:
-        _LOGGER.exception("Step %s of the tick failed", step)
+        _LOGGER.exception("Step %s failed", step)
 
 
 class ThinkingPart(Part):
     """The round of thinking (H2): every change from Home Assistant – world view, learning,"""
 
     if TYPE_CHECKING:  # what this part uses of HouseMind (it is mixed into HouseMind)
+        _briefing_weather: str | None
         _action_listeners: list[ActionListener]
         _reactions_unsaved: bool
         knows: int
@@ -170,6 +181,11 @@ class ThinkingPart(Part):
         async def _unusual(self, snapshot: WorldState) -> None: ...
         async def _check_day(self, snapshot: WorldState) -> None: ...
         async def _check_speech(self, now: datetime) -> None: ...
+        async def _weather_round(self, snapshot: WorldState) -> None: ...
+        async def _device_dangers(self, snapshot: WorldState) -> None: ...
+        async def _not_done_in_emergency(self, old: Decision, failed: Decision) -> None: ...
+        def _first(self, change: StateChange) -> None: ...
+        async def _first_word(self, entity_id: str) -> None: ...
 
         _check_version: Any
 
@@ -190,6 +206,8 @@ class ThinkingPart(Part):
         _heat_cool_change: Any
         _heat_cool_dirty: Any
         _heat_cool_done: Any
+        _thermostat_turned: Any
+        _moment: str | None
 
         async def _household(self, snapshot: WorldState) -> None: ...
         async def _knowledge_update(self, snapshot: WorldState) -> None: ...
@@ -250,6 +268,7 @@ class ThinkingPart(Part):
 
         async def _refresh_people(self) -> None: ...
         async def _remember_house_mode(self, snapshot: WorldState) -> None: ...
+        async def _remember_hands(self) -> None: ...
         async def _remember_lamps(self) -> None: ...
         async def _remember_shower_sight(self) -> None: ...
         async def _resolve(self, topic: str) -> None: ...
@@ -264,12 +283,14 @@ class ThinkingPart(Part):
         _self_check: Any
         _sensor_thought: dict[str, datetime]
 
+        def is_lamp(self, entity_id: str) -> bool: ...
         async def _daylight_round(self, snapshot: WorldState) -> None: ...
         def _daylight_left(self, lamp: str, data: dict[str, Any]) -> None: ...
         async def _always_on_round(self, snapshot: WorldState) -> None: ...
         def _daylight_saw(self, change: StateChange, now: datetime) -> None: ...
         def _daylight_lit(self, request: ActionRequest, now: datetime) -> None: ...
 
+        restart_requested: asyncio.Event
         _recheck_task: asyncio.Task[Any] | None
         _recheck_at: datetime | None
         _set_emergency: Any
@@ -304,6 +325,8 @@ class ThinkingPart(Part):
         ha: HomeAssistant
         languages: Languages
         last_not_done: dict[str, Decision]
+        waiting_for: dict[str, Asked]
+        refused: dict[int, tuple[Decision, ActionResult]]
         learning: Learning | None
         learning_allowed: Any
 
@@ -372,6 +395,9 @@ class ThinkingPart(Part):
             if getattr(self.ha, "connected", False):
                 await self._recover()
             return
+        if start_over.safe_again(self._hm) and not self.restart_requested.is_set():
+            _LOGGER.info("The safe mode: trying a usual start again")
+            self.restart_requested.set()
         orb_before = self.status.orb
         if self._model_dirty is not None and now - self._model_dirty >= MODEL_SETTLE:
             self._model_dirty = None
@@ -381,6 +407,8 @@ class ThinkingPart(Part):
         snapshot = self.world.snapshot(now)
         steps: list[tuple[str, Callable[[], Awaitable[Any]]]] = [
             ("emergencies_lost", lambda: self._emergencies_lost(snapshot)),
+            ("device_dangers", lambda: self._device_dangers(snapshot)),  # E9.29
+            ("looked_back", lambda: self._look_back(now)),  # done, or only asked (E1.8)
             ("link", lambda: self._finish_link(now)),
             ("bedtime", lambda: self._close_bedtime(snapshot)),
             ("rhythm", lambda: self._follow_rhythm(snapshot)),
@@ -395,6 +423,7 @@ class ThinkingPart(Part):
             ("household", lambda: self._household(snapshot)),
             ("learning", lambda: self._expire_learning(now)),
             ("house_mode", lambda: self._remember_house_mode(snapshot)),
+            ("hands", self._remember_hands),
             ("lamps", self._remember_lamps),
             ("showers", self._remember_shower_sight),  # E3.37
             ("security_checks", lambda: self._security_checks(snapshot)),
@@ -553,6 +582,8 @@ class ThinkingPart(Part):
         if state.paused_until is not None and now < state.paused_until:
             return True, set()
         paused = {d for d, until in state.paused_domains.items() if now < until}
+        if "energy" in paused:
+            return True, set()
         return False, {e for e in self.energy.owned() if e.split(".", 1)[0] in paused}
 
     async def give_back_energy(self, why: str) -> None:
@@ -587,6 +618,7 @@ class ThinkingPart(Part):
             ("knowledge", lambda: self._knowledge_update(snapshot)),
             ("calendar", lambda: self._ask_calendar(snapshot)),
             ("labels", lambda: self._ask_labels(snapshot)),
+            ("weather", lambda: self._weather_round(snapshot)),  # E11.54
             ("speech", lambda: self._check_speech(now)),
             ("version", lambda: self._check_version(snapshot)),
             ("escalate", lambda: router.escalate(self._people, now, snapshot.local, sleeping)),
@@ -637,18 +669,28 @@ class ThinkingPart(Part):
         assert self.gate is not None and self.emergencies is not None
         assert self.world is not None and self.learning is not None
         now = self.clock.now()
+        self._answered(change)
+        if change.entity_id.startswith(URGENT_DOMAINS):
+            # Smoke, water, the alarm: that went ahead of the queue (parts/emergencies.py) – or
+            # goes now, when it was already so at the start.
+            self._first(change)
+            await self._first_word(change.entity_id)
         if change.entity_id.startswith("sensor."):
-            await security.on_change(self._hm, change)  # a camera's counter (16.1)
+            with _carry_on("security"):
+                await security.on_change(self._hm, change)  # a camera's counter (16.1)
             await self._on_measurement(change, now)
             return
+        turned = False
         if change.entity_id.startswith("climate."):
             await self._heat_cool_change(change, now)  # before: a setpoint is only a detail
+            turned = await self._thermostat_turned(change, now)
         self._daylight_saw(change, now)  # before: a dimmer on the wall is only a detail (E5.9)
         if (
             change.source is Source.PHYSICAL
             and change.old is not None
             and change.new is not None
             and change.old.state == change.new.state
+            and not turned
         ):
             # Only details changed, and no person did it: an integration adjusting a lamp's
             # colour, a player's position, a switch reporting its attributes. That is nobody's
@@ -660,7 +702,8 @@ class ThinkingPart(Part):
         # and where (person, tracker, zone). What HouseMind learns, it keeps as summaries.
         mode_before = self.world.modes.mode
         self.world.on_change(change, now)
-        await security.on_change(self._hm, change)  # a camera's detection, the alarm (16.1, E9.14)
+        with _carry_on("security"):
+            await security.on_change(self._hm, change)  # a camera's detection, the alarm (16.1)
         if change.entity_id.startswith("automation."):
             await self._automation_switched(change)
         snapshot = self.world.snapshot(now)
@@ -669,8 +712,9 @@ class ThinkingPart(Part):
             area = None  # learned through its group, or left alone: nothing of its own (E3.29)
         self._test_touched(change)  # a hand on a device in a test: it stays so (E17.5)
         # Not while "Nog niet actief" (E13.4), nor on vacation (E3.40), nor a device in a test
-        # (E17.10).
-        if self._learns_now() and not self.in_test(change.entity_id, now):
+        # (E17.10). Nor from a thermostat that changed at the wall: it stays as it is, but a valve
+        # that feels an open window and a week program look the same as a hand (E7.2).
+        if self._learns_now() and not turned and not self.in_test(change.entity_id, now):
             left = self._left_room(change, snapshot)
             occupancy = snapshot.occupancy.get(area.id) if left and area else None
             since = occupancy.last_activity if occupancy is not None else None
@@ -738,107 +782,6 @@ class ThinkingPart(Part):
             if change.new is not None and change.new.state != "home" and change.old is not None:
                 if change.old.state == "home":
                     self.days.resident_left(snapshot.local)
-        event = self.emergencies.react(change, self.world.states)
-        if event is not None and event.outside:
-            # Only a message – but one that also reaches people at night – and "Let op" on
-            # the Orb while it lasts, so the message is not next to a calm Orb.
-            self.status.outside_alarms.add(event.sensor_entity_id)
-            area = self.model.areas.get(event.area_id) if event.area_id else None
-            await self._raise(
-                Kind.EMERGENCY,
-                f"emergency:{event.sensor_entity_id}",
-                f"notify.outside_{event.emergency.value}",
-                {"area": area.name if area else ""},
-                snapshot,
-            )
-        elif event is not None and event.emergency is Emergency.FROST:
-            # Frost is no alarm, which would freeze every skill, the heating too: a message,
-            # and the heating in that room to at least 8 °C.
-            executed = [await self.gate.submit(r) for r in event.requests]
-            for decision in executed:
-                await self._record(decision)
-            area = self.model.areas.get(event.area_id) if event.area_id else None
-            done = self._done_text(event.emergency, executed)
-            await self._raise(
-                Kind.IMPORTANT,
-                f"emergency:{event.sensor_entity_id}",
-                "notify.emergency_frost",
-                {"area": area.name if area else "", "done": done},
-                snapshot,
-            )
-        elif event is not None:
-            self._active[event.sensor_entity_id] = event.emergency
-            self._lost_since.pop(event.sensor_entity_id, None)
-            self._set_emergency()
-            fire = event.emergency in (Emergency.SMOKE, Emergency.CARBON_MONOXIDE)
-            reason = f"emergency:{event.emergency.value}:{event.sensor_entity_id}"
-            # At a fire also the chosen coverings up and the air off (E9.9).
-            extra = (
-                alarm_reaction.fire_requests(
-                    self._hm, event.emergency is Emergency.SMOKE, reason, now
-                )
-                if fire
-                else []
-            )
-            executed = [await self.gate.submit(r) for r in (*event.requests, *extra)]
-            for decision in executed:
-                await self._record(decision)
-            area = self.model.areas.get(event.area_id) if event.area_id else None
-            # Say what really happened, never what should have: no "the main water valve is
-            # closed" when there is no valve, or it refused.
-            done = self._done_text(event.emergency, executed)
-            topic = f"emergency:{event.sensor_entity_id}"
-            alarming = event.emergency in ALARMS
-            await self._raise(
-                Kind.EMERGENCY,
-                topic,
-                f"notify.emergency_{event.emergency.value}",
-                {"area": area.name if area else "", "done": done},
-                snapshot,
-                # The emergency number on the phone (E9.18).
-                push=alarm_reaction.links(self._hm, event.emergency.value) if alarming else None,
-            )
-            # A spoken warning on every speaker, also at night (E9.14, E10.9).
-            text = self.languages.text(
-                self._language(),
-                f"notify.emergency_{event.emergency.value}",
-                area=area.name if area else "",
-                done=done,
-            )
-            spoken = await self._vesta_room(
-                snapshot, "emergency", {"text": text}, f"emergency:{event.sensor_entity_id}", 100
-            )  # her words around the fixed safety sentence (B-79)
-            for area_id in self.speech.warning():
-                await self.say(snapshot, area_id, spoken, "emergency")
-            await self._vesta_phones(
-                "emergency", {"text": text}, f"emergency:{event.sensor_entity_id}", 100, set()
-            )
-            if alarming:
-                # Media quiet and the warning again (not at gas), the wall tablet (E9.16, E9.17).
-                await alarm_reaction.begin(
-                    self._hm,
-                    event.emergency.value,
-                    topic,
-                    reason,
-                    snapshot,
-                    area.name if area else "",
-                )
-        elif change.entity_id in self._active and change.new is not None:
-            if change.new.state == "off":
-                del self._active[change.entity_id]
-                self._lost_since.pop(change.entity_id, None)
-                await self._resolve(f"emergency:{change.entity_id}")
-                await alarm_reaction.over(self._hm, f"emergency:{change.entity_id}")
-                self._set_emergency()
-            elif change.new.state in ("unavailable", "unknown"):
-                self._lost_since.setdefault(change.entity_id, self.clock.now())
-        elif (
-            change.new is not None
-            and change.new.state == "off"
-            and f"emergency:{change.entity_id}" in self._raised
-        ):
-            await self._resolve(f"emergency:{change.entity_id}")  # the alarm outside stopped
-            self.status.outside_alarms.discard(change.entity_id)
         if change.entity_id in self._hm.switch_ways:
             await self._hm._pressed(change, snapshot)  # every press does something (E5.34)
         elif change.entity_id in self._hm._switched_over:
@@ -905,9 +848,8 @@ class ThinkingPart(Part):
         if area is None or not snapshot.occupied(area.id):
             return False
         return not any(
-            (state := self.world.states.get(e.entity_id)) is not None and state.state == "on"
-            for e in self.model.in_area(area.id)
-            if e.domain == "light"
+            (state := self.world.states.get(lamp)) is not None and state.state == "on"
+            for lamp in self.world.lamps_in(area.id)
         )
 
     def _plan_recheck(self, now: datetime) -> None:
@@ -962,6 +904,7 @@ class ThinkingPart(Part):
                 set(),
                 self.openings,
                 not_lamps=self.world.status_led_ids,
+                is_lamp=self.is_lamp,
             )
             if item[0] != "light"
         ]
@@ -1061,20 +1004,26 @@ class ThinkingPart(Part):
         self._plan_recheck(snapshot.now)
         if self._heat_cool_dirty:
             await self._save_heat_cool()  # a heat pump's wish, seen for the first time (E7.3)
-        await self._zwave_together(requests)
+        together = await self._zwave_together(requests)
         try:
             for request in requests:
                 await self.consider(request)
         finally:
             assert self.gate is not None
-            self.gate.done_together.clear()
+            for which, order in together.items():  # not those of another room, thought of meanwhile
+                if self.gate.done_together.get(which) is order:
+                    del self.gate.done_together[which]
 
-    async def _zwave_together(self, requests: list[ActionRequest]) -> None:
+    async def _zwave_together(
+        self, requests: list[ActionRequest]
+    ) -> dict[tuple[str, str], asyncio.Task[ActionResult]]:
         """Z-Wave devices switched on or off together go in one radio message (a multicast),
         not one by one (E3.28; Z-Wave has no groups in HA). Only plain on/off of the same
         skill in the same room, only what the gate lets through right now; each device keeps
-        its own decision and line in the logbook. Without the multicast: one by one."""
+        its own decision and line in the logbook. Without the multicast: one by one. Which
+        ones went together, and the order they share."""
         assert self.gate is not None
+        shared: dict[tuple[str, str], asyncio.Task[ActionResult]] = {}
         batches: dict[tuple[str, str, str, str, int], list[ActionRequest]] = {}
         for request in requests:
             entity = self.model.entities.get(request.entity_id)
@@ -1105,11 +1054,14 @@ class ThinkingPart(Part):
             ready = [r for r in batch if self.gate.evaluate(r).outcome is Outcome.EXECUTED]
             if len(ready) < 2:
                 continue
-            on = action.endswith("turn_on")
-            result = await self.ha.multicast(on, command_class, [r.entity_id for r in ready])
-            if result.ok:
-                for request in ready:
-                    self.gate.done_together[request.entity_id] = result
+            message = self.ha.multicast(
+                action.endswith("turn_on"), command_class, [r.entity_id for r in ready]
+            )
+            # Nobody waits for it here: each device's own order does, and not too long.
+            order = self._beside(message, "multicast")
+            shared |= {(request.entity_id, request.action): order for request in ready}
+        self.gate.done_together.update(shared)
+        return shared
 
     def _skips(self, request: ActionRequest) -> bool:
         """What ``consider`` leaves without asking the gate: a lamp that looks lived-in
@@ -1126,11 +1078,38 @@ class ThinkingPart(Part):
             and last[3] == request.skill
         )
 
+    def _next_moment(self, snapshot: WorldState) -> None:
+        """A temperature someone chose stays until the next moment: asleep, away or home again
+        (E4.17, E7.2). At bedtime it stays in the bedrooms: there it is the choice for the
+        night."""
+        assert self.gate is not None
+        moment = {
+            HouseMode.SLEEP: "asleep",
+            HouseMode.AWAY: "away",
+            HouseMode.VACATION: "away",
+        }.get(snapshot.mode, "home")
+        before, self._moment = self._moment, moment
+        if before is None or before == moment:
+            return
+        state = self.gate.state
+        for entity_id in list(state.people_win_until):
+            entity = self.model.entities.get(entity_id)
+            area = self.model.area_of(entity_id)
+            if entity is None:
+                continue
+            kind = recognise(self.catalog, entity, state.roles.get(entity_id)).kind
+            if kind is None or kind.people_win != "until_house_mode_changes":
+                continue
+            bedroom = area is not None and self.area_roles.get(area.id) in SLEEPING_ROLES
+            if moment != "asleep" or not bedroom:
+                del state.people_win_until[entity_id]
+
     def _situation_changed(self, snapshot: WorldState) -> None:
         """People win until the situation changes (E4.17): someone who switched a light on
         and then left the room gives that light back – it may go off again, and coming in again
         is a new moment (E4.18)."""
         assert self.gate is not None
+        self._next_moment(snapshot)
         occupied = {a for a, o in snapshot.occupancy.items() if o.occupied}
         left = self._occupied_before - occupied
         self._occupied_before = occupied
@@ -1162,6 +1141,11 @@ class ThinkingPart(Part):
         decision = await self.gate.submit(request)
         if decision.outcome is Outcome.DENIED and decision.reason in KEPT_AS_SET:
             return decision  # Altijd aan or Altijd uit (E5.31): as it is set, so no news
+        if decision.outcome is Outcome.DENIED and decision.reason == "burglary":
+            # The Logboek says that the alarm went off, not what every lamp did not do meanwhile
+            # (E9.12); "Waarom niet?" knows it.
+            self.last_not_done[request.entity_id] = decision
+            return decision
         trial = False
         planned = bool(request.facts.get("planned"))
         # "Dim first, as a warning" (E5.3) is only a courtesy before HouseMind itself turns a
@@ -1346,6 +1330,7 @@ class ThinkingPart(Part):
                 self._daylight_left(entity_id, decision.request.data)  # nobody's choice (E5.36)
         self.status.decisions.append(decision)
         del self.status.decisions[:-100]
+        asked = self._asked_of(decision)
         self.knows += 1  # a decision counts in "Klaar voor autonomie?"
         decision_id = await self.db.execute_insert(
             "INSERT INTO decisions(at, source_layer, entity_id, action, data, outcome, reason,"
@@ -1368,17 +1353,24 @@ class ThinkingPart(Part):
                         "why": decision.request.reason,
                         "facts": decision.request.facts,
                         "step": decision.step.name.lower() if decision.step is not None else None,
+                        # How the device was, to put it back also after a restart (E4.22).
+                        **({"was": kept_before(previous)} if decision.executed else {}),
                     }
                 ),
             ),
         )
         self.recent[decision_id] = Recent(decision_id, decision, previous, ms=ms)
+        if asked is not None:
+            asked.decision_id = decision_id
+        if (late := self.refused.pop(id(decision), None)) is not None:
+            self.waiting_for.pop(entity_id, None)
+            await self._did_not_happen(decision, decision_id, late[1].error or "")
         if decision.executed and decision.request.facts.get("test"):
             await self._test_recorded(decision, previous)  # what a testkwartier puts back
         for old in list(self.recent)[:-50]:
             del self.recent[old]
         if decision.executed and entity_id.startswith("climate."):
-            await self._heat_cool_done(decision)
+            await self._heat_cool_done(decision, previous)
         if (
             decision.executed
             and self.skills is not None
@@ -1416,6 +1408,102 @@ class ThinkingPart(Part):
                     _LOGGER.exception("Action listener failed")
         return decision_id
 
+    # -- done, or only asked (E1.8, E9.8; brain/carried_out.py) -------------------------------
+
+    def _asked_of(self, decision: Decision) -> Asked | None:
+        """Something was asked of a device: unless it shows at once that it was done, look back
+        a little later. What was asked last counts."""
+        request = decision.request
+        self.waiting_for.pop(request.entity_id, None)
+        if not decision.executed or self.world is None or self.gate is None:
+            return None
+        if carried_out(request, self.world.states.get(request.entity_id)) is not False:
+            return None
+        entity = self.model.entities.get(request.entity_id)
+        cloud = entity is not None and entity.platform in self.gate.state.cloud
+        asked = Asked(decision, decision.at + patience(request, cloud))
+        self.waiting_for[request.entity_id] = asked
+        return asked
+
+    def _answered(self, change: StateChange) -> None:
+        """It did what was asked – and what someone does with it afterwards is their own."""
+        asked = self.waiting_for.get(change.entity_id)
+        if asked is not None and carried_out(asked.decision.request, change.new) is True:
+            del self.waiting_for[change.entity_id]
+
+    async def _look_back(self, now: datetime) -> None:
+        """What was asked a while ago and still is not so did not happen: Logboek, "Waarom
+        niet?" and an emergency's message say so. Not tried again by itself (design 4.1)."""
+        assert self.world is not None
+        for entity_id, asked in list(self.waiting_for.items()):
+            if now < asked.until:
+                continue
+            old, state = asked.decision, self.world.states.get(entity_id)
+            if on_its_way(state) and now < old.at + STILL_MOVING:
+                continue
+            del self.waiting_for[entity_id]
+            if carried_out(old.request, state) is not False:
+                continue
+            await self._did_not_happen(old, asked.decision_id, "no_change")
+
+    async def _refused_late(self, decision: Decision, result: ActionResult) -> None:
+        """The answer came after the house had gone on, and it is a no – or it never came. Unless
+        the device shows that it did it all the same."""
+        assert self.world is not None
+        entity_id = decision.request.entity_id
+        state = self.world.states.get(entity_id)
+        changed = state is not None and state.last_changed >= decision.at
+        if changed and carried_out(decision.request, state) is True:
+            return
+        asked = self.waiting_for.get(entity_id)
+        if asked is not None and asked.decision is decision:
+            del self.waiting_for[entity_id]
+        known = [r.id for r in self.recent.values() if r.decision is decision]
+        if known:
+            await self._did_not_happen(decision, known[0], result.error or "")
+        else:  # being written down at this moment: ``_record`` finds it here
+            self.refused[id(decision)] = (decision, result)
+            for old in list(self.refused)[:-20]:
+                del self.refused[old]
+
+    async def _did_not_happen(self, old: Decision, decision_id: int | None, error: str) -> None:
+        """What was asked did not happen, it turns out: Logboek and "Waarom niet?" say so."""
+        checks = (
+            *(c for c in old.checks if c.name != "6_done"),
+            Check("6_done", False, error),
+        )
+        outcome, reason = not_done(error)
+        failed = replace(old, outcome=outcome, reason=reason, checks=checks)
+        for kept in (self.status.decisions, self.status.thoughts):
+            kept[:] = [failed if d is old else d for d in kept]
+        entity_id = old.request.entity_id
+        newer = any(
+            r.decision.request.entity_id == entity_id and r.id > (decision_id or 0)
+            for r in self.recent.values()
+        )
+        if not newer:
+            self.last_not_done[entity_id] = failed
+        if self.learning is not None:
+            self.learning.not_done(old.request, old.at)  # nobody could put it back or keep it
+        if self.energy is not None:
+            self.energy.not_done(entity_id, old.at)
+        if decision_id is not None:
+            if decision_id in self.recent:
+                self.recent[decision_id] = replace(self.recent[decision_id], decision=failed)
+            await self.db.execute(
+                "UPDATE decisions SET outcome = ?, reason = ?,"
+                " trace = json_set(trace, '$.checks', json(?)) WHERE id = ?",
+                (
+                    failed.outcome.value,
+                    failed.reason,
+                    json.dumps([[c.name, c.ok, c.detail] for c in checks]),
+                    decision_id,
+                ),
+            )
+        if old.request.layer is Layer.EMERGENCY:
+            await self._not_done_in_emergency(old, failed)
+        await self._notify()
+
     def _watched_lately(self, decision: Decision, now: datetime) -> bool:
         """The same thing only watched, again within WATCH_AGAIN (B-181)."""
         if decision.outcome is not Outcome.OBSERVED:
@@ -1446,6 +1534,8 @@ class ThinkingPart(Part):
             return False
         if request.facts.get("planned") or request.skill in WAKE_SKILLS:
             return True
+        if self.world is not None and self.world.modes.mode is HouseMode.GUESTS:
+            return False  # with guests more careful: only what is Autonomous already (E2.8)
         return self.learning.may_try(request.skill, request.area_id, now)
 
     def _start_conditions(self, request: ActionRequest, entity: Entity) -> str | None:
@@ -1469,10 +1559,8 @@ class ThinkingPart(Part):
         snapshot = self.world.snapshot(self.clock.now())
         if snapshot.occupied(area.id):
             return "someone_outside"
-        weather = next(
-            (s for e, s in sorted(self.world.states.items()) if e.startswith("weather.")), None
-        )
-        if weather is None or weather.state in RAINY:
+        weather = weather_now(self.world.states, self._briefing_weather)
+        if weather is None or weather.state in WET:
             return "raining"
         return None
 

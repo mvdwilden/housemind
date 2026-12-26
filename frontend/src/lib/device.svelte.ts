@@ -28,6 +28,14 @@ function read(): DeviceChoices {
 
 class Device {
   choices = $state<DeviceChoices>(read());
+  // Tried in Mijn voorkeuren, not kept yet: you see the scheme before Bewaren (E5.18), and
+  // closing the window puts the kept one back.
+  trying = $state<Pick<DeviceChoices, "scheme" | "textSize">>({});
+
+  /** What this device shows now: what is tried, else what it keeps. */
+  get shown(): DeviceChoices {
+    return { ...this.choices, ...this.trying };
+  }
 
   set<K extends keyof DeviceChoices>(key: K, value: DeviceChoices[K]): void {
     this.choices = { ...this.choices, [key]: value };

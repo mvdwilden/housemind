@@ -3,7 +3,9 @@ from __future__ import annotations
 from datetime import UTC, datetime, time
 from pathlib import Path
 
-from housemind.brain.rules import HouseRule, RuleBook, parse_rule, read_back
+import pytest
+
+from housemind.brain.rules import HouseRule, RuleBook, parse_rule, read_back, rule_text
 from housemind.core.clock import SimulatedClock
 from housemind.demo.houses import load_demo_house
 from housemind.i18n.catalog import load_languages
@@ -74,6 +76,22 @@ def test_veto_window_limit_and_override() -> None:
     assert book.step_override("light_on_entry", "living") is None
     conflict = book.conflicts(HouseRule("area", "bedroom", "never", skill="light_on_entry"))
     assert [r.id for r in conflict] == [3]
+
+
+@pytest.mark.parametrize("lang", ["nl", "en", "de", "fr"])
+def test_a_clash_says_with_which_rule(lang: str) -> None:
+    """E4.32: it said "another house rule"; whoever has ten of them could not tell which one a
+    yes would replace."""
+    model = _model()
+    book = RuleBook(model)
+    old = HouseRule("area", "bedroom", "always", skill="light_on_entry", id=3)
+    book.rules = [old]
+    new = HouseRule("area", "bedroom", "never", skill="light_on_entry")
+    ids = [int(r.id or 0) for r in book.conflicts(new)]
+    said = book.clash(ids, lang, LANG, model)
+    assert rule_text(old, lang, LANG, model).rstrip(".") in said
+    assert "{" not in said and said.startswith(" ")
+    assert book.clash([], lang, LANG, model) == ""
 
 
 async def test_rules_are_stored(tmp_path: Path) -> None:

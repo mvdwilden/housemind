@@ -150,3 +150,20 @@ def test_the_version_is_the_same_everywhere() -> None:
 
     lock = json.loads((ROOT / "frontend" / "package-lock.json").read_text(encoding="utf-8"))
     assert lock["version"] == lock["packages"][""]["version"] == next(iter(found.values()))
+
+
+def test_a_release_waits_for_the_long_tests() -> None:
+    """The long tests ran beside the release, and three of them never on GitHub: a red one held
+    no version back (audit of 0.4.58, P2-41). Now an image needs them all, each long test is in
+    them, and nothing starts them twice."""
+    flows = ROOT / ".github" / "workflows"
+    release = yaml.safe_load((flows / "release.yml").read_text())["jobs"]
+    full = (flows / "full-test.yml").read_text()
+    assert release["long"]["uses"].endswith("/full-test.yml")
+    assert {"checks", "long", "version"} <= set(release["image"]["needs"])
+    on = yaml.safe_load(full)[True]  # "on" is a boolean in YAML 1.1
+    assert "workflow_call" in on and "push" not in on
+    long = [
+        p.name for p in (ROOT / "tests").glob("test_*.py") if "\n@pytest.mark.slow" in p.read_text()
+    ]
+    assert long and [name for name in long if name not in full] == []

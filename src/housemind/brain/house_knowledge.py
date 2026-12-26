@@ -31,7 +31,9 @@ KINDS = ("area", "entity", "automation")  # automation also stands for a script
 # role and summary (B-343); measures: what a sensor measures, from behaviour (E3.13); where
 # the rules doubt (B-359): a room's temperature sensor, a real opening, a status light; and an
 # entity's function (E3.11, design 51).
-# and whether a room is a small room with one door, where its door says who is in (E3.26).
+# and whether a room is a small room with one door, where its door says who is in (E3.26);
+# and whether a cover without a kind is a curtain or a shutter (E3.2); and whether what Home
+# Assistant calls a lamp is one, and no door (E9.3).
 FIELDS = (
     "role",
     "summary",
@@ -41,8 +43,11 @@ FIELDS = (
     "status_led",
     "function",
     "one_door",
+    "covering",
+    "detector",
+    "lamp",
 )
-DOUBTS = ("temperature", "opening", "status_led", "one_door")
+DOUBTS = ("temperature", "opening", "status_led", "one_door", "covering", "detector", "lamp")
 SOURCES = ("ai", "behaviour", "rules", "person")
 SUGGESTED, CONFIRMED, REJECTED = "suggested", "confirmed", "rejected"
 STATUSES = (SUGGESTED, CONFIRMED, REJECTED)
@@ -142,6 +147,15 @@ class HouseKnowledge:
             if fl == field and isinstance(yes, bool) and finding.status != SUGGESTED:
                 out[subject] = yes if finding.status == CONFIRMED else not yes
         return out
+
+    def detectors(self) -> dict[str, str]:
+        """What a person called a smoke, CO, gas or leak detector, and which (E9.7)."""
+        yes = self.decided("detector")
+        return {
+            finding.subject: str(finding.value.get("what"))
+            for finding in self.of("entity", "detector")
+            if yes.get(finding.subject)
+        }
 
     def chosen_temperatures(self) -> dict[str, tuple[str, bool]]:
         """Per room the sensor a person chose or confirmed (True), or turned down (False)."""

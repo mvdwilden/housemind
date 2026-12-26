@@ -12,6 +12,7 @@ Plain Python, without Home Assistant's own modules: the integration gives it wha
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from typing import Any
@@ -29,12 +30,22 @@ ALLOWED = frozenset(
 )
 # Never given back, whatever HouseMind asks (QA 3, gat 5): what could open a garage door,
 # gate or door, a lock, an alarm or a tap. Words in the entity id, in the languages HouseMind
-# speaks; better once too often – HouseMind only ever lists energy devices here.
+# speaks; better once too often – HouseMind only ever lists energy devices here. The long ones
+# count anywhere ("voordeur"); the short ones only as a word of their own or at its end, for
+# "tor" is also in "generator", "lock" in "block" and "door" in "outdoor".
 NEVER = (
-    "garage", "gate", "door", "lock", "alarm", "valve", "opener",
-    "deur", "poort", "hek", "slot", "kraan", "klep",
-    "tor", "tuer", "tür", "schloss", "ventil",
-    "porte", "portail", "serrure", "vanne",
+    "garage", "alarm", "valve", "opener",
+    "deur", "poort", "kraan",
+    "tuer", "tür", "schloss",
+    "portail", "serrure",
+)  # fmt: skip
+NEVER_WORDS = frozenset(
+    {
+        "gate", "door", "lock", "frontdoor", "backdoor", "doorlock", "gatelock",
+        "hek", "tuinhek", "slot", "deurslot", "klep", "gasklep", "waterklep",
+        "tor", "hoftor", "gartentor", "einfahrtstor", "ventil", "gasventil", "wasserventil",
+        "porte", "vanne",
+    }
 )  # fmt: skip
 TEXTS = {
     "en": (
@@ -59,6 +70,20 @@ TEXTS = {
 }
 
 
+def opens(entity_id: str) -> bool:
+    """Whether its name says it could open something, or is an alarm: never touched here."""
+    name = entity_id.partition(".")[2].lower()
+    if any(word in name for word in NEVER):
+        return True
+    parts = re.split(r"[^a-zà-ÿ0-9]+", name)
+    for part, after in zip(parts, [*parts[1:], ""], strict=True):
+        if part == "slot" and after.isdigit():
+            continue  # "charge_slot_1": a stretch of time of a battery, no lock
+        if part.rstrip("0123456789") in NEVER_WORDS:
+            return True
+    return False
+
+
 def valid(items: Any) -> list[dict[str, Any]]:
     """Only well-formed items with an allowed action."""
     out = []
@@ -72,7 +97,7 @@ def valid(items: Any) -> list[dict[str, Any]]:
             and action in ALLOWED
             and entity_id.split(".", 1)[0] == action.split(".", 1)[0]
             and isinstance(data, dict)
-            and not any(word in entity_id.lower() for word in NEVER)
+            and not opens(entity_id)
         ):
             out.append({"entity_id": entity_id, "action": action, "data": dict(data)})
     return out

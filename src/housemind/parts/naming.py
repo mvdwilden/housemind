@@ -46,7 +46,6 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-AT_ONCE = 500  # changes in one 'Doe maar'
 PER_QUESTION = 20  # devices in one question to an AI; the rest the next time
 TOPIC = "tidy:naming"  # the one line after installing
 GONE = ("duplicate", "not_provided")  # a card of its own in Check-up already says what it is
@@ -126,7 +125,7 @@ class NamingPart(Part):
         unsure = self.gate.state.from_ai | self.gate.state.derived if self.gate else set()
         text = self.languages.text
         return naming.House(
-            model=self.model,
+            model=self.model.apart(),  # it is looked through beside the core (E14.1)
             lexicon=self.names._lexicon(language),
             ordinary=self.names.ordinary,
             hints=self.label_hints,
@@ -137,16 +136,22 @@ class NamingPart(Part):
             roles=roles,
             sure=frozenset(roles) - frozenset(unsure),
             configured=tuple(self._naming_configured()),
-            names=self.naming_ai,
+            names=dict(self.naming_ai),
             all_lamps=text(language, "naming.all_lamps"),
             lamps=text(language, "naming.lamps"),
         )
 
-    def naming_look(self, house: naming.House | None = None) -> list[naming.Proposal]:
+    async def naming_look(self, house: naming.House | None = None) -> list[naming.Proposal]:
         """Everything that could be clearer and that nobody left as it is. What is broken does
-        not need a better name: that has its own card in Check-up."""
-        found = naming.find(house or self.naming_house())
-        gone = {f.target for f in self.tidy_findings if f.kind in GONE}
+        not need a better name: that has its own card in Check-up. Beside the core, in a thread:
+        in a big house this takes a while, and a lamp never waits for it (E14.1, audit P2-40)."""
+        found = await asyncio.to_thread(naming.find, house or self.naming_house())
+        gone = {
+            target
+            for f in self.tidy_findings
+            if f.kind.removesuffix("_group") in GONE
+            for target in (f.target, *f.follows)
+        }
         return [
             p
             for p in found
@@ -215,7 +220,7 @@ class NamingPart(Part):
         unsure = await self._unsure()
         todo = [
             thing
-            for thing in naming.for_an_ai(house, self._tidy_choices)
+            for thing in await asyncio.to_thread(naming.for_an_ai, house, set(self._tidy_choices))
             if f"naming:{thing.target}" not in unsure
         ][:PER_QUESTION]
         facts = {t.target: thing_facts(self.model, self.ai.labels, t.main) for t in todo}
@@ -250,7 +255,7 @@ class NamingPart(Part):
         ):  # not before it is set up: then nobody hears a thing (E13.4)
             return set()
         await self.naming_load()
-        found = self.naming_look()
+        found = await self.naming_look()
         if len(found) < TELLS_FROM:
             return set()
         await self._tidy_raise(Kind.INFO, TOPIC, "notify.tidy.naming", {"count": len(found)})
@@ -261,15 +266,16 @@ class NamingPart(Part):
 
     async def naming_do(self, wanted: list[dict[str, Any]], user_id: str) -> dict[str, int]:
         """'Doe maar' (E14.3): the proposals an administrator ticked, one by one through the
-        gate. A name or a room may be their own choice. What is no longer there is left out."""
+        gate. A name or a room may be their own choice. What is no longer there is left out; the
+        rest is all done, however long the list is (audit P3-27)."""
         async with self._naming_lock:
             await self.naming_load()
-            there = {p.key: p for p in self.naming_look()}
+            there = {p.key: p for p in await self.naming_look()}
             at = self.clock.now()
             made: dict[str, str] = {}
             done = failed = 0
-            for item in wanted[:AT_ONCE]:
-                proposal = there.get(str(item.get("key") or ""))
+            for item in wanted:
+                proposal = there.pop(str(item.get("key") or ""), None)  # each thing once
                 if proposal is None:
                     continue
                 to = self._naming_value(proposal, item.get("value"))

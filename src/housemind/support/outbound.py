@@ -34,16 +34,16 @@ FLOWS = (
     ),
     Flow(
         "updates",
-        "a request for new knowledge files (device kinds, countries, languages), and before an "
-        "update of Home Assistant for its public release notes (E14.16); nothing about the house",
-        "at most once a day; release notes once for each new version of Home Assistant",
-        "House settings › Upkeep and privacy › knowledge updates",
+        "a request for Home Assistant's public release notes before an update of it (E14.16); "
+        "nothing about the house. New knowledge comes with a new version of HouseMind",
+        "once for each new version of Home Assistant",
+        "House settings › Upkeep and privacy › release notes",
         ("housemind.knowledge.updates", "housemind.knowledge.release_notes"),
         {
-            "nl": "Kennisupdates",
-            "en": "Knowledge updates",
-            "de": "Wissensupdates",
-            "fr": "Mises à jour des connaissances",
+            "nl": "Release-notes",
+            "en": "Release notes",
+            "de": "Versionshinweise",
+            "fr": "Notes de version",
         },
     ),
     Flow(
@@ -53,7 +53,7 @@ FLOWS = (
         "My preferences › About me › Notifications",
         (
             "housemind.brain.notify.NotificationRouter",
-            "housemind.runtime.HouseMind._tell_safe_mode",  # after a failed update (E13.13)
+            "housemind.runtime.HouseMind._tell_safe",  # after a failed update (E13.13)
         ),
         {
             "nl": "Meldingen op je telefoon",

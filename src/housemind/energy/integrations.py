@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import yaml
+from housemind.knowledge.reading import forgiving, read_yaml
 
 
 @dataclass(slots=True)
@@ -24,13 +24,14 @@ class Integrations:
     netcode: list[str] = field(default_factory=list)  # words of grid code settings
 
 
+@forgiving
 def load_integrations(directories: Iterable[Path]) -> Integrations:
     found = Integrations()
     for directory in directories:
         path = directory / "integrations.yaml"
         if not path.exists():
             continue
-        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        raw = read_yaml(path)
         for platform, traits in (raw.get("integrations") or {}).items():
             traits = traits if isinstance(traits, dict) else {}
             if traits.get("cloud"):

@@ -1,5 +1,5 @@
 name: HouseMind
-version: "0.4.58"
+version: "0.5.0"
 slug: housemind
 description: A house that thinks for itself – a learning, explainable brain for your home.
 url: https://github.com/mvdwilden/housemind
@@ -18,6 +18,9 @@ ingress_port: 8099
 watchdog: "http://[HOST]:[PORT:8099]/api/health"
 panel_icon: mdi:brain
 panel_title: HouseMind
+# Everyone who lives here has a level of their own (E2.4, E13.6). Home Assistant shows an App only
+# to administrators unless this says otherwise; HouseMind itself decides who may do what.
+panel_admin: false
 homeassistant: "2026.4.0"   # lowest supported HA version: last 6 months (E13.16)
 homeassistant_api: true
 hassio_api: true

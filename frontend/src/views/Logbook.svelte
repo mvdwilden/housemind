@@ -26,7 +26,8 @@
   import { listChoice } from "../lib/device.svelte";
   import { filtered, grouped, type Chosen } from "../lib/filters";
   import { chosenColumns, pageOf, ROWS } from "../lib/lists";
-  import { byDay, dayName, groupKey, KINDS, lineKeys, logFilters, logList, logText, PERIODS, stamp, VIEWS, type LogDone, type LogItem, type Logbook } from "../lib/logbook";
+  import { byDay, dayName, groupKey, KINDS, lineKeys, logFilters, logList, logText, PERIODS, stamp, VIEWS, withOthers, type LogDone, type LogItem, type Logbook, type Others } from "../lib/logbook";
+  import { decimals } from "../lib/numbers";
   import type { Notice, Snapshot, Why } from "../lib/types";
   import type { T } from "../lib/ui";
 
@@ -40,10 +41,13 @@
     period: string; // the period the app asks the lines of (E11.36)
     day: string;
     onperiod: (period: string, day: string) => void;
+    withothers?: boolean; // also what someone else did (E11.38)
+    others?: Others | undefined; // those lines; undefined while Home Assistant looks
+    onothers?: (on: boolean) => void;
     focus?: Why | null; // open at this notice or question: why Vesta has her colour (E10.4)
     onfocused?: () => void;
   }
-  let { snap, log, t, send, onnotice, onchanged, period, day, onperiod, focus = null, onfocused }: Props = $props();
+  let { snap, log, t, send, onnotice, onchanged, period, day, onperiod, withothers = false, others, onothers, focus = null, onfocused }: Props = $props();
   const level = $derived(snap.level);
   const lang = $derived(snap.language);
 
@@ -69,7 +73,8 @@
   // timeline has them only once they are handled.
   const waiting = $derived(snap.notifications ?? []);
   const waits = $derived(new Set(waiting.map((n) => n.id)));
-  const items = $derived((log?.items ?? []).filter((i) => !(i.type === "notice" && i.open && waits.has(i.id))));
+  const mine = $derived((log?.items ?? []).filter((i) => !(i.type === "notice" && i.open && waits.has(i.id))));
+  const items = $derived(withOthers(mine, withothers ? (others?.items ?? []) : []));
   const defs = $derived(logFilters(items, level, t));
   const shown = $derived(filtered(items, defs, chosen, search, logText));
   const groups = $derived(
@@ -170,6 +175,7 @@
         <p class="text">{item.text}</p>
       {/if}
       {#if item.answered}<p class="answered">{item.answered}</p>{/if}
+      {#if item.test}<p class="answered" data-test-line>{item.test}</p>{/if}
       {#if level >= 4 && item.details?.length}
         <div class="details">{#each item.details as detail, j (j)}<p>{detail}</p>{/each}</div>
       {/if}
@@ -195,6 +201,13 @@
       <p class="me"><span class="sr">{t("ui.logbook.you")}: </span>{item.question}</p>
       {#if item.via}<p class="via">{item.via}</p>{/if}
       <p class="hm"><span class="sr">{snap.vesta?.name ?? "Vesta"}: </span>{item.answer}</p>
+    </div>
+  {:else if item.type === "other"}
+    <!-- What someone else did (E11.38): the device, and by which way. -->
+    <div class="line other" data-other>
+      <Cells columns={own} {item} />
+      <p class="text">{item.text}</p>
+      <p class="answered">{item.who}</p>
     </div>
   {:else if item.type === "part" || item.type === "naming"}
     <!-- A part turned off or on again (E4.3), or names changed in Home Assistant (E14.3): who,
@@ -233,7 +246,7 @@
     <div class="line ai" class:failed={!item.ok}>
       <Cells columns={own} {item} />
       <p class="text">
-        <span class="badge">{t("ui.logbook.ai")}</span> {t(`ui.logbook.ai_purpose.${item.purpose}`)} · <span class="mono">{item.model}</span>{item.cost > 0 ? ` · ${item.currency} ${item.cost.toLocaleString(lang, { minimumFractionDigits: 2, maximumFractionDigits: 5 })}` : ""}
+        <span class="badge">{t("ui.logbook.ai")}</span> {t(`ui.logbook.ai_purpose.${item.purpose}`)} · <span class="mono">{item.model}</span>{item.cost > 0 ? ` · ${item.currency} ${decimals(item.cost, t, 5, 2)}` : ""}
       </p>
       <details class="io">
         <summary>{t("ui.logbook.ai_show")}</summary>
@@ -297,6 +310,12 @@
   bind:period={when} periods={PERIODS.map((value) => ({ value, label: t(`ui.logbook.periods.${value}`) }))}
   periodLabel={t("ui.logbook.period")} bind:day={pickDay} dayMin={log?.oldest} dayMax={log?.today} />
 
+{#if onothers}
+  <!-- Who did it, when HouseMind did not (E11.38): only on request, Home Assistant is asked. -->
+  <label class="others"><input type="checkbox" checked={withothers} onchange={(e) => onothers(e.currentTarget.checked)} /> {t("ui.logbook.others_show")}</label>
+  <p class="answered" role="status">{!withothers ? "" : !others ? t("ui.logbook.others_wait") : !others.asked ? t("ui.logbook.others_failed") : others.items.length ? "" : t("ui.logbook.others_none")}</p>
+{/if}
+
 {#if !log}
   <p class="muted" aria-busy="true">…</p>
 {:else if items.length === 0}
@@ -347,6 +366,8 @@
   .line.executed { border-left-color: var(--accent); }
   .line.proposed { border-left-color: var(--learning); }
   .line.denied, .line.failed { border-left-color: var(--important); }
+  .others { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+  .others input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
   /* A question to an AI (E12.12): its own edge, and what went out and came back on a tap. */
   .line.ai { border-left-color: var(--edge); }
   .line.ai.failed { border-left-color: var(--important); }

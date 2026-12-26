@@ -7,7 +7,7 @@ types; nothing else in HouseMind reads raw Home Assistant data.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from datetime import datetime
 from enum import StrEnum
 from typing import Any
@@ -225,6 +225,14 @@ class HouseModel:
     held: set[str] = field(default_factory=set)
     steering: set[str] = field(default_factory=set)  # the groups that steer their lamps
 
+    def apart(self) -> HouseModel:
+        """The house as it is now, standing on its own: what changes in the house afterwards does
+        not change in here, so work beside the core may read it (E14.1). The rooms, devices and
+        entities themselves never change – a change puts a new one in its place – so they are
+        shared; everything that holds them is new, and what is worked out is worked out anew."""
+        held = {f.name: getattr(self, f.name) for f in fields(self) if not f.name.startswith("_")}
+        return HouseModel(**{name: type(value)(value) for name, value in held.items()})
+
     def unit(self, entity_id: str) -> str | None:
         """What HouseMind addresses for this entity (E3.29): the group that steers it, else the
         entity itself; None for what is left alone and for a group that only gathers. Every
@@ -259,12 +267,16 @@ class HouseModel:
         """Its id, name and device's name as one text, with its labels and its device's when
         asked: where HouseMind looks for a word (code QA 3, punt 8 – it was put together at
         eight places)."""
+        return " ".join(self.names_of(entity, labels))
+
+    def names_of(self, entity: Entity, labels: bool = False) -> list[str]:
+        """The same, name by name."""
         device = self.devices.get(entity.device_id or "")
         parts = [entity.entity_id, entity.name, device.name if device else ""]
         if labels:
             ids = (*entity.labels, *(device.labels if device else ()))
             parts += [self.labels[i].name for i in ids if i in self.labels]
-        return " ".join(parts)
+        return parts
 
     def device_name(self, entity_id: str) -> str:
         """What people call it: its device's name, else its own, else its id."""

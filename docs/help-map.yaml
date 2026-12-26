@@ -9,7 +9,7 @@ schema: 1
 l1:
   q1: {about: [housemind.brain.skills.SkillEngine, housemind.safety.emergency.EmergencyReactions]}
   q2: {about: [frontend/src/lib/Orb.svelte, housemind.runtime.HouseMind._refresh_orb, housemind.runtime.HouseMind.vesta_why]}
-  q3: {about: [housemind.server.web.Session.on_orb_tap], labels: [ui.ask]}
+  q3: {about: [housemind.server.web.Session.on_orb_tap], labels: [ui.ask_vesta]}
   q4: {about: [housemind.runtime.HouseMind.pause], labels: [ui.pause]}
   q5: {about: [housemind.safety.gate.GateState, housemind.brain.learning.Learning]}
   q6: {about: [housemind.server.web.Session.on_set_level]}
@@ -58,7 +58,7 @@ l2:
   q30: {about: [housemind.brain.skills.SkillEngine._climate, housemind.brain.skills.SkillEngine._long_away, housemind.brain.skills.SkillEngine._reach_wish, housemind.brain.skills.SkillEngine._heat_cool, housemind.runtime.HouseMind._heat_cool_change, housemind.world.climate.Temperatures.of_air]}
   q31: {about: [housemind.brain.notify.NotificationRouter.hidden, housemind.brain.notify.later_until, housemind.brain.security._camera_bundle, frontend/src/components/NoticeCard.svelte, frontend/src/sheets/HouseSettings.svelte], labels: [ui.notifications.snooze, ui.notice.mute, ui.notice.show_again, ui.notice.not_shown, tabs.logbook, ui.house_settings]}
   q32: {about: [housemind.world.occupancy.OccupancyModel.evaluate, frontend/src/components/RoomCards.svelte], labels: [ui.room.occupied]}
-  q33: {about: [housemind.server.views._by_device, housemind.world.world.World.index_status_leds, frontend/src/sheets/RoomSheet.svelte], labels: [ui.room.status_led]}
+  q33: {about: [housemind.server.views._by_device, housemind.world.world.World.index_status_leds, frontend/src/sheets/RoomSheet.svelte]}
   q34: {about: [housemind.brain.skills.light_off_hold, housemind.brain.learning.Learning.held_too_short, housemind.brain.when.When._say_light_off_leave], labels: [ui.ready.title]}
   q35: {about: [housemind.brain.skills.SkillEngine._outside_evening, housemind.brain.skills.SkillEngine.evening_off, housemind.brain.when.When._say_light_outside_evening]}
   q36: {about: [housemind.brain.skills.SkillEngine._outside_arrival, housemind.brain.skills.SkillEngine._arrival_off, housemind.brain.skills.SkillEngine.arrival_place, housemind.brain.when.When._say_light_outside_arrival]}
@@ -85,8 +85,8 @@ l3:
   q15: {about: [housemind.runtime.HouseMind._on_connection, housemind.runtime.HouseMind._self_check], labels: [orb.attention]}
   q16: {about: [housemind.runtime.HouseMind.diagnostics, housemind.knowledge.updates.verify, housemind.runtime.HouseMind._ask_calendar], labels: [ui.house_settings, ui.settings.upkeep.title]}
   q17: {about: [housemind.runtime.HouseMind._index_groups, housemind.runtime.HouseMind._zwave_together, housemind.brain.groups.source_of, housemind.core.model.HouseModel.unit, frontend/src/lib/grouptree.ts], labels: [tabs.brain, tabs.devices, ui.filter.title.room, ui.devices.leave_alone, tabs.logbook]}
-  q18: {about: [housemind.brain.readiness.Readiness, housemind.brain.readiness.Readiness._counter, housemind.brain.when.When.row, frontend/src/views/Brain.svelte, frontend/src/lib/readiness.ts], labels: [ui.ready.title, ui.ready.tab.automations, ui.ready.more]}
-  q19: {about: [housemind.brain.filters, frontend/src/components/Filters.svelte, housemind.server.views.scenes_scripts], labels: [ui.filter.button, ui.filter.clear, ui.ha_scenes.title]}
+  q18: {about: [housemind.brain.readiness.Readiness, housemind.brain.readiness.Readiness._counter, housemind.brain.when.When.row, frontend/src/views/Brain.svelte, frontend/src/lib/readiness.ts], labels: [ui.ready.title, ui.ready.tab.automations]}
+  q19: {about: [housemind.brain.filters, frontend/src/components/Filters.svelte, housemind.server.views.scenes_scripts], labels: [ui.filter.button, ui.filter.clear, tabs.brain, ui.brain.tab.knowledge]}
   q20: {about: [housemind.brain.history.Replay, housemind.brain.history.run, frontend/src/components/HistoryProgress.svelte], labels: [ui.history.switch, ui.history.again]}
   q21: {about: [housemind.brain.learning.Learning.dark, housemind.world.zones.open_spaces, housemind.world.sun.elevation]}
   q22: {about: [housemind.brain.notify.NotificationRouter.question_budget, housemind.brain.proposals.ASK_AGAIN_STEPS, frontend/src/views/Logbook.svelte], labels: [ui.my_preferences, tabs.logbook]}
@@ -104,8 +104,8 @@ l3:
   q34: {about: [housemind.brain.skills.SkillEngine._covers_wake, housemind.world.sleep.SleepWatch, housemind.brain.learning.Learning.wake_open_seen]}
   q35: {about: [housemind.brain.skills.SkillEngine.can_do, housemind.parts.rules_follow.RulesFollowPart._rules_follow, housemind.parts.rules_follow.RulesFollowPart._room_kinds], labels: [ui.ready.title]}
 l4:
-  q1: {about: [housemind.runtime.HouseMind.explain, frontend/src/lib/braintabs.ts], labels: [ui.brain.trace, ui.brain.more]}
-  q2: {about: [housemind.runtime.Status, frontend/src/lib/braintabs.ts], labels: [ui.brain.thoughts, ui.brain.more]}
+  q1: {about: [housemind.runtime.HouseMind.explain, frontend/src/components/GateBar.svelte, frontend/src/views/Logbook.svelte], labels: [tabs.logbook, levels.expert]}
+  q2: {about: [housemind.server.logbook.logbook, frontend/src/views/Logbook.svelte], labels: [tabs.logbook, ui.filter.button]}
   q3: {about: [housemind.brain.learning.Learning]}
   q4: {about: [housemind.safety.gate.SafetyGate]}
   q5: {about: [frontend/src/views/Devices.svelte, frontend/src/views/Brain.svelte], labels: [ui.devices.leave_alone, tabs.brain]}
@@ -118,11 +118,11 @@ l4:
   q13: {about: [housemind.support.diagnostics.package], labels: [ui.house_settings]}
   q14: {about: [housemind.runtime.HouseMind._self_check, housemind.knowledge.compat.Compatibility, housemind.runtime.HouseMind._check_install, housemind.ha.supervisor.installation]}
   q15: {about: [housemind.brain.readiness.Readiness.pair, housemind.brain.readiness.Readiness._counter, housemind.brain.when.When.row], labels: [ui.ready.title, ui.house_settings]}
-  q16: {about: [housemind.brain.filters, frontend/src/views/Devices.svelte, frontend/src/lib/filters.ts], labels: [ui.filter.button, ui.filter.clear, ui.ha_scenes.title, ui.filter.group]}
+  q16: {about: [housemind.brain.filters, frontend/src/views/Devices.svelte, frontend/src/lib/filters.ts], labels: [ui.filter.button, ui.filter.clear, tabs.brain, ui.brain.tab.knowledge, ui.filter.group]}
   q17: {about: [housemind.knowledge.themes.check, housemind.runtime.HouseMind.load_schemes, frontend/src/sheets/HouseSettings.svelte], labels: [ui.house_settings, ui.settings.group.upkeep, ui.settings.themes.title, ui.settings.themes.example]}
   q18: {about: [housemind.brain.history.Replay, housemind.brain.history.run, frontend/src/components/HistoryProgress.svelte], labels: [ui.history.switch, ui.history.again]}
   q19: {about: [housemind.brain.learning.Learning.dark, housemind.brain.learning.Learning.done_before, housemind.world.sun.elevation]}
-  q20: {about: [housemind.brain.learning.Thresholds, housemind.memory.snapshots.restore, housemind.runtime.HouseMind.test_view, housemind.brain.later.later, frontend/src/sheets/HouseSettings.svelte, frontend/src/components/Readiness.svelte, frontend/src/components/Later.svelte], labels: [ui.house_settings, ui.settings.group.restart, ui.brain.tab.readiness, ui.settings.thresholds.title, ui.settings.thresholds.default, ui.settings.snapshots.title, tabs.brain, tabs.test, later.title]}
+  q20: {about: [housemind.brain.learning.Thresholds, housemind.brain.settings_file.make, housemind.memory.snapshots.restore, housemind.runtime.HouseMind.test_view, housemind.brain.later.later, frontend/src/sheets/HouseSettings.svelte, frontend/src/components/Later.svelte], labels: [ui.house_settings, ui.settings.group.restart, ui.settings.file.title, ui.settings.snapshots.title, tabs.brain, tabs.test, later.title]}
   q21: {about: [housemind.brain.settings_file.make, housemind.brain.settings_file.apply, frontend/src/sheets/HouseSettings.svelte], labels: [ui.house_settings, ui.settings.group.upkeep]}
   q22: {about: [housemind.runtime.HouseMind.link_ha, housemind.runtime.HouseMind.bridge_contact, housemind.runtime.HouseMind.integration_status, frontend/src/sheets/IntegrationSettings.svelte], labels: [ui.house_settings, ui.settings.group.upkeep, ui.integration.title, ui.integration.link, ui.integration.open_ha]}
   q23: {about: [housemind.runtime.HouseMind.give_back, housemind.brain.start_over.remove_link, frontend/src/sheets/HouseSettings.svelte], labels: [ui.house_settings, ui.settings.group.restart, ui.settings.remove, ui.settings.remove_button]}

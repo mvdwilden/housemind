@@ -26,7 +26,7 @@ POST_SOURCE = (
     "{year}-{month}-{day}-release-{tag}.markdown"
 )
 MAX_POST = 2 * 1024 * 1024  # bytes: a post is about 50 kB
-MAX_VERSIONS = 6  # monthly versions read at most: half a year behind is enough to warn
+MAX_VERSIONS = 24  # monthly versions read at most, the newest; older ones are named (E14.16)
 MAX_TEXT = 600  # characters of a change kept, for the screen and the AI
 
 _VERSION = re.compile(r"^(\d{4})\.(\d{1,2})\.(\d+)")
@@ -58,8 +58,7 @@ def monthly(version: str) -> tuple[int, int] | None:
 
 def months_between(installed: str, latest: str) -> list[str]:
     """The monthly versions an update from ``installed`` to ``latest`` passes, ``2026.11.0``
-    and so on: not the one installed, up to and including the latest one's month. At most the
-    last MAX_VERSIONS."""
+    and so on: not the one installed, up to and including the latest one's month."""
     start, end = monthly(installed), monthly(latest)
     if start is None or end is None or end <= start:
         return []
@@ -70,7 +69,7 @@ def months_between(installed: str, latest: str) -> list[str]:
         if month > 12:
             year, month = year + 1, 1
         out.append(f"{year}.{month}.0")
-    return out[-MAX_VERSIONS:]
+    return out
 
 
 def post_source(release_body: str) -> tuple[str, str] | None:

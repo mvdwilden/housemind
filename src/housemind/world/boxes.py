@@ -5,7 +5,7 @@ never a name of one house."""
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 
 from housemind.core.model import HouseModel
 from housemind.world.occupancy import OccupancyModel
@@ -20,6 +20,7 @@ def box_rooms(
     occupancy: OccupancyModel,
     openings: Iterable[str],
     roles: Mapping[str, str] | None = None,
+    is_lamp: Callable[[str], bool] | None = None,
 ) -> dict[str, str]:
     """Per room its one door, where it can be a small room with one door: nothing in it sees
     people, exactly one door of the house, and a lamp. With ``roles`` only toilets and
@@ -37,7 +38,7 @@ def box_rooms(
     lit = {
         area.id
         for e in model.entities.values()
-        if e.domain == "light"
+        if (e.domain == "light" or (is_lamp is not None and is_lamp(e.entity_id)))
         and not (e.hidden or e.disabled or e.entity_category)
         and (area := model.area_of(e.entity_id)) is not None
     }

@@ -23,6 +23,7 @@ from housemind.core.model import Entity, HouseModel, State
 from housemind.knowledge.words import has_word as words_have
 from housemind.safety.gate import ActionRequest, Layer
 from housemind.world.house_mode import HouseMode
+from housemind.world.weather import WET, weather_now
 from housemind.world.world import WorldState
 
 EXPERIMENTAL = ("household", "media", "cleaning", "garden", "care")
@@ -74,6 +75,7 @@ class Household:
     _appliances: list[Entity] = field(default_factory=list)
     _machines: list[Entity] = field(default_factory=list)
     _off: dict[str, str] = field(default_factory=dict)  # cooking appliance -> its power switch
+    weather_source: str | None = None  # the one the house goes by (world/weather.py)
 
     def __post_init__(self) -> None:
         self.index()
@@ -337,15 +339,8 @@ class Household:
             return []
         if area_id is not None and world.occupied(area_id):
             return []  # somebody is outside
-        weather = next((s for e, s in sorted(states.items()) if e.startswith("weather.")), None)
-        if weather is None or weather.state in (
-            "rainy",
-            "pouring",
-            "lightning-rainy",
-            "snowy",
-            "snowy-rainy",
-            "hail",
-        ):
+        weather = weather_now(states, self.weather_source)
+        if weather is None or weather.state in WET:
             return []
         if not self._once(f"mower:{entity.entity_id}", world):
             return []

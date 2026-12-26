@@ -116,8 +116,8 @@ async def test_not_shown_any_more_per_line_and_back_from_the_logbook(tmp_path: P
         await ws.send_json({"type": "hello", "browserLanguage": "nl"})
         await _next(ws, "snapshot")
         fake = {"type": "notification", "id": card["id"], "action": "mute", "key": "open:x"}
-        await ws.send_json(fake)  # not on the card: nothing switched off
-        assert (await _next(ws, "saved"))["text"] == "Gedaan."
+        await ws.send_json(fake)  # not on the card: nothing switched off, and it says so
+        assert (await _next(ws, "saved"))["text"] == "Dat lukte niet. Er is niets gedaan."
         assert hm.router.muted() == {}
         await ws.send_json({**fake, "key": DRIVEWAY_VEHICLE})
         said = await _next(ws, "saved")

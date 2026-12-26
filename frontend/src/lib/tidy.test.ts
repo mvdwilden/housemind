@@ -3,6 +3,7 @@ import { checkedAfter, every, keepLine, size, tidyLines, tidyTitle, unusedLine }
 import type { TidyItem } from "./types";
 
 // A translator that shows the key, the parameters and the count, so the lines can be read back.
+const comma = (key: string): string => (key === "format.decimal" ? "," : key);
 const t = (key: string, params: Record<string, string | number> = {}, count?: number) =>
   `${key}${count === undefined ? "" : `#${count}`}${Object.keys(params).length ? JSON.stringify(params) : ""}`;
 
@@ -45,7 +46,7 @@ describe("the lines under a card of Home Assistant netjes (B-245)", () => {
     const meter = { role: "solar", value: "0.0", unit: "Wh", expected_wh: 4200 };
     expect(tidyLines({ ...base, kind: "meter_still", meter }, t)).toEqual([
       'ui.tidy.what.meter_still{"role":"ui.tidy.role.solar","value":"0.0 Wh"}',
-      'ui.tidy.expected{"kwh":"4.2"}',
+      'ui.tidy.expected{"kwh":"4format.decimal2"}',
       "ui.tidy.used_meter",
     ]);
   });
@@ -101,11 +102,11 @@ describe("part C of Home Assistant netjes (B-240 – B-242)", () => {
   });
 
   it("shows sizes and how often something changes", () => {
-    expect(size(1508.73 * 2 ** 20, "nl")).toBe("1,5 GB");
-    expect(size(300 * 2 ** 20, "en")).toBe("300 MB");
-    expect(every(2, t, "nl")).toBe('ui.tidy.system.seconds{"n":"2"}');
-    expect(every(300, t, "nl")).toBe('ui.tidy.system.minutes{"n":"5"}');
-    expect(every(3 * 3600, t, "nl")).toBe('ui.tidy.system.hours{"n":"3"}');
+    expect(size(1508.73 * 2 ** 20, "nl", comma)).toBe("1,5 GB");
+    expect(size(300 * 2 ** 20, "en", t)).toBe("300 MB");
+    expect(every(2, t)).toBe('ui.tidy.system.seconds{"n":"2"}');
+    expect(every(300, t)).toBe('ui.tidy.system.minutes{"n":"5"}');
+    expect(every(3 * 3600, t)).toBe('ui.tidy.system.hours{"n":"3"}');
   });
 
   it("names the looks after an update so far", () => {

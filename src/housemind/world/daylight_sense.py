@@ -152,12 +152,20 @@ def seed(
             moment = change.at
             while True:
                 sun = sun_at(moment)
-                lit = any(on_at(lamp, moment) for lamp in lamps)
+                # Not while a lamp is on, nor a reading from when one was.
+                lit = any(on_at(lamp, change.at) or on_at(lamp, moment) for lamp in lamps)
                 sense.see(sensor, lux, sun, lit, moment.astimezone(tz).date())
                 moment += timedelta(minutes=30)
                 if moment >= end:
                     break
 
 
-def lamps_on(states: Mapping[str, State], lamps: Iterable[str]) -> bool:
-    return any((s := states.get(e)) is not None and s.state == "on" for e in lamps)
+def lamplight(states: Mapping[str, State], sensor: str, lamps: Iterable[str]) -> bool:
+    """Whether what this sensor says may be a lamp's light: one is on, or went off after the
+    sensor last said something – then it still tells of the lamp."""
+    told = states.get(sensor)
+    return any(
+        (lamp := states.get(e)) is not None
+        and (lamp.state == "on" or (told is not None and lamp.last_changed > told.last_changed))
+        for e in lamps
+    )

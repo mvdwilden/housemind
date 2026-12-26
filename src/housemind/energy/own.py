@@ -10,8 +10,8 @@ its watchdog (B-204).
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import datetime
+from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta
 from typing import Any
 
 from housemind.core.model import State
@@ -19,6 +19,9 @@ from housemind.memory.database import Database
 from housemind.safety.gate import ActionRequest, Layer
 
 SETTING = "energy_own"
+# A device behind a cloud shows a new setting only minutes later: until then the old one it
+# still shows is not somebody else's choice (audit P2-10).
+SHOWS_WITHIN = timedelta(minutes=15)
 
 
 @dataclass(slots=True)
@@ -30,6 +33,16 @@ class Owned:
     data: dict[str, Any]
     skill: str
     at: str  # ISO time of HouseMind's first change
+    last: str = ""  # ISO time of its last change, and what the device showed just before it
+    was: str = ""
+
+    def slow(self, shown: str, now: datetime) -> bool:
+        """The device still shows what it was set to before HouseMind's last change."""
+        return (
+            bool(self.last)
+            and _same(shown, self.was)
+            and now - datetime.fromisoformat(self.last) < SHOWS_WITHIN
+        )
 
 
 def restore_of(
@@ -92,6 +105,8 @@ class Ownership:
     # Changed by somebody else while it was HouseMind's: shown on Involved and Expert (E8.16).
     others: dict[str, str] = field(default_factory=dict)  # entity_id -> ISO time
     _saved: str = ""
+    # How it was before the newest change of each device, until that is known to be done.
+    _before: dict[str, tuple[datetime, Owned | None, str | None]] = field(default_factory=dict)
 
     async def load(self, states: dict[str, State], old: dict[str, Any] | None = None) -> None:
         raw = await self.db.get_setting(SETTING) or {}
@@ -135,6 +150,8 @@ class Ownership:
                     "data": v.data,
                     "skill": v.skill,
                     "at": v.at,
+                    "last": v.last,
+                    "was": v.was,
                 }
                 for k, v in self.items.items()
             },
@@ -158,10 +175,15 @@ class Ownership:
         """HouseMind changed an energy device: remember what it was, unless this put it back."""
         entity_id = request.entity_id
         owned = self.items.get(entity_id)
+        kept = replace(owned) if owned is not None else None
+        self._before[entity_id] = (now, kept, self.others.get(entity_id))
         if request.layer is Layer.RESTORE:
             self.items.pop(entity_id, None)
             return
         if owned is not None:
+            owned.last = now.isoformat()
+            if before is not None and before.available:
+                owned.was = _shows(owned, before)
             owned.set_to = set_value(request.action, request.data, before or _empty(entity_id))
             if _same(owned.set_to, owned.before):
                 self.items.pop(entity_id, None)  # back where it was: nothing left to give back
@@ -182,7 +204,22 @@ class Ownership:
             undo[1],
             request.skill or "",
             now.isoformat(),
+            now.isoformat(),
         )
+        self.items[entity_id].was = self.items[entity_id].before
+
+    def not_done(self, entity_id: str, at: datetime) -> None:
+        """The device said no after all to what was asked at that moment: as it was before."""
+        found = self._before.get(entity_id)
+        if found is None or found[0] != at:
+            return
+        _, owned, others = self._before.pop(entity_id)
+        if owned is not None:
+            self.items[entity_id] = owned
+        else:
+            self.items.pop(entity_id, None)
+        if others is not None:
+            self.others[entity_id] = others
 
     def check(self, states: dict[str, State], now: datetime) -> list[str]:
         """Let go of what somebody else changed in the meantime (E8.16)."""
@@ -191,7 +228,8 @@ class Ownership:
             state = states.get(entity_id)
             if state is None or not state.available or not owned.set_to:
                 continue
-            if not _same(_shows(owned, state), owned.set_to):
+            shown = _shows(owned, state)
+            if not _same(shown, owned.set_to) and not owned.slow(shown, now):
                 let_go.append(entity_id)
                 self.items.pop(entity_id)
                 self.others[entity_id] = now.isoformat()

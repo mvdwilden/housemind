@@ -1,5 +1,24 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.5.0":
+  one: "Eine große Pflegerunde: schneller und sicherer im Notfall, ehrlicher über das, was geklappt hat, und besser in Häusern, die anders sind als die meisten."
+  list:
+    - "Bei Rauch, Gas oder Wasser geht die Meldung sofort raus, auch wenn ein Gerät im Haus nicht antwortet. Danach prüft HouseMind, ob alles getan hat, was es sollte."
+    - "Ein Garagentor, Tor oder Schloss öffnet sich nie von selbst, auch nicht, wenn es in Home Assistant als Lampe oder Schalter erscheint. Ein Backofen oder Kochfeld geht nie von selbst an. Ist HouseMind nicht sicher, ob etwas eine Lampe oder eine Tür ist, fragt es einmal."
+    - "Eine Lampe, die nicht antwortet, hält das Licht im Rest des Hauses nicht mehr auf."
+    - "Geht der Einbruchalarm los, bleiben die Lampen an, bis der Alarm aus ist. Und die Alarmanlage geht nicht von selbst an, wenn HouseMind bei einem Bewohner nicht sehen kann, ob er oder sie zu Hause ist."
+    - "Eine Hausregel für einen ganzen Raum legt nur ein Administrator fest, jetzt auch, wenn du es über Home Assistant sagst."
+    - "Geht in einem Teil etwas kaputt, arbeitet der Rest weiter. Der Administrator sieht, was fehlt."
+    - "Drehst du selbst an einem Thermostat, auch an der Wand, bleibt deine Einstellung bis zum nächsten Teil des Tages oder bis der Hausmodus wechselt."
+    - "Gibst du einem Gerät in Home Assistant einen anderen Code, zieht alles mit um, was HouseMind darüber weiß."
+    - "Kennt HouseMind einen Taster nicht, bleibt die Automation dazu an. HouseMind fragt zuerst."
+    - "Kann Vesta einem Wort nicht folgen, etwa „nicht“ oder „später“, tut sie nichts und sagt, welches Wort es war. „Zwei Grad wärmer“ versteht sie jetzt. Bittest du ohne KI um zwei Dinge in einem Satz, bittet sie dich, sie einzeln zu sagen."
+    - "HouseMind funktioniert jetzt auch gut in einem Haus ohne verbundene Telefone, mit einem Haustier, mit Nachtschichten oder mit Lampen hinter Schaltern."
+    - "Energie: Die Spitzengrenze zählt jetzt wirklich, die Preise von morgen werden bei mehr Integrationen gefunden, und die Wärmepumpe kann auch etwas vorkühlen."
+    - "Der Name eines Menschen oder ein Name, den ihr selbst vergeben habt, geht nie an die KI."
+    - "Die Hauseinstellungen und Meine Einstellungen haben einen Knopf Speichern. „Gespeichert.“ steht nur da, wenn es wirklich so ist."
+    - "Im Logbuch siehst du auch, was jemand anders getan hat, mit einem Schalter, einer App oder einer Automation. Die Anleitung steht jetzt auch auf der Website."
+    - "Nach dem Update musst du nichts neu einstellen."
 "0.4.58":
   one: "Ein heller Tagesrhythmus stellt deine Lampen nicht mehr auf Maximal: Tagsüber bekommen sie einfach dein Hell."
   list:

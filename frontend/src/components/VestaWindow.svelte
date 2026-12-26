@@ -22,7 +22,7 @@
     onfinish: () => void;
     oncancel: () => void;
     onretry: () => void;
-    ontype: (text: string) => void;
+    ontype: (text: string) => boolean | void; // false: it did not go out, the words stay
     ontyping: (at: boolean) => void; // in the typing field: she stops listening, the window stays
     onanswer: (yes: boolean, word: string) => void;
     onask: (action: string, word: string) => void;
@@ -74,8 +74,7 @@
     event.preventDefault();
     const text = typed.trim();
     if (!text) return;
-    ontype(text);
-    typed = "";
+    if (ontype(text) !== false) typed = "";
   }
 
   // A clock for the meter and the bar while she listens, and for her movement while she
@@ -291,7 +290,7 @@
   .via { margin: -4px 0 0; color: var(--ai); font-size: calc(12px * var(--text-scale)); letter-spacing: 0.03em; }
   .read { min-height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font-size: calc(15px * var(--text-scale)); cursor: pointer; }
   .type { width: 100%; display: flex; gap: 8px; align-items: center; margin-top: 8px; border: 1px solid var(--edge); border-radius: 24px; padding: 3px 3px 3px 16px; }
-  .type:focus-within { border-color: var(--accent); }
+  .type:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   .type input { flex: 1; min-width: 0; height: 42px; border: none; background: transparent; color: var(--text); font: inherit; font-size: calc(16px * var(--text-scale)); outline: none; }
   .type input::placeholder { color: var(--muted); }
   .type button { width: 42px; height: 42px; border-radius: 21px; border: none; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; cursor: pointer; }

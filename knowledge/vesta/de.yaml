@@ -712,6 +712,16 @@ know_home_one:
     - "Gerade ist eine Person zu Hause."
     - "Im Moment ist eine Person zu Hause."
     - "Ich sehe, dass eine Person zu Hause ist."
+know_home_someone:
+  je:
+    - "Es ist jemand zu Hause, aber wie viele, weiß ich nicht."
+    - "Mindestens eine Person ist zu Hause."
+    - "Ich merke, dass jemand zu Hause ist, aber nicht wie viele."
+know_home_least:
+  je:
+    - "Mindestens {count} Personen sind zu Hause."
+    - "Ich bemerke mindestens {count} Personen im Haus."
+    - "Gerade sind mindestens {count} Personen zu Hause."
 know_home_none:
   je:
     - "Gerade ist niemand zu Hause."
@@ -839,7 +849,7 @@ know_rules_more:
 know_manual:
   je:
     - "So ist es: {text}"
-    - "Gute Frage. {text}"
+    - "So funktioniert es: {text}"
     - "Kurz gesagt: {text}"
 know_unsure:
   je:
@@ -1182,6 +1192,45 @@ orb_not_understood:
     - "Damit kann ich leider nichts anfangen. Sagen Sie zum Beispiel: ‚{example}‘."
     - "Ich weiß nicht, was Sie meinen. Sagen Sie zum Beispiel: ‚{example}‘."
     - "Das kenne ich nicht. Das geht: ‚{example}‘."
+orb_held:
+  je:
+    - "Ich mache noch nichts, denn mit ‚{word}‘ bin ich nicht sicher, was du meinst. Sag, was ich jetzt tun darf, etwa: ‚{example}‘."
+    - "Wegen ‚{word}‘ bin ich nicht sicher genug, also lasse ich alles, wie es ist. Das geht jetzt: ‚{example}‘."
+    - "Einen Moment: ‚{word}‘ verstehe ich in einem Auftrag noch nicht gut. Sag lieber, was jetzt passieren soll, etwa: ‚{example}‘."
+    - "Ich habe nichts geändert. Mit ‚{word}‘ komme ich nicht gut zurecht; sag zum Beispiel: ‚{example}‘."
+    - "Zur Sicherheit mache ich nichts, denn ich lese ‚{word}‘. Etwas für jetzt geht immer: ‚{example}‘."
+  u:
+    - "Ich mache noch nichts, denn mit ‚{word}‘ bin ich nicht sicher, was Sie meinen. Sagen Sie, was ich jetzt tun darf, etwa: ‚{example}‘."
+    - "Wegen ‚{word}‘ bin ich nicht sicher genug, also lasse ich alles, wie es ist. Das geht jetzt: ‚{example}‘."
+    - "Einen Moment: ‚{word}‘ verstehe ich in einem Auftrag noch nicht gut. Sagen Sie lieber, was jetzt passieren soll, etwa: ‚{example}‘."
+    - "Ich habe nichts geändert. Mit ‚{word}‘ komme ich nicht gut zurecht; sagen Sie zum Beispiel: ‚{example}‘."
+    - "Zur Sicherheit mache ich nichts, denn ich lese ‚{word}‘. Etwas für jetzt geht immer: ‚{example}‘."
+orb_unknown:
+  je:
+    - "Ich weiß nicht, was du mit ‚{word}‘ meinst, also mache ich nichts. Sag zum Beispiel: ‚{example}‘."
+    - "Mit ‚{word}‘ kann ich nichts bedienen, also bleibt alles, wie es ist. Das geht: ‚{example}‘."
+    - "Ich finde nichts, das ‚{word}‘ heißt, und lasse alles in Ruhe. Versuch es mit: ‚{example}‘."
+    - "Bei ‚{word}‘ weiß ich nicht, welches Gerät du meinst. Das kann ich: ‚{example}‘."
+    - "Ich habe nichts gemacht, denn ‚{word}‘ kenne ich nicht. Du kannst sagen: ‚{example}‘."
+  u:
+    - "Ich weiß nicht, was Sie mit ‚{word}‘ meinen, also mache ich nichts. Sagen Sie zum Beispiel: ‚{example}‘."
+    - "Mit ‚{word}‘ kann ich nichts bedienen, also bleibt alles, wie es ist. Das geht: ‚{example}‘."
+    - "Ich finde nichts, das ‚{word}‘ heißt, und lasse alles in Ruhe. Versuchen Sie es mit: ‚{example}‘."
+    - "Bei ‚{word}‘ weiß ich nicht, welches Gerät Sie meinen. Das kann ich: ‚{example}‘."
+    - "Ich habe nichts gemacht, denn ‚{word}‘ kenne ich nicht. Sie können sagen: ‚{example}‘."
+orb_two:
+  je:
+    - "Das sind zwei Dinge in einem Satz, und ich will nichts verwechseln. Sag sie einzeln, etwa: ‚{example}‘."
+    - "Ich habe noch nichts gemacht, denn ich höre zwei Aufträge auf einmal. Fang mit einem an, zum Beispiel: ‚{example}‘."
+    - "Zwei Aufträge in einem Satz bringe ich noch durcheinander. Gib sie mir nacheinander, etwa: ‚{example}‘."
+    - "Eins nach dem anderen geht am besten. Sag zuerst zum Beispiel: ‚{example}‘."
+    - "Zur Sicherheit mache ich nichts, denn du möchtest zwei Dinge. Sag es in zwei Sätzen, etwa: ‚{example}‘."
+  u:
+    - "Das sind zwei Dinge in einem Satz, und ich will nichts verwechseln. Sagen Sie sie einzeln, etwa: ‚{example}‘."
+    - "Ich habe noch nichts gemacht, denn ich höre zwei Aufträge auf einmal. Fangen Sie mit einem an, zum Beispiel: ‚{example}‘."
+    - "Zwei Aufträge in einem Satz bringe ich noch durcheinander. Geben Sie sie mir nacheinander, etwa: ‚{example}‘."
+    - "Eins nach dem anderen geht am besten. Sagen Sie zuerst zum Beispiel: ‚{example}‘."
+    - "Zur Sicherheit mache ich nichts, denn Sie möchten zwei Dinge. Sagen Sie es in zwei Sätzen, etwa: ‚{example}‘."
 orb_confirm:
   je:
     - "Soll ich {doing}? Sag einfach ja oder nein."

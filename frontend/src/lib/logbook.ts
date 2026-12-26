@@ -17,6 +17,7 @@ interface When {
 }
 export interface LogDone extends Omit<MindItem, "at">, When {
   answered?: string; // the answer to the question in this line: "Jij zei ja om 09:14" (QA 3)
+  test?: string; // done in a test, and who started it: "Test, gestart door Anna." (E17.9)
   type: "done";
   id: number | null; // known while the brain remembers the decision: then Why? and Undo work
   undo: boolean;
@@ -75,6 +76,20 @@ export interface LogReport extends When {
   lines: string[];
   ai?: boolean; // in the AI's words; the numbers are HouseMind's own (E12.14)
 }
+/** What someone or something else did (E11.38): asked of Home Assistant only when somebody wants
+ * to see it, and by which way – never who by name. */
+export interface LogOther extends When {
+  type: "other";
+  id: string;
+  text: string; // "Leeslamp ging uit"
+  who: string; // "Met een schakelaar, of door het apparaat zelf."
+  area: string;
+  part: string;
+}
+export interface Others {
+  items: LogOther[];
+  asked: boolean; // false: Home Assistant did not answer
+}
 /** A question to an AI (E12.12), only for an administrator: what was sent and what came back. */
 export interface LogAi extends When {
   type: "ai";
@@ -88,7 +103,7 @@ export interface LogAi extends When {
   cost: number; // in the currency of Home Assistant
   currency: string; // its sign
 }
-export type LogItem = LogDone | LogNotice | LogTalk | LogBriefing | LogSaid | LogReport | LogAi | LogPart | LogAlarm | LogNaming;
+export type LogItem = LogDone | LogNotice | LogTalk | LogBriefing | LogSaid | LogReport | LogAi | LogPart | LogAlarm | LogNaming | LogOther;
 export interface Logbook {
   today: string;
   items: LogItem[];
@@ -96,8 +111,8 @@ export interface Logbook {
   oldest?: string; // the oldest day the house still keeps, for Kies een dag
 }
 
-export type LogKind = "done" | "watched" | "notices" | "talks" | "ai";
-export const KINDS: LogKind[] = ["done", "watched", "notices", "talks", "ai"];
+export type LogKind = "done" | "watched" | "others" | "notices" | "talks" | "ai";
+export const KINDS: LogKind[] = ["done", "watched", "others", "notices", "talks", "ai"];
 // A week at most (the administrator, 10-12-2026: "Het logboek hoeft niet meer dan 7 dagen te
 // zijn"): no Laatste 30 dagen, and Kies een dag goes back as far as the house keeps it.
 export const PERIODS = ["recent", "today", "yesterday", "week", "day"] as const;
@@ -110,17 +125,33 @@ export function kindOf(item: LogItem): LogKind {
   if (item.type === "done") return item.outcome === "observed" ? "watched" : "done";
   if (item.type === "talk") return "talks";
   if (item.type === "ai") return "ai";
+  if (item.type === "other") return "others";
   if (item.type === "naming") return "done"; // HouseMind did it, after 'Doe maar' (E14.3)
   return "notices";
 }
 
+/** The room and the part of a line about a device: what HouseMind did, or someone else. */
+function placeOf(item: LogItem): string {
+  return item.type === "done" || item.type === "other" ? item.area : "";
+}
+function partOf(item: LogItem): string {
+  return (item.type === "done" || item.type === "other" ? item.part : "") ?? "";
+}
+
+/** The lines of the Logboek with those of others between them, the newest first. */
+export function withOthers(items: LogItem[], others: LogOther[]): LogItem[] {
+  if (!others.length) return items;
+  return [...items, ...others].sort((a, b) => Date.parse(b.when) - Date.parse(a.when));
+}
+
 /** What the search field looks in: every word a line shows. */
 export function logText(item: LogItem): string {
-  if (item.type === "done") return [item.text, item.area, item.thought, item.did, ...(item.saw ?? [])].join(" ");
+  if (item.type === "done") return [item.text, item.area, item.thought, item.did, item.test ?? "", ...(item.saw ?? [])].join(" ");
   if (item.type === "talk") return `${item.question} ${item.answer} ${item.via ?? ""}`;
   if (item.type === "report") return item.lines.join(" ");
   if (item.type === "ai") return `AI ${item.purpose} ${item.model} ${item.instruction} ${item.sent} ${item.received}`;
   if (item.type === "said") return `${item.title} ${item.text}`;
+  if (item.type === "other") return `${item.text} ${item.area} ${item.who}`;
   return item.text;
 }
 
@@ -132,8 +163,8 @@ export function logFilters(items: LogItem[], level: number, t: T): FilterDef<Log
   for (const item of items) if (item.type === "done") outcomes.set(item.outcome, item.outcomeName);
   const defs: FilterDef<LogItem>[] = [
     { key: "kind", title: t("ui.filter.title.kind"), values: (i) => [kindOf(i)], label: (v) => t(`ui.logbook.${v}`), order: KINDS },
-    { key: "room", title: t("ui.filter.title.room"), values: (i) => (i.type === "done" && i.area ? [i.area] : []), label: (v) => v, skipNone: true },
-    { key: "part", title: t("ui.filter.title.part"), values: (i) => (i.type === "done" && i.part ? [i.part] : []), label: (v) => t(`ui.filter.part.${v}`), order: PARTS, skipNone: true },
+    { key: "room", title: t("ui.filter.title.room"), values: (i) => (placeOf(i) ? [placeOf(i)] : []), label: (v) => v, skipNone: true },
+    { key: "part", title: t("ui.filter.title.part"), values: (i) => (partOf(i) ? [partOf(i)] : []), label: (v) => t(`ui.filter.part.${v}`), order: PARTS, skipNone: true },
   ];
   if (level >= 3) {
     defs.push({ key: "outcome", title: t("ui.logbook.outcome"), values: (i) => (i.type === "done" ? [i.outcome] : []), label: (v) => outcomes.get(v) ?? v, skipNone: true });
@@ -148,6 +179,7 @@ export function lineText(item: LogItem): string {
   if (item.type === "report") return item.lines.join(" · ");
   if (item.type === "ai") return `AI (${item.model}): ${item.sent} – ${item.received}`;
   if (item.type === "said") return `${item.title}: ${item.text}`;
+  if (item.type === "other") return `${item.text}. ${item.who}`;
   return item.text;
 }
 
@@ -177,8 +209,8 @@ export function logList(level: number, t: T): ListDef<LogItem> {
     { key: "day", title: t("ui.logbook.group.day"), value: (i) => i.day, on: true },
     { key: "time", title: t("ui.logbook.time"), value: (i) => i.at, on: true },
     { key: "kind", title: t("ui.filter.title.kind"), value: (i) => t(`ui.logbook.${kindOf(i)}`) },
-    { key: "room", title: t("ui.filter.title.room"), value: (i) => (i.type === "done" ? i.area : ""), on: true },
-    { key: "part", title: t("ui.filter.title.part"), value: (i) => (i.type === "done" && i.part ? t(`ui.filter.part.${i.part}`) : "") },
+    { key: "room", title: t("ui.filter.title.room"), value: placeOf, on: true },
+    { key: "part", title: t("ui.filter.title.part"), value: (i) => (partOf(i) ? t(`ui.filter.part.${partOf(i)}`) : "") },
   ];
   if (level >= 3) columns.push({ key: "outcome", title: t("ui.logbook.outcome"), value: (i) => (i.type === "done" ? i.outcomeName : ""), on: true });
   return { key: "logbook", name: { key: "text", title: t("ui.logbook.text"), value: lineText }, columns, id: logId, overview: { filter: "kind" } };
@@ -186,7 +218,7 @@ export function logList(level: number, t: T): ListDef<LogItem> {
 
 /** Groeperen: per day (as always), per room, or per kind; the newest first in each. */
 export function groupKey(view: string, item: LogItem): string {
-  if (view === "room") return item.type === "done" ? item.area : "";
+  if (view === "room") return placeOf(item);
   return item.day;
 }
 

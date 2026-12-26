@@ -43,6 +43,15 @@ export function wanted(items: NamingItem[], own: Owns): { key: string; value?: s
     });
 }
 
+/** One message holds only so much: a long list goes in parts, and HouseMind starts at the last
+ * one – so nothing is left out in silence (audit P3-27). */
+export const PART = 300;
+export function inParts<T>(items: T[]): { items: T[]; more: boolean }[] {
+  const parts = [];
+  for (let i = 0; i < items.length; i += PART) parts.push({ items: items.slice(i, i + PART), more: i + PART < items.length });
+  return parts;
+}
+
 /** Tick every proposal in the list, or none of them. */
 export function tickAll(items: NamingItem[], own: Owns, on: boolean): Owns {
   const next = { ...own };

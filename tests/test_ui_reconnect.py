@@ -22,7 +22,7 @@ from housemind import __version__
 from housemind.core.clock import SimulatedClock
 from housemind.demo.houses import load_demo_house
 from housemind.runtime import HouseMind, Paths
-from housemind.server.web import SESSIONS_KEY, create_app
+from housemind.server.web import APP_KEY, SESSIONS_KEY, create_app
 
 playwright = pytest.importorskip("playwright.async_api")
 
@@ -134,4 +134,159 @@ async def test_on_the_screen_it_never_waits_more_than_ten_seconds(served: Served
         start = time.monotonic()
         await page.wait_for_selector(OFFLINE, state="detached", timeout=12000)
         assert time.monotonic() - start < 10.5  # the next at 25 s; before at 31 s
+        await browser.close()
+
+
+async def _open(browser: Any, served: Served, **context: Any) -> Any:
+    ctx = await browser.new_context(
+        **{
+            "viewport": {"width": 1280, "height": 900},
+            "locale": "nl-NL",
+            "extra_http_headers": {"X-Remote-User-Id": PERSON},
+            **context,
+        }
+    )
+    page = await ctx.new_page()
+    await page.goto(served.url)
+    return page
+
+
+async def _devices(page: Any) -> Any:
+    """Brein › Apparaten with every room open."""
+    await page.get_by_role("button", name="Brein", exact=True).first.click()
+    await page.get_by_role("tab", name="Apparaten", exact=True).click()
+    await page.wait_for_selector(".devices li[data-id]", state="attached", timeout=5000)
+    await page.evaluate(
+        "() => document.querySelectorAll('.devices details.group:not([open]) > summary')"
+        ".forEach((s) => s.click())"
+    )
+    return page.locator("section.devices")
+
+
+def _alone(devices: Any, entity: str) -> Any:
+    return devices.locator(f'li[data-id="{entity}"]').get_by_role("checkbox", name="Met rust laten")
+
+
+# The button of the message: is it what you would tap there, and not something above it?
+ON_TOP = """(b) => {
+  const box = b.getBoundingClientRect();
+  const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+  return hit === b || b.contains(hit);
+}"""
+
+
+async def test_two_quick_ticks_both_stay(served: Served) -> None:
+    """Two lamps left alone with two quick taps, faster than the list comes back: both stay
+    ticked and are kept (audit P2-43); before, the first one was gone."""
+    hm = served.app[APP_KEY]
+    lamps = sorted(e for e in hm.model.entities if e.startswith("light."))[:2]
+    async with playwright.async_playwright() as p:
+        browser = await p.chromium.launch()
+        page = await _open(browser, served)
+        devices = await _devices(page)
+        await page.evaluate(
+            "(ids) => ids.forEach((id) => document.querySelector("
+            '`.devices li[data-id="${id}"] label.toggle input`).click())',
+            lamps,
+        )
+        for lamp in lamps:
+            await playwright.expect(_alone(devices, lamp)).to_be_checked()
+        await page.wait_for_timeout(700)  # the list came back from HouseMind
+        for lamp in lamps:
+            await playwright.expect(_alone(devices, lamp)).to_be_checked()
+        assert await hm.setting("excluded") == lamps
+        await browser.close()
+
+
+async def test_a_tap_without_a_connection_says_so_above_the_window(served: Served) -> None:
+    """No connection: a tick goes back and the screen says that it did not arrive – also with a
+    window open, above it and with a button you can tap or reach with Tab (audit P2-43)."""
+    said = "Geen verbinding. Dit is niet aangekomen. Doe het straks opnieuw."
+    async with playwright.async_playwright() as p:
+        browser = await p.chromium.launch()
+        page = await _open(browser, served)
+        devices = await _devices(page)
+        lamp = sorted(e for e in served.app[APP_KEY].model.entities if e.startswith("light."))[0]
+        await served.down()
+        await page.wait_for_selector(OFFLINE, timeout=5000)
+        await _alone(devices, lamp).click()
+        message = page.get_by_role("alert")
+        await playwright.expect(message).to_contain_text(said)
+        await playwright.expect(_alone(devices, lamp)).not_to_be_checked()
+        await message.get_by_role("button", name="Oké").click()
+        await playwright.expect(message).not_to_contain_text(said)
+        # Over an open window: the pause window, and its button.
+        await page.locator("button.dock-pause").click()
+        dialog = page.get_by_role("dialog")
+        await dialog.get_by_role("button", name="Tot ik hem weer aanzet").click()
+        await playwright.expect(message).to_contain_text(said)
+        ok = message.get_by_role("button", name="Oké")
+        assert await ok.evaluate(ON_TOP)
+        await browser.close()
+
+
+async def test_a_message_above_a_window_is_reached_with_the_keyboard(served: Served) -> None:
+    """The window keeps Tab inside; the message about it lies above it, and Tab comes there too
+    and goes on in the window."""
+    async with playwright.async_playwright() as p:
+        browser = await p.chromium.launch()
+        page = await _open(browser, served)
+        await page.wait_for_selector("nav button", timeout=10000)
+        await page.get_by_role("button", name="Mijn voorkeuren").click()
+        dialog = page.get_by_role("dialog")
+        await dialog.wait_for()
+        session = next(iter(served.app[SESSIONS_KEY]))
+        await session._refuse("ui.went_wrong")
+        ok = page.get_by_role("alert").get_by_role("button", name="Oké")
+        await ok.wait_for()
+        assert await ok.evaluate(ON_TOP)
+        await dialog.get_by_role("button", name="Sluiten").focus()
+        await page.keyboard.press("Shift+Tab")  # before the first one: the message
+        await playwright.expect(ok).to_be_focused()
+        await page.keyboard.press("Tab")
+        assert await dialog.evaluate("(d) => d.contains(document.activeElement)")
+        await browser.close()
+
+
+async def test_the_list_is_new_after_the_connection_came_back(served: Served) -> None:
+    """Brein › Apparaten stays open while HouseMind is away. What changed meanwhile is there
+    once it is back, and it follows again – not only after another tab (audit P3-16)."""
+    hm = served.app[APP_KEY]
+    lamp = sorted(e for e in hm.model.entities if e.startswith("light."))[0]
+    async with playwright.async_playwright() as p:
+        browser = await p.chromium.launch()
+        page = await _open(browser, served)
+        devices = await _devices(page)
+        await playwright.expect(_alone(devices, lamp)).not_to_be_checked()
+        await served.down()
+        await page.wait_for_selector(OFFLINE, timeout=5000)
+        await hm.set_house_setting("excluded", [lamp])
+        await served.up()
+        await page.wait_for_selector(OFFLINE, state="detached", timeout=12000)
+        await playwright.expect(_alone(devices, lamp)).to_be_checked(timeout=3000)
+        await browser.close()
+
+
+@pytest.mark.parametrize("size", [(1280, 800), (800, 1280)])
+async def test_the_wall_tablet_says_that_the_connection_is_gone(
+    served: Served, size: tuple[int, int]
+) -> None:
+    """The tablet on the wall goes on showing the house as it was: it says that the connection is
+    gone, and a tap on a scene or on Pauze says that it did not arrive (audit P2-43)."""
+    async with playwright.async_playwright() as p:
+        browser = await p.chromium.launch()
+        page = await _open(browser, served, viewport={"width": size[0], "height": size[1]})
+        await page.evaluate("() => localStorage.setItem('housemind.tablet', 'living')")
+        await page.reload()
+        await page.wait_for_selector(".tablet [data-scene]", timeout=10000)
+        await playwright.expect(page.locator(OFFLINE)).to_have_count(0)
+        await served.down()
+        line = page.locator(f".tablet {OFFLINE}")
+        await line.wait_for(timeout=5000)
+        assert await line.is_visible() and "opnieuw proberen" in await line.inner_text()
+        await page.locator(".tablet .page").click(position={"x": 5, "y": 5})  # it wakes up
+        await page.locator(".tablet button.ask").click()
+        await playwright.expect(page.get_by_role("alert")).to_contain_text("Geen verbinding.")
+        await served.up()
+        await line.wait_for(state="detached", timeout=12000)
         await browser.close()

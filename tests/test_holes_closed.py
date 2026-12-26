@@ -127,6 +127,7 @@ async def test_a_name_with_markup_is_never_kept(tmp_path: Path) -> None:
     hm, _clock, _ha = await _house(tmp_path)
     assert not await hm.set_house_setting("vesta_name", "<script>x</script>")
     assert not await hm.set_house_setting("vesta_name", "Juno<b>")
+    assert not await hm.set_house_setting("vesta_name", "Ve_sta")  # letters, digits, no _ (E15.11)
     assert await hm.set_house_setting("vesta_name", "Jean-Luc")
     assert hm.vesta_name("nl") == "Jean-Luc"
     await hm.db.set_setting("vesta_name", "<img src=x onerror=alert(1)>")  # an older version
@@ -306,6 +307,12 @@ def test_the_watchdog_in_home_assistant_never_gives_back_a_door_lock_or_tap() ->
         for e in ("switch.garage_door_relay", "switch.voordeur_slot", "switch.hoofdkraan")
     ] + [{"entity_id": "switch.boiler", "action": "switch.turn_on", "data": {}}]
     assert [i["entity_id"] for i in module.valid(handed)] == ["switch.boiler"]
+    # A piece of another word is no door (audit of 0.4.58, P3-04): these are put back.
+    for safe in ("generator", "monitor_laden", "outdoor_unit_boost", "block_heater", "gateway_2"):
+        assert not module.opens(f"switch.{safe}"), safe
+    assert not module.opens("select.battery_charge_slot_1")  # a stretch of time
+    for never in ("garagentor", "hoftor", "tor_2", "front_door", "voordeurslot", "tuinpoort"):
+        assert module.opens(f"switch.{never}"), never
 
 
 async def test_a_yes_on_a_shared_speaker_approves_nothing(tmp_path: Path) -> None:

@@ -17,11 +17,17 @@ from housemind.world.daylight_sense import (
     DAY_SUN,
     STANDARD_LUX,
     DaylightSense,
-    lamps_on,
+    lamplight,
     outside_dark,
 )
-from housemind.world.house_mode import HouseMode, HouseModeMachine, ModeInputs, night_by_clock
-from housemind.world.occupancy import AreaOccupancy, OccupancyModel
+from housemind.world.house_mode import (
+    HOURS_OF_NOBODY,
+    HouseMode,
+    HouseModeMachine,
+    ModeInputs,
+    night_by_clock,
+)
+from housemind.world.occupancy import OFFLINE, AreaOccupancy, OccupancyModel
 from housemind.world.shower import shower_sensors
 from housemind.world.sleep import SleepView, SleepWatch
 from housemind.world.sun import elevation
@@ -45,6 +51,19 @@ GONE_TO_BED = timedelta(minutes=2)
 PET_WAKE_EARLY = timedelta(minutes=30)
 PET_WAKE_CLOCK = time(6)
 PET_BED_CLOCK = time(23)
+# Rooms where people sit still for hours (E3.46): there a motion sensor that sees nothing is no
+# proof that nobody is there. The living room always counts; the others while they are in use.
+SITTING_ROLES = frozenset({"living", "dining", "office"})
+# A television or music that plays is someone (E3.46) – not one that is on day and night.
+TV_ON = frozenset({"on", "playing", "paused", "buffering"})
+TV_AT_MOST, MUSIC_AT_MOST = timedelta(hours=6), timedelta(hours=3)
+# What a hand does that is no sign of getting up: putting out, closing.
+GOING_OFF = frozenset({"off", "closed", "closing", "idle", "standby", "paused"})
+# Nobody has a phone at home where people without one live (E3.31): what only a sensor sees in a
+# room where pets may be is someone this long after the last sure sign of a person.
+PERHAPS_A_CHILD = timedelta(minutes=30)
+# A phone that says nothing yet, just after Home Assistant started: not at once "no phone".
+PHONE_SILENT = timedelta(hours=1)
 # A light on a device that senses people or listens is that device's own LED, not a lamp.
 SENSING = frozenset({"motion", "presence", "occupancy"})
 
@@ -91,6 +110,13 @@ class WorldState:
     def context_key(self) -> str:
         """Learning context (B-08): day type × 30-minute slot."""
         return f"{self.day_type.value}|{self.bucket}"
+
+
+def _really_changed(change: StateChange) -> bool:
+    """From one state to another – not a device that came back online or a detail."""
+    old = change.old.state if change.old is not None else None
+    new = change.new.state if change.new is not None else None
+    return old != new and not {old, new} & (OFFLINE | {None})
 
 
 @dataclass(slots=True)
@@ -155,6 +181,13 @@ class World:
     # Altijd aan or Altijd uit for a lamp (the standen, E5.31), set by the runtime; None: none.
     kept: Callable[[str], str | None] | None = None
     woke: datetime | None = None
+    # A lamp, also a switch or plug that is one (E5.30), set by the runtime; None: lights only.
+    is_lamp: Callable[[str], bool] | None = None
+    # The doors of the house people leave and come home by (E3.31), set with the openings.
+    doors: frozenset[str] = frozenset()
+    _door_at: datetime | None = None
+    _phones_left: datetime | None = None  # since when no phone is at home
+    _silent_since: datetime | None = None  # since when no phone says where it is
     _seen_mode: HouseMode | None = None
     # Who still sleeps in each bedroom (E6.2): its bed words come from every language file.
     sleep_watch: SleepWatch = field(default_factory=SleepWatch)
@@ -195,6 +228,8 @@ class World:
         else:
             self.states.pop(change.entity_id, None)
         self.occupancy.update(change, now)
+        if change.entity_id in self.doors and _really_changed(change):
+            self._door_at = now
         area = self.occupancy.area_for(change.entity_id)  # a zone: its own room
         if (
             area is not None
@@ -211,7 +246,9 @@ class World:
                 and change.old is not None
                 and change.old.state == "off"
             )
-            if (
+            if entity and self._hand(entity, change):
+                self._living_activity = now  # a button, the television, a cover (E3.46)
+            elif (
                 entity
                 and entity.entity_id not in self.occupancy.ignored
                 and switched_on
@@ -228,6 +265,29 @@ class World:
                 )
             ):
                 self._living_activity = now
+
+    def _hand(self, entity: Entity, change: StateChange) -> bool:
+        """Someone up and about in a living room, by what they do there (E3.46): a button
+        pressed, a television put on, a lamp behind a switch, or in the app a cover, a player
+        or a fan. A lamp and what a sensor sees have their own rules."""
+        if change.old is None or change.new is None or entity.domain == "light":
+            return False
+        if entity.domain == "event":
+            pressed = entity.device_class == "button" and change.new.state != change.old.state
+            return pressed and change.new.state not in OFFLINE and change.old.state not in OFFLINE
+        if not _really_changed(change) or change.new.state in GOING_OFF:
+            return False
+        if entity.domain == "media_player" and entity.device_class == "tv":
+            return change.old.state not in TV_ON and change.source is not Source.HOUSEMIND
+        if entity.domain == "switch":
+            lamp = self.is_lamp is not None and self.is_lamp(entity.entity_id)
+            return lamp and change.source in (Source.PERSON, Source.PHYSICAL)
+        return change.source is Source.PERSON and entity.domain in (
+            "cover",
+            "media_player",
+            "fan",
+            "climate",
+        )
 
     def _perhaps_pet(self, area_id: str, now: datetime) -> bool:
         """Whether what a sensor sees here now is perhaps only the pet (E3.36): while the house
@@ -286,14 +346,166 @@ class World:
             1 for e, s in self.states.items() if e.startswith("person.") and s.state == "home"
         )
 
+    def _followed(self, now: datetime) -> bool:
+        """Can Home Assistant tell of anyone whether they are home (E3.31)? A person without a
+        phone or another tracker is always "unknown"; one whose phone is silent just now is
+        not, for a while."""
+        people = [s for e, s in self.states.items() if e.startswith("person.")]
+        if any(s.state not in OFFLINE for s in people):
+            self._silent_since = None
+            return True
+        phones = (p for s in people for p in s.attributes.get("device_trackers") or ())
+        if not any(phone in self.states for phone in phones):
+            return False
+        self._silent_since = self._silent_since or now
+        return now - self._silent_since < PHONE_SILENT
+
+    def _someone_unfollowed(self) -> bool:
+        """Is there a resident of whom Home Assistant cannot tell whether they are home – no
+        phone, or one that says nothing (E3.31)? One phone that can be followed says nothing of
+        the others: a child asleep is not away because a parent's phone left."""
+        return any(
+            s.state in OFFLINE
+            for e, s in self.states.items()
+            if e.startswith("person.")
+            and (p := self.model.entities.get(e)) is not None
+            and not (p.hidden or p.disabled)
+        )
+
+    def _at_home(self, residents: int) -> int:
+        """How many residents are home: by their phones, or at least one where people without a
+        phone live and the house is not empty (E3.31)."""
+        modes = self.modes
+        if residents or modes.mode in (HouseMode.AWAY, HouseMode.VACATION):
+            return residents
+        return int(not modes.followed or (modes.phoneless and modes.without_phone_in))
+
+    def _nobody_home(self, residents: int, now: datetime) -> bool:
+        """Nobody is home, so what only a sensor sees where pets may be is the pet (E3.36).
+        Where people without a phone live, no phone at home says nothing: a child in the living
+        room is someone, until a while after the last sure sign of a person (E3.31)."""
+        if residents:
+            return False
+        modes = self.modes
+        if modes.mode in (HouseMode.AWAY, HouseMode.VACATION) or not modes.without_phone:
+            return True
+        _, person = self._last_seen()
+        last = max((at for at in (person, self._phones_left) if at is not None), default=None)
+        most = PERHAPS_A_CHILD if modes.followed else HOURS_OF_NOBODY
+        return last is not None and not self._playing(now) and now - last >= most
+
+    def _last_seen(self) -> tuple[datetime | None, datetime | None]:
+        """When anyone was last seen in the rooms where people live, and when surely a person."""
+        found = [self.occupancy.seen_in(a) for a in self.model.areas if self.indoors(a)]
+        return (
+            max((seen for seen, _ in found if seen is not None), default=None),
+            max((sure for _, sure in found if sure is not None), default=None),
+        )
+
+    def _sitting_rooms(self) -> list[str]:
+        """The rooms where people sit in the evening; in a house without a room called so,
+        every room where people live but do not sleep or walk through."""
+        rooms = [a for a in self.model.areas if self.area_roles.get(a) in SITTING_ROLES]
+        if any(self.area_roles.get(a) == "living" for a in rooms):
+            return rooms
+        brief = SLEEPING_ROLES | PASSING_ROLES | {"toilet", "bathroom", "utility"}
+        return [
+            a for a in self.model.areas if self.indoors(a) and self.area_roles.get(a) not in brief
+        ]
+
+    def _evening_things(self, kind: str) -> list[str]:
+        """The lamps of the rooms where people sit, and the players of the living rooms – found
+        once, until the house changes."""
+        key = f"\0evening:{kind}"
+        if self.lux_cache is not None and key in self.lux_cache:
+            return self.lux_cache[key]
+        found: list[str] = []
+        if kind == "lamps":
+            for area_id in self._sitting_rooms():
+                found += [
+                    e.entity_id
+                    for e in self.model.in_area(area_id)
+                    if (e.domain == "light" or (self.is_lamp is not None and e.domain == "switch"))
+                    and entity_role(e) is EntityRole.MAIN
+                    and e.entity_id not in self.model.groups
+                    and not e.hidden
+                ]
+        else:
+            for e in self.model.entities.values():
+                if e.domain != "media_player" or e.entity_id in self.model.groups or e.hidden:
+                    continue
+                area = self.model.area_of(e.entity_id)
+                role = self.area_roles.get(area.id) if area is not None else None
+                here = area is not None and self.indoors(area.id) and role not in SLEEPING_ROLES
+                if here or (area is None and e.device_class == "tv"):
+                    found.append(e.entity_id)
+        if self.lux_cache is not None:
+            self.lux_cache[key] = found
+        return found
+
+    def _lamp_burns(self, entity_id: str) -> bool | None:
+        """Is this lamp on? None: no lamp that says something about the evening."""
+        if entity_id in self.status_led_ids or (state := self.states.get(entity_id)) is None:
+            return None
+        if state.state not in ("on", "off"):
+            return None
+        if self.kept is not None and self.kept(entity_id) is not None:
+            return None  # Altijd aan or Altijd uit: nobody's evening
+        if entity_id.startswith("switch.") and not (self.is_lamp and self.is_lamp(entity_id)):
+            return None
+        return state.state == "on"
+
+    def _playing(self, now: datetime) -> bool:
+        """A television or music on in a living room without a sensor that sees who sits there:
+        someone is up (E3.46) – unless it has been on for so long that it always is."""
+        for entity_id in self._evening_things("players"):
+            state = self.states.get(entity_id)
+            entity = self.model.entities.get(entity_id)
+            if state is None or entity is None:
+                continue
+            tv = entity.device_class == "tv"
+            if state.state not in (TV_ON if tv else ("playing",)):
+                continue
+            if now - state.last_changed >= (TV_AT_MOST if tv else MUSIC_AT_MOST):
+                continue
+            area = self.model.area_of(entity_id)
+            if area is None or not self.occupancy.watched(area.id):
+                return True
+        return False
+
+    def _sees_still(self) -> bool:
+        """Whether nobody seen in the living rooms means nobody there (E3.46): a sensor that
+        sees who sits still in every living room, and in a study or dining room whose light is
+        on. A motion sensor does not: on the sofa nobody moves."""
+        rooms = self._sitting_rooms()
+        if not rooms:
+            return False
+        always = [a for a in rooms if self.area_roles.get(a) == "living"] or rooms
+        if not all(self.occupancy.watched(a) for a in always):
+            return False
+        lamps = self._evening_things("lamps")
+        lit = {self.model.area_of(e) for e in lamps if self._lamp_burns(e)}
+        return all(self.occupancy.watched(a.id) for a in lit if a is not None)
+
+    def _lamps_out(self) -> datetime | None:
+        """Since when every lamp where people sit is out; None while one is on, or without."""
+        burning = {e: self._lamp_burns(e) for e in self._evening_things("lamps")}
+        lamps = [e for e, on in burning.items() if on is not None]
+        if not lamps or any(burning[e] for e in lamps):
+            return None
+        return max(self.states[e].last_changed for e in lamps)
+
     def people_shown(self, now: datetime) -> tuple[int, bool]:
         """How many people are home, as the screen says it (30-11-2026): the residents Home
         Assistant has at home, or more when the sensors see more people at once – then "at
         least" (True). Only shown, never used to decide."""
         home = self.residents_home()
-        if home == 0:
+        assumed = self._at_home(home)
+        if assumed == 0:
             return 0, False
         seen = self.occupancy.people_apart(now, self._indoor())
+        if home == 0:
+            return max(assumed, seen), True  # no phone says how many
         return (seen, True) if seen > home else (home, False)
 
     def _area_lux(self, area_id: str) -> float | None:
@@ -436,6 +648,14 @@ class World:
         text = " ".join(re.findall(r"[a-z0-9]+", entity.name.lower()))
         return any(f" {word} " in f" {text} " for word in self.status_words)
 
+    def lamps_in(self, area_id: str) -> list[str]:
+        """The lamps of a room, also those behind a switch or plug (E5.33)."""
+        return [
+            e.entity_id
+            for e in self.model.in_area(area_id)
+            if e.domain == "light" or (self.is_lamp is not None and self.is_lamp(e.entity_id))
+        ]
+
     def index_status_leds(self) -> None:
         """Which lights are a device's status light, again after the house or what a person
         said changed (E3.18)."""
@@ -530,6 +750,10 @@ class World:
             if self._residents_seen is not None and residents > self._residents_seen:
                 self._arrived = now  # someone came home
             self._residents_seen = residents
+            self._phones_left = None if residents else self._phones_left or now
+            self.modes.followed = self._followed(now)
+            self.modes.unfollowed = self._someone_unfollowed()
+        nobody = self._nobody_home(residents, now)
         # A room where pets may be counts its sensors much less while the house sleeps – not
         # at a time of the clock: someone up late in the living room is someone (E3.36).
         asleep = self.modes.mode is HouseMode.SLEEP
@@ -539,7 +763,7 @@ class World:
         occupancy = self.occupancy.evaluate(
             now,
             asleep=asleep,
-            nobody_home=residents == 0,
+            nobody_home=nobody,
             arrived=self._arrived,
             indoors=indoors,
             evening=evening,
@@ -551,7 +775,7 @@ class World:
                 evening, gone = self._evening(now)
                 occupancy = self.occupancy.evaluate(
                     now,
-                    nobody_home=residents == 0,
+                    nobody_home=nobody,
                     arrived=self._arrived,
                     indoors=indoors,
                     evening=evening,
@@ -568,8 +792,8 @@ class World:
             role = self.area_roles.get(area_id)
             if sensor is not None and lux is not None and update and (sun or -90.0) >= DAY_SUN:
                 # Only by day does a look count, so only then are the room's lamps looked up.
-                lamps = [e.entity_id for e in self.model.in_area(area_id) if e.domain == "light"]
-                self.daylight.see(sensor, lux, sun, lamps_on(self.states, lamps), local.date())
+                lit = lamplight(self.states, sensor, self.lamps_in(area_id))
+                self.daylight.see(sensor, lux, sun, lit, local.date())
             # What a light sensor sees of the day decides how far it is believed (B-508).
             line = self.daylight.line(sensor, role) if sensor is not None else STANDARD_LUX
             if lux is not None and line is None:
@@ -612,7 +836,7 @@ class World:
             mode=self.modes.mode,
             day_type=dtype,
             bucket=time_bucket(local),
-            residents_home=residents,
+            residents_home=self._at_home(residents),
             occupancy=occupancy,
             dark=dark,
             outside_dark=outside_dark,
@@ -646,6 +870,11 @@ class World:
             self._living_activity = now
         bedroom_lights_on = self._bedroom_awake(now)
         alarm = self.states.get(self.alarm_entity) if self.alarm_entity else None
+        seen, person = self._last_seen()
+        out, door = self._lamps_out(), self._door_at
+        day = local.date()
+        today, tomorrow = self._day_type(day), self._day_type(day + timedelta(days=1))
+        up = self.wake_at(day, today) if self.wake_at else None
         self.modes.update(
             ModeInputs(
                 now_local=local,
@@ -658,6 +887,16 @@ class World:
                 else None,
                 bedroom_lights_on=bedroom_lights_on,
                 alarm=alarm.state if alarm is not None else None,
+                followed=self.modes.followed,
+                seen_at=seen.astimezone(self.tz) if seen else None,
+                person_at=person.astimezone(self.tz) if person else None,
+                door_at=door.astimezone(self.tz) if door else None,
+                senses=any(self.occupancy.senses(a) for a in self.model.areas if self.indoors(a)),
+                sees_still=self._sees_still(),
+                playing=self._playing(now),
+                lamps_out_at=out.astimezone(self.tz) if out else None,
+                bed_at=self.bed_at(local, today, tomorrow) if self.bed_at else None,
+                up_at=datetime.combine(day, up, tzinfo=local.tzinfo) if up else None,
             )
         )
         # Waking up – seen by the house, or said by a person – starts the morning (E3.44).

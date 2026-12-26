@@ -41,6 +41,11 @@ def dusk(day: date, tz: Any, place: tuple[float, float] | None) -> datetime:
     return datetime.combine(day, time(hour, 0), tzinfo=tz)
 
 
+def _turn(lamp: str, to: str) -> str:
+    """The action for a lamp, also one behind a switch or plug (E5.33)."""
+    return f"{lamp.split('.')[0]}.turn_{to}"
+
+
 def evening_plan(
     dark: datetime,
     bedtime: datetime,
@@ -53,11 +58,11 @@ def evening_plan(
     off = bedtime - timedelta(minutes=rng.randint(0, 30))
     if off <= on + timedelta(minutes=30):
         off = on + timedelta(minutes=30 + rng.randint(0, 30))
-    steps = [Step(on, e, "light.turn_on") for e in living]
-    steps += [Step(off, e, "light.turn_off") for e in living]
+    steps = [Step(on, e, _turn(e, "on")) for e in living]
+    steps += [Step(off, e, _turn(e, "off")) for e in living]
     if bedroom:
         upstairs = off + timedelta(minutes=rng.randint(0, 3))
-        steps += [Step(upstairs, e, "light.turn_on") for e in bedroom]
+        steps += [Step(upstairs, e, _turn(e, "on")) for e in bedroom]
         later = upstairs + timedelta(minutes=rng.randint(10, 30))
-        steps += [Step(later, e, "light.turn_off") for e in bedroom]
+        steps += [Step(later, e, _turn(e, "off")) for e in bedroom]
     return sorted(steps, key=lambda s: (s.at, s.entity_id))

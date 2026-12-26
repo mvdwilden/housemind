@@ -190,8 +190,8 @@ entities:
   - {id: sensor.garden_rain, device: weather_station, area: garden, label: rain, state: unavailable, integration: demo-weather, away_hours: 3}
   - {id: sensor.garden_soil_moisture, device: garden_sensor, area: garden, label: soil_moisture, state: unavailable, integration: demo-zigbee, away_hours: 26}
   - {id: sensor.garden_soil_temperature, device: garden_sensor, area: garden, label: soil_temperature, state: unavailable, integration: demo-zigbee, away_hours: 26}
-  - {id: sensor.garage_door_openings, area: garage, label: door_openings, state: "12", integration: demo-zigbee}
-  - {id: sensor.garage_door_openings_2, area: garage, label: door_openings, state: unavailable, integration: demo-zigbee, away_hours: 30}
+  - {id: sensor.garage_door_openings, device: garage_door, area: garage, label: door_openings, state: "12", integration: demo-zigbee}
+  - {id: sensor.garage_door_openings_2, device: garage_door, area: garage, label: door_openings, state: unavailable, integration: demo-zigbee, away_hours: 30}
   - {id: switch.old_freezer, area: garage, label: freezer_plug, state: unavailable, restored: true, integration: demo-plugs, away_hours: 50}
   - {id: sensor.driveway_gate_openings, area: driveway, label: door_openings, state: unavailable, integration: demo-zigbee, away_hours: 5}
   # An old meter whose integration still runs but gives no value for days (E14.5).

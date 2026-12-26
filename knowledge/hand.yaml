@@ -17,7 +17,21 @@
 # along: what may come along with it: a message or a spoken word.
 events:
   app: [ios.action_fired, mobile_app_notification_action]
-  button: [zha_event, hue_event, deconz_event, shelly.click, lutron_caseta_button_event, homematic.keypress]
+  button: [zha_event, hue_event, deconz_event, shelly.click, lutron_caseta_button_event, homematic.keypress, xiaomi_aqara.click, zwave_js_value_notification]
+# Other triggers that are always a person's act: a phone held against a tag; a spoken sentence.
+platforms:
+  button: [tag]
+  app: [conversation]
+# The last word of an entity that says how a button was pressed ("sensor.hall_button_action"), of
+# an event's name or of a message's topic. not_words above hold here too.
+ends: [action, click, button, press, keypress, buttons]
+# What HouseMind can place as no person's act: a time, the sun, what a sensor or a device says.
+# Anything else may be a button it does not know (KNX, a webhook, a message): such an automation
+# never goes off by itself – HouseMind asks (E3.50, E4.20).
+known: [state, numeric_state, time, time_pattern, sun, zone, calendar, homeassistant, device, geo_location]
+# The same for Home Assistant's own triggers by kind ("motion.detected", "sun.sunset"), also when
+# they are aimed at a room, a floor or a label instead of an entity. Not the kinds people press.
+known_kinds: [motion, occupancy, presence, door, window, garage_door, gate, opening, person, device_tracker, home, sun, zone, time, calendar, schedule, timer, weather, illuminance, temperature, humidity, moisture, air_quality, smoke, gas, carbon_monoxide, battery, power, energy, vibration, light, climate, cover, fan, media_player, humidifier, water_heater, vacuum, lawn_mower, lock, alarm_control_panel, valve, update]
 device_words: [action, button, press, release, click, single, double, triple, long, hold, short, rotate, remote, tap, flip, slide, shake]
 not_words: [vibration, tilt, drop, fall, motion, occupancy, presence, door, window, contact, water, leak, smoke]
 domains: [switch, input_boolean, input_button, button, event]

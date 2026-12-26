@@ -20,7 +20,7 @@ step, one skill and one room at a time – for example "light on when you come i
 
 1. **Observe** – HouseMind only watches and predicts what you would do. Nothing happens yet.
 2. **Propose** – it asks first: "Shall I turn on the light in the hall?" You answer **Do it**,
-   **Not now**, **Myself from now on** or **Never like that**. General knowledge may be asked
+   **Not now**, **Myself from now on** or **Never**. General knowledge may be asked
    after two hours; a habit it learns itself when its prediction is right 85% of the time, seen
    at least 10 times and for at least 7 days.
 3. **Autonomous** – once that is proven, HouseMind asks one question in **Waiting for you**: may
@@ -59,7 +59,7 @@ that burns goes along. If you have Adaptive Lighting, HouseMind reads its settin
 lamps; you keep setting them there. On Autonomous it switches that integration off for those
 lamps and does it itself; after a step back it goes on again at once. Without that integration
 HouseMind makes such a line itself for lamps that can, from what it learned in that room. What
-you choose by hand stays until the lamp goes out.
+you choose by hand stays for at most half an hour; then the lamp goes along with the day again.
 
 Lamps in a group in their own network (such as a Zigbee group) go on and off together in one
 message, so HouseMind uses the group – also in the Logbook and on Ready for autonomy?, one line
@@ -113,7 +113,9 @@ tries them on the spot.
   colour for the alarm or a blink for the doorbell, stays on and teaches nothing. HouseMind keeps
   off the lamp while the signal lasts. One that does more keeps only its own devices.
 - **Your choice stands while you are there.** If you work a lamp yourself, HouseMind keeps off it
-  as long as someone is in the room. If the room has been empty and someone comes in, that is a
+  as long as someone is in the room, for at most half an hour. What you set on a thermostat or a
+  curtain stays longer: until the next part of the day, or until the house goes to sleep, away or
+  home. If the room has been empty and someone comes in, that is a
   new moment. Without a presence or motion sensor it cannot see that a room is empty, so it does
   not put the light out there.
 - **A pet is no one at night.** In rooms an administrator marks for pets, what only a sensor sees
@@ -249,13 +251,13 @@ Assistant through the Supervisor, so there is no IP address or key to fill in. H
 longer supports Supervised since 2025.12; HouseMind still works there and tells the administrators
 once, calmly.
 
-1. Install the App and start it. Turn on **Show in sidebar**.
+1. Install the App and start it. Turn on **Show in sidebar**, so everyone in the house finds it,
+   and **Watchdog**: then Home Assistant starts HouseMind again if it ever stops answering.
 2. Open HouseMind. An administrator sees **Set up**, with five short steps:
    1. the introduction: your level, messages in danger, learning, pets;
-   2. the link with Home Assistant: tap **Place the integration**, then **Restart Home Assistant now**,
-      then in Home Assistant go to **Settings › Devices & services**, click **Configure** at the
-      discovered HouseMind and then **Submit**. This gives you HouseMind in Home Assistant and
-      lets you talk to Vesta through Assist;
+   2. the link with Home Assistant: tap **Link** and then **Yes, link**. HouseMind does the rest;
+      Home Assistant may restart once, which takes about a minute. This gives you HouseMind in
+      Home Assistant and lets you talk to Vesta through Assist;
    3. Vesta: her name and her voice;
    4. an AI, if you want one (you can skip this);
    5. done: HouseMind reads what Home Assistant kept of the last days and starts watching.

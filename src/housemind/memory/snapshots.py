@@ -3,7 +3,9 @@
 At 04:00 HouseMind writes what it learned – the skills' counts, steps and values, what reading
 the history taught, and the rhythm of the house – as one readable file in ``snapshots/``, the
 last seven days. An administrator on Expert can put one day back: only what was learned goes
-back; settings, house rules and the logbook stay.
+back; settings, house rules and the logbook stay. What people answered about the house (E3.20)
+goes along as well; putting a day back only fills in what is gone, for a later answer is
+theirs.
 """
 
 from __future__ import annotations
@@ -26,6 +28,23 @@ TABLES = (
     "skill_earn",
     "history_evidence",
     "history_automations",
+)
+# What people answered about the house (E3.20). The kind of a room goes with the settings.
+KNOWN = "house_knowledge"
+KNOWN_ROWS = (
+    "SELECT subject_kind, subject_id, field, value, source, certainty, status, since "
+    "FROM house_knowledge WHERE status != 'suggested' "
+    "AND NOT (subject_kind = 'area' AND field = 'role')"
+)
+KNOWN_COLUMNS = (
+    "subject_kind",
+    "subject_id",
+    "field",
+    "value",
+    "source",
+    "certainty",
+    "status",
+    "since",
 )
 SETTINGS = ("rhythm", "lights_used", "light_levels")
 KEEP = 7
@@ -65,6 +84,7 @@ async def take(db: Database, folder: Path, day: date) -> Path:
     for table in TABLES:
         rows = await db.fetchall(f"SELECT * FROM {table}")  # noqa: S608 – fixed names
         tables[table] = [dict(row) for row in rows]
+    tables[KNOWN] = [dict(row) for row in await db.fetchall(KNOWN_ROWS)]
     settings = {key: await db.get_setting(key) for key in SETTINGS}
     payload = {"day": day.isoformat(), "tables": tables, "settings": settings}
     return await asyncio.to_thread(_write, folder, day, payload)
@@ -93,6 +113,11 @@ async def restore(db: Database, folder: Path, day: str) -> bool:
                 f"INSERT INTO {table}({', '.join(columns)}) VALUES({marks})",
                 [tuple(row.get(c) for c in columns) for row in rows],
             )
+        conn.executemany(
+            f"INSERT OR IGNORE INTO {KNOWN}({', '.join(KNOWN_COLUMNS)}) "
+            f"VALUES({', '.join('?' for _ in KNOWN_COLUMNS)})",
+            [tuple(row.get(c) for c in KNOWN_COLUMNS) for row in tables.get(KNOWN) or []],
+        )
         for key in SETTINGS:
             value = settings.get(key)
             if value is None:

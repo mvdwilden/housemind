@@ -1,7 +1,8 @@
 """Build the website (E18.12, E18.16) from docs/site-src/content.yaml into docs/ for GitHub Pages.
 
-One page per language (English at the root), each with a simple and a technical view. Level
-names and hints come from knowledge/languages, so the site says exactly what the app says.
+The manual stands there too (E18.8): the same page as in the app, from knowledge/manual. One
+page per language (English at the root), each with a simple and a technical view. Level names
+and hints come from knowledge/languages, so the site says exactly what the app says.
 
 Usage: ``python tools/build_site.py``
 """
@@ -9,6 +10,7 @@ Usage: ``python tools/build_site.py``
 from __future__ import annotations
 
 import html
+import sys
 from pathlib import Path
 from string import Template
 from typing import Any
@@ -16,7 +18,11 @@ from typing import Any
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))  # the same words for her name as in the app
+from housemind.brain.library import manual_for  # noqa: E402
+
 DOCS = ROOT / "docs"
+FONTS = (("Figtree", 400), ("Figtree", 500), ("Figtree", 600), ("Sora", 600), ("Sora", 700))
 LEVELS = ("carefree", "informed", "involved", "expert")
 SOURCE = DOCS / "site-src"
 ORB = (SOURCE / "orb.svg").read_text(encoding="utf-8").strip()
@@ -49,6 +55,20 @@ def statement(code: str) -> tuple[str, str]:
         parts += [f"<p>{e(x)}</p>" for x in rest]
     parts.append(f'<p class="small">{e(p["contact"])}</p>')
     return str(p["title"]), "".join(parts)
+
+
+def manual(code: str) -> str:
+    """The manual as the app shows it, with her default name and the site's own fonts."""
+    source = (ROOT / "knowledge" / "manual" / f"{code}.html").read_text(encoding="utf-8")
+    voice = yaml.safe_load((ROOT / "knowledge" / "vesta" / f"{code}.yaml").read_text())
+    fonts = "../try" if code != "en" else "try"
+    faces = "".join(
+        f"@font-face{{font-family:{family};font-weight:{weight};font-display:swap;"
+        f"src:url({fonts}/{family.lower()}-latin-{weight}-normal.woff2) format('woff2')}}"
+        for family, weight in FONTS
+    )
+    document = manual_for(source, str(voice["name"]))
+    return document.replace("</head>", f"<style>{faces}</style></head>", 1)
 
 
 def page(code: str, t: dict[str, Any], site: dict[str, Any], codes: list[str]) -> str:
@@ -87,6 +107,7 @@ def page(code: str, t: dict[str, Any], site: dict[str, Any], codes: list[str]) -
         statement=statement(code)[1],
         steps_title=e(t["steps_title"]),
         steps=steps,
+        manual=e(t["manual"]),
         tech=tech,
         repo=e(site["repository"]),
         disclaimer=e(t["disclaimer"]),
@@ -107,6 +128,8 @@ def build() -> list[Path]:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(page(code, texts, site, codes), encoding="utf-8")
         written.append(target)
+        target.with_name("manual.html").write_text(manual(code), encoding="utf-8")
+        written.append(target.with_name("manual.html"))
     return written
 
 

@@ -133,7 +133,8 @@ def test_the_cheapest_block_is_three_hours_with_known_prices() -> None:
     start, end, average = block
     assert (start, end) == (T0 + 8 * QUARTER, T0 + 20 * QUARTER) and abs(average - 0.10) < 1e-9
     # Less time left than three hours: the whole time that is left.
-    short = cheapest_block(_slots(prices), T0, T0 + timedelta(hours=1))
+    late = T0 + 6 * QUARTER
+    short = cheapest_block(_slots(prices), late, late + timedelta(hours=1))
     assert short is not None and short[1] - short[0] == timedelta(hours=1)
     assert cheapest_block(_slots([None] * 8), T0, T0 + timedelta(hours=2)) is None
 
@@ -150,7 +151,14 @@ def test_tips_say_what_stands_out_without_steering() -> None:
 
 
 async def test_vesta_explains_and_gives_a_tip(tmp_path: Path) -> None:
-    hm, _ha = await started(tmp_path)
+    hm, ha = await started(tmp_path)
+    # The prices of today, as the integration lists them: a cheap afternoon.
+    begin = T0.replace(hour=0)
+    prices = {
+        (begin + timedelta(hours=h)).isoformat(): 0.12 if h != 13 else 0.05 for h in range(24)
+    }
+    await ha.simulate("sensor.electricity_price", "0.12", {"prices": prices})
+    await hm.tick()
     said = (await hm.talk("laad de auto vol voor 7:00", "nl", 3, None))["text"]
     assert said.startswith("Het laden van de auto regel ik niet.")
     assert "Het goedkoopst voor 07:00 is tussen" in said

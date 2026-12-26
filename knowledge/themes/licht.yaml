@@ -22,5 +22,6 @@ kleuren:
   nood: "#C4213A"
   belangrijk: "#B04A0E"
   leren: "#8A5A10"
+  fout: "#B3261E"
 vesta:
   gloed: 0.8           # op een lichte ondergrond iets zachter

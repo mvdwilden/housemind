@@ -10,7 +10,7 @@ import json
 import logging
 import random
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
@@ -64,6 +64,7 @@ from housemind.world.house_mode import HouseMode
 from housemind.world.world import World, WorldState
 
 if TYPE_CHECKING:
+    from housemind.brain.household import Household
     from housemind.runtime import Status, VestaOut
 
 _LOGGER = logging.getLogger(__name__)
@@ -73,6 +74,7 @@ VOICE_LOCALES = {"en": "en-US", "nl": "nl-NL", "de": "de-DE", "fr": "fr-FR"}
 
 ARRIVAL_WINDOW = timedelta(minutes=5)  # a greeting comes this soon after coming home
 ASK_AGAIN = timedelta(hours=1)  # the same question not twice within the hour (E10.28)
+WEATHER_EVERY = timedelta(minutes=30)  # which weather source to go by, looked at again
 GREET_GAP = timedelta(minutes=2)  # one greeting per room for people coming home together
 QUESTION_SHOW = timedelta(hours=1)  # an open question colours the Orb amber this long
 THINK_SHOW = timedelta(seconds=4)
@@ -120,6 +122,7 @@ class VestaPart(Part):
         _asked: dict[tuple[str | None, str], datetime]
         _briefing_data: tuple[datetime, list[dict[str, Any]], list[dict[str, Any]]] | None
         _briefing_weather: str | None
+        _weather_read: datetime | None
         _air: AirWatch | None
 
         def _calendars(self) -> list[str]: ...
@@ -129,7 +132,8 @@ class VestaPart(Part):
 
         def _language(self) -> str: ...
         def _levels_home(self, asked: bool = False) -> list[int]: ...
-        async def _notify(self) -> None: ...
+        def _beside(self, work: Coroutine[Any, Any, Any], name: str) -> asyncio.Task[Any]: ...
+        async def _notify(self, knows: bool = True) -> None: ...
 
         _orb_timer: asyncio.TimerHandle | None
         _people: list[Person]
@@ -166,11 +170,13 @@ class VestaPart(Part):
         async def setting(self, key: str) -> Any: ...
 
         energy: EnergyManager | None
+        household: Household | None
         ha: HomeAssistant
         languages: Languages
         model: HouseModel
         names: Names
 
+        def is_lamp(self, entity_id: str) -> bool: ...
         async def notifications(self) -> list[dict[str, Any]]: ...
         async def open_proposals(self) -> list[Proposal]: ...
 
@@ -227,22 +233,52 @@ class VestaPart(Part):
             check = check or bool(person.preferences.get("bedtime_check", True))
         return parts, check
 
+    async def _weather_source(self, snapshot: WorldState) -> list[dict[str, Any]]:
+        """Which weather source HouseMind goes by, and its forecast. With more than one: the
+        first whose forecast for today agrees with itself – not simply the first by name
+        (18-12-2026: "heavy rain" every morning). The briefing tells it and the drawn house
+        shows it (E10.11, E11.54). When no source answers, the choice stays as it was."""
+        assert self.world is not None
+        picked: tuple[str, list[dict[str, Any]]] | None = None
+        answered = False
+        for entity_id in sorted(e for e in self.world.states if e.startswith("weather.")):
+            found = await self.ha.daily_forecast(entity_id)
+            answered = answered or bool(found)
+            if picked is None or believable(found, snapshot.local):
+                picked = (entity_id, found)
+            if believable(found, snapshot.local):
+                break
+        self._weather_read = snapshot.now
+        if answered or self._briefing_weather not in self.world.states:
+            self._briefing_weather = picked[0] if picked else None
+            for part in (self.household, self.energy):
+                if part is not None:
+                    part.weather_source = self._briefing_weather
+        return picked[1] if picked else []
+
+    async def _weather_round(self, snapshot: WorldState) -> None:
+        """Now and then: which source, for a house with more than one – the drawn house shows
+        the weather all day, not only after the briefing (E11.54, audit P3-15)."""
+        assert self.world is not None
+        if sum(e.startswith("weather.") for e in self.world.states) < 2:
+            return  # one source, or none: nothing to choose
+        if self._weather_read is not None and snapshot.now - self._weather_read < WEATHER_EVERY:
+            return
+
+        async def choose() -> None:
+            before = self._briefing_weather
+            await self._weather_source(snapshot)
+            if self._briefing_weather != before:
+                await self._notify(knows=False)  # the drawing on every screen
+
+        self._beside(choose(), "weather")
+
     async def _briefing_reads(self, snapshot: WorldState) -> tuple[list[Any], list[Any]]:
         """The weather and today's events from HA – at most every half hour."""
         assert self.world is not None
         if self._briefing_data and snapshot.now - self._briefing_data[0] < timedelta(minutes=30):
             return self._briefing_data[1], self._briefing_data[2]
-        # With more than one weather source: the first whose forecast for today agrees with
-        # itself – not simply the first by name (18-12-2026: "heavy rain" every morning).
-        picked: tuple[str, list[dict[str, Any]]] | None = None
-        for entity_id in sorted(e for e in self.world.states if e.startswith("weather.")):
-            found = await self.ha.daily_forecast(entity_id)
-            if picked is None or believable(found, snapshot.local):
-                picked = (entity_id, found)
-            if believable(found, snapshot.local):
-                break
-        self._briefing_weather = picked[0] if picked else None
-        forecast = picked[1] if picked else []
+        forecast = await self._weather_source(snapshot)
         start = snapshot.local.replace(hour=0, minute=0, second=0, microsecond=0)
         events: list[dict[str, Any]] = []
         for entity_id in self._calendars():
@@ -286,6 +322,7 @@ class VestaPart(Part):
             set(),
             self.openings,
             not_lamps=self.world.status_led_ids,
+            is_lamp=self.is_lamp,
         )
         open_now = [
             i for i in everything if i[0] != "light" and not (for_ai and i[0] == "unlocked")
@@ -342,7 +379,8 @@ class VestaPart(Part):
             return
         if change.new is None or change.new.state != "on":
             return
-        by_person = change.source in (Source.PERSON, Source.PHYSICAL) and entity.domain == "light"
+        by_hand = change.source in (Source.PERSON, Source.PHYSICAL)
+        by_person = by_hand and self.is_lamp(entity.entity_id)
         sensed = entity.domain == "binary_sensor" and entity.device_class in (
             "motion",
             "presence",
@@ -365,6 +403,7 @@ class VestaPart(Part):
             occupied,
             self.openings,
             not_lamps=self.world.status_led_ids,
+            is_lamp=self.is_lamp,
         )
         lang = self._language()
         t = self.languages.text

@@ -22,5 +22,6 @@ kleuren:
   nood: "#FF9AA5"
   belangrijk: "#FFB98C"
   leren: "#FFD98A"
+  fout: "#FFB3BC"
 vesta:
   gloed: 1

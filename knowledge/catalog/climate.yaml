@@ -8,7 +8,12 @@ kinds:
     max_step: autonomous
     actions:
       - action: climate.set_temperature
-        values: {temperature: [5, 30]}
+        values:
+          # Up to 32 for cooling while nobody is home (E7.2); heating stops at 30 by itself.
+          temperature: [5, 32]
+          # Set back as it was after a test, on one that keeps between two limits (E17.11).
+          target_temp_low: [5, 32]
+          target_temp_high: [5, 32]
       - action: climate.set_preset_mode
         values: {preset_mode: {one_of: [eco, comfort, home, away, sleep, none]}}
       - action: climate.set_hvac_mode
@@ -16,9 +21,9 @@ kinds:
         max_step: propose
     min_interval_s: 2700
     max_changes_per_day: 10
-    people_win: until_house_mode_changes
-    people_win_max_hours: 4
-    skills: [heat_on_presence, cool_on_presence, keep_temperature, setback_away, preheat_arrival, window_open_setback, frost_protection]
+    people_win: until_house_mode_changes  # asleep, away or home again (E4.17, E7.2)
+    people_win_max_hours: 24  # only for a house where that moment never comes
+    skills: [heat_on_presence, cool_on_presence, keep_temperature, setback_away, window_open_setback]
 
   - key: fan.ventilation
     match: {domain: fan}
@@ -33,7 +38,7 @@ kinds:
     min_interval_s: 120
     people_win: until_situation_changes
     people_win_max_hours: 2
-    skills: [ventilate_co2, ventilate_humidity, kitchen_hood]
+    skills: [ventilate_co2, ventilate_humidity]
 
   # A switch or plug that powers a fan or an extractor: only once HouseMind knows that role
   # (E3.55). Ventilated like a fan, on and off only.
@@ -62,8 +67,8 @@ kinds:
       - action: switch.turn_off
     min_interval_s: 600
     max_changes_per_day: 30
-    people_win: until_house_mode_changes
-    people_win_max_hours: 4
+    people_win: until_house_mode_changes  # asleep, away or home again (E4.17, E7.2)
+    people_win_max_hours: 24  # only for a house where that moment never comes
     skills: [heat_on_presence, keep_temperature, setback_away, setback_sleep, wake_warmth, window_open_setback]
 
   - key: humidifier.any
@@ -77,7 +82,7 @@ kinds:
       - action: humidifier.set_humidity
         values: {humidity: [30, 70]}
     min_interval_s: 600
-    skills: [keep_humidity]
+    skills: []  # nothing by itself yet: only when someone asks
 
   - key: water_heater.any
     match: {domain: water_heater}
@@ -89,4 +94,4 @@ kinds:
         values: {temperature: [45, 70]}
     min_interval_s: 1800
     max_changes_per_day: 8
-    skills: [hot_water_ready, boost_on_surplus]
+    skills: []  # the energy plan heats it (energy/)

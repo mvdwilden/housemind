@@ -5,6 +5,7 @@ devices switched together in one multicast. Each test fails without the build.""
 
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -13,8 +14,9 @@ from zoneinfo import ZoneInfo
 
 from housemind.brain import groups
 from housemind.core.clock import SimulatedClock
-from housemind.core.model import Device, Entity, State
+from housemind.core.model import Device, Entity, Source, State
 from housemind.demo.houses import load_demo_house
+from housemind.ha.adapter import ActionResult
 from housemind.knowledge.catalog import Step
 from housemind.runtime import HouseMind, Paths
 from housemind.safety.gate import ActionRequest, Layer, Outcome
@@ -304,4 +306,41 @@ async def test_without_the_multicast_they_go_one_by_one(tmp_path: Path) -> None:
     one_by_one = [c[1] for c in ha.calls[before:] if c[1].startswith("light.zw")]
     assert sorted(one_by_one) == ["light.zw1", "light.zw2", "light.zw3"]
     assert all(ha.states[f"light.zw{i}"].state == "on" for i in (1, 2, 3))
+    await hm.stop()
+
+
+async def test_smoke_right_after_a_multicast_that_put_them_out(tmp_path: Path) -> None:
+    """The lamps of the empty kitchen go off together in one radio message, and the smoke comes
+    before that is written down. "Already done" was about off: in 0.4.58 the kitchen stayed dark,
+    and the message counted its lamps as on."""
+    hm, ha, clock = await _house(tmp_path, _zwave)
+    assert hm.learning is not None
+    lamps = [f"light.zw{i}" for i in (1, 2, 3)]
+    for area in hm.model.areas:
+        hm.learning.steps[("light_off_leave", area)] = Step.AUTONOMOUS
+    for lamp in lamps:
+        await ha.simulate(lamp, "on", {"brightness": 80}, by=Source.HOUSEMIND)
+    real, smoke = ha.multicast, []
+
+    async def multicast(on: bool, command_class: int, ids: list[str]) -> ActionResult:
+        if not on and not smoke:
+            smoke.append(asyncio.ensure_future(ha.simulate("binary_sensor.hall_smoke", "on")))
+        result: ActionResult = await real(on, command_class, ids)
+        for _ in range(5):  # the answer takes a moment, and the emergency is on its way
+            await asyncio.sleep(0)
+        return result
+
+    ha.multicast = multicast
+    await ha.simulate("binary_sensor.kitchen_motion", "on")
+    await clock.advance(60)
+    await ha.simulate("binary_sensor.kitchen_motion", "off")
+    for _ in range(40):
+        await clock.advance(30)
+        await hm.tick()
+        if smoke:
+            break
+    assert smoke
+    await asyncio.gather(*smoke)
+    await hm.settled()
+    assert [ha.states[lamp].state for lamp in lamps] == ["on", "on", "on"]
     await hm.stop()

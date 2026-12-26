@@ -81,8 +81,9 @@ aarch64, such as a Raspberry Pi 4 or 5).
 - **Any device, any brand.** It works out what each entity is, treats a group of lamps as one,
   and speaks English, Dutch, German and French.
 
-More on the [website](https://mvdwilden.github.io/housemind/) and in the manual inside the app
-(the question mark).
+More on the [website](https://mvdwilden.github.io/housemind/) and in the
+[manual](https://mvdwilden.github.io/housemind/manual.html), which is also inside the app (the
+question mark).
 
 ## Private and safe by design
 

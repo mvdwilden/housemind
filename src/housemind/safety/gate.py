@@ -22,11 +22,13 @@ when HouseMind no longer does its work (E3.50, E13.19).
 
 from __future__ import annotations
 
+import asyncio
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Coroutine, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
+from functools import partial
 from typing import Any
 
 from housemind.core.clock import Clock
@@ -34,7 +36,7 @@ from housemind.core.model import Entity, HouseModel
 from housemind.ha.adapter import REGISTRY_FIELDS, ActionResult, HomeAssistant
 from housemind.knowledge.catalog import Catalog, DeviceKind, SafetyClass, Step
 from housemind.knowledge.matcher import recognise
-from housemind.safety.hard_limits import AUTOMATION_SWITCH, hard_limit_reason
+from housemind.safety.hard_limits import AUTOMATION_SWITCH, Guarded, hard_limit_reason
 
 # Welterusten (E3.48): what goes off and shut when the house goes to sleep.
 GOODNIGHT = frozenset({"light_off_sleep", "covers_close_sleep"})
@@ -151,12 +153,14 @@ class GateState:
     # Home Assistant's own actions per domain (from the self-check): what a person may ask
     # Vesta for on a device HouseMind has no kind for (E10.44).
     ha_actions: dict[str, set[str]] = field(default_factory=dict)
+    # Whether Home Assistant can reach a device at this moment.
+    reachable: Callable[[str], bool] = field(default=lambda entity_id: True)
     protected_entities: set[str] = field(default_factory=set)
     roles: dict[str, str] = field(default_factory=dict)  # entity_id -> role (house knowledge)
-    # What opens a garage door, gate or door (E9.3), found from the house itself – a cover's
-    # class or room, a switch's or button's words, a group with one in it. Kept apart from
-    # ``roles``, so no label, AI finding or learned role can ever overwrite it (QA 3, gat 1).
-    openers: set[str] = field(default_factory=set)
+    # What opens a garage door, gate or door, what cooks, and what works the alarm or the main
+    # tap (E9.3, E9.5), found from the house itself. Kept apart from ``roles``, so no label, AI
+    # finding or learned role can ever overwrite it (QA 3, gat 1).
+    guarded: Guarded = field(default_factory=Guarded)
     # Roles only AI gave, not yet confirmed (E3.12, design 50.8): HouseMind watches and learns
     # these devices as that kind, but proposes and does nothing with them until a Klopt.
     from_ai: set[str] = field(default_factory=set)
@@ -183,6 +187,8 @@ class GateState:
     # Autonomous, and the test's id; ``part_of`` says the part of a request.
     tests: dict[tuple[str, str], tuple[datetime, int]] = field(default_factory=dict)
     part_of: Callable[[ActionRequest], str | None] = field(default=lambda request: None)
+    # Under which names a pause of the request's part is kept (E4.33).
+    pause_keys: Callable[[ActionRequest], tuple[str, ...]] = field(default=lambda request: ())
     # What a device needs at the moment it starts, whoever asks (QA 2, B-172): a mower only
     # with nobody outside, no rain and in its hours; a robot vacuum in its hours.
     conditions: Callable[[ActionRequest, Entity], str | None] = field(
@@ -191,6 +197,9 @@ class GateState:
     battery_powered: set[str] = field(default_factory=set)
     # Smoke, CO or gas is on: nothing but the emergency reactions switches (E9.7).
     alarm: bool = False
+    # The burglar alarm is going off: the lamps it put on stay on and what it opened stays open
+    # (E5.8, E9.14). Only HouseMind's own rules wait; a person's hand and a command still go.
+    burglary: Callable[[], bool] = field(default=lambda: False)
     # "Nog niet actief" (E13.4): after the factory settings and a new installation, until an
     # administrator finished the introduction – only emergencies and giving back pass.
     inactive: bool = False
@@ -209,6 +218,22 @@ class GateState:
     flash: set[str] = field(default_factory=set)
     netcode: tuple[str, ...] = ()
 
+    def lamp_switch(self, entity_id: str) -> bool:
+        """A switch or plug that surely powers a lamp (E5.30): somebody said so, not only AI or
+        what HouseMind saw it do, and not the switch people work another lamp with (E5.32)."""
+        return (
+            entity_id.startswith("switch.")
+            and self.roles.get(entity_id) == "light"
+            and entity_id not in self.from_ai
+            and entity_id not in self.derived
+            and entity_id not in self.hand_switches
+        )
+
+    @property
+    def openers(self) -> frozenset[str]:
+        """What opens a garage door, gate or door."""
+        return self.guarded.openers
+
     def signalling(self, entity_id: str, now: datetime) -> bool:
         """A signal is using this lamp now (E3.52)."""
         until = self.signal_until.get(entity_id)
@@ -226,6 +251,17 @@ class GateState:
 
 
 _STALE_AFTER = timedelta(seconds=5)
+# In an emergency a device that does not answer counts as "did not respond" after this; the
+# others never wait for it (safety/reaction.py).
+_EMERGENCY_ANSWER_S = 10.0
+# What HouseMind does by itself waits this long for a device's answer; then the house goes on, and
+# the answer comes when it comes (E16.1: half a second from someone coming in to the light, also
+# when a lamp in another room says nothing). One device silent already: the next ones wait less.
+ANSWER_S = 0.25
+NEXT_ANSWER_S = 0.02
+ASKED = "asked"  # step 6 of a decision: no answer yet
+OVERTAKEN = "overtaken"  # it waited, and something newer went before it
+ANSWERED_BY = timedelta(seconds=30)  # nothing heard by then: the adapter gave up, and said so
 # Home Assistant netjes (B-243): never switched off in the registry, whatever is wrong with it.
 _TIDY_NEVER_DOMAINS = frozenset({"alarm_control_panel", "lock", "siren", "valve"})
 _TIDY_NEVER_CLASSES = frozenset({"smoke", "carbon_monoxide", "gas", "moisture", "safety"})
@@ -258,6 +294,8 @@ _HA_BASIC = {
     "water_heater": {"set_temperature", "turn_on", "turn_off"},
 }
 # What HouseMind does by itself, from its skills: what a testkwartier lifts (B-391).
+# Someone asked for this device itself, here and now.
+_SOMEONE_ASKED = frozenset({Layer.PERSON, Layer.PERSON_ANSWER, Layer.TEST, Layer.API})
 _EVERYDAY = frozenset({Layer.REFLEX, Layer.LEARNING, Layer.PLANNER, Layer.TRIAL})
 # HouseMind's own doing: what waits while an administrator sets a lamp's standen (E5.17).
 _OWN_DOING = _EVERYDAY | {Layer.AI, Layer.HOUSE_RULE}
@@ -271,6 +309,14 @@ _ALWAYS_ON = "always_on"  # levels.ALWAYS_ON: back on, on its stand (E5.31)
 KEPT_AS_SET = frozenset({"always_on", "always_off"})
 CLOUD_GAP = timedelta(minutes=1)  # E-340: via the cloud at most once a minute, all together
 FLASH_GAP_S = 300.0  # a device that wears its memory: at least five minutes between writes
+
+
+def not_done(error: str | None) -> tuple[Outcome, str]:
+    """What an order that was not carried out is called: something newer went before it, or the
+    device said nothing."""
+    if error == OVERTAKEN:
+        return Outcome.DENIED, OVERTAKEN
+    return Outcome.FAILED, "device_did_not_respond"
 
 
 class SafetyGate:
@@ -287,8 +333,19 @@ class SafetyGate:
         self.catalog = catalog
         self.model = model
         self.state = state or GateState()
-        # Results of a Z-Wave multicast the runtime already sent for these devices (E3.28).
-        self.done_together: dict[str, ActionResult] = {}
+        # Results of a Z-Wave multicast the runtime already sent: (device, action) → what came of
+        # it (E3.28). Only for that same action.
+        self.done_together: dict[tuple[str, str], asyncio.Task[ActionResult]] = {}
+        # Work that goes on beside this, and what to do when a late answer is a no (E1.8).
+        self.beside: Callable[[Coroutine[Any, Any, Any], str], asyncio.Task[Any]] = (
+            lambda work, name: asyncio.create_task(work, name=f"housemind-{name}")
+        )
+        self.refused_late: Callable[[Decision, ActionResult], object] = lambda decision, result: (
+            None
+        )
+        self._no_answer_yet: dict[asyncio.Task[ActionResult], str] = {}
+        self._asked_last: dict[str, int] = {}  # per device: the number of the newest order
+        self._orders = 0
         self._last_change: dict[str, datetime] = {}
         self._cloud_last: datetime | None = None
         self._changes_today: dict[tuple[str, str], int] = {}
@@ -300,31 +357,159 @@ class SafetyGate:
         if decision.outcome is not Outcome.EXECUTED:
             return decision
         request = decision.request  # a testkwartier marks it as a test (B-391)
-        # Already done together with others in one radio message (Z-Wave multicast, E3.28).
-        together = self.done_together.pop(request.entity_id, None)
-        result = together or await self._ha.call_action(
-            request.action, request.entity_id, request.data
-        )
-        checks = (*decision.checks, Check("6_done", result.ok, result.error or ""))
-        if not result.ok:
+        if request.layer is not Layer.EMERGENCY and not self.state.reachable(request.entity_id):
+            # Home Assistant takes the order all the same, and nothing would happen. In an
+            # emergency it is asked anyway: it may just be back.
+            unreachable = Check("6_done", False, "unavailable")
             return Decision(
                 request,
                 Outcome.FAILED,
-                "device_did_not_respond",
+                "device_unreachable",
                 decision.step,
-                checks,
+                (*decision.checks, unreachable),
                 decision.at,
             )
+        # Already done together with others in one radio message (Z-Wave multicast, E3.28). An
+        # emergency always asks itself: what was sent just before it was for something else.
+        together = None
+        if request.layer is not Layer.EMERGENCY:
+            together = self.done_together.pop((request.entity_id, request.action), None)
+        late = None
+        still = self._newest(request)
+        if request.layer in _OWN_DOING and request.action not in AUTOMATION_SWITCH:
+            result, late = await self._ask(request, together, still)
+        else:
+            result = await self._order(request, together, still)
+        checks = (*decision.checks, Check("6_done", result.ok, result.error or ""))
+        if not result.ok:
+            outcome, reason = not_done(result.error)
+            return Decision(request, outcome, reason, decision.step, checks, decision.at)
         now = self._clock.now()
+        before = self._last_change.get(request.entity_id)
         self._last_change[request.entity_id] = now
         entity = self.model.entities.get(request.entity_id)
         if entity is not None and entity.platform in self.state.cloud:
             self._cloud_last = now
         key = (request.entity_id, now.date().isoformat())
+        if self._changes_today and next(iter(self._changes_today))[1] != key[1]:
+            # A new day: what was counted before counts no more.
+            self._changes_today = {k: n for k, n in self._changes_today.items() if k[1] == key[1]}
         self._changes_today[key] = self._changes_today.get(key, 0) + 1
-        return Decision(
+        done = Decision(
             request, Outcome.EXECUTED, None, decision.step, checks, decision.at, result.context_id
         )
+        if late is not None:
+            late.add_done_callback(partial(self._answered_late, done, now, before))
+        return done
+
+    def _newest(self, request: ActionRequest) -> Callable[[], bool]:
+        """This is the newest order for this device now. What comes back says later whether it
+        still may go: an order that waited – for the one before it, or for a radio message to
+        more lamps – never goes over a newer order, over a hand, or over an emergency or the
+        burglar alarm (E4.17, E9.7, E9.14)."""
+        self._orders = number = self._orders + 1
+        whole = (request.entity_id, *self.model.groups.get(request.entity_id, ()))
+        within = (g for g, members in self.model.groups.items() if request.entity_id in members)
+        for one in (*whole, *within):
+            self._asked_last[one] = number
+        hands = [self.state.hand_at.get(one) for one in whole]
+
+        def still() -> bool:
+            if any(self._asked_last.get(one) != number for one in whole):
+                return False
+            if [self.state.hand_at.get(one) for one in whole] != hands:
+                return False
+            return not (
+                request.layer in _OWN_DOING
+                and (self.state.alarm or self._quiet_for_burglary(request.entity_id, whole))
+            )
+
+        return still
+
+    def _quiet_for_burglary(self, entity_id: str, whole: tuple[str, ...]) -> bool:
+        """The burglar alarm goes off, and this is a lamp or a cover: HouseMind's own rules
+        leave it as the reaction put it (E9.14)."""
+        return (
+            entity_id.split(".", 1)[0] in ("light", "cover")
+            or any(self.state.lamp_switch(one) for one in whole)
+        ) and self.state.burglary()
+
+    async def _order(
+        self,
+        request: ActionRequest,
+        together: asyncio.Task[ActionResult] | None,
+        still: Callable[[], bool],
+    ) -> ActionResult:
+        """One order to one device – or the one it shares with others (E3.28); when that does not
+        work, its own after all."""
+        if together is not None:
+            shared = await asyncio.shield(together)
+            if shared.ok:
+                return shared
+            if not still():
+                return ActionResult(ok=False, error=OVERTAKEN)
+        return await self._call(request)
+
+    async def _ask(
+        self,
+        request: ActionRequest,
+        together: asyncio.Task[ActionResult] | None,
+        still: Callable[[], bool],
+    ) -> tuple[ActionResult, asyncio.Task[ActionResult] | None]:
+        """HouseMind's own order: what came of it, or – no answer in time – that it is asked,
+        and the task that still waits. What one device is asked goes in order, and of what
+        waits only the newest."""
+        earlier = [t for t, of in self._no_answer_yet.items() if of == request.entity_id]
+
+        async def in_turn() -> ActionResult:
+            if earlier:
+                await asyncio.wait(earlier)
+                if not still():
+                    return ActionResult(ok=False, error=OVERTAKEN)
+            return await self._order(request, together, still)
+
+        task = self.beside(in_turn(), "order")
+        await asyncio.wait({task}, timeout=NEXT_ANSWER_S if self._no_answer_yet else ANSWER_S)
+        if task.done():
+            return task.result(), None
+        self._no_answer_yet[task] = request.entity_id
+        task.add_done_callback(lambda done: self._no_answer_yet.pop(done, None))
+        return ActionResult(ok=True, error=ASKED), task
+
+    def _answered_late(
+        self,
+        decision: Decision,
+        at: datetime,
+        before: datetime | None,
+        task: asyncio.Task[ActionResult],
+    ) -> None:
+        """The answer came after the house went on. A yes changes nothing; after a no it did not
+        happen, so it does not count as switching either."""
+        if task.cancelled():
+            return
+        error = task.exception()
+        result = task.result() if error is None else ActionResult(ok=False, error=str(error))
+        if result.ok:
+            return
+        entity_id = decision.request.entity_id
+        if self._last_change.get(entity_id) == at:
+            if before is None:
+                del self._last_change[entity_id]
+            else:
+                self._last_change[entity_id] = before
+        key = (entity_id, at.date().isoformat())
+        if self._changes_today.get(key, 0) > 0:
+            self._changes_today[key] -= 1
+        self.refused_late(decision, result)
+
+    async def _call(self, request: ActionRequest) -> ActionResult:
+        """Home Assistant does it. An emergency does not wait half a minute for one device."""
+        limit = _EMERGENCY_ANSWER_S if request.layer is Layer.EMERGENCY else None
+        try:
+            async with asyncio.timeout(limit):
+                return await self._ha.call_action(request.action, request.entity_id, request.data)
+        except TimeoutError:
+            return ActionResult(ok=False, error="no answer in time")
 
     def evaluate(self, request: ActionRequest, lifted: bool = False) -> Decision:
         """Steps 1–5 without executing anything (also used for "what would you do?").
@@ -350,7 +535,13 @@ class SafetyGate:
             return deny("1_valid", "action_domain_mismatch")
         if entity.disabled:
             return deny("1_valid", "entity_disabled")
-        if request.created_at is not None and now - request.created_at > _STALE_AFTER:
+        if (
+            request.created_at is not None
+            and now - request.created_at > _STALE_AFTER
+            # What was wise five seconds ago may not be now – but a fire is still a fire: the
+            # reaction itself stops when the emergency is over (safety/reaction.py).
+            and request.layer is not Layer.EMERGENCY
+        ):
             return deny("1_valid", "stale_context")
         if (
             request.layer is Layer.RESTORE
@@ -369,10 +560,19 @@ class SafetyGate:
             request.data,
             role,
             self.state.protected_entities,
-            entity.entity_id in self.state.openers,
+            self.state.guarded,
         )
         if limit is not None:
             return deny("2_allowed", f"hard_limit:{limit}")
+        # Perhaps a door (E9.3, E9.4): HouseMind leaves it alone, also at smoke and burglary,
+        # until it is sure. A person may ask for what Home Assistant calls a lamp; a switch
+        # called a door could unlock it for a voice at the window.
+        if (
+            entity.entity_id in self.state.guarded.unsure
+            and not request.action.endswith((".turn_off", ".close_cover", ".stop_cover"))
+            and (entity.domain != "light" or request.layer not in _SOMEONE_ASKED)
+        ):
+            return deny("2_allowed", "maybe_a_door")
         # A group answers for its lamps (E3.28): one switched by hand, watched by another system
         # or under a house rule holds the whole group back. Met rust laten (E3.29): what is
         # ticked is never addressed itself, and a group ticked holds all that is in it; a lamp
@@ -396,13 +596,16 @@ class SafetyGate:
         if entity.entity_id in self.state.hand_switches and request.layer not in _A_PERSON:
             return deny("2_allowed", "hand_switch")  # the residents' own switch (E4.20)
         kind = recognise(self.catalog, entity, role).kind
+        rule = kind.allowed(request.action) if kind is not None else None
         if (
             request.layer is Layer.RESTORE
             and entity.entity_id in self.state.owned
-            and (kind is None or kind.allowed(request.action) is None)
+            and (rule is None or rule.accepts(request.data) is not None)
         ):
             # What HouseMind set itself on a device it no longer steers – the home battery or
             # the charger (E8.4, B-248) – goes back to exactly what it was before HouseMind.
+            # So does a value a person chose that HouseMind would never choose itself: a
+            # boiler at 42 °C (E8.16, audit P2-10).
             # Only that: the action and value come from HouseMind's own register.
             if self.state.alarm:
                 return deny("3_now", "alarm")
@@ -451,6 +654,8 @@ class SafetyGate:
             unmet = self.state.conditions(request, entity)
             if unmet is not None:
                 return deny("3_now", unmet)
+            if request.layer in _OWN_DOING and self._quiet_for_burglary(entity.entity_id, whole):
+                return deny("3_now", "burglary")
         if (
             entity.entity_category in ("config", "diagnostic")
             and entity.entity_id not in self.state.roles
@@ -471,9 +676,12 @@ class SafetyGate:
                 return deny("3_now", f"part_off:{asleep}")
             if self.state.paused_until is not None and now < self.state.paused_until:
                 return deny("3_now", "paused")
-            domain_pause = self.state.paused_domains.get(entity.domain)
-            if domain_pause is not None and now < domain_pause:
-                return deny("3_now", "paused")
+            if any(
+                now < until
+                for key in (entity.domain, *self.state.pause_keys(request))
+                if (until := self.state.paused_domains.get(key)) is not None
+            ):
+                return deny("3_now", "paused")  # its kind or its part (E4.33)
             leaving = request.skill in ("light_off_leave", "media_off_empty")
             coming_in = request.skill in ("light_on_entry", "night_light")
             # Welterusten (E3.48): the house went to sleep, so the evening's choices outside the
@@ -572,7 +780,9 @@ class SafetyGate:
                 and now - self._cloud_last < CLOUD_GAP
             ):
                 return deny("5_sensible", "rate_limit")
-            if kind.max_changes_per_day is not None:
+            # What a test did always goes back, also when the day is full (E17.12).
+            back = request.layer is Layer.TEST and bool(request.facts.get("back"))
+            if kind.max_changes_per_day is not None and not back:
                 count = self._changes_today.get((entity.entity_id, now.date().isoformat()), 0)
                 if count >= kind.max_changes_per_day:
                     return deny("5_sensible", "daily_limit")
@@ -734,9 +944,16 @@ class SafetyGate:
     ) -> Step:
         caps = [kind.max_step, action_max]
         area = self.model.area_of(entity.entity_id)
+        lease = self.state.leases.get(request.skill or "")
+        leased = request.layer is Layer.PLANNER and lease is not None and self._clock.now() < lease
+        # The part's own limit (E4.3): whatever kind of device it is – a fan, a valve, a lamp on
+        # a switch (audit P1-10). On Voorstellen a yes holds for its whole block (E8.8).
+        part = f"part:{self.state.part_of(request)}"
+        if leased and self.state.admin_max_step.get(part) is Step.PROPOSE:
+            part = ""
         # An administrator limits everyday autonomy, never the emergency reactions, and never
         # giving back what HouseMind took over.
-        for key in (entity.domain, f"area:{area.id}" if area else "", entity.entity_id):
+        for key in (entity.domain, part, f"area:{area.id}" if area else "", entity.entity_id):
             # A test lifts the administrator's own limit – that is what it is for (B-391).
             if (
                 key in self.state.admin_max_step
@@ -779,13 +996,7 @@ class SafetyGate:
                 if self.state.device_step is not None
                 else self.state.skill_step(request.skill, request.area_id)
             )
-            lease = self.state.leases.get(request.skill)
-            if (
-                request.layer is Layer.PLANNER
-                and found is Step.PROPOSE
-                and lease is not None
-                and self._clock.now() < lease
-            ):
+            if leased and found is Step.PROPOSE:
                 found = Step.AUTONOMOUS  # the yes holds for this block; other caps still do
             if lifted:
                 found = Step.AUTONOMOUS  # a test: as on Autonomous (design 70.2, 70.4)

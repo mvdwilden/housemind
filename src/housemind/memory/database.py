@@ -7,6 +7,7 @@ database file; if a migration fails, the copy is put back (H6.5).
 from __future__ import annotations
 
 import asyncio
+import errno
 import json
 import logging
 import shutil
@@ -16,6 +17,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, TypeVar
 
+from housemind.memory import moving
 from housemind.memory.migrations import FIRST, MIGRATIONS
 
 _LOGGER = logging.getLogger(__name__)
@@ -37,7 +39,26 @@ KEEP_LONGER = (
     ("corrections", "at < ?", 90),
     ("reports", "at < ?", 731),
     ("energy_days", "day < ?", 731),
+    ("tests", "back = '' AND until < ?", LOGBOOK_DAYS),  # over: who started it (E17.9)
 )
+
+
+def why_not(err: BaseException) -> str:
+    """Why HouseMind cannot use its memory, or not start as usual: which words the safe mode
+    has for it (E13.13, E16.6)."""
+    if isinstance(err, MigrationError):
+        return err.reason
+    text = str(err).lower()
+    if isinstance(err, ConnectionError | TimeoutError):
+        return "connection"  # the way to Home Assistant, not the disk (E16.6)
+    if isinstance(err, sqlite3.Error | OSError):
+        if "full" in text or getattr(err, "errno", None) == errno.ENOSPC:
+            return "full"
+        if isinstance(err, OSError) or "readonly" in text or "unable to open" in text:
+            return "unwritable"
+        if isinstance(err, sqlite3.DatabaseError):
+            return "unwritable" if "i/o" in text or "locked" in text else "damaged"
+    return "start"
 
 
 class MigrationError(RuntimeError):
@@ -81,11 +102,19 @@ class Database:
         statement that fails there is skipped: the scratch must open whatever happened."""
         self.path = path
         self._settings.clear()
-        for name in (path, path.with_name(path.name + "-wal"), path.with_name(path.name + "-shm")):
-            name.unlink(missing_ok=True)
+        if self._conn is not None:
+            self._conn.close()
 
         def run() -> None:
-            self._conn = self._connect()
+            try:
+                for end in ("", "-wal", "-shm"):
+                    path.with_name(path.name + end).unlink(missing_ok=True)
+                self._conn = self._connect()
+                self._conn.execute("CREATE TABLE room (here)")  # a full disk opens an empty file
+                self._conn.execute("DROP TABLE room")
+            except (sqlite3.Error, OSError):
+                _LOGGER.warning("Safe mode: the disk takes nothing, so it runs from memory")
+                self._conn = self._connect(":memory:")
             for statements in MIGRATIONS:
                 for statement in statements:
                     try:
@@ -96,13 +125,17 @@ class Database:
 
         await asyncio.to_thread(run)
 
-    def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None)
+    def _connect(self, where: str | None = None) -> sqlite3.Connection:
+        conn = sqlite3.connect(where or self.path, check_same_thread=False, isolation_level=None)
         conn.row_factory = sqlite3.Row
+        # First of all: once anything is written it counts no more, and a file then never gets
+        # smaller (audit P2-37). For files from before see ``_give_room_back``.
+        conn.execute("PRAGMA auto_vacuum=INCREMENTAL")
         conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA foreign_keys=ON")
         conn.execute("PRAGMA synchronous=NORMAL")
-        conn.execute("PRAGMA auto_vacuum=INCREMENTAL")
+        # What is erased is gone, also from the file itself and from a backup of it (E15.7).
+        conn.execute("PRAGMA secure_delete=ON")
         return conn
 
     def _open_sync(self) -> int:
@@ -292,7 +325,43 @@ class Database:
         await self._run(run)  # only this key changes in memory, the others stay
         self._settings[key] = raw
 
+    # -- another id in Home Assistant (E3.7) ----------------------------------------------
+
+    async def keeps(self, entity_ids: Iterable[str]) -> bool:
+        """Something of one of these is kept here."""
+        ids = set(entity_ids)
+        return await self._run(lambda conn: moving.used(conn, ids))
+
+    async def move_entities(self, ids: dict[str, str]) -> None:
+        """Everything kept of these old ids moves to the new ones, or nothing does."""
+
+        def run(conn: sqlite3.Connection) -> None:
+            conn.execute("BEGIN")
+            try:
+                moving.move(conn, ids)
+                conn.execute("COMMIT")
+            except sqlite3.Error:
+                conn.execute("ROLLBACK")
+                raise
+
+        try:
+            await self._run(run)
+        finally:
+            self._forget_settings()
+
     # -- retention (E15.7, H6.3) ---------------------------------------------------------
+
+    def _give_room_back(self, conn: sqlite3.Connection) -> None:
+        """The room of what was erased back to the disk. A file made before 0.5.0 cannot do that
+        bit by bit: it is written anew once, at night, when there is room for a second one."""
+        if conn.execute("PRAGMA auto_vacuum").fetchone()[0] == 0:
+            size = self.path.stat().st_size if self.path.exists() else 0
+            if _free(self.path) < 3 * size:
+                return
+            conn.execute("PRAGMA auto_vacuum=INCREMENTAL")
+            conn.execute("VACUUM")
+        conn.execute("PRAGMA incremental_vacuum").fetchall()
+        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
 
     async def cleanup(self, now: datetime, keep_days: int = KEEP_DAYS) -> dict[str, int]:
         """Remove raw data older than ``keep_days``. Learned summaries are kept."""
@@ -340,11 +409,11 @@ class Database:
             before = (now - timedelta(days=days)).isoformat()
             removed[table] = await self.execute(
                 f"DELETE FROM {table} WHERE {where} AND id < (SELECT max(id) FROM {table})"  # noqa: S608
-                if table in ("proposals", "notifications")
+                if table in ("proposals", "notifications", "tests")
                 else f"DELETE FROM {table} WHERE {where}",  # noqa: S608
                 (before[:10] if table == "energy_days" else before,),
             )
-        await self._run(lambda c: c.execute("PRAGMA incremental_vacuum"))
+        await self._run(self._give_room_back)
         # A copy from before an update holds everything of then: it goes after the same 30
         # days (QA 2, M-5); a failed update is noticed long before that (E13.13).
         old_copies = [
@@ -356,6 +425,13 @@ class Database:
             copy.unlink(missing_ok=True)
         removed["copies"] = len(old_copies)
         return removed
+
+
+def _free(path: Path) -> int:
+    try:
+        return shutil.disk_usage(path.parent).free
+    except OSError:
+        return 0
 
 
 def latest() -> int:

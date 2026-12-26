@@ -6,7 +6,9 @@ in ``/config/housemind/themes/`` (B-28). An own file with the id of a shipped on
 
 A scheme only comes into the list when it is readable (WCAG 2.2): text, quiet text, links and
 the three status colours at least 4.5:1 on their backgrounds (7:1 for AAA), text on a primary
-button too, and the edge of fields and the focus ring at least 3:1. A file that fails stays
+button too, and the edge of fields and the focus ring at least 3:1. So is the colour of the
+words that say what went wrong (``fout``, audit P2-45); a file from before that colour, or
+without it, gets one that is readable on its own backgrounds. A file that fails stays
 out, with the reason, so the administrator can see why. The App looks at the folders every
 minute (``signature``), so a new or changed file comes in without a restart. Vesta's own
 colours never change; a scheme only says how strong her glow is.
@@ -40,6 +42,7 @@ ROLES = (
     "belangrijk",
     "leren",
 )
+ERROR = "fout"  # the words that say what went wrong; a file may leave it out
 BASES = {"donker": "dark", "dark": "dark", "licht": "light", "light": "light"}
 LEVELS = ("AA", "AAA")
 _COLOUR = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -63,6 +66,7 @@ RULES = (
     Rule("nood", ("vlak", "verhoogd"), 4.5, 7.0),
     Rule("belangrijk", ("vlak", "verhoogd"), 4.5, 7.0),
     Rule("leren", ("vlak", "verhoogd"), 4.5, 7.0),
+    Rule(ERROR, ("inkt", "vlak", "verhoogd"), 4.5, 7.0),
     Rule("rand", ("inkt", "vlak"), 3.0, 3.0),  # also the focus ring: accent is checked above
 )
 
@@ -159,6 +163,15 @@ def check(colours: dict[str, str], level: str, file: str) -> list[Problem]:
     return problems
 
 
+def _error_colour(colours: dict[str, str], level: str) -> str:
+    """The words that say what went wrong, for a file that does not name their colour: the
+    scheme's own red when that is readable everywhere, else its text, which always is."""
+    need = 7.0 if level == "AAA" else 4.5
+    grounds = [colours[on] for on in ("inkt", "vlak", "verhoogd")]
+    red = colours["nood"]
+    return red if all(contrast(red, ground) >= need for ground in grounds) else colours["tekst"]
+
+
 def _texts(raw: Any) -> dict[str, str]:
     if isinstance(raw, str):
         return {"en": raw}
@@ -189,8 +202,10 @@ def read(path: Path, own: bool) -> tuple[Scheme | None, list[Problem]]:
     given = given if isinstance(given, dict) else {}
     colours: dict[str, str] = {}
     problems: list[Problem] = []
-    for role in ROLES:
+    for role in (*ROLES, ERROR):
         value = given.get(role)
+        if value is None and role == ERROR:
+            continue  # filled in below
         if value is None:
             problems.append(Problem(file, "missing", role=role))
         elif not isinstance(value, str) or not _COLOUR.match(value.strip()):
@@ -199,6 +214,7 @@ def read(path: Path, own: bool) -> tuple[Scheme | None, list[Problem]]:
             colours[role] = value.strip().upper()
     if problems:
         return None, problems
+    colours.setdefault(ERROR, _error_colour(colours, level))
     problems = check(colours, level, file)
     if problems:
         return None, problems

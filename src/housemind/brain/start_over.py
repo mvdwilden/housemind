@@ -14,10 +14,13 @@ import contextlib
 import json
 import logging
 import shutil
+from collections.abc import Callable
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from housemind.brain.automations import Status as AutomationStatus
 from housemind.brain.notify import Kind
+from housemind.memory.database import why_not
 
 if TYPE_CHECKING:
     from housemind.ha.adapter import HomeAssistant
@@ -25,6 +28,14 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
+# The line to Home Assistant dropped while HouseMind was starting: again after so many seconds.
+RETRY_S = (1.0, 2.0, 5.0, 10.0, 20.0)
+# The safe mode tries a usual start again by itself (E13.13), after so many minutes – the last
+# one again and again. A memory that is damaged or of another version waits for someone.
+SAFE_AGAIN = {"connection": (1, 5, 15, 60), "": (10, 30, 60, 180)}
+# Meanwhile nobody guards the house: so once and not longer than this, and else the safe mode.
+SAFE_TRY_S = 120.0
+SAFE_WAITS = frozenset({"damaged", "failed", "newer", "older"})
 WORD_KEY = "ui.restart.factory.word"  # WISSEN, ERASE, LÖSCHEN, EFFACER
 DATABASE = ("housemind.db", "housemind.db-wal", "housemind.db-shm")
 SECRETS = "secrets"  # the AI's keys (encrypted): HouseMind's own, so they go too
@@ -172,6 +183,8 @@ async def remove_link(hm: HouseMind) -> bool:
 async def factory_reset(hm: HouseMind, word: str, lang: str, user_id: str | None) -> dict[str, Any]:
     """After the right word: give everything back, take the link away, and ask for a fresh
     start (``restart_requested``); the memory is erased by ``start_over``."""
+    if hm.safe_mode is not None:
+        return {"ok": False, "reason": "safe"}  # it promised to leave the old data untouched
     if not isinstance(word, str) or word.strip().casefold() != the_word(hm, lang).casefold():
         return {"ok": False, "reason": "word"}
     failed = await _automations_back_on(hm, user_id, "give_back")
@@ -201,6 +214,82 @@ def wipe(paths: Paths) -> None:
     shutil.rmtree(paths.data / "snapshots", ignore_errors=True)
 
 
+async def start_safely(hm: HouseMind, connect: Callable[[], HomeAssistant]) -> HouseMind:
+    """Start – and when that fails for whatever reason, once more in the safe mode (E13.13,
+    E16.6): HouseMind's own knowledge and an empty memory, with the emergency reactions and a
+    screen that says so. Before, a house with one damaged value had no eye on smoke or water.
+
+    A line to Home Assistant that drops halfway is no fault of HouseMind: then it simply starts
+    again, a few times, and only after that without the part that gets no answer. From the safe
+    mode it tries once: that mode guards the house, and does so again if it fails."""
+    from housemind.ha.websocket import HAAuthError, line_lost
+
+    guarding = hm.safe_before is not None
+    for wait in (None,) if guarding else (*RETRY_S, None):
+        hm.last_try = wait is None
+        try:
+            async with asyncio.timeout(SAFE_TRY_S if guarding else None):
+                await hm.start()
+            return hm
+        except HAAuthError:
+            raise  # without Home Assistant there is nothing to guard
+        except Exception as err:
+            lost = line_lost(err)
+            if not lost or wait is None:
+                _LOGGER.exception("HouseMind cannot start as usual: only emergency reactions now")
+                reason = "connection" if lost else why_not(err)
+                break
+            _LOGGER.warning("The line to Home Assistant dropped while starting (%s): again", err)
+        await _let_go(hm)
+        await asyncio.sleep(wait)
+        hm = _anew(hm, connect)
+    await _let_go(hm)
+    paths = replace(hm.paths, knowledge=hm.paths.knowledge[:1])
+    while True:
+        safe = _anew(hm, connect, paths)
+        safe.usual_paths = hm.paths
+        safe.start_safe = reason
+        try:
+            await safe.start()
+            return safe
+        except HAAuthError:
+            raise
+        except Exception as err:
+            if not line_lost(err):
+                raise
+            _LOGGER.warning("Home Assistant is not there (%s): trying again", err)
+        await _let_go(safe)
+        await asyncio.sleep(RETRY_S[-1])
+
+
+async def _let_go(hm: HouseMind) -> None:
+    try:
+        await hm.stop()
+    except Exception:
+        _LOGGER.exception("HouseMind did not stop as it should: it starts again all the same")
+
+
+def _anew(
+    old: HouseMind, connect: Callable[[], HomeAssistant], paths: Paths | None = None
+) -> HouseMind:
+    """A fresh HouseMind for the same house, that knows of the safe mode before it."""
+    from housemind.runtime import HouseMind
+
+    fresh = HouseMind(old.clock, connect(), paths or old.paths, old._default_pets)
+    fresh.safe_before, fresh.safe_tries = old.safe_before, old.safe_tries
+    return fresh
+
+
+def safe_again(hm: HouseMind) -> bool:
+    """The safe mode: is it time to try a usual start again (E13.13)? Never during an
+    emergency, and not when the memory needs someone first."""
+    if hm.safe_mode is None or hm.safe_mode in SAFE_WAITS or hm.status.emergency is not None:
+        return False
+    waits = SAFE_AGAIN.get(hm.safe_mode, SAFE_AGAIN[""])
+    minutes = waits[min(hm.safe_tries, len(waits) - 1)]
+    return (hm.clock.now() - hm._started_at).total_seconds() >= minutes * 60
+
+
 async def start_over(old: HouseMind, ha: HomeAssistant, autorun: bool = True) -> HouseMind:
     """Stop, erase and start a fresh HouseMind – as after a new installation (E13.20)."""
     from housemind.runtime import HouseMind
@@ -210,6 +299,16 @@ async def start_over(old: HouseMind, ha: HomeAssistant, autorun: bool = True) ->
     fresh = HouseMind(old.clock, ha, old.paths, old._default_pets)
     await fresh.start(autorun=autorun)
     return fresh
+
+
+async def start_again(old: HouseMind, connect: Callable[[], HomeAssistant]) -> HouseMind:
+    """Stop and start with everything it knows, as after a restart of the App: a device has
+    another id in Home Assistant now (E3.7)."""
+    await _let_go(old)
+    fresh = _anew(old, connect, old.usual_paths)
+    if old.safe_mode is not None:
+        fresh.safe_before, fresh.safe_tries = old.safe_mode, old.safe_tries + 1
+    return await start_safely(fresh, connect)
 
 
 # -- a readable copy first (E13.20) ---------------------------------------------------------

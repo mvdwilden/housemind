@@ -164,7 +164,10 @@ class ProofPart(Part):
 
     def does_all(self, reading: Reading) -> bool:
         """HouseMind's rules do everything this automation does (E3.50): it teaches them all, or
-        its devices have them. Nothing else would stop with it."""
+        its devices have them. Nothing else would stop with it – also not a button that may
+        start it (E4.20): then only after a yes of its own."""
+        if reading.maybe_hand:
+            return False
         return reading.whole or bool(self.device_rules(reading))
 
     def can_go(self, reading: Reading) -> bool:
@@ -360,10 +363,9 @@ class ProofPart(Part):
         for skill, area_id in self.rules_of(reading):
             role = self.area_roles.get(area_id, "other")
             for other, params in self.skill_params.items():
-                within = params.get("only_in") or params.get("in") or ()
                 if (
                     params.get("goes_with") == skill
-                    and (not within or role in within)
+                    and self.skills.fits_room(other, role)
                     and self.skills.units_of(other, area_id)
                     and not self.autonomous_here(other, area_id)
                 ):
@@ -403,6 +405,8 @@ class ProofPart(Part):
         ]
         stops: list[Any] = []
         for reading in bundle:
+            if reading.maybe_hand:
+                stops.append({"t": "ui.ready.steer.start"})  # perhaps a button (E4.20)
             if self.device_rules(reading):
                 continue  # its devices are in the rules: it is named, and nothing else stops
             stops.extend(name for name in reading.stops if name not in stops)

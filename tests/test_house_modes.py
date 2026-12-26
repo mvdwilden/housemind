@@ -217,10 +217,29 @@ async def test_yes_to_the_question_turns_vacation_on(tmp_path: Path) -> None:
     await hm.stop()
 
 
+def _its_own_light(hm: HouseMind) -> None:
+    """HouseMind does the light of the living room and the bedroom itself."""
+    assert hm.learning is not None
+    for room in ("living", "bedroom"):
+        hm.learning.steps[("light_off_leave", room)] = Step.AUTONOMOUS
+
+
+async def test_lived_in_switches_nothing_while_housemind_only_watches(tmp_path: Path) -> None:
+    """Only lamps HouseMind may already switch itself (E9.13): in a house where the light is
+    still on Observe the lamps went on and off all evening (round 2)."""
+    hm, _ha = await _start(tmp_path)
+    assert hm._lived_in_lamps() == ([], [])
+    _its_own_light(hm)
+    living, bedroom = hm._lived_in_lamps()
+    assert "light.living_ceiling" in living and bedroom == ["light.bedroom"]
+    await hm.stop()
+
+
 async def test_looking_lived_in_on_vacation(tmp_path: Path) -> None:
     """Living room lamps from dark to around bedtime, then a bedroom briefly; only lamps
     HouseMind may switch itself, and an administrator can turn it off (E9.13)."""
     hm, ha = await _start(tmp_path)
+    _its_own_light(hm)
     await _everyone_leaves(ha)
     assert await hm.set_house_mode("vacation")
     seen: dict[str, set[str]] = {}
@@ -246,6 +265,7 @@ async def test_looking_lived_in_on_vacation(tmp_path: Path) -> None:
 
 async def test_lived_in_keeps_to_the_limits_and_can_be_turned_off(tmp_path: Path) -> None:
     hm, _ha = await _start(tmp_path)
+    _its_own_light(hm)
     await hm.set_house_setting("admin_max_step", {"light": "propose"})
     assert hm._lived_in_lamps() == ([], [])  # lighting held back: no lamps at all
     await hm.set_house_setting("admin_max_step", {})

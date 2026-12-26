@@ -27,6 +27,10 @@ def test_the_site_is_built_from_its_one_source_in_every_language(tmp_path: Path)
         assert built.read_text() == page, f"run tools/build_site.py ({code} is out of date)"
         app = yaml.safe_load((ROOT / "knowledge" / "languages" / f"{code}.yaml").read_text())
         assert app["levels"]["carefree"] in page  # the same words as in the app
+        assert built.with_name("manual.html").read_text() == module.manual(code), (
+            f"run tools/build_site.py (the manual in {code} is out of date)"
+        )
+        assert 'href="manual.html"' in page  # the manual is online too (E18.8)
 
 
 def test_community_templates_exist() -> None:

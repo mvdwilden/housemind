@@ -712,6 +712,16 @@ know_home_one:
     - "Il y a une personne à la maison en ce moment."
     - "En ce moment, une personne est à la maison."
     - "Je vois qu'une personne est à la maison."
+know_home_someone:
+  je:
+    - "Il y a quelqu'un à la maison, mais combien, je ne sais pas."
+    - "Au moins une personne est à la maison."
+    - "Je remarque qu'il y a quelqu'un, mais pas combien de personnes."
+know_home_least:
+  je:
+    - "Au moins {count} personnes sont à la maison."
+    - "Je remarque au moins {count} personnes dans la maison."
+    - "En ce moment, au moins {count} personnes sont à la maison."
 know_home_none:
   je:
     - "Il n'y a personne à la maison en ce moment."
@@ -839,7 +849,7 @@ know_rules_more:
 know_manual:
   je:
     - "Voilà comment ça marche : {text}"
-    - "Bonne question. {text}"
+    - "C'est ainsi : {text}"
     - "En bref : {text}"
 know_unsure:
   je:
@@ -1182,6 +1192,45 @@ orb_not_understood:
     - "Désolée, je ne sais pas quoi en faire. Vous pouvez dire : « {example} »."
     - "Je ne vois pas ce que vous voulez dire. Dites par exemple : « {example} »."
     - "Ça, je ne le connais pas. Ceci marche : « {example} »."
+orb_held:
+  je:
+    - "Je ne fais rien pour l'instant, car avec « {word} » je ne suis pas sûre de ce que tu veux dire. Dis ce que je peux faire maintenant, par exemple : « {example} »."
+    - "À cause de « {word} », je ne suis pas assez sûre et je laisse tout comme c'est. Ceci marche maintenant : « {example} »."
+    - "Un instant : je ne comprends pas encore bien « {word} » dans une demande. Dis plutôt ce qu'il faut faire maintenant : « {example} »."
+    - "Je n'ai rien changé. J'ai encore du mal avec « {word} » ; dis par exemple : « {example} »."
+    - "Par prudence je ne fais rien, car je lis « {word} ». Une chose à faire tout de suite marche toujours : « {example} »."
+  u:
+    - "Je ne fais rien pour l'instant, car avec « {word} » je ne suis pas sûre de ce que vous voulez dire. Dites ce que je peux faire maintenant, par exemple : « {example} »."
+    - "À cause de « {word} », je ne suis pas assez sûre et je laisse tout comme c'est. Ceci marche maintenant : « {example} »."
+    - "Un instant : je ne comprends pas encore bien « {word} » dans une demande. Dites plutôt ce qu'il faut faire maintenant : « {example} »."
+    - "Je n'ai rien changé. J'ai encore du mal avec « {word} » ; dites par exemple : « {example} »."
+    - "Par prudence je ne fais rien, car je lis « {word} ». Une chose à faire tout de suite marche toujours : « {example} »."
+orb_unknown:
+  je:
+    - "Je ne sais pas ce que tu veux dire par « {word} », alors je ne fais rien. Dis par exemple : « {example} »."
+    - "Je ne peux rien commander sous le nom « {word} », alors tout reste comme c'est. Ceci marche : « {example} »."
+    - "Je ne trouve rien qui s'appelle « {word} » et je ne touche à rien. Essaie : « {example} »."
+    - "Avec « {word} », je ne sais pas de quel appareil tu parles. Je peux faire ceci : « {example} »."
+    - "Je n'ai rien fait, car je ne connais pas « {word} ». Tu peux dire : « {example} »."
+  u:
+    - "Je ne sais pas ce que vous voulez dire par « {word} », alors je ne fais rien. Dites par exemple : « {example} »."
+    - "Je ne peux rien commander sous le nom « {word} », alors tout reste comme c'est. Ceci marche : « {example} »."
+    - "Je ne trouve rien qui s'appelle « {word} » et je ne touche à rien. Essayez : « {example} »."
+    - "Avec « {word} », je ne sais pas de quel appareil vous parlez. Je peux faire ceci : « {example} »."
+    - "Je n'ai rien fait, car je ne connais pas « {word} ». Vous pouvez dire : « {example} »."
+orb_two:
+  je:
+    - "Ce sont deux choses en une phrase, et je ne veux rien confondre. Dis-les séparément, comme : « {example} »."
+    - "Je n'ai encore rien fait, car j'entends deux demandes à la fois. Commence par une, par exemple : « {example} »."
+    - "Je mélange encore deux demandes dans une phrase. Donne-les-moi l'une après l'autre, comme : « {example} »."
+    - "Une chose à la fois, c'est mieux. Dis d'abord par exemple : « {example} »."
+    - "Par prudence je ne fais rien, car tu demandes deux choses. Dis-le en deux phrases, comme : « {example} »."
+  u:
+    - "Ce sont deux choses en une phrase, et je ne veux rien confondre. Dites-les séparément, comme : « {example} »."
+    - "Je n'ai encore rien fait, car j'entends deux demandes à la fois. Commencez par une, par exemple : « {example} »."
+    - "Je mélange encore deux demandes dans une phrase. Donnez-les-moi l'une après l'autre, comme : « {example} »."
+    - "Une chose à la fois, c'est mieux. Dites d'abord par exemple : « {example} »."
+    - "Par prudence je ne fais rien, car vous demandez deux choses. Dites-le en deux phrases, comme : « {example} »."
 orb_confirm:
   je:
     - "Dois-je {doing} ? Dis juste oui ou non."

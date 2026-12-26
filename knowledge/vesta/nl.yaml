@@ -712,6 +712,16 @@ know_home_one:
     - "Er is nu één persoon thuis."
     - "Op dit moment is er één persoon thuis."
     - "Ik zie dat er één persoon thuis is."
+know_home_someone:
+  je:
+    - "Er is iemand thuis, maar met hoeveel weet ik niet."
+    - "Er is minstens één persoon thuis."
+    - "Ik merk dat er iemand thuis is, maar niet hoeveel mensen."
+know_home_least:
+  je:
+    - "Er zijn minstens {count} mensen thuis."
+    - "Ik merk minstens {count} mensen in huis."
+    - "Op dit moment zijn er minstens {count} mensen thuis."
 know_home_none:
   je:
     - "Er is nu niemand thuis."
@@ -839,7 +849,7 @@ know_rules_more:
 know_manual:
   je:
     - "Dat zit zo: {text}"
-    - "Goede vraag. {text}"
+    - "Zo werkt het: {text}"
     - "Kort gezegd: {text}"
 know_unsure:
   je:
@@ -1182,6 +1192,45 @@ orb_not_understood:
     - "Daar kan ik niets mee, sorry. U kunt zeggen: ‘{example}’."
     - "Ik begrijp niet wat u bedoelt. Zegt u bijvoorbeeld: ‘{example}’."
     - "Dat ken ik niet. Wat wel kan: ‘{example}’."
+orb_held:
+  je:
+    - "Ik doe nog niets, want met ‘{word}’ erbij weet ik niet zeker wat je bedoelt. Zeg wat ik nu mag doen, zoals: ‘{example}’."
+    - "Door ‘{word}’ ben ik niet zeker genoeg, dus ik laat alles zoals het is. Wat nu wel kan: ‘{example}’."
+    - "Even wachten: ‘{word}’ kan ik in een opdracht nog niet goed volgen. Zeg liever wat nu moet, zoals: ‘{example}’."
+    - "Ik heb niets veranderd. Met ‘{word}’ kan ik niet goed overweg; zeg bijvoorbeeld: ‘{example}’."
+    - "Voor de zekerheid doe ik niets, want ik lees ‘{word}’. Iets voor nu kan altijd: ‘{example}’."
+  u:
+    - "Ik doe nog niets, want met ‘{word}’ erbij weet ik niet zeker wat u bedoelt. Zeg wat ik nu mag doen, zoals: ‘{example}’."
+    - "Door ‘{word}’ ben ik niet zeker genoeg, dus ik laat alles zoals het is. Wat nu wel kan: ‘{example}’."
+    - "Even wachten: ‘{word}’ kan ik in een opdracht nog niet goed volgen. Zegt u liever wat nu moet, zoals: ‘{example}’."
+    - "Ik heb niets veranderd. Met ‘{word}’ kan ik niet goed overweg; zegt u bijvoorbeeld: ‘{example}’."
+    - "Voor de zekerheid doe ik niets, want ik lees ‘{word}’. Iets voor nu kan altijd: ‘{example}’."
+orb_unknown:
+  je:
+    - "Ik weet niet wat je met ‘{word}’ bedoelt, dus ik doe niets. Zeg bijvoorbeeld: ‘{example}’."
+    - "Met ‘{word}’ kan ik niets bedienen, dus alles blijft zoals het is. Wat wel kan: ‘{example}’."
+    - "Ik vind niets dat ‘{word}’ heet en laat alles met rust. Probeer eens: ‘{example}’."
+    - "Bij ‘{word}’ weet ik niet welk apparaat je bedoelt. Ik kan wel: ‘{example}’."
+    - "Ik heb niets gedaan, want ‘{word}’ ken ik niet. Je kunt zeggen: ‘{example}’."
+  u:
+    - "Ik weet niet wat u met ‘{word}’ bedoelt, dus ik doe niets. Zegt u bijvoorbeeld: ‘{example}’."
+    - "Met ‘{word}’ kan ik niets bedienen, dus alles blijft zoals het is. Wat wel kan: ‘{example}’."
+    - "Ik vind niets dat ‘{word}’ heet en laat alles met rust. Probeert u eens: ‘{example}’."
+    - "Bij ‘{word}’ weet ik niet welk apparaat u bedoelt. Ik kan wel: ‘{example}’."
+    - "Ik heb niets gedaan, want ‘{word}’ ken ik niet. U kunt zeggen: ‘{example}’."
+orb_two:
+  je:
+    - "Dat zijn twee dingen in één zin, en ik wil niets verwisselen. Zeg ze los, zoals: ‘{example}’."
+    - "Ik heb nog niets gedaan, want ik hoor twee opdrachten tegelijk. Begin met één, bijvoorbeeld: ‘{example}’."
+    - "Twee opdrachten in één zin haal ik nog door elkaar. Geef ze een voor een, zoals: ‘{example}’."
+    - "Eén ding tegelijk gaat het best. Zeg eerst bijvoorbeeld: ‘{example}’."
+    - "Voor de zekerheid doe ik niets, want je vraagt twee dingen. Zeg het in twee zinnen, zoals: ‘{example}’."
+  u:
+    - "Dat zijn twee dingen in één zin, en ik wil niets verwisselen. Zegt u ze los, zoals: ‘{example}’."
+    - "Ik heb nog niets gedaan, want ik hoor twee opdrachten tegelijk. Begint u met één, bijvoorbeeld: ‘{example}’."
+    - "Twee opdrachten in één zin haal ik nog door elkaar. Geeft u ze een voor een, zoals: ‘{example}’."
+    - "Eén ding tegelijk gaat het best. Zegt u eerst bijvoorbeeld: ‘{example}’."
+    - "Voor de zekerheid doe ik niets, want u vraagt twee dingen. Zegt u het in twee zinnen, zoals: ‘{example}’."
 orb_confirm:
   je:
     - "Zal ik {doing}? Zeg maar ja of nee."

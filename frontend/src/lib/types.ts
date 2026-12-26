@@ -387,6 +387,7 @@ export interface EnergyView {
   // The prices in numbers, and what is in them – only what the integration states (E8.19).
   priceRange?: string;
   priceBasis?: string;
+  peak?: string; // the limit on a quarter's power, and whose it is (E8.14)
   tips?: string[]; // without steering, never a notification (B-254)
   measuringDay?: { day: number; of: number } | null; // the first weeks (E8.6)
   costs?: { today: string; month: string; exportKwh: number }; // B-255
@@ -444,7 +445,7 @@ export interface Snapshot {
   fallback: Texts;
   levels: { level: number; key: string }[];
   user: { name: string | null; isAdmin: boolean };
-  paused: { active: boolean; open: boolean; until: string | null; domains: Record<string, string | null>; hour?: string | null; morning?: string | null };
+  paused: { active: boolean; open: boolean; until: string | null; domains: Record<string, string | null>; hour?: string | null; morning?: string | null; parts?: string[] };
   tests?: { id: number; room: string; part: string; until: string }[]; // a testkwartier that runs (E17.8)
   features: { energy: boolean; ai: string };
   version: string;
@@ -656,7 +657,7 @@ export interface SceneScriptView {
 export interface KnowledgeRow {
   id: string; // "area:hobby:role"
   kind: "area" | "entity";
-  field: "role" | "measures" | "temperature" | "opening" | "status_led" | "function" | "one_door";
+  field: "role" | "measures" | "temperature" | "opening" | "status_led" | "function" | "one_door" | "covering" | "detector" | "lamp";
   label: string; // what it is about: "Ruimte", "Schakelaar", "Deur of raam" …
   name: string;
   what: string; // what HouseMind thinks: "Werkkamer", "een lamp", "meet licht"
@@ -1012,6 +1013,7 @@ export interface TidyComing {
   to: string;
   versions: string[]; // the monthly versions read
   unread: string[]; // could not be read: no changes there does not mean none
+  older: string[]; // the first and the last that were too far back to read
   all: number; // changes in those versions, for any house
   changes: { version: string; title: string; integrations: string[]; text: string; ai: boolean; url: string }[];
 }

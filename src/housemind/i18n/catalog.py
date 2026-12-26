@@ -13,10 +13,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from housemind.core import degrees
 from housemind.core.degrees import CELSIUS
+from housemind.knowledge.reading import forgiving, read_yaml
 
 BASE_LANGUAGE = "en"
 
@@ -49,6 +48,8 @@ class Languages:
     _complete: dict[str, dict[str, str]] = field(default_factory=dict)
     # The word lists of every language per key (daily_words), made once (code QA 3, punt 4).
     daily: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    # What a room is, in the languages HouseMind does not speak itself: role → words (E3.23).
+    rooms: dict[str, tuple[str, ...]] = field(default_factory=dict)
     unit: str = CELSIUS  # the unit of temperature Home Assistant is set to (E1.11)
     weekend: frozenset[int] = frozenset({5, 6})  # the free days of the country, Monday 0
 
@@ -156,17 +157,26 @@ class Languages:
 # Words that protect (QA 2, B-168): a later directory (an own file, a knowledge update) may add
 # to these lists, never shorten them – a garage door stays a garage door.
 PROTECTIVE_WORDS = frozenset(
-    {"daily_words.garage_door", "daily_words.cooking", "daily_words.fault_danger"}
+    {
+        "daily_words.garage_door",
+        "daily_words.opener",
+        "daily_words.cooking",
+        "daily_words.alarm_system",
+        "daily_words.main_tap",
+        "daily_words.fault_danger",
+    }
 )
-# Words that switch an emergency off for a sensor (rain is no leak, a freezer is no frost): only
-# the shipped language files decide these, in every language.
-EXEMPTING_WORDS = frozenset({"daily_words.not_leak", "daily_words.fridge"})
+# Words that switch an emergency off for a sensor (rain is no leak, a freezer is no frost), or
+# say that something is a lamp and no door: only the shipped language files decide these, in
+# every language.
+EXEMPTING_WORDS = frozenset({"daily_words.not_leak", "daily_words.fridge", "daily_words.lamp"})
 
 
 def _words(text: str) -> list[str]:
     return [w.strip() for w in text.split(",") if w.strip()]
 
 
+@forgiving
 def load_languages(directories: Path | Iterable[Path]) -> Languages:
     """Load every ``<code>.yaml`` in the given directories (later directories add or replace,
     except the words that keep someone safe: see PROTECTIVE_WORDS and EXEMPTING_WORDS)."""
@@ -176,7 +186,7 @@ def load_languages(directories: Path | Iterable[Path]) -> Languages:
         if not directory.is_dir():
             continue
         for path in sorted(directory.glob("*.yaml")):
-            raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            raw = read_yaml(path)
             flat: dict[str, str] = {}
             _flatten("", raw, flat)
             if index > 0:
@@ -186,4 +196,10 @@ def load_languages(directories: Path | Iterable[Path]) -> Languages:
                 for key in PROTECTIVE_WORDS & set(flat) & set(known):
                     flat[key] = ", ".join(dict.fromkeys([*_words(known[key]), *_words(flat[key])]))
             result.add(path.stem, flat)
+        rooms = directory.parent / "rooms.yaml"
+        if rooms.is_file():
+            for role, said in read_yaml(rooms).items():
+                found = [w.lower() for raw in said.values() for w in _words(str(raw))]
+                before = result.rooms.get(str(role), ())
+                result.rooms[str(role)] = tuple(dict.fromkeys([*before, *found]))
     return result

@@ -51,6 +51,25 @@ def test_the_help_in_four_languages_is_searched_on_its_words(tmp_path: Path) -> 
     assert gist("Een. Twee. Drie.") == "Een. Twee."
 
 
+def test_a_short_word_and_an_elided_one_count_too() -> None:
+    """E10.26: "AI" was left out as too short, so "Hoe koppel ik een AI?" got what the Help says
+    about Assist; and "l’alarme" was another word than "alarme"."""
+    library = Library.build(
+        load_languages([ROOT / "knowledge" / "languages"]), [ROOT / "knowledge"]
+    )
+    for lang, question in {
+        "nl": "Hoe koppel ik een AI?",
+        "en": "How do I connect an AI?",
+        "de": "wie verbinde ich eine ki",  # as people type it
+        "fr": "Comment connecter l’IA ?",
+    }.items():
+        best = library.search(question, lang)[0]
+        assert best[1].key == "manual:beheer-ai-optioneel" and best[0] >= STRONG, lang
+        assert library.fits(question, lang, best[1])
+    assert library._terms("Je veux l’alarme", "fr")[-1] == "alarme"
+    assert library._terms("ja hoor", "nl") == ["hoor"]  # a short word that is only small stays out
+
+
 def test_the_manual_in_the_app_is_searched_and_lees_meer_goes_there(tmp_path: Path) -> None:
     """With the manual in the app, its parts are found too, and a Help question with a part
     that tells more leads there (Lees meer)."""

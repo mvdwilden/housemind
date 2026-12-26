@@ -37,7 +37,7 @@
   function partLine(part: DiskPart): string {
     const bytes = parts?.[part] ?? 0;
     return t("ui.tidy.system.ring.part_line", {
-      part: t(`ui.tidy.system.ring.part.${part}`), size: size(bytes, lang), pct: percent(total ? bytes / total : 0),
+      part: t(`ui.tidy.system.ring.part.${part}`), size: size(bytes, lang, t), pct: percent(total ? bytes / total : 0),
     });
   }
   const backupLine = $derived(
@@ -99,14 +99,17 @@
   svg { width: 300px; max-width: 100%; height: auto; touch-action: none; }
   .side { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 8px; }
   .line { margin: 0; min-height: 2.6em; color: var(--text); font-variant-numeric: tabular-nums; }
-  .part.database, .legend i.database { fill: #9c8cff; background: #9c8cff; }
+  /* The colours of the charts, from the scheme that shows (lib/chartcolours.ts, audit P3-19);
+     what is free, and the days a backup is not old yet, are hollow. */
+  .part.database, .legend i.database { fill: var(--chart-violet); background: var(--chart-violet); }
   .part.backups, .legend i.backups { fill: var(--accent); background: var(--accent); }
-  .part.loose, .legend i.loose { fill: #f3b65b; background: #f3b65b; }
-  .part.other, .legend i.other { fill: var(--muted); background: var(--muted); opacity: 0.55; }
-  .part.free, .legend i.free { fill: var(--line); background: var(--line); }
-  .day { fill: var(--line); }
-  .day.age, .legend i.day { fill: var(--accent); background: var(--accent); }
-  .day.old, .legend i.day.old { fill: #ff9150; background: #ff9150; }
+  .part.loose, .legend i.loose { fill: var(--chart-yellow); background: var(--chart-yellow); }
+  .part.other, .legend i.other { fill: var(--muted); background: var(--muted); }
+  .part.free { fill: var(--raised); stroke: var(--edge); }
+  .legend i.free { box-sizing: border-box; background: var(--raised); border: 1px solid var(--edge); }
+  .day { fill: var(--raised); stroke: var(--edge); }
+  .day.age, .legend i.day { fill: var(--accent); stroke: none; background: var(--accent); }
+  .day.old, .legend i.day.old { fill: var(--chart-orange); background: var(--chart-orange); }
   .mark { stroke: var(--muted); stroke-width: 2; }
   .middle { fill: var(--surface); stroke: var(--line); }
   .small, .big { text-anchor: middle; fill: var(--muted); font-size: 12px; }

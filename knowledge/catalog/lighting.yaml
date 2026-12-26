@@ -29,7 +29,7 @@ kinds:
     min_interval_s: 2
     people_win: until_area_empty
     people_win_max_hours: 0.5  # a person's own change holds half an hour at most (E4.17)
-    skills: [light_on_entry, light_off_leave, night_light, dim_warning]
+    skills: [light_on_entry, light_off_leave, night_light]
 
   - key: light.color_temperature
     match: {domain: light, color_modes_any: [color_temp, hs, rgb, rgbw, rgbww, xy]}
@@ -54,7 +54,7 @@ kinds:
     min_interval_s: 2
     people_win: until_area_empty
     people_win_max_hours: 0.5  # a person's own change holds half an hour at most (E4.17)
-    skills: [light_on_entry, light_off_leave, night_light, dim_warning, daylight_rhythm]
+    skills: [light_on_entry, light_off_leave, night_light]
 
   # A switch or plug that powers a lamp: only once HouseMind knows that role (E9.1).
   - key: switch.light

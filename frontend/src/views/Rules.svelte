@@ -11,7 +11,7 @@
     heat?: RuleDegrees;
     rooms: Room[];
     t: T;
-    send: (message: Record<string, unknown>) => void;
+    send: (message: Record<string, unknown>) => boolean | void;
   }
   let { rules, rooms, heat = { unit: "°C", low: 5, high: 35, step: 0.5, start: 21 }, t, send }: Props = $props();
   let mode = $state<"text" | "build">("build");
@@ -24,7 +24,7 @@
 
   function submitText(event: SubmitEvent): void {
     event.preventDefault();
-    if (text.trim()) send({ type: "rule_text", text: text.trim() });
+    if (text.trim() && send({ type: "rule_text", text: text.trim() }) === false) return; // it did not go out: the words stay
     text = "";
   }
 

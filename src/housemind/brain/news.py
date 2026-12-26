@@ -15,15 +15,16 @@ from pathlib import Path
 from string import Formatter
 from typing import Any
 
-import yaml
+from housemind.knowledge.reading import forgiving, read_yaml
 
 
+@forgiving
 def load(knowledge: list[Path]) -> dict[str, dict[str, dict[str, Any]]]:
     """Per language, per version: what is new."""
     news: dict[str, dict[str, dict[str, Any]]] = {}
     for folder in knowledge:
         for path in sorted((folder / "news").glob("*.yaml")):
-            raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            raw = read_yaml(path)
             news.setdefault(path.stem, {}).update({str(k): v for k, v in raw.items()})
     return news
 

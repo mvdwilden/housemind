@@ -32,6 +32,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from housemind.i18n.catalog import load_languages
 from housemind.knowledge.loader import KnowledgeError, load_catalog
+from housemind.knowledge.reading import left_out, read_yaml
 
 # Where bundles are published and the key they are signed with. Both are set before the first
 # Beta (B-43); until then nothing is fetched.
@@ -113,9 +114,13 @@ def install(data: bytes, manifest: dict[str, Any], target: Path) -> Installed:
         (staging / "manifest.json").write_text(json.dumps(manifest))
         try:
             catalog, _ = load_catalog([staging / "catalog"])
-            languages = load_languages(staging / "languages")
-        except KnowledgeError as err:
+            languages = load_languages([staging / "languages"])
+        except (KnowledgeError, ValueError) as err:
             raise BundleError("does_not_load") from err
+        for path in staging.rglob("*.yaml"):
+            read_yaml(path)
+        if left_out([staging]):
+            raise BundleError("does_not_load")  # an update is right or it does not come in
         previous = target.with_name(target.name + ".prev")
         if previous.exists():
             shutil.rmtree(previous)

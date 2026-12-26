@@ -1,7 +1,7 @@
 /** One short message in the stack: said, done (with Why? and Undo), or saved. */
 export interface Notice {
   id: number;
-  kind: "said" | "action" | "saved";
+  kind: "said" | "action" | "saved" | "problem"; // problem: above every window (audit P2-43)
   text: string;
   confirm?: string;
   voice?: string; // who speaks: Vesta (E10.12)
@@ -23,7 +23,7 @@ export function addNotice(notices: Notice[], notice: Omit<Notice, "id" | "round"
       !n.confirm &&
       !notice.confirm &&
       n.kind === notice.kind &&
-      (notice.kind === "saved" || (notice.kind === "said" && n.text === notice.text)),
+      (notice.kind === "saved" || (notice.kind !== "action" && n.text === notice.text)),
   );
   if (same) return notices.map((n) => (n === same ? { ...n, ...notice, round: n.round + 1 } : n));
   const next = [...notices, { ...notice, id, round: 0 }];

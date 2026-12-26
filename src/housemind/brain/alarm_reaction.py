@@ -210,7 +210,8 @@ def fire_requests(hm: HouseMind, smoke: bool, reason: str, now: datetime) -> lis
         state = hm.world.states.get(entity_id)
         if state is None or state.state in ("off", "unavailable", "unknown"):
             continue
-        modes = set(state.attributes.get("hvac_modes") or ())
+        told = state.attributes.get("hvac_modes")
+        modes = set(told) if isinstance(told, list | tuple) else set()
         blows = bool(state.attributes.get("fan_modes")) or "fan_only" in modes
         if (
             blows
@@ -263,41 +264,36 @@ def where_it_began(hm: HouseMind, now: datetime) -> str:
     return best[1] if best else ""
 
 
-async def submit_all(hm: HouseMind, requests: list[ActionRequest], keep: bool = True) -> list[Any]:
-    assert hm.gate is not None
-    done = []
-    for request in requests:
-        decision = await hm.gate.submit(request)
-        if keep:
-            await hm._record(decision)
-        done.append(decision)
-    return done
-
-
 # -- going on --------------------------------------------------------------------------------
 
 
-async def begin(
+def going(
     hm: HouseMind,
     kind: str,
     topic: str,
-    reason: str,
     snapshot: WorldState,
     where: str = "",
     camera: str | None = None,
     alarm: str | None = None,
-    blink: list[str] | None = None,
-    facts: dict[str, Any] | None = None,
 ) -> None:
-    """It began (E9.14, E9.16, E9.17): media quiet (not at gas), the warning again later, the
-    tablet's screen, and the signal lamps flashing."""
+    """It began: the tablet's screen, and the warning again later (not at gas)."""
     now = snapshot.now
-    gas = kind == "gas"
-    if not gas:
-        await submit_all(hm, media_requests(hm, reason, now, dict(facts or {})))
-    hm.security.going[topic] = Going(kind, topic, now, where, now, camera, alarm, repeat=not gas)
-    for lamp in blink or ():
-        if lamp not in hm.security.blinking:
+    hm.security.going[topic] = Going(
+        kind, topic, now, where, now, camera, alarm, repeat=kind != "gas"
+    )
+
+
+async def quiet(
+    hm: HouseMind, topic: str, now: datetime, facts: dict[str, Any] | None = None
+) -> None:
+    """Music and television quiet, all at once (E9.16)."""
+    await hm.react_now(media_requests(hm, topic, now, dict(facts or {}))).within(None)
+
+
+def blink(hm: HouseMind, lamps: list[str], topic: str, now: datetime) -> None:
+    """The signal lamps flashing (E9.14), as long as it goes on."""
+    for lamp in lamps:
+        if lamp not in hm.security.blinking and topic in hm.security.going:
             hm.security.blinking.add(lamp)
             hm._beside(_blink(hm, lamp, topic, now + BLINK_FOR), "alarm-blink")
 

@@ -9,7 +9,7 @@ from housemind.brain.rhythm import daily_words
 from housemind.core.model import Device, Entity, HouseModel
 from housemind.i18n.catalog import Languages
 from housemind.knowledge.words import has_word, plain
-from housemind.safety.hard_limits import find_openers
+from housemind.safety.hard_limits import GuardWords, find_openers
 from housemind.world.zones import plain as zone_plain
 
 
@@ -20,7 +20,9 @@ def test_a_garage_switch_with_an_accent_is_an_opener() -> None:
     model.devices["relay"] = Device("relay", "Relais", None)
     model.entities["switch.relais_1"] = Entity("switch.relais_1", "r-1", "Garáge deur", "relay")
     model.entities["switch.relais_2"] = Entity("switch.relais_2", "r-2", "Pörtchen", "relay")
-    found = find_openers(model, (), ("garage",), ("garage deur", "portchen"), {})
+    found = find_openers(
+        model, (), GuardWords(covers=["garage"], openers=["garage deur", "portchen"]), {}
+    )
     assert found == {"switch.relais_1", "switch.relais_2"}
 
 

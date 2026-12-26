@@ -7,15 +7,22 @@ from pathlib import Path
 
 from housemind.i18n.catalog import load_languages
 from housemind.knowledge.loader import KnowledgeError, load_catalog
+from housemind.knowledge.reading import left_out, read_yaml
 
 
 def main(argv: list[str]) -> int:
     root = Path(argv[0]) if argv else Path("knowledge")
     try:
         catalog, report = load_catalog([root / "catalog"])
-        languages = load_languages(root / "languages")
+        languages = load_languages([root / "languages"])
     except KnowledgeError as err:
         print(f"ERROR {err}")
+        return 1
+    for path in root.rglob("*.yaml"):
+        read_yaml(path)
+    if wrong := left_out([root]):
+        for path, why in wrong.items():
+            print(f"ERROR {path}: {why}")
         return 1
     for warning in report.warnings:
         print(f"WARNING {warning}")

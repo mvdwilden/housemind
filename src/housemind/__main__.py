@@ -18,7 +18,7 @@ from typing import Any
 from aiohttp import web
 
 from housemind import __version__
-from housemind.brain.start_over import start_over
+from housemind.brain.start_over import start_again, start_over, start_safely
 from housemind.core.clock import Clock, DemoClock, SystemClock
 from housemind.demo.houses import DEMO_HOUSES, DemoHouse, load_demo_house
 from housemind.demo.life import energy_sim, live, simulate_energy
@@ -155,7 +155,9 @@ async def _serve(
     connect: Callable[[], HomeAssistant] | None = None,
     play_store: Path | None = None,
 ) -> None:
-    await hm.start()
+    house_ha = hm.ha
+    again = connect or (lambda: house_ha)
+    hm = await start_safely(hm, again)
     tasks: list[asyncio.Task[None]] = []
     play = None
     if house is not None:  # the demo residents follow their daily rhythm (E17.1)
@@ -180,9 +182,10 @@ async def _serve(
             await web.TCPSite(runner, host, port).start()
             _LOGGER.info("HouseMind is running on port %s", port)
             await hm.restart_requested.wait()
-            # Back to the factory settings (E13.20): the screens reconnect to a fresh HouseMind.
+            # Back to the factory settings (E13.20), or a device has another id (E3.7): the
+            # screens reconnect to a fresh HouseMind.
             await runner.cleanup()
-            hm = await start_over(hm, connect() if connect is not None else hm.ha)
+            hm = await (start_over(hm, again()) if hm.reset_requested else start_again(hm, again))
             if play is not None:
                 play.hm = hm
     finally:

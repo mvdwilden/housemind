@@ -19,17 +19,23 @@ other conditions, so it needs no new column.
 from __future__ import annotations
 
 import json
+import logging
 import re
+import sqlite3
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, time
 from typing import Any
 
+from housemind.brain.talk import apart, area_named, kind_words, name_in, normalise
 from housemind.core.degrees import typed
 from housemind.core.model import HouseModel
 from housemind.i18n.catalog import Languages
 from housemind.knowledge.catalog import Step
 from housemind.memory.database import Database
 from housemind.safety.gate import ActionRequest
+
+_LOGGER = logging.getLogger(__name__)
 
 # Action categories, so "turn on" covers light.turn_on and switch.turn_on.
 CATEGORIES: dict[str, set[str]] = {
@@ -70,10 +76,48 @@ class HouseRule:
 RULE_HEAT = (5.0, 35.0)  # the highest temperature a rule can have, in Celsius
 
 
+def acceptable(row: Mapping[str, Any]) -> bool:
+    """A rule from a file, as strict as one made on the screen: whole, and no 95 degrees."""
+    try:
+        rule = _read({**row, "id": 0})
+    except (ValueError, TypeError, AttributeError, KeyError):
+        return False
+    if rule.scope_type not in ("entity", "area", "domain", "house"):
+        return False
+    if rule.effect not in ("never", "always", "limit"):
+        return False
+    if rule.category is not None and rule.category not in CATEGORIES:
+        return False
+    if rule.effect != "limit":
+        return rule.category is not None or rule.skill is not None
+    if isinstance(rule.value, bool) or not isinstance(rule.value, int | float):
+        return False
+    return rule.category != "heat" or RULE_HEAT[0] <= rule.value <= RULE_HEAT[1]
+
+
+def _read(row: Mapping[str, Any] | sqlite3.Row) -> HouseRule:
+    conditions: dict[str, Any] = json.loads(row["conditions"] or "{}")
+    return HouseRule(
+        scope_type=row["scope_type"],
+        scope_id=row["scope_id"],
+        effect=row["effect"],
+        category=row["action"],
+        value=row["value"],
+        time_from=time.fromisoformat(row["time_from"]) if row["time_from"] else None,
+        time_to=time.fromisoformat(row["time_to"]) if row["time_to"] else None,
+        skill=conditions.get("skill"),
+        modes=tuple(conditions.get("modes", ())),
+        days=tuple(int(d) for d in conditions.get("days", ()) or ()),
+        id=int(row["id"]),
+        source_text=row["source_text"],
+    )
+
+
 @dataclass(slots=True)
 class RuleBook:
     model: HouseModel
     rules: list[HouseRule] = field(default_factory=list)
+    unreadable: list[str] = field(default_factory=list)  # damaged, so it protects nothing
 
     def _scope_matches(self, rule: HouseRule, entity_id: str, area_id: str | None) -> bool:
         if rule.scope_type == "house":
@@ -142,28 +186,32 @@ class RuleBook:
                 found.append(rule)
         return found
 
+    def clash(self, ids: list[int], lang: str, languages: Languages, model: HouseModel) -> str:
+        """Which house rules a new one clashes with, by name, and that a yes replaces them
+        (E4.32); empty when it clashes with none."""
+        said = [
+            rule_text(rule, lang, languages, model).rstrip(".")
+            for rule in self.rules
+            if rule.id in ids
+        ]
+        if not said:
+            return ""
+        which = "’, ‘".join(said)
+        return " " + languages.text(lang, "talk.rule_conflict", rule=f"‘{which}’")
+
     # -- storage ------------------------------------------------------------------------
 
     async def load(self, db: Database) -> None:
-        self.rules = []
+        self.rules, self.unreadable = [], []
         for row in await db.fetchall("SELECT * FROM house_rules WHERE enabled = 1 ORDER BY id"):
-            conditions: dict[str, Any] = json.loads(row["conditions"] or "{}")
-            self.rules.append(
-                HouseRule(
-                    scope_type=row["scope_type"],
-                    scope_id=row["scope_id"],
-                    effect=row["effect"],
-                    category=row["action"],
-                    value=row["value"],
-                    time_from=time.fromisoformat(row["time_from"]) if row["time_from"] else None,
-                    time_to=time.fromisoformat(row["time_to"]) if row["time_to"] else None,
-                    skill=conditions.get("skill"),
-                    modes=tuple(conditions.get("modes", ())),
-                    days=tuple(int(d) for d in conditions.get("days", ()) or ()),
-                    id=int(row["id"]),
-                    source_text=row["source_text"],
-                )
-            )
+            try:
+                self.rules.append(_read(row))
+            except (ValueError, TypeError, AttributeError):
+                # One damaged rule must not keep the house from starting – but it no longer
+                # protects anything either, so an administrator hears which one (E16.6).
+                said = str(row["source_text"] or row["action"] or row["id"])
+                _LOGGER.warning("House rule %s cannot be read: %s", row["id"], said)
+                self.unreadable.append(said)
 
     async def add(
         self, db: Database, rule: HouseRule, created_by: str | None, now: datetime
@@ -200,7 +248,15 @@ class RuleBook:
 
 # -- text without AI: fixed sentence patterns ----------------------------------------------
 
-_TIME = r"(\d{1,2})[:.]?(\d{2})?"
+_TIME = r"(\d{1,2})(?:[:.]?(\d{2}))?(?!\d)(?:\s?([ap])\.?m\b)?"
+
+
+def _time_of(found: re.Match[str]) -> time:
+    """ "7", "7:30", "19.30", "7 pm" (E4.30): half past seven in the evening is not 07:30."""
+    hour, half = int(found.group(1)) % 24, found.group(3)
+    if half and hour <= 12:
+        hour = hour % 12 + (12 if half == "p" else 0)
+    return time(hour, min(int(found.group(2) or 0), 59))
 
 
 def _words(languages: Languages, lang: str, key: str) -> list[str]:
@@ -224,7 +280,7 @@ def parse_rule(text: str, lang: str, languages: Languages, model: HouseModel) ->
         m = re.search(re.escape(w) + r"\s+(\d{1,2}(?:[.,]\d)?)", t)
         if m:
             value = typed(float(m.group(1).replace(",", ".")), languages.unit)
-            area = _find_area(t, model)
+            area = area_named(_apart(t, lang, languages, model), model)
             return HouseRule(
                 "area" if area else "house", area or "*", "limit", "heat", value, source_text=text
             )
@@ -244,13 +300,13 @@ def parse_rule(text: str, lang: str, languages: Languages, model: HouseModel) ->
     for w in before:
         m = re.search(rf"\b{re.escape(w)}\s+{_TIME}", t)
         if m:
-            time_to = time(int(m.group(1)) % 24, int(m.group(2) or 0))
+            time_to = _time_of(m)
     for w in after:
         m = re.search(rf"\b{re.escape(w)}\s+{_TIME}", t)
         if m:
-            time_from = time(int(m.group(1)) % 24, int(m.group(2) or 0))
-    entity = _find_entity(t, model, category)
-    area = _find_area(t, model)
+            time_from = _time_of(m)
+    entity = _find_entity(t, model, category, kind_words(languages, lang))
+    area = area_named(_apart(t, lang, languages, model), model)
     if entity:
         scope_type, scope_id = "entity", entity
     elif area:
@@ -262,17 +318,52 @@ def parse_rule(text: str, lang: str, languages: Languages, model: HouseModel) ->
     )
 
 
-def _find_area(text: str, model: HouseModel) -> str | None:
-    for area in sorted(model.areas.values(), key=lambda a: -len(a.name)):
-        if area.name.lower() in text:
-            return area.id
-    return None
+_CLOCK = re.compile(
+    r"(?<![\w.,])\d{1,2}(?:[:.]?\d{2})?\s*(?:uur|uhr|heures?|h|o'clock|[ap]\.?m\.?)?(?!\w)"
+)
 
 
-def _find_entity(text: str, model: HouseModel, category: str) -> str | None:
+def not_known(
+    text: str, rule: HouseRule, lang: str, languages: Languages, model: HouseModel
+) -> str | None:
+    """What this rule says and HouseMind does not know: "het nachtlampje", "als wij slapen". Such
+    a rule is not made: without that word it would hold for much more than was said – the whole
+    house instead of one lamp (E4.30). None: every word of it is understood."""
+    from housemind.brain.orb.understand import Understanding
+
+    if rule.scope_type == "entity":
+        return None
+    t = normalise(_apart(_CLOCK.sub(" ", text.lower()), lang, languages, model))
+    if rule.scope_type == "area":
+        area = model.areas[rule.scope_id]
+        for name in (area.name, *area.aliases):
+            while name and (found := name_in(t, normalise(name), room=True)) is not None:
+                t = f"{t[: found.start()]} {t[found.end() :]}"
+    words = kind_words(languages, lang)
+    for key in ("never", "on", "off", "open", "close", "before", "after", "warmer_than"):
+        words.update(_words(languages, lang, f"rules.words.{key}"))
+    for word in sorted(words, key=len, reverse=True):
+        t = re.sub(rf"(?<![\w']){re.escape(word)}(?![\w'])", " ", t)
+    return Understanding(languages).unknown(t, lang)
+
+
+def _apart(text: str, lang: str, languages: Languages, model: HouseModel) -> str:
+    """ "Nooit de hallamp aan" names the hall; "na half elf" does not."""
+    return apart(text, [a.name for a in model.areas.values()], kind_words(languages, lang))
+
+
+def _find_entity(text: str, model: HouseModel, category: str, kinds: set[str]) -> str | None:
+    """The one device a rule names. Called only "Gordijn", it is not what "de gordijnen" means:
+    those are all of them."""
     domains = {a.split(".")[0] for a in CATEGORIES[category]}
-    for entity in sorted(model.entities.values(), key=lambda e: -len(e.name)):
-        if entity.domain in domains and entity.name.lower() in text:
+    t = normalise(text)
+    mine = [e for e in model.entities.values() if e.domain in domains]
+    for entity in sorted(mine, key=lambda e: -len(e.name)):
+        name = normalise(entity.name)
+        if name in kinds:
+            if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", t):
+                return entity.entity_id
+        elif name_in(t, name, kinds=kinds):
             return entity.entity_id
     return None
 

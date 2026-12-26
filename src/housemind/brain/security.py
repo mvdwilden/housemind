@@ -54,6 +54,7 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Coroutine
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
@@ -63,10 +64,13 @@ from housemind.brain.cameras import CameraIndex, CameraWords, Detection, load_ca
 from housemind.brain.levels import white
 from housemind.brain.notify import CAMERA_BUNDLE, CAMERA_BUNDLE_KEY, Kind, bundle_lines
 from housemind.core.model import Entity, Source, State, StateChange
+from housemind.core.waiting import together
+from housemind.knowledge.catalog import ValueRange
 from housemind.knowledge.matcher import recognise
-from housemind.safety.emergency import Emergency
-from housemind.safety.gate import ActionRequest, Layer, Outcome
+from housemind.safety.emergency import EMERGENCY_LOST_AFTER, Emergency
+from housemind.safety.gate import ActionRequest, Decision, Layer, Outcome
 from housemind.safety.hard_limits import OPENER_ROLES, PROTECTED_COVER_CLASSES
+from housemind.safety.reaction import EVERYTHING_WAIT_S, FIRST_WORD_S
 from housemind.world.house_mode import HouseMode
 
 if TYPE_CHECKING:
@@ -116,6 +120,10 @@ ARM_KEEP = timedelta(minutes=30)
 BACK_AFTER = timedelta(minutes=1)
 
 
+SET_COVER = "cover.set_cover_position"
+COVER_SET_POSITION = 4  # Home Assistant's CoverEntityFeature.SET_POSITION
+
+
 @dataclass(slots=True)
 class Window:
     """The ten minutes of one camera's message."""
@@ -155,6 +163,7 @@ class Watch:
     # went off, and when the house goes back after it was switched off.
     before: dict[str, State] = field(default_factory=dict)
     went_off: dict[str, datetime] = field(default_factory=dict)  # alarm → when
+    lost: dict[str, datetime] = field(default_factory=dict)  # going off, no answer since
     back_at: datetime | None = None
     back_alarm: str | None = None
     # The alarm on by itself (E9.11): per moment ("away", "night") the standing yes and who
@@ -374,7 +383,7 @@ def _only_not_quiet(hm: HouseMind, snapshot: WorldState) -> bool:
     """Away and unsafe only because a sensor saw someone just now – the people who just left:
     worth waiting for (E9.11). Someone without a phone, or not away: a question at once."""
     assert hm.world is not None
-    return snapshot.mode in AWAY_MODES and not hm.world.modes.phoneless
+    return snapshot.mode in AWAY_MODES and not hm.world.modes.maybe_someone
 
 
 async def _self_waiting(hm: HouseMind, snapshot: WorldState) -> None:
@@ -419,8 +428,8 @@ def _unsafe(hm: HouseMind, snapshot: WorldState, moment: str) -> bool:
         # and the flag stays after; what the sensors see now is what counts.
         if snapshot.mode not in AWAY_MODES:
             return True
-        if hm.world.modes.phoneless:
-            return True  # someone without a phone may be home, asleep: always the question
+        if hm.world.modes.maybe_someone:
+            return True  # someone who cannot be followed may be home, asleep: the question
         for area_id, occupancy in snapshot.occupancy.items():
             if not hm.world.indoors(area_id):
                 continue
@@ -826,7 +835,7 @@ async def _outside_light(hm: HouseMind, detection: Detection, snapshot: WorldSta
             ActionRequest(
                 Layer.REFLEX,
                 entity.entity_id,
-                "light.turn_on",
+                f"{entity.domain}.turn_on",  # also a lamp behind a switch (E5.33)
                 {},
                 "camera_person",
                 skill=LIGHT_SKILL,
@@ -853,7 +862,6 @@ async def _heard_alarm(
 ) -> None:
     """A smoke or CO alarm heard by a camera (an event, no sensor of its own): inside an
     emergency with the lights on to see the way out, outside only a message (E9.7, E9.22)."""
-    assert hm.emergencies is not None and hm.gate is not None and hm.world is not None
     emergency = Emergency.SMOKE if detection.kind == "smoke" else Emergency.CARBON_MONOXIDE
     topic = f"emergency:{detection.entity_id}"
     hm.security.windows[topic] = Window(detection.at, detection.at, 1, "heard")
@@ -863,21 +871,9 @@ async def _heard_alarm(
     if not inside:
         await hm._raise(Kind.EMERGENCY, topic, f"notify.outside_{emergency.value}", where, snapshot)
         return
-    executed = []
-    for request in hm.emergencies.requests_for(
-        emergency, detection.entity_id, detection.area_id, hm.world.states
-    ):
-        decision = await hm.gate.submit(request)
-        await hm._record(decision)
-        executed.append(decision)
-    done = hm._done_text(emergency, executed)
-    await hm._raise(
-        Kind.EMERGENCY,
-        topic,
-        f"notify.heard_{emergency.value}",
-        {**where, "done": done},
-        snapshot,
-    )
+    # The same way as a detector of its own: the whole reaction, and it lasts as long as the
+    # camera goes on hearing it (``tick``).
+    await hm.heard_emergency(emergency, detection.entity_id, detection.area_id)
 
 
 # -- the alarm (E9.10, E9.14) ---------------------------------------------------------------
@@ -887,14 +883,8 @@ async def _alarm_changed(hm: HouseMind, change: StateChange) -> None:
     assert hm.world is not None
     new = change.new.state if change.new is not None else None
     old = change.old.state if change.old is not None else None
-    topic = f"alarm:{change.entity_id}"
+    # Going off, and that it is over, went ahead of the queue (``goes_off``).
     await _log_change(hm, change.entity_id, old, new)
-    if new == "triggered" and old != "triggered":
-        await _alarm_goes_off(hm, change.entity_id)
-    elif new != "triggered" and topic in hm._raised:
-        await hm._resolve(topic)
-    if new != "triggered":
-        await alarm_reaction.over(hm, topic)  # E9.14, E9.16, E9.17
     if new is not None and new.startswith("armed"):
         for mode in ("away", "night", "home"):
             if f"alarm_arm:{mode}" in hm._raised:
@@ -943,6 +933,13 @@ async def _log_change(hm: HouseMind, alarm: str, old: str | None, new: str | Non
             await _was_off(hm, alarm, went, seconds)
     if new is not None and new.startswith("armed"):
         await hm._resolve(f"alarm_was:{alarm}")  # on again: the last time is over
+
+
+async def caught_up(hm: HouseMind, alarm: str, state: State) -> None:
+    """It went off, and was switched off while Home Assistant was away: that change never came,
+    and the house would stay lit (E9.15). As if it came now."""
+    if state.state == "disarmed" and alarm in hm.security.went_off:
+        await _log_change(hm, alarm, "triggered", state.state)
 
 
 async def _was_off(hm: HouseMind, alarm: str, went: datetime, seconds: int) -> None:
@@ -1013,7 +1010,7 @@ def test_reaction(
         area = hm.model.area_of(request.entity_id)
         if area is not None and area.id == area_id:
             here.append(request)
-        elif request.action == "light.turn_on":
+        elif request.action in ("light.turn_on", "switch.turn_on"):
             elsewhere += _units(hm, request.entity_id)
     # Music and television of this room quiet (E9.16).
     here += alarm_reaction.media_requests(hm, f"alarm:{alarm}", now, {"alarm": alarm}, area_id)
@@ -1048,7 +1045,7 @@ def test_arming(
     if moment not in hm.security.self_arm:
         return "test.arm.ask", values
     if moment == "away":
-        if hm.world.modes.phoneless:
+        if hm.world.modes.maybe_someone:
             return "test.arm.phoneless", values
         return "test.arm.self_away", values  # once no sensor saw anyone for ten minutes
     if any((s := states.get(e)) is not None and s.state == "on" for e in hm.openings):
@@ -1072,6 +1069,59 @@ def _units(hm: HouseMind, entity_id: str) -> int:
     return len(hm.model.groups.get(entity_id, ())) or 1
 
 
+def goes_off(hm: HouseMind, change: StateChange) -> Coroutine[Any, Any, None] | None:
+    """The alarm goes off, or that is over: told ahead of the queue, as for smoke (E9.14). Also
+    when it was already going off at the start or when Home Assistant came back."""
+    new = change.new.state if change.new is not None else None
+    topic = f"alarm:{change.entity_id}"
+    if new == "triggered":
+        if topic in hm.security.going or (
+            change.old is not None and change.old.state == "triggered"
+        ):
+            return None  # it was going off already
+        return _alarm_goes_off(hm, change.entity_id)
+    if topic not in hm.security.going and topic not in hm._raised:
+        return None
+    if new is None or new in ("unavailable", "unknown"):
+        return None  # out of reach: nobody switched it off
+    hm.security.going.pop(topic, None)  # at once: no lamp more, no warning again
+    return _alarm_over(hm, topic)
+
+
+async def _alarm_lost(hm: HouseMind, topic: str, snapshot: WorldState) -> None:
+    """An alarm that does not answer any more while it goes off, or that left Home Assistant: as
+    for a smoke detector, careful for two hours, then a word and back to normal (E9.14). Else no
+    lamp would ever go on or off by itself again in this house."""
+    assert hm.world is not None
+    lost, alarm = hm.security.lost, topic.removeprefix("alarm:")
+    state = hm.world.states.get(alarm)
+    if state is not None and state.available:
+        lost.pop(topic, None)
+        return
+    if snapshot.now - lost.setdefault(topic, snapshot.now) < EMERGENCY_LOST_AFTER:
+        return
+    del lost[topic]
+    await _alarm_over(hm, topic)
+    await hm._raise(
+        Kind.IMPORTANT,
+        f"emergency_lost:{alarm}",
+        "notify.emergency_sensor_lost",
+        {"name": _name(hm, alarm)},
+        snapshot,
+        concerns="admins",
+    )
+
+
+def burglary(hm: HouseMind) -> bool:
+    """The burglar alarm is going off at this moment (E9.14)."""
+    return any(topic.startswith("alarm:") for topic in hm.security.going)
+
+
+async def _alarm_over(hm: HouseMind, topic: str) -> None:
+    await alarm_reaction.over(hm, topic)  # E9.14, E9.16, E9.17
+    await hm._resolve(topic)
+
+
 async def _alarm_goes_off(hm: HouseMind, alarm: str) -> None:
     """E9.14: all lights on, the window coverings open, a spoken warning everywhere, and an
     emergency message with an image to every phone."""
@@ -1079,53 +1129,71 @@ async def _alarm_goes_off(hm: HouseMind, alarm: str) -> None:
     now = hm.clock.now()
     snapshot = hm.world.snapshot(now)
     topic = f"alarm:{alarm}"
-    executed = []
     w = hm.security
+    where = alarm_reaction.where_it_began(hm, now)
+    camera = _alarm_camera(hm, alarm, now)
+    # It goes on from here: the tablet's screen, and what stops when it is over.
+    alarm_reaction.going(hm, "burglary", topic, snapshot, where, camera, alarm)
     w.back_at = None  # gone off again before the house went back: it waits for the next off
     w.went_off[alarm] = now
-    for request in _alarm_requests(hm, topic, now, alarm):
+    requests = _alarm_requests(hm, topic, now, alarm)
+    for request in requests:
         state = hm.world.states.get(request.entity_id)
         if state is not None and request.entity_id not in w.before:
             w.before[request.entity_id] = state  # how it was, for afterwards (E9.15)
-        decision = await hm.gate.submit(request)
-        await hm._record(decision)
-        executed.append(decision)
-    done_kinds = [d.request.action for d in executed if d.outcome is Outcome.EXECUTED]
-    lamps = sum(  # the lamps themselves: a group counts its lamps (E3.29)
-        _units(hm, d.request.entity_id)
-        for d in executed
-        if d.outcome is Outcome.EXECUTED and d.request.action == "light.turn_on"
-    )
-    await _log(hm, alarm, "triggered", None, lamps, done_kinds.count("cover.open_cover"))
-    parts: list[dict[str, Any]] = []
-    if lamps:  # counted, never "all" (QA 2, M-15)
-        parts.append({"t": "notify.done.lights", "p": {"count": lamps}})
-    if "cover.open_cover" in done_kinds:
-        parts.append({"t": "notify.done.alarm_covers"})
-    done = {"join": parts, "sep": ""}
-    camera = _alarm_camera(hm, alarm, now)
+    reaction = hm.react_now(requests, lambda: topic in w.going)
+    await reaction.within(FIRST_WORD_S)
+    executed = reaction.decisions
+    params: dict[str, Any] = {"name": _name(hm, alarm), "done": _alarm_done(hm, executed)}
     push = {"image": f"/api/camera_proxy/{camera}", "url": f"entityId:{camera}"} if camera else {}
     push.update(alarm_reaction.links(hm, "burglary", camera, alarm))  # E9.18
-    params = {"name": _name(hm, alarm), "done": done}
-    await hm._raise(Kind.EMERGENCY, topic, "notify.alarm.triggered", params, snapshot, push=push)
-    # Media quiet, the warning again, the tablet, the signal lamps flashing (E9.14, E9.16, E9.17).
-    blink = [
-        d.request.entity_id
-        for d in executed
-        if d.outcome is Outcome.EXECUTED
-        and d.request.entity_id in w.signal
-        and not alarm_reaction.flashes_itself(hm, d.request.entity_id)
-    ]
-    where = alarm_reaction.where_it_began(hm, now)
-    await alarm_reaction.begin(
-        hm, "burglary", topic, topic, snapshot, where, camera, alarm, blink, {"alarm": alarm}
+    text = hm.languages.text(hm._language(), "notify.alarm.triggered", **params)
+    # Media quiet, the warning, the tablet (E9.14, E9.16, E9.17): beside each other.
+    await together(
+        [
+            hm._raise(Kind.EMERGENCY, topic, "notify.alarm.triggered", params, snapshot, push=push),
+            hm.warn_aloud(snapshot, text, topic),
+            alarm_reaction.quiet(hm, topic, now, {"alarm": alarm}),
+            hm._notify(),
+        ],
+        EVERYTHING_WAIT_S,
+        "part of the alarm's reaction",
     )
-    lang = hm._language()
-    text = hm.languages.text(lang, "notify.alarm.triggered", name=_name(hm, alarm), done=done)
-    spoken = await hm._vesta_room(snapshot, "emergency", {"text": text}, topic, 100)
-    for area_id in hm.speech.warning():
-        await hm.say(snapshot, area_id, spoken, "emergency")
-    await hm._vesta_phones("emergency", {"text": text}, topic, 100, set())
+    await reaction.within(None)
+    done = _alarm_done(hm, executed)
+    if done != params["done"] and topic in w.going:
+        await hm.tell_done(topic, {**params, "done": done})
+    # The signal lamps that HouseMind flashes itself, once they are red.
+    alarm_reaction.blink(
+        hm,
+        [
+            d.request.entity_id
+            for d in executed
+            if d.outcome is Outcome.EXECUTED
+            and d.request.entity_id in w.signal
+            and not alarm_reaction.flashes_itself(hm, d.request.entity_id)
+        ],
+        topic,
+        now,
+    )
+    covers = sum(
+        d.outcome is Outcome.EXECUTED and d.request.action == "cover.open_cover" for d in executed
+    )
+    await _log(hm, alarm, "triggered", None, hm.lamps_done(executed), covers)
+
+
+def _alarm_done(hm: HouseMind, executed: list[Decision]) -> dict[str, Any]:
+    """What was really done, in words: counted, never "all" (QA 2, M-15)."""
+    parts: list[dict[str, Any]] = []
+    if lamps := hm.lamps_done(executed):
+        parts.append({"t": "notify.done.lights", "p": {"count": lamps}})
+    if missing := hm.lamps_missing(executed):
+        parts.append({"t": "notify.done.lights_missing", "p": {"count": missing}})
+    if any(
+        d.outcome is Outcome.EXECUTED and d.request.action == "cover.open_cover" for d in executed
+    ):
+        parts.append({"t": "notify.done.alarm_covers"})
+    return {"join": parts, "sep": ""}
 
 
 def _alarm_requests(
@@ -1138,6 +1206,8 @@ def _alarm_requests(
     for entity_id, entity in sorted(hm.model.entities.items()):
         if entity.hidden or entity.entity_category or entity_id in hm.model.groups:
             continue
+        if hm.gate is not None and entity_id in hm.gate.state.guarded.every:
+            continue  # a door, an oven, a tap: whatever Home Assistant shows it as (E9.3, E9.5)
         if entity.domain == "light":
             if entity_id in hm.security.signal and hm.model.unit(entity_id) == entity_id:
                 continue  # a signal lamp on its own: red, below (E9.14)
@@ -1147,6 +1217,20 @@ def _alarm_requests(
                 continue
             lamps.add(unit)
             entity_id, entity = unit, hm.model.entities[unit]
+        elif hm.gate is not None and hm.gate.state.lamp_switch(entity_id):
+            if entity_id not in hm.model.left_alone:  # a lamp behind a switch or plug (E5.33)
+                out.append(
+                    ActionRequest(
+                        Layer.EMERGENCY,
+                        entity_id,
+                        "switch.turn_on",
+                        {},
+                        reason,
+                        created_at=now,
+                        facts=facts,
+                    )
+                )
+            continue
         kind = recognise(hm.catalog, entity).kind
         if kind is None:
             continue
@@ -1209,7 +1293,24 @@ def _light_back(hm: HouseMind, entity_id: str, was: State) -> dict[str, Any] | N
         data["color_temp_kelvin"] = int(kelvin)
     elif mode in ("hs", "xy", "rgb", "rgbw", "rgbww") and isinstance(attrs.get("hs_color"), list):
         data["hs_color"] = list(attrs["hs_color"])
-    return {k: v for k, v in data.items() if k in allowed.values}
+    out = {k: v for k, v in data.items() if k in allowed.values}
+    limits = allowed.values.get("color_temp_kelvin")
+    if "color_temp_kelvin" in out and isinstance(limits, ValueRange):  # not beyond the request's
+        out["color_temp_kelvin"] = int(
+            max(limits.minimum, min(limits.maximum, out["color_temp_kelvin"]))
+        )
+    return out
+
+
+def _half_open(was: State, now: State) -> int | None:
+    """Where a covering stood before, when it can go back there and is somewhere else now."""
+    stood, stands = (s.attributes.get("current_position") for s in (was, now))
+    if not isinstance(stood, int | float) or not isinstance(stands, int | float):
+        return None
+    if was.state == "closed" or abs(stood - stands) <= 5:
+        return None
+    goes = int(now.attributes.get("supported_features") or 0) & COVER_SET_POSITION
+    return round(stood) if goes else None
 
 
 async def _put_back(hm: HouseMind, snapshot: WorldState) -> None:
@@ -1222,20 +1323,19 @@ async def _put_back(hm: HouseMind, snapshot: WorldState) -> None:
     now = snapshot.now
     facts = {"alarm": alarm, "back": True}
     reason = f"alarm_back:{alarm}"
-    lamps = covers = 0
+    requests: list[ActionRequest] = []
     for entity_id, was in sorted(w.before.items()):
         state = hm.world.states.get(entity_id)
         if state is None:
             continue
         request: ActionRequest | None = None
-        if entity_id.startswith("light."):
+        if entity_id.startswith(("light.", "switch.")):
             if was.state == "off" and state.state == "on":
                 area = hm.model.area_of(entity_id)
                 if area is not None and snapshot.occupied(area.id):
                     continue  # someone there: it goes off as usual when they leave
-                request = ActionRequest(
-                    Layer.EMERGENCY, entity_id, "light.turn_off", {}, reason, created_at=now
-                )
+                off = f"{entity_id.split('.')[0]}.turn_off"
+                request = ActionRequest(Layer.EMERGENCY, entity_id, off, {}, reason, created_at=now)
             elif was.state == "on" and state.state == "on":
                 data = _light_back(hm, entity_id, was)
                 if data:
@@ -1246,15 +1346,20 @@ async def _put_back(hm: HouseMind, snapshot: WorldState) -> None:
             request = ActionRequest(
                 Layer.EMERGENCY, entity_id, "cover.close_cover", {}, reason, created_at=now
             )
-        if request is None:
-            continue
-        decision = await hm.gate.submit(replace(request, facts=facts))
-        await hm._record(decision)
-        if decision.outcome is Outcome.EXECUTED:
-            if entity_id.startswith("light."):
-                lamps += _units(hm, entity_id)
-            else:
-                covers += 1
+        elif entity_id.startswith("cover.") and (half := _half_open(was, state)) is not None:
+            data = {"position": half}  # it stood half open: half open again (E9.15)
+            request = ActionRequest(
+                Layer.EMERGENCY, entity_id, SET_COVER, data, reason, created_at=now
+            )
+        if request is not None:
+            requests.append(replace(request, facts=facts))
+    reaction = hm.react_now(requests, lambda: hm.status.emergency is None)
+    await reaction.within(None)
+    if hm.status.emergency is not None:
+        return  # an emergency began meanwhile: the rest waits until it is over
+    done = [d.request.entity_id for d in reaction.decisions if d.outcome is Outcome.EXECUTED]
+    lamps = sum(_units(hm, e) for e in done if e.startswith("light."))
+    covers = sum(not e.startswith("light.") for e in done)
     w.before.clear()
     w.back_at = w.back_alarm = None
     if lamps or covers:
@@ -1469,8 +1574,14 @@ async def tick(hm: HouseMind, snapshot: WorldState) -> None:
     assert hm.world is not None
     w = hm.security
     now = snapshot.now
+    if w.back_at is not None and hm.status.emergency is not None:
+        # Smoke, CO, gas or water now: the house keeps its light and its open coverings, and
+        # goes back a minute after that is over too (E9.7, E9.15).
+        w.back_at = max(w.back_at, now + BACK_AFTER)
     if w.back_at is not None and now >= w.back_at:
         await _put_back(hm, snapshot)  # a minute after the alarm was switched off (E9.15)
+    for topic in {t for t in (*w.going, *hm._raised) if t.startswith("alarm:")}:
+        await _alarm_lost(hm, topic, snapshot)
     if w.use_read_for != tuple(alarms(hm)):
         await read_use(hm)  # an alarm came or went: which are in use? (E9.10)
     if "alarm_choice" in hm._raised and the_alarm(hm) is not None:
@@ -1480,7 +1591,7 @@ async def tick(hm: HouseMind, snapshot: WorldState) -> None:
         if topic.startswith("emergency:"):
             if quiet >= timedelta(minutes=w.words.window_minutes):
                 del w.windows[topic]  # a heard smoke or CO alarm that stopped
-                await hm._resolve(topic)
+                await hm.heard_over(topic.removeprefix("emergency:"))
         elif window.info:
             if topic not in hm._raised:
                 del w.windows[topic]  # read, put away, or a week old
@@ -1510,7 +1621,7 @@ async def tick(hm: HouseMind, snapshot: WorldState) -> None:
                 ActionRequest(
                     Layer.REFLEX,
                     lamp,
-                    "light.turn_off",
+                    f"{lamp.split('.')[0]}.turn_off",
                     {},
                     "camera_person_gone",
                     skill=LIGHT_SKILL,

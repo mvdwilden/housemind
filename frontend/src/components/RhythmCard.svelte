@@ -147,7 +147,7 @@
   .empty-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: calc(12px * var(--text-scale)); }
   .part { position: absolute; top: 0; bottom: 0; border-radius: 11px; display: flex; align-items: center; justify-content: center; }
   .part + .part { box-shadow: -2px 0 0 var(--surface); }
-  .part.sleep { color: #fff; }
+  .part.sleep { color: var(--ink); }
   .part.morning { color: var(--surface); }
   .part.away { color: var(--muted); }
   .part.home { color: var(--on-accent); }

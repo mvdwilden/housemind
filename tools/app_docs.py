@@ -250,7 +250,7 @@ def _steps() -> str:
 <div class="go">{ARROW}<span>{propose}</span></div>
 <div class="step pro"><span class="pill">Propose</span>
 <p>It asks first: “Shall I turn on the light in the hall?” –
-Do it, Not now, Myself from now on or Never like that.</p></div>
+Do it, Not now, Myself from now on or Never.</p></div>
 <div class="go">{ARROW}<span>{autonomous}</span></div>
 <div class="step aut"><span class="pill">Autonomous</span>
 <p>It does it itself, and tells you why. What you change yourself always wins.</p></div>

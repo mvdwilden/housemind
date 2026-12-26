@@ -34,6 +34,7 @@ SOURCES = (
     "src/components/LivingHouse.svelte",
     "src/lib/show.ts",
     "src/lib/livinghouse.ts",
+    "src/lib/numbers.ts",
     "src/views/Tablet.svelte",
     "vite.try.config.ts",
 )
@@ -43,6 +44,7 @@ SPOKEN = (
     "src/components/ShowHouse.svelte",
     "src/components/ProposalCard.svelte",
     "src/views/Tablet.svelte",
+    "src/lib/numbers.ts",  # the decimal sign of the numbers in the drawing
     "src/lib/show.ts",
 )
 # Texts whose key is put together while the page runs.

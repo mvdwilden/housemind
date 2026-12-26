@@ -247,6 +247,15 @@ class DaylightPart(Part):
                 return skill
         return None
 
+    def _daylight_does(self, rhythm: HALightRhythm, lamp: str) -> bool:
+        """HouseMind itself does the day's rhythm for this lamp: a group it took over, or the
+        rhythm of its own where the light of the room is its own on Autonomous (E5.24) – below
+        that a lamp someone put on keeps the colour it has (E5.23)."""
+        if not is_own(rhythm):
+            return self.daylight.ours(rhythm)
+        area = self.model.area_of(lamp)
+        return area is not None and self._rhythm_skill(area.id) is not None
+
     def _daylight_wanted(self, rhythm: HALightRhythm) -> bool:
         """HouseMind itself steers all lamps of this group once the light of each of their rooms
         is its own on Autonomous (E5.22, E5.23): nothing else steers them then, and none is
@@ -574,7 +583,9 @@ class DaylightPart(Part):
             del book.chosen[unit]
             state = book.states.get(unit)
             rhythm = book.group_of(unit)
-            if state is None or state.state != "on" or rhythm is None or not book.ours(rhythm):
+            if state is None or state.state != "on" or rhythm is None:
+                continue
+            if not self._daylight_does(rhythm, unit):
                 continue
             pct, warm = lamp_now(state)
             book.following[unit] = Following(pct, warm, now - timedelta(seconds=rhythm.interval_s))
@@ -691,8 +702,8 @@ class DaylightPart(Part):
         if change.source is Source.HOUSEMIND:
             return
         rhythm = book.group_of(lamp)
-        if rhythm is None or is_own(rhythm) or not book.ours(rhythm):
-            return  # its own rhythm only keeps what HouseMind lit; the round sees a choice
+        if rhythm is None or not self._daylight_does(rhythm, lamp):
+            return
         unit = self.model.unit(lamp) or lamp
         if change.old is not None and change.old.state == "off":
             if before is None or not chosen(level, before):

@@ -47,6 +47,10 @@ class FakeWsServer:
         self.version = "2026.10.1"
         self.starting = 0  # how many more times get_config says HA is still starting
         self.accepting = True  # False: HA is away (restarting)
+        self.hanging_up = 0  # how many more times the line drops right after signing in
+        self.silent = 0  # how many more times it opens and closes without a word
+        self.refuse: dict[str, str] = {}  # what it does not answer, with the error's code
+        self.replace: dict[str, Any] = {}  # an odd answer in place of the usual one
         self.speaking_s = 0.0  # how long an announcement takes to be said
         self.temperature_unit: str | None = None  # the unit Home Assistant is set to
         self.forecast: list[dict[str, Any]] = []  # what weather.get_forecasts answers
@@ -70,6 +74,10 @@ class FakeWsServer:
             raise web.HTTPBadGateway()
         ws = web.WebSocketResponse()
         await ws.prepare(request)
+        if self.silent > 0:
+            self.silent -= 1
+            await ws.close()
+            return ws
         self.sockets.append(ws)
         await ws.send_json({"type": "auth_required", "ha_version": self.version})
         auth = await ws.receive_json()
@@ -78,6 +86,11 @@ class FakeWsServer:
             await ws.close()
             return ws
         await ws.send_json({"type": "auth_ok", "ha_version": self.version})
+        if self.hanging_up > 0:
+            self.hanging_up -= 1
+            self.sockets.remove(ws)
+            await ws.close()
+            return ws
         async for msg in ws:
             if msg.type is not WSMsgType.TEXT:
                 continue
@@ -94,6 +107,16 @@ class FakeWsServer:
         await ws.send_json({"id": msg_id, "type": "result", "success": True, "result": result})
 
     async def _handle(self, ws: web.WebSocketResponse, msg: dict[str, Any]) -> None:
+        kind = str(msg.get("type"))
+        if kind in self.refuse:
+            error = {"code": self.refuse[kind], "message": kind}
+            await ws.send_json(
+                {"id": msg["id"], "type": "result", "success": False, "error": error}
+            )
+            return
+        if kind in self.replace:
+            await self._result(ws, msg["id"], self.replace[kind])
+            return
         msg_id = msg["id"]
         kind = msg["type"]
         if kind == "auth/current_user":

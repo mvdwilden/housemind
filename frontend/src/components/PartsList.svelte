@@ -20,6 +20,7 @@
   }
 </script>
 
+<p class="muted">{t("ui.parts.hint")}{#if !expert} {t("ui.parts.involved")}{/if}</p>
 <ul class="parts">
   {#each parts as part (part.part)}
     <li class:off={part.state === "off"}>
@@ -39,8 +40,6 @@
     </li>
   {/each}
 </ul>
-<p class="muted">{t("ui.parts.hint")}</p>
-{#if !expert}<p class="muted">{t("ui.parts.involved")}</p>{/if}
 
 <style>
   .parts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -56,5 +55,5 @@
   select.step-choice.observe { border-left-color: var(--step-observe); }
   select.step-choice.propose { border-left-color: var(--step-propose); }
   select.step-choice.autonomous { border-left-color: var(--step-autonomous); }
-  .muted { margin: 8px 0 0; color: var(--muted); }
+  .muted { margin: 0; color: var(--muted); font-size: calc(14px * var(--text-scale)); }
 </style>

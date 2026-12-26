@@ -26,5 +26,6 @@ kleuren:
   nood: "#FF5468"
   belangrijk: "#FF9150"
   leren: "#F3B65B"
+  fout: "#FF8A96"        # wat misging, in woorden; laat je hem weg, dan kiest HouseMind
 vesta:
   gloed: 1             # 1 is normaal

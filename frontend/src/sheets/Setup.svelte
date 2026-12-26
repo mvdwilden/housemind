@@ -161,7 +161,7 @@
         {/if}
       {:else if at === "vesta"}
         <p>{t("ui.setup.vesta_text", { name })}</p>
-        {#if settings}<VestaVoice {settings} {t} {send} {get} />{/if}
+        {#if settings}<VestaVoice {settings} {name} {t} {setting} />{/if}
         <p class="muted">{t("ui.setup.language", { language, name })}</p>
         {#if speech && speech.cloud.length}
           <p class="note">{t("ui.setup.speech_cloud", { name, engines: speech.cloud.join(", ") })}</p>

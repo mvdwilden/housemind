@@ -19,12 +19,13 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from housemind.brain.icons import from_ha
 from housemind.core.model import Entity, HouseModel, State
+from housemind.energy.money import price_unit
+from housemind.energy.price_actions import PriceAction, price_sensor
 from housemind.energy.prices import parse_series
 from housemind.i18n.catalog import Languages
+from housemind.knowledge.reading import forgiving, read_yaml
 from housemind.knowledge.words import has_word as words_have
 
 WORD_KEYS = (
@@ -175,6 +176,7 @@ class EnergySetup:
     price: str | None = None  # price entity per kWh (from the energy settings)
     fixed_price: float | None = None
     export_price: str | None = None
+    fixed_export: float | None = None  # what a kWh given back earns, always the same
     solar_energy: list[str] = field(default_factory=list)
     solar_forecast_entries: list[str] = field(default_factory=list)
     battery_in: list[str] = field(default_factory=list)
@@ -398,53 +400,36 @@ def battery_powers(
     return [r[0] for r in found if len(r) == 1]
 
 
-_CURRENCY = (
-    "€",
-    "eur",
-    "ct",
-    "cent",
-    "$",
-    "usd",
-    "£",
-    "gbp",
-    "kr",
-    "sek",
-    "nok",
-    "dkk",
-    "chf",
-    "pln",
-    "zł",
-)
-
-
-def find_price_series(states: dict[str, State]) -> str | None:
+def find_price_series(states: dict[str, State], currency: str | None = None) -> str | None:
     """A sensor with a price per kWh (or MWh) and today's and tomorrow's prices in its
-    attributes – whatever integration made it, also when it is not in the energy settings.
-    The one that looks furthest ahead wins; everything else that has a price (costs today, a
+    attributes – whatever integration made it, also when it is not in the energy settings, and
+    in whatever money the house pays (audit P3-05). One in the house's own currency goes first,
+    then the one that looks furthest ahead; everything else that has a price (costs today, a
     session price, a tariff without a series) is ignored."""
-    best: tuple[datetime, int, str] | None = None
+    best: tuple[int, datetime, int, str] | None = None
     for entity_id, state in states.items():
         if not entity_id.startswith("sensor."):
             continue
-        unit = str(state.attributes.get("unit_of_measurement") or "").lower()
-        if not ("kwh" in unit or "mwh" in unit) or not any(c in unit for c in _CURRENCY):
+        own = price_unit(state.attributes.get("unit_of_measurement"), currency)
+        if not own:
             continue
-        slots = parse_series(state)
+        slots = parse_series(state, currency=currency)
         if len(slots) < 12:
             continue  # not a series of hours or quarters
-        key = (slots[-1].end, len(slots), entity_id)
-        if best is None or key[:2] > best[:2]:
+        key = (own, slots[-1].end, len(slots), entity_id)
+        if best is None or key[:3] > best[:3]:
             best = key
-    return best[2] if best else None
+    return best[3] if best else None
 
 
+@forgiving
 def load_managers(directories: Iterable[Path]) -> set[str]:
     """Integration names of energy managers from the knowledge layers (E3.53)."""
     found: set[str] = set()
     for directory in directories:
         path = directory / "managers.yaml"
         if path.exists():
-            raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            raw = read_yaml(path)
             found |= {str(p).lower() for p in raw.get("platforms") or []}
     return found
 
@@ -455,6 +440,8 @@ def detect(
     prefs: dict[str, Any],
     words: dict[str, list[str]],
     managers: set[str] | None = None,
+    currency: str | None = None,
+    price_actions: dict[str, PriceAction] | None = None,
 ) -> EnergySetup:
     setup = EnergySetup()
     solar_sources: list[dict[str, Any]] = []
@@ -502,6 +489,8 @@ def detect(
                 setup.fixed_price = float(source["number_energy_price"])
             if source.get("entity_energy_price_export") and not setup.export_price:
                 setup.export_price = str(source["entity_energy_price_export"])
+            if isinstance(source.get("number_energy_price_export"), int | float):
+                setup.fixed_export = float(source["number_energy_price_export"])
             for flow in [*_flows(source, "power"), source]:
                 if (reading := power_reading(flow)) is not None:
                     grid_rates.append(reading)
@@ -517,6 +506,8 @@ def detect(
                     setup.grid_export.append(str(flow["stat_energy_to"]))
                 if flow.get("entity_energy_price"):
                     setup.export_price = str(flow["entity_energy_price"])
+                if isinstance(flow.get("number_energy_price"), int | float):
+                    setup.fixed_export = float(flow["number_energy_price"])
         elif kind == "solar":
             if source.get("stat_energy_from"):
                 setup.solar_energy.append(str(source["stat_energy_from"]))
@@ -553,7 +544,9 @@ def detect(
 
     # No price in HA's energy settings: look for a price series that is already in HA (E8.1).
     if not setup.price and setup.fixed_price is None:
-        setup.price = find_price_series(states)
+        setup.price = find_price_series(states, currency) or price_sensor(
+            model, states, price_actions or {}, currency
+        )
 
     # Live power: what the energy settings name and the sensors on the meters' devices; only
     # without those, any sensor whose own name says it is the grid or the sun (never a

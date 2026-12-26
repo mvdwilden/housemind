@@ -37,8 +37,10 @@ def _house(at: datetime = LONG_AGO) -> tuple[HouseModel, dict[str, State]]:
         ("switch.old_fridge", None, "e-shelly"),
         ("switch.coffee", None, "e-shelly"),
     ):
+        # Home Assistant numbers the second of the same name itself: "Temperatuur" twice.
+        name = "Temperatuur" if "living_temperature" in entity_id else entity_id
         model.entities[entity_id] = _entity(
-            entity_id, device_id=device, platform=entry[2:], config_entry_id=entry
+            entity_id, name=name, device_id=device, platform=entry[2:], config_entry_id=entry
         )
     states = {
         "light.living": _state("light.living", "unavailable", at),

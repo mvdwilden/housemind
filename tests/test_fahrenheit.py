@@ -18,7 +18,7 @@ from aiohttp.test_utils import TestClient, TestServer
 from housemind.brain.rules import parse_rule, read_back
 from housemind.brain.when import when
 from housemind.core.clock import SimulatedClock
-from housemind.core.model import Device, Entity, State, StateChange
+from housemind.core.model import Device, Entity, Source, State, StateChange
 from housemind.demo.houses import load_demo_house
 from housemind.energy.own import Owned
 from housemind.ha.adapter import HAAutomation, HATrigger
@@ -235,7 +235,10 @@ async def test_the_thermostat_gets_fahrenheit(tmp_path: Path) -> None:
     assert await hm.room_temps_save("living", own)
     assert hm.learning is not None
     hm.learning.steps[("heat_on_presence", "living")] = Step.AUTONOMOUS
-    await ha.simulate(LIVING, "heat", {"temperature": 66, "current_temperature": 70})
+    # By an automation: turned by a person it would stay so (E4.17). Still cold, so the wish
+    # itself is asked and not half a degree more (E7.1).
+    lower = {"temperature": 66, "current_temperature": 60}
+    await ha.simulate(LIVING, "heat", lower, by=Source.AUTOMATION)
     await ha.simulate("sensor.air_temperature", "70")
     await ha.simulate("binary_sensor.living_presence", "on")
     for _ in range(20):

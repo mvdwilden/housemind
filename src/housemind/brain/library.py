@@ -25,9 +25,11 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
-import yaml
+from housemind.knowledge.reading import forgiving, read_yaml
 
 _WORD = re.compile(r"[^\W\d_][\w'’-]*")
+_ELIDED = re.compile(r"^[^\W\d_]{1,2}['’]")  # "l’alarme" is about "alarme"
+_SHORT = re.compile(r"(?<![\w'’-])(?:[^\W\d_]['’])?([^\W\d_]{2})(?![\w-])")
 _HEADING = re.compile(r"<h([23])[^>]*\bid=\"([^\"]+)\"[^>]*>(.*?)</h\1>", re.S | re.I)
 _TAG = re.compile(r"<[^>]+>")
 STRONG = 5.0  # a clear hit: her answer comes from the Help itself
@@ -45,30 +47,45 @@ class Piece:
     more: str = ""  # the manual section that tells more (Lees meer)
 
 
+@forgiving
+def _links(directories: list[Path]) -> dict[str, dict[str, str]]:
+    """Per level, the part of the manual that tells more about each question."""
+    links: dict[str, dict[str, str]] = {}
+    for directory in directories:
+        linked = directory / "manual" / "help-links.yaml"
+        if linked.is_file():
+            for level, questions in read_yaml(linked).items():
+                for question, section in (questions or {}).items():
+                    links.setdefault(str(level), {})[str(question)] = str(section)
+    return links
+
+
+@forgiving
+def _manuals(directories: list[Path]) -> dict[str, str]:
+    """The manual per language; a later folder's goes first."""
+    return {
+        path.stem: path.read_text(encoding="utf-8")
+        for directory in directories
+        for path in sorted((directory / "manual").glob("*.html"))
+    }
+
+
 @dataclass(slots=True)
 class Library:
     pieces: dict[str, list[Piece]] = field(default_factory=dict)  # per language
     manuals: dict[str, str] = field(default_factory=dict)  # language -> HTML of the manual
     stop: dict[str, set[str]] = field(default_factory=dict)
+    # Per language the short words that mean something, as the Help writes them: AI, HA.
+    short: dict[str, set[str]] = field(default_factory=dict)
     _index: dict[str, list[tuple[Piece, Counter[str], Counter[str]]]] = field(default_factory=dict)
     _df: dict[str, Counter[str]] = field(default_factory=dict)
 
     @classmethod
     def build(cls, languages: Any, directories: Iterable[Path], name: str = "Vesta") -> Library:
         library = cls()
-        links: dict[str, dict[str, str]] = {}
-        for directory in directories:
-            folder = directory / "manual"
-            if not folder.is_dir():
-                continue
-            for path in sorted(folder.glob("*.html")):
-                library.manuals[path.stem] = path.read_text(encoding="utf-8")
-            linked = folder / "help-links.yaml"
-            if linked.is_file():
-                raw = yaml.safe_load(linked.read_text(encoding="utf-8")) or {}
-                for level, questions in raw.items():
-                    for question, section in (questions or {}).items():
-                        links.setdefault(str(level), {})[str(question)] = str(section)
+        folders = list(directories)
+        links = _links(folders)
+        library.manuals = _manuals(folders)
         for code, texts in languages.languages.items():
             stop = texts.get("talk.know.stop", "")
             library.stop[code] = {w.strip().lower() for w in str(stop).split(",") if w.strip()}
@@ -126,15 +143,23 @@ class Library:
     def _terms(self, text: str, code: str) -> list[str]:
         stop = self.stop.get(code, set())
         out = []
+        short = self.short.get(code, set())
         for word in _WORD.findall(text.lower()):
-            word = word.strip("'’-")
-            if len(word) < 3 or word in stop:
+            word = _ELIDED.sub("", word.strip("'’-"))
+            if (len(word) < 3 and word not in short) or word in stop:
                 continue
             out.append(word[:6] if len(word) > 6 else word)  # "microfoon" ~ "microfoons"
         return out
 
     def _build_index(self) -> None:
         for code, pieces in self.pieces.items():
+            # "AI" was too short to count, so "Hoe koppel ik een AI?" was about linking only.
+            self.short[code] = {
+                word.lower()
+                for piece in pieces
+                for word in _SHORT.findall(f"{piece.title} {piece.text}")
+                if word.isupper()
+            }
             rows = []
             df: Counter[str] = Counter()
             for piece in pieces:
@@ -324,7 +349,7 @@ def gist(text: str, sentences: int = 2, limit: int = 260) -> str:
 
 # A name the administrator gives her (E10.1): letters in any script, digits, a space, a hyphen,
 # an apostrophe or a dot – nothing that could be markup or code (QA 3, gat 2).
-_GOOD_NAME = re.compile(r"[^\W_](?:[\w .'’-]*[^\W_.])?")
+_GOOD_NAME = re.compile(r"[^\W_](?:(?:[^\W_]|[ .'’-])*[^\W_.])?")
 NAME_LENGTH = 24
 
 

@@ -28,13 +28,15 @@ languages:
     - It never turns off an alarm, never opens a lock, a garage door, a gate or a door.
     levels_title: Four levels – you choose
     privacy_title: Your house stays yours
-    privacy: Everything stays in your house. AI is optional and only ever proposes; names, addresses,
-      images and history never go to a cloud AI. No telemetry.
+    privacy: Everything stays in your house. AI is optional and only ever proposes; names, addresses
+      and images never go to a cloud AI. For a question it can get a summary of at most 7 days,
+      with neutral names. No telemetry.
     steps_title: Get started in three steps
     steps:
     - Press "Add to Home Assistant" above and confirm.
     - Install HouseMind from the App store in Home Assistant and start it.
     - Open HouseMind in the sidebar. Try Demo mode first if you like – your real house is not touched.
+    manual: "Read the whole manual"
     tech:
     - - Architecture
       - One brain with a world view, skills and learning in steps (observe → propose → act). Every action
@@ -42,9 +44,9 @@ languages:
         limits in code.
     - - Knowledge is data
       - Device kinds, countries and languages are YAML files in knowledge/. A new language or device kind
-        is a file, not code. Signed knowledge bundles can update them between releases.
+        is a file, not code. New knowledge comes with a new version.
     - - Home Assistant integration
-      - A small integration shows HouseMind's state as entities, offers actions (pause, house mode, feedback,
+      - A small integration shows HouseMind's state as entities, offers actions (pause, house mode,
         house rule, ask) and is a conversation agent for Assist. It talks to the App over the Supervisor
         network only.
     - - Helping
@@ -77,14 +79,16 @@ languages:
     - Het zet nooit een alarm uit en opent nooit een slot, garagedeur, poort of deur.
     levels_title: Vier niveaus – jij kiest
     privacy_title: Je huis blijft van jou
-    privacy: Alles blijft in je huis. AI is optioneel en stelt alleen voor; namen, adressen, beelden en
-      geschiedenis gaan nooit naar een cloud-AI. Geen telemetrie.
+    privacy: Alles blijft in je huis. AI is optioneel en stelt alleen voor; namen, adressen en
+      beelden gaan nooit naar een cloud-AI. Bij een vraag krijgt die hooguit een samenvatting van 7
+      dagen, met neutrale namen. Geen telemetrie.
     steps_title: In drie stappen aan de slag
     steps:
     - Druk hierboven op "Toevoegen aan Home Assistant" en bevestig.
     - Installeer HouseMind uit de App-winkel in Home Assistant en start het.
     - Open HouseMind in de zijbalk. Probeer eerst de demomodus als je wilt – je echte huis wordt niet
       aangeraakt.
+    manual: "Lees de hele handleiding"
     tech:
     - - Opbouw
       - Eén brein met een wereldbeeld, vaardigheden en leren in stappen (observeren → voorstellen → zelf
@@ -92,10 +96,10 @@ languages:
         veiligheidspoort, met harde grenzen in de code.
     - - Kennis is data
       - Apparaatsoorten, landen en talen zijn YAML-bestanden in knowledge/. Een nieuwe taal of apparaatsoort
-        is een bestand, geen code. Ondertekende kennisbundels kunnen ze tussen releases bijwerken.
+        is een bestand, geen code. Nieuwe kennis komt met een nieuwe versie.
     - - Integratie met Home Assistant
-      - Een kleine integratie toont de toestand van HouseMind als entiteiten, biedt acties (pauze, huismodus,
-        feedback, huisregel, vragen) en is een gespreksagent voor Assist. Hij praat alleen via het netwerk
+      - Een kleine integratie toont de toestand van HouseMind als entiteiten, biedt acties (pauze, huisstand,
+        huisregel, vragen) en is een gespreksagent voor Assist. Hij praat alleen via het netwerk
         van de Supervisor met de App.
     - - Meehelpen
       - 'De code is open om te lezen, niet om aan te passen: installeren en gebruiken mag gratis,
@@ -127,14 +131,16 @@ languages:
     - Es schaltet nie einen Alarm aus und öffnet nie ein Schloss, Garagentor, Tor oder eine Tür.
     levels_title: Vier Stufen – du wählst
     privacy_title: Dein Haus bleibt deins
-    privacy: Alles bleibt in deinem Haus. KI ist optional und schlägt nur vor; Namen, Adressen, Bilder
-      und Verläufe gehen nie an eine Cloud-KI. Keine Telemetrie.
+    privacy: Alles bleibt in deinem Haus. KI ist optional und schlägt nur vor; Namen, Adressen
+      und Bilder gehen nie an eine Cloud-KI. Bei einer Frage bekommt sie höchstens eine
+      Zusammenfassung von 7 Tagen, mit neutralen Namen. Keine Telemetrie.
     steps_title: In drei Schritten starten
     steps:
     - Drück oben auf „Zu Home Assistant hinzufügen“ und bestätige.
     - Installiere HouseMind aus dem App-Store in Home Assistant und starte es.
     - Öffne HouseMind in der Seitenleiste. Probier zuerst den Demomodus, wenn du magst – dein echtes Haus
       wird nicht berührt.
+    manual: "Lies die ganze Anleitung"
     tech:
     - - Aufbau
       - Ein Gehirn mit einem Weltbild, Fähigkeiten und Lernen in Schritten (beobachten → vorschlagen →
@@ -142,10 +148,10 @@ languages:
         – geht durch dasselbe Sicherheitstor, mit festen Grenzen im Code.
     - - Wissen ist Daten
       - Gerätearten, Länder und Sprachen sind YAML-Dateien in knowledge/. Eine neue Sprache oder Geräteart
-        ist eine Datei, kein Code. Signierte Wissenspakete können sie zwischen Releases aktualisieren.
+        ist eine Datei, kein Code. Neues Wissen kommt mit einer neuen Version.
     - - Integration in Home Assistant
       - Eine kleine Integration zeigt den Zustand von HouseMind als Entitäten, bietet Aktionen (Pause,
-        Hausmodus, Rückmeldung, Hausregel, Fragen) und ist ein Gesprächsagent für Assist. Sie spricht
+        Hausmodus, Hausregel, Fragen) und ist ein Gesprächsagent für Assist. Sie spricht
         nur über das Netzwerk des Supervisors mit der App.
     - - Mithelfen
       - 'Der Code ist offen zum Lesen, nicht zum Ändern: Installieren und Nutzen ist kostenlos, Ändern
@@ -179,14 +185,16 @@ languages:
       ou une porte.
     levels_title: Quatre niveaux – tu choisis
     privacy_title: Ta maison reste à toi
-    privacy: Tout reste chez toi. L'IA est facultative et ne fait que proposer ; noms, adresses, images
-      et historique ne vont jamais vers une IA dans le cloud. Pas de télémétrie.
+    privacy: Tout reste chez toi. L'IA est facultative et ne fait que proposer ; noms, adresses et
+      images ne vont jamais vers une IA dans le cloud. Pour une question, elle reçoit au plus un
+      résumé de 7 jours, avec des noms neutres. Pas de télémétrie.
     steps_title: Commencer en trois étapes
     steps:
     - Appuie ci-dessus sur « Ajouter à Home Assistant » et confirme.
     - Installe HouseMind depuis la boutique d'Apps de Home Assistant et démarre-le.
     - Ouvre HouseMind dans la barre latérale. Essaie d'abord le mode démo si tu veux – ta vraie maison
       n'est pas touchée.
+    manual: "Lis tout le manuel"
     tech:
     - - Architecture
       - Un cerveau avec une vision du monde, des compétences et un apprentissage par étapes (observer
@@ -194,11 +202,11 @@ languages:
         Assistant – passe par la même barrière de sécurité, avec des limites fixes dans le code.
     - - Les connaissances sont des données
       - Types d'appareils, pays et langues sont des fichiers YAML dans knowledge/. Une nouvelle langue
-        ou un nouveau type d'appareil est un fichier, pas du code. Des paquets signés peuvent les mettre
-        à jour entre les versions.
+        ou un nouveau type d'appareil est un fichier, pas du code. Les nouvelles
+        connaissances arrivent avec une nouvelle version.
     - - Intégration Home Assistant
       - Une petite intégration montre l'état de HouseMind sous forme d'entités, propose des actions (pause,
-        mode, avis, règle, question) et est un agent de conversation pour Assist. Elle parle à l'App uniquement
+        mode, règle, question) et est un agent de conversation pour Assist. Elle parle à l'App uniquement
         via le réseau du Supervisor.
     - - Aider
       - 'Le code est ouvert à la lecture, pas à la modification : l''installer et l''utiliser est gratuit,

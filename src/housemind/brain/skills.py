@@ -17,8 +17,6 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any, Protocol
 
-import yaml
-
 from housemind.brain.daylight import DaylightBook
 from housemind.brain.learning import HOLD_MAX, HOLD_MIN
 from housemind.brain.levels import FELT, STANDS, LightLevels, colour_now, nearest, stand_of
@@ -26,8 +24,10 @@ from housemind.brain.room_temps import RoomTemps, Temps, half
 from housemind.core.model import Entity, HouseModel, State, daypart
 from housemind.knowledge.catalog import Catalog, DeviceKind
 from housemind.knowledge.matcher import recognise
+from housemind.knowledge.reading import forgiving, read_yaml
 from housemind.knowledge.roles import EntityRole, entity_role
 from housemind.safety.gate import ActionRequest, Layer
+from housemind.world.climate import within
 from housemind.world.house_mode import HouseMode
 from housemind.world.occupancy import HAND_MOMENT_S
 from housemind.world.world import WorldState
@@ -143,13 +143,14 @@ class NoPreferences:
         return None
 
 
+@forgiving
 def load_skill_params(directories: Iterable[Path]) -> dict[str, dict[str, Any]]:
     params: dict[str, dict[str, Any]] = {}
     for directory in directories:
         if not directory.is_dir():
             continue
         for path in sorted(directory.glob("*.yaml")):
-            raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            raw = read_yaml(path)
             for name, values in (raw.get("skills") or {}).items():
                 params.setdefault(name, {}).update(values)
     return params
@@ -160,6 +161,12 @@ EVENING = "light_outside_evening"
 # choice does (E5.36).
 OF_PEOPLE = frozenset({"light_on_entry", "night_light"})
 ARRIVAL = "light_outside_arrival"
+# What the curtains do once a day in a room, and the key that remembers it (E6.1, E6.4).
+COVERS_ONCE = {
+    "covers_open_morning": "open",
+    "covers_open_wake": "wake-open",
+    "covers_close_dark": "close",
+}
 
 
 def _by_role(table: dict[str, Any], role: str, default: Any = None) -> Any:
@@ -494,6 +501,14 @@ class SkillEngine:
             self.entity_cache[(area_id, skill, "*")] = list(found)
         return found
 
+    def fits_room(self, skill: str, role: str) -> bool:
+        """Whether this rule belongs in a room of this kind (``in``, ``only_in``, ``never_in``)."""
+        params = self.params.get(skill)
+        if params is None:
+            return False
+        within = params.get("in") or params.get("only_in")
+        return (not within or role in within) and not self._not_here(skill, role)
+
     def _not_here(self, skill: str, role: str) -> bool:
         """This skill never works in a room like this."""
         return role in self.params.get(skill, {}).get("never_in", ())
@@ -529,11 +544,8 @@ class SkillEngine:
         """The rule fits this room and the room has all it needs; ``left``: also with what is
         left alone."""
         params = self.params[skill]
-        role = self.area_roles.get(area_id, "other")
-        within = params.get("in") or params.get("only_in")
-        fits = (not within or role in within) and not self._not_here(skill, role)
         return (
-            fits
+            self.fits_room(skill, self.area_roles.get(area_id, "other"))
             and bool(self._rule_devices(skill, area_id, left))
             and all(self._measures(area_id, str(need), left) for need in params.get("needs", ()))
         )
@@ -871,6 +883,11 @@ class SkillEngine:
         """Done for today – only once it really did something, so a grey afternoon that closes
         nothing does not stop the evening close."""
         self._done_today[key] = world.local.date().isoformat()
+
+    def did_today(self, skill: str, area_id: str, today: date) -> None:
+        """Known from before a restart: this was done in this room today (E6.1)."""
+        if (key := COVERS_ONCE.get(skill)) is not None:
+            self._done_today[f"{key}:{area_id}"] = today.isoformat()
 
     def _once_today(self, key: str, world: WorldState) -> bool:
         today = world.local.date().isoformat()
@@ -1927,10 +1944,13 @@ class SkillEngine:
 
         if lit and dark:
             skill = "night_light" if sleep else "light_on_entry"
-            if skill == "night_light" and role not in self.params.get("night_light", {}).get(
-                "only_in", ()
-            ):
-                return out
+            if skill == "night_light":
+                seen = world.occupancy.get(area_id)
+                walked = self.params.get(skill, {}).get("with_pets_in", ())
+                if not self.fits_room(skill, role) or (
+                    seen is not None and seen.maybe_pet and role not in walked
+                ):
+                    return out
             if skill == "light_on_entry":
                 if self._not_here("light_on_entry", role) or (
                     night and role in on_params.get("never_at_night_in", ())
@@ -2438,15 +2458,20 @@ class SkillEngine:
                     continue
                 skill, target, extra = found
                 wish = heat
-            if skill == "heat_on_presence":
-                target += self.heat_offset(entity.entity_id)
-                if self.heat_offset(entity.entity_id) > 0:
-                    extra = {"preheat": True}
+            # Before an expensive peak the energy plan stores some warmth in the house, or in
+            # summer some cold: each only for a device that does that now (E8.10).
+            shift = self.heat_offset(entity.entity_id)
+            if (skill == "heat_on_presence" and shift > 0) or (
+                skill == "cool_on_presence" and shift < 0
+            ):
+                target += shift
+                extra = {**extra, "preheat": True}
             wanted, how = target, ""
             if skill in ("heat_on_presence", "cool_on_presence"):
                 wanted, how = self._reach_wish(world, states, area_id, entity, state, target, wish)
                 if how:
                     extra = {**extra, "variant": how}
+            wanted = within(state, round(wanted * 2) / 2)
             current = state.attributes.get("temperature")
             if isinstance(current, int | float) and abs(float(current) - wanted) < 0.5:
                 continue
@@ -2458,7 +2483,7 @@ class SkillEngine:
                     area_id,
                     entity,
                     "climate.set_temperature",
-                    {"temperature": round(wanted * 2) / 2},
+                    {"temperature": wanted},
                     target=wanted,
                     **extra,
                 )
@@ -2551,6 +2576,7 @@ class SkillEngine:
         if wish is None:
             return []
         wanted, how = self._reach_both(world, states, area_id, entity, state, wish)
+        wanted = within(state, round(wanted * 2) / 2)
         current = state.attributes.get("temperature")
         if isinstance(current, int | float) and abs(float(current) - wanted) < 0.5:
             return []
@@ -2560,7 +2586,7 @@ class SkillEngine:
         return [
             self._req(
                 world, Layer.PLANNER, "keep_temperature", area_id, entity,
-                "climate.set_temperature", {"temperature": round(wanted * 2) / 2}, **facts,
+                "climate.set_temperature", {"temperature": wanted}, **facts,
             )
         ]  # fmt: skip
 
@@ -2593,13 +2619,14 @@ class SkillEngine:
             wanted, how = self._reach_both(world, states, area_id, entity, state, own.home)
             if how:
                 facts = {"variant": how}
+        wanted = within(state, round(wanted * 2) / 2)
         current = state.attributes.get("temperature")
         if isinstance(current, int | float) and abs(float(current) - wanted) < 0.5:
             return []
         return [
             self._req(
                 world, Layer.PLANNER, skill, area_id, entity,
-                "climate.set_temperature", {"temperature": round(wanted * 2) / 2},
+                "climate.set_temperature", {"temperature": wanted},
                 target=wanted, **facts,
             )
         ]  # fmt: skip

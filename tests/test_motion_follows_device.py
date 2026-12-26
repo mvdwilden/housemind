@@ -41,3 +41,11 @@ def test_less_motion_on_the_device_stills_the_whole_app() -> None:
         p.read_text() for p in FRONTEND.rglob("*") if p.suffix in (".svelte", ".ts", ".css")
     )
     assert "reduce-motion" not in everything
+
+
+def test_the_countdown_of_a_message_does_not_move_either() -> None:
+    """The bar that shrinks under a message is set by a script, ten times a second, so stilling
+    transitions does not still it: with less motion there is no bar. The time stays the same."""
+    source = (FRONTEND / "components" / "Notices.svelte").read_text()
+    block = source[source.index("@media (prefers-reduced-motion: reduce)") :]
+    assert ".bar { display: none; }" in block.split("\n")[0]

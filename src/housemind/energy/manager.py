@@ -29,7 +29,17 @@ from housemind.energy.ledger import Block, Ledger
 from housemind.energy.meter import Meter, Quarter, prices_for
 from housemind.energy.model import EnergySettings, Slot
 from housemind.energy.own import Ownership
-from housemind.energy.plan import Boiler, Plan, Start, Step, make_plan
+from housemind.energy.plan import (
+    HOT_C,
+    WINDOW,
+    Boiler,
+    Plan,
+    Start,
+    Step,
+    make_plan,
+    peak_limit,
+)
+from housemind.energy.price_actions import ComingPrices, PriceAction
 from housemind.energy.prices import (
     QUARTER,
     PriceBasis,
@@ -43,11 +53,13 @@ from housemind.energy.prices import (
 from housemind.energy.profile import Profiles
 from housemind.energy.savings import base_load_w, expected_for, fit
 from housemind.energy.setup import EnergySetup, detect
+from housemind.energy.solar import watts_at
 from housemind.energy.solar_margin import SolarMargin
 from housemind.ha.adapter import HomeAssistant
 from housemind.memory.database import Database
 from housemind.safety.gate import ActionRequest, Layer
 from housemind.world.calendar import day_type
+from housemind.world.weather import sources
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -66,6 +78,11 @@ INFO_ONLY = "energy_info_only"
 DAY_START = "energy_day_start"
 SIGNS = "energy_battery_signs"  # which way each battery's power counts, learned (E8.22)
 DEFAULT_HOUSE_W = 400.0
+ROUNDS = "legionella_rounds"
+PEAKS = "energy_month_peaks"
+HELD = (WINDOW - 1) * QUARTER  # so long at 60 °C counts as a round, without a thermometer
+RETRY = timedelta(hours=16)  # after a round that did not get to 60 °C
+MANY = 3  # so many rounds in a row that did not get to 60 °C: said, and tried once a week
 
 
 @dataclass(slots=True)
@@ -81,7 +98,7 @@ class EnergyManager:
     meter: Meter | None = None
     profiles: Profiles | None = None
     quarter_start: datetime | None = None
-    solar: dict[datetime, float] = field(default_factory=dict)  # hour -> Wh
+    solar: dict[datetime, float] = field(default_factory=dict)  # start of an hour -> Wh
     _solar_read: datetime | None = None
     last_quarter: Quarter | None = None
     plan: Plan | None = None
@@ -94,9 +111,21 @@ class EnergyManager:
     _saved: tuple[Any, ...] = ()  # what was last written to the database
     _heat_bases: dict[str, float] = field(default_factory=dict)
     _legionella_at: dict[str, str] = field(default_factory=dict)  # per boiler, the last time
+    # Per boiler about its next round (E8.12): "by", its last day; "self", the last one was the
+    # boiler's own; "short", how often HouseMind's own did not reach 60 °C, "tried" the last.
+    _rounds: dict[str, dict[str, Any]] = field(default_factory=dict)
+    _hot_since: dict[str, datetime] = field(default_factory=dict)  # set to 60 °C or more
+    # Each month's highest quarter-hour power in kW (E8.14), measured, over a restart.
+    _peaks: dict[str, float] = field(default_factory=dict)
+    _started: dict[str, datetime] = field(default_factory=dict)  # appliances, until when
+    _opened: dict[str, tuple[datetime, Block]] = field(default_factory=dict)  # their lines
     managers: set[str] = field(default_factory=set)
     # What price entities say about what is in their price (E8.19): from the knowledge files.
     price_words: PriceWords = field(default_factory=PriceWords)
+    # The prices to come: from the price entity, else asked from its integration (P1-20).
+    coming: ComingPrices = field(default_factory=ComingPrices)
+    _moves: bool = False  # the price was seen changing through the day
+    _export_moves: bool = False
     # What is different per integration, for writing sparingly (integrations.yaml, K3).
     integrations: Integrations = field(default_factory=Integrations)
     # What the energy screen read, with when it was read (code QA 3, punt 18).
@@ -111,6 +140,7 @@ class EnergyManager:
     # The device meters at the start of the day, for what each used today (E8.17, B-255).
     _day_start: dict[str, Any] = field(default_factory=dict)
     signs: Signs = field(default_factory=Signs)
+    weather_source: str | None = None  # the one the house goes by (world/weather.py)
 
     async def start(
         self,
@@ -120,7 +150,9 @@ class EnergyManager:
         managers: set[str] | None = None,
         price_words: PriceWords | None = None,
         integrations: Integrations | None = None,
+        price_actions: dict[str, PriceAction] | None = None,
     ) -> None:
+        self.coming = ComingPrices(dict(price_actions or {}), self.country.currency)
         self.managers = set(managers or ())
         self.info_only = await self.db.get_setting(INFO_ONLY) is True
         self.price_words = price_words or PriceWords()
@@ -146,11 +178,19 @@ class EnergyManager:
             else {}
         )
         await self.refresh(model, states, words)
+        await self._watch_prices(self.clock.now())
         legionella = await self.db.get_setting("legionella_at")
         if isinstance(legionella, str) and self.setup.boilers:  # from when there was only one
             legionella = {self.setup.boilers[0]: legionella}
         self._legionella_at = dict(legionella) if isinstance(legionella, dict) else {}
-        self._saved = (dict(self._legionella_at),)
+        rounds = await self.db.get_setting(ROUNDS)
+        self._rounds = {
+            str(k): dict(v)
+            for k, v in (rounds.items() if isinstance(rounds, dict) else ())
+            if isinstance(v, dict)
+        }
+        self._saved = (dict(self._legionella_at), copy.deepcopy(self._rounds))
+        await self._load_peaks(self.clock.now())
         self.own = Ownership(self.db)
         first = None
         if isinstance(old, dict) and "items" not in old:  # written by the first energy build
@@ -165,7 +205,10 @@ class EnergyManager:
         except Exception:
             _LOGGER.warning("Could not read Home Assistant's energy settings")
             prefs = {}
-        self.setup = detect(model, states, prefs, words, self.managers)
+        self.setup = detect(
+            model, states, prefs, words, self.managers, self.country.currency, self.coming.how
+        )
+        self.coming.watch(model.entities.get(self.setup.price or ""))
         batteries = find_batteries(model, states, self.setup, words)
         self.setup.batteries = batteries
         if batteries:
@@ -197,11 +240,65 @@ class EnergyManager:
     def raw_prices(
         self, states: dict[str, State], start: datetime, quarters: int
     ) -> list[float | None]:
+        """The price of each quarter as Home Assistant gives it. A price that moves through the
+        day is only filled in where it is known: the price of now says nothing about tonight
+        (audit P1-20). One that stays the same is known for every quarter."""
         state = states.get(self.setup.price or "")
-        fallback = current_price(state)
-        if fallback is None:
-            fallback = self.setup.fixed_price
-        return per_quarter(parse_series(state), start, quarters, fallback)
+        price = current_price(state, self.country.currency)
+        if price is None:
+            price = self.setup.fixed_price
+        slots = self.coming.series(state, start.astimezone(self._tz))
+        steady = self.prices_ahead(states, start) == "fixed"
+        found = per_quarter(slots, start, quarters, price if steady else None)
+        if found and found[0] is None:
+            found[0] = price
+        return found
+
+    def raw_export(
+        self, states: dict[str, State], start: datetime, quarters: int
+    ) -> list[float | None]:
+        """What Home Assistant's energy settings say a kWh given back earns, for each quarter;
+        None where they do not say it (E8.3, audit P2-11)."""
+        s = self.setup
+        if s.export_price is None:
+            return [s.fixed_export] * quarters
+        if s.export_price == s.price:
+            raw = self.raw_prices(states, start, quarters)
+            # The same price for both, while it is netted: worth exactly what is paid, with tax.
+            day = [(start + q * QUARTER).astimezone(self._tz).date() for q in range(quarters)]
+            return [
+                None if self.country.net_metering(d) else r for d, r in zip(day, raw, strict=True)
+            ]
+        state = states.get(s.export_price)
+        price = current_price(state, self.country.currency)
+        slots = parse_series(state, start.astimezone(self._tz), self.country.currency)
+        found = per_quarter(slots, start, quarters, None if self._export_moves else price)
+        if found and found[0] is None:
+            found[0] = price
+        return found
+
+    def prices_ahead(self, states: dict[str, State], now: datetime) -> str:
+        """Whether the coming prices are "known", stay the same all day ("fixed"), or are
+        "missing": the price moves and nothing says what it will be. "none" without a price."""
+        if self.setup.price is None:
+            return "none" if self.setup.fixed_price is None else "fixed"
+        slots = self.coming.series(states.get(self.setup.price), now.astimezone(self._tz))
+        if slots and slots[-1].end > now + QUARTER:
+            return "known"
+        if slots or self._moves or self.coming.action() is not None:
+            return "missing"
+        return "fixed"
+
+    async def _watch_prices(self, now: datetime) -> None:
+        """A price that was four different ones in two days moves with the market; a day and a
+        night tariff do not."""
+        rows = await self.db.fetchall(
+            "SELECT COUNT(DISTINCT ROUND(price, 4)) AS buy, "
+            "COUNT(DISTINCT ROUND(export_price, 4)) AS sell FROM energy_quarters WHERE start >= ?",
+            ((now - timedelta(hours=48)).isoformat(),),
+        )
+        self._moves = bool(rows) and int(rows[0]["buy"] or 0) >= 4
+        self._export_moves = bool(rows) and int(rows[0]["sell"] or 0) >= 4
 
     # -- every tick -----------------------------------------------------------------------
 
@@ -210,12 +307,13 @@ class EnergyManager:
         legionella moment, so a boiler without a temperature gets no boost every day."""
         if self.own is not None:
             await self.own.save()
-        saved = (dict(self._legionella_at),)
+        saved = (dict(self._legionella_at), copy.deepcopy(self._rounds))
         if saved == self._saved:
             return
         self._saved = saved
         if self._legionella_at:
             await self.db.set_setting("legionella_at", dict(self._legionella_at))
+        await self.db.set_setting(ROUNDS, copy.deepcopy(self._rounds))
 
     # -- what HouseMind set itself (B-203, B-204) --------------------------------------------
 
@@ -235,10 +333,24 @@ class EnergyManager:
             and self.ledger is not None
             and self.plan is not None
         ):
+            self._started[request.entity_id] = now + WINDOW * QUARTER
             step = self.plan.now(now).get(f"appliance:{request.entity_id}")
             if step is not None:  # an appliance started: its line in the ledger (36.7)
                 key = f"appliance:{request.entity_id}:{step.start.isoformat()}"
-                self.ledger.open("appliance", key, step.start, step.end, step.saving)
+                before_it = len(self.ledger.blocks)
+                block = self.ledger.open("appliance", key, step.start, step.end, step.saving)
+                if len(self.ledger.blocks) > before_it:
+                    self._opened[request.entity_id] = (now, block)
+
+    def not_done(self, entity_id: str, at: datetime) -> None:
+        """What ``done`` wrote down did not happen, it turns out (E1.8)."""
+        if self.own is not None:
+            self.own.not_done(entity_id, at)
+        opened = self._opened.pop(entity_id, None)
+        if opened is not None and opened[0] == at:  # an appliance that never started
+            self._started.pop(entity_id, None)
+            if self.ledger is not None and opened[1] in self.ledger.blocks:
+                self.ledger.blocks.remove(opened[1])
 
     def give_back(
         self, states: dict[str, State], now: datetime, why: str, only: set[str] | None, area_of: Any
@@ -292,10 +404,12 @@ class EnergyManager:
     async def tick(self, now: datetime, states: dict[str, State]) -> Quarter | None:
         """Sample live power; at each new quarter close the previous one (meter, profiles)."""
         assert self.meter is not None and self.profiles is not None
+        self._follow_water(states, now)
         await self._save_own()
         if not self.setup.has_any:
             return None
         await self._read_solar(now)
+        await self.coming.ask(self.ha, states.get(self.setup.price or ""), now.astimezone(self._tz))
         await self._start_of_day(now, states)
         self.meter.sample(self.setup, states, now, self.signs)
         current = quarter_floor(now)
@@ -310,7 +424,8 @@ class EnergyManager:
         start = self.quarter_start
         raw = self.raw_prices(states, start, 1)[0]
         market = self._market(states)
-        buy, sell = prices_for(self.country, raw, market, start, None)
+        export = self.raw_export(states, start, 1)[0]
+        buy, sell = prices_for(self.country, raw, market, start, export)
         quarter = self.meter.close(self.setup, states, start, buy, sell, now)
         local = start.astimezone(self._tz)
         dtype = day_type(local.date(), self.country_code).value
@@ -321,8 +436,11 @@ class EnergyManager:
         await self.meter.store(
             quarter, local.date().isoformat(), self.outdoor(states), self.planning(start)
         )
-        if not quarter.gap_kwh:  # a quarter with a missing measurement teaches nothing
+        # A quarter with a missing measurement teaches nothing; nor does one in which HouseMind
+        # itself heated: the plan would count that twice, and find no room for it (E8.14).
+        if not quarter.gap_kwh and not self._own_load(states, start):
             await self.profiles.learn("house", dtype, index, quarter.house_w)
+        await self._note_peak(quarter, local.strftime("%Y-%m"))
         if any([self.signs.learn(*found) for found in quarter.learn]):
             await self.db.set_setting(SIGNS, dict(self.signs.votes))
         await self._learn_heat(current, states, dtype, index)
@@ -331,6 +449,7 @@ class EnergyManager:
             await self.profiles.learn("solar", "all", index, quarter.solar_kwh * 4000)
             if self.solar_margin is not None:
                 await self.solar_margin.quarter(start, quarter.solar_kwh, self.solar)
+        await self._watch_prices(current)
         new_day = current.astimezone(self._tz).date() != local.date()
         self.quarter_start = current
         self.last_quarter = quarter
@@ -409,6 +528,7 @@ class EnergyManager:
                 data = {
                     "temp": _float(heat, "current_temperature"),
                     "band": float(step.value or 1.0),
+                    "cool": step.action == "precool",
                     "measure_at": peak_end.isoformat()
                     if isinstance(peak_end, datetime)
                     else step.end.isoformat(),
@@ -423,7 +543,9 @@ class EnergyManager:
             if found is not None and step.device in ("boiler", "heat_pump"):
                 seen = entity if step.device == "boiler" else heat_pump
                 temp = _float(states.get(seen or ""), "current_temperature")
-                if temp is not None:
+                if temp is not None and found.data.get("cool"):  # how far it cooled down
+                    found.data["max"] = min(float(found.data.get("max") or temp), temp)
+                elif temp is not None:
                     found.data["max"] = max(float(found.data.get("max") or temp), temp)
         for block in self.ledger.due(now):
             self.ledger.close(block, await self._measured(block), now)
@@ -461,7 +583,8 @@ class EnergyManager:
             paid, later = average(during, "price"), average(peak, "price")
             if first is None or top is None or paid is None or later is None:
                 return block.expected
-            degrees = min(float(block.data.get("band") or 1.0), max(0.0, float(top) - float(first)))
+            moved = float(first) - float(top) if block.data.get("cool") else top - float(first)
+            degrees = min(float(block.data.get("band") or 1.0), max(0.0, moved))
             hours = (measure_at - start).total_seconds() / 3600 / 2
             share = kept(self.heat.house_loss if self.heat else HOUSE_LOSS, hours)
             return degrees * HOUSE_KWH_PER_C * (later * share - paid)
@@ -592,6 +715,8 @@ class EnergyManager:
         today = await self.today(now)
         if float(today.get("gap_kwh") or 0.0) > FLOOR_DAY_KWH:
             found.append({"what": "sum", "name": "", "kwh": f"{float(today['gap_kwh']):.1f}"})
+        if self.prices_ahead(states, now) == "missing":
+            found.append({"what": "prices_ahead", "name": ""})  # E8.1, audit P1-20
         return found
 
     def flows_now(self, states: dict[str, State]) -> Now:
@@ -694,11 +819,11 @@ class EnergyManager:
         return ZoneInfo(self.time_zone)
 
     def outdoor(self, states: dict[str, State]) -> float | None:
-        for entity_id, state in states.items():
-            if entity_id.startswith("weather."):
-                value = state.attributes.get("temperature")
-                if isinstance(value, int | float):
-                    return float(value)
+        """How cold it is, from the weather source the house goes by, else the next that says."""
+        for entity_id in sources(states, self.weather_source):
+            value = states[entity_id].attributes.get("temperature")
+            if isinstance(value, int | float):
+                return float(value)
         return None
 
     # -- what HouseMind expects -----------------------------------------------------------
@@ -709,18 +834,18 @@ class EnergyManager:
         start = quarter_floor(now)
         quarters = int(HORIZON / QUARTER)
         raw = self.raw_prices(states, start, quarters)
+        export = self.raw_export(states, start, quarters)
         market = self._market(states)
+        sun = watts_at(self.solar, [start + q * QUARTER for q in range(quarters)])
         slots = []
         for q in range(quarters):
             moment = start + q * QUARTER
-            buy, sell = prices_for(self.country, raw[q], market, moment, None)
+            buy, sell = prices_for(self.country, raw[q], market, moment, export[q])
             local = moment.astimezone(self._tz)
             index = local.hour * 4 + local.minute // 15
             dtype = day_type(local.date(), self.country_code).value
-            hour = moment.replace(minute=0, second=0, microsecond=0)
-            if hour in self.solar:
-                solar_w = self.solar[hour]
-            else:
+            solar_w = sun[q]
+            if solar_w is None:
                 solar_w = self.profiles.get("solar", "all", index) or 0.0
             house_w = self.profiles.get("house", dtype, index) or DEFAULT_HOUSE_W
             slots.append(Slot(moment, buy, sell, max(0.0, solar_w), max(0.0, house_w)))
@@ -737,10 +862,6 @@ class EnergyManager:
             return BASELINE.days
         return max(0, BASELINE.days - (now - self.since).days)
 
-    def _boost_done(self, target: float) -> bool:
-        """The boiler target is not one of HouseMind's own boosts."""
-        return target < min(self.settings.boiler_max_c, 60.0) - 0.4
-
     def _own_legionella(self, boiler: str, states: dict[str, State]) -> bool:
         """The boiler has its own legionella programme (E8.12): a mode or a control."""
         if boiler in self.setup.boiler_legionella:
@@ -751,25 +872,113 @@ class EnergyManager:
         return any("legion" in str(o).lower() for o in options or [])
 
     def _preheats(self, heat_pump: str, states: dict[str, State]) -> bool:
-        """The heat pump is set warmer than people set it: the plan preheats with it."""
+        """The heat pump is set warmer – or, cooling, colder – than people set it: the plan
+        preheats or precools with it."""
         wish = _float(states.get(heat_pump), "temperature")
         base = self._heat_bases.get(heat_pump)
-        return wish is not None and base is not None and wish >= base + 0.4
+        return wish is not None and base is not None and abs(wish - base) >= 0.4
+
+    # -- the legionella round (E8.12) -------------------------------------------------------
+
+    def _follow_water(self, states: dict[str, State], now: datetime) -> None:
+        """When each boiler was last hot enough against legionella: its water measured, or,
+        without a thermometer, set to 60 °C for the length of a round (audit P2-10)."""
+        for entity in self.setup.boilers:
+            state = states.get(entity)
+            water = _float(state, "current_temperature")
+            target = _float(state, "temperature")
+            if not _runs(state) or (water is None and (target is None or target < HOT_C)):
+                self._hot_since.pop(entity, None)
+                continue
+            owned = self.own.items.get(entity) if self.own is not None else None
+            if water is None:
+                begun = datetime.fromisoformat(owned.last or owned.at) if owned else now
+                if now - self._hot_since.setdefault(entity, begun) < HELD:
+                    continue
+            elif water < HOT_C:
+                continue
+            last = self._legionella_at.get(entity)
+            ago = now - datetime.fromisoformat(last) if last is not None else None
+            if ago is None or ago >= QUARTER:
+                self._legionella_at[entity] = now.isoformat()
+            if ago is None or ago >= timedelta(hours=12):  # not still warm from the last time
+                self._rounds[entity] = {} if owned else {"self": True}
+
+    def _missed_rounds(self, now: datetime) -> None:
+        """A round of HouseMind that is over and never got to 60 °C: again tomorrow, and after
+        three of them once a week – and Energie says so."""
+        for step in self.plan.steps if self.plan is not None else ():
+            entity = step.target or ""
+            if step.why != "legionella" or step.end > now:
+                continue
+            if self.own is None or not self.own.owns(entity):
+                continue  # it was never carried out
+            last = self._legionella_at.get(entity)
+            if last is None or datetime.fromisoformat(last) < step.start:
+                short = int(self._rounds.get(entity, {}).get("short") or 0) + 1
+                self._rounds[entity] = {"short": short, "tried": now.isoformat()}
+
+    def _legionella(
+        self, entity: str, states: dict[str, State], base: float, now: datetime
+    ) -> tuple[bool, datetime | None]:
+        """Whether this boiler needs a round, and before when. HouseMind's own come a day early,
+        so there is a cheap moment to choose before the week is over; a boiler that gets there
+        by itself is first given its whole week (E8.12, audit P2-09)."""
+        if self._own_legionella(entity, states) or base >= HOT_C or self._too_cold(entity, states):
+            return False, None
+        about = self._rounds.get(entity, {})
+        last = self._legionella_at.get(entity)
+        week = datetime.fromisoformat(last) + timedelta(days=7) if last else now
+        if now < (week if about.get("self") else week - timedelta(days=1)):
+            return False, None
+        if about.get("tried"):  # it did not get there: the next day, later on once a week
+            wait = timedelta(days=7) if int(about.get("short") or 0) >= MANY else RETRY
+            if now - datetime.fromisoformat(about["tried"]) < wait:
+                return False, None
+        if not self.planning(now):
+            return True, None  # shown, not done yet (E8.8)
+        by = datetime.fromisoformat(about["by"]) if about.get("by") else None
+        if by is None or by <= now:
+            by = max(week, now + timedelta(days=1))
+            self._rounds[entity] = {**about, "by": by.isoformat()}
+        return True, by
+
+    def _too_cold(self, entity: str, states: dict[str, State]) -> bool:
+        """The boiler itself cannot be set to 60 °C."""
+        top = _float(states.get(entity), "max_temp")
+        return top is not None and top < HOT_C
+
+    def not_hot(self, states: dict[str, State]) -> list[str]:
+        """The boilers HouseMind cannot do a round against legionella with: they cannot be set
+        to 60 °C, or did not get there three times."""
+        return [
+            entity
+            for entity in self.setup.boilers
+            if not self._own_legionella(entity, states)
+            and (
+                self._too_cold(entity, states)
+                or int(self._rounds.get(entity, {}).get("short") or 0) >= MANY
+            )
+        ]
 
     def _boiler(
         self, entity: str, states: dict[str, State], now: datetime, slots: list[Slot]
     ) -> Boiler | None:
-        """One boiler for the plan; none when it does not tell what it is set to."""
+        """One boiler for the plan; none when it is off or does not tell what it is set to."""
         state = states.get(entity)
+        if not _runs(state):
+            return None
         target = _float(state, "temperature")
-        if target is not None and (entity not in self._boiler_bases or self._boost_done(target)):
+        owned = self.own.items.get(entity) if self.own is not None else None
+        if owned is not None:  # what people set it to, not what HouseMind made of it
+            before = _float(State(entity, owned.before, {}, now))
+            self._boiler_bases[entity] = before if before is not None else target or 0.0
+        elif target is not None:
             self._boiler_bases[entity] = target
         base = self._boiler_bases.get(entity)
-        current = _float(state, "current_temperature")
-        if current is not None and current >= 60:
-            self._legionella_at[entity] = now.isoformat()
-        if base is None:
+        if not base:
             return None
+        current = _float(state, "current_temperature")
         other = self._other(entity)
         use: list[float] = []
         heated: list[float] = []
@@ -780,7 +989,7 @@ class EnergyManager:
             index = local.hour * 4 + local.minute // 15
             use.append(self.profiles.get(_named("boiler_use", other), dtype, index) or 0.0)
             heated.append(self.profiles.get(_named("boiler_heat", other), dtype, index) or 0.0)
-        last = self._legionella_at.get(entity)
+        due, by = self._legionella(entity, states, base, now)
         return Boiler(
             entity,
             base,
@@ -790,68 +999,150 @@ class EnergyManager:
             loss=self.heat.loss_of(other) if self.heat else BOILER_LOSS,
             max_c=_float(state, "max_temp"),
             sensed=current is not None,
-            legionella_due=not self._own_legionella(entity, states)
-            and (last is None or now - datetime.fromisoformat(last) >= timedelta(days=7)),
+            legionella_due=due,
+            legionella_by=by,
         )
 
     def start_state(
         self, states: dict[str, State], now: datetime, slots: list[Slot] | None = None
     ) -> Start:
         s = self.setup
+        self._follow_water(states, now)
+        # Only a heat pump that heats or cools can store something in the house (E7.1).
+        modes = {e: st.state for e in s.heat_pumps if (st := states.get(e)) is not None}
+        active = [e for e, mode in modes.items() if mode in ("heat", "cool")]
+        cooling = bool(active) and all(modes[e] == "cool" for e in active)
         for heat_pump in s.heat_pumps:
             wish = _float(states.get(heat_pump), "temperature")
             if wish is not None and self.heat_offset(heat_pump) == 0.0:
                 self._heat_bases[heat_pump] = wish
-        known = [self._heat_bases[e] for e in s.heat_pumps if e in self._heat_bases]
+        known = [self._heat_bases[e] for e in active if e in self._heat_bases]
         boilers = [self._boiler(e, states, now, slots or []) for e in s.boilers]
         ready = []
         for appliance in s.appliances:
             state = states.get(appliance.ready)
             if state is not None and state.state == "on":
                 ready.append(appliance.start)
+        self._started = {e: until for e, until in self._started.items() if until > now}
         model = self.heat
-        return Start(
+        start = Start(
             boilers=tuple(b for b in boilers if b is not None),
             heat_base=known[0] if known else None,
             appliances_ready=tuple(ready),
-            month_peak_kw=self.last_quarter.import_kwh * 4 if self.last_quarter else None,
-            has_heat_pump=bool(s.heat_pumps),
+            month_peak_kw=self.month_peak(now),
+            has_heat_pump=bool(active),
             has_export_limit=bool(s.export_limit),
             capacity_minimum_kw=self.country.capacity_minimum_kw,
             house_loss=model.house_loss if model else HOUSE_LOSS,
             young=model.young(now) if model else True,
             resting=self.resting(now),
             euro=money.per_euro(self.country.currency),
+            cooling=cooling,
+            running=self._running(now, cooling),
+            busy_until=tuple(self._started.values()),
         )
+        if peak_limit(start, self.settings)[0] is None:
+            return start
+        return replace(start, grid_now_w=self._grid_now(states, now))
+
+    def _running(self, now: datetime, cooling: bool) -> tuple[Step, ...]:
+        """The blocks of the last plan that began and are not over: they are finished (E8.8)."""
+        return tuple(
+            step
+            for step in (self.plan.steps if self.plan is not None else ())
+            if step.start <= now < step.end
+            and (
+                step.device == "boiler"
+                or (step.device == "heat_pump" and cooling == (step.action == "precool"))
+            )
+        )
+
+    # -- the peak of a quarter (E8.14) --------------------------------------------------------
+
+    def _own_load(self, states: dict[str, State], moment: datetime) -> float:
+        """What HouseMind's own blocks were expected to use in this quarter (W), when it really
+        carried them out."""
+        if self.plan is None or not self.plan.slots or self.own is None:
+            return 0.0
+        i = int((moment - self.plan.slots[0].start) / QUARTER)
+        if not 0 <= i < len(self.plan.slots):
+            return 0.0
+        heats = any(self.own.owns(boiler) for boiler in self.setup.boilers)
+        stores = any(self._preheats(e, states) for e in self.setup.heat_pumps)
+        return (self.plan.boiler_w[i] if heats else 0.0) + (
+            self.plan.extra_w[i] if stores or self._started else 0.0
+        )
+
+    def _grid_now(self, states: dict[str, State], now: datetime) -> float | None:
+        """What the house takes from the grid now, without what HouseMind itself runs."""
+        watts = self.flows_now(states).grid.watts
+        return max(0.0, watts - self._own_load(states, now)) if watts is not None else None
+
+    async def _load_peaks(self, now: datetime) -> None:
+        saved = await self.db.get_setting(PEAKS)
+        if isinstance(saved, dict):
+            self._peaks = {str(k): float(v) for k, v in saved.items() if isinstance(v, int | float)}
+            return
+        # The first time: this month so far, from the quarters already kept. A meter that counts
+        # once an hour shows four times too much after three quarters of nothing: left out.
+        local = now.astimezone(self._tz)
+        begin = local.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        rows = await self.db.fetchall(
+            "SELECT import_kwh AS kwh FROM energy_quarters WHERE start >= ? ORDER BY start",
+            (begin.astimezone(UTC).isoformat(),),
+        )
+        kwh = [float(row["kwh"]) for row in rows]
+        real = [
+            k for i, k in enumerate(kwh) if any(kwh[max(0, i - 1) : i]) or any(kwh[i + 1 : i + 2])
+        ]
+        if real:
+            self._peaks = {local.strftime("%Y-%m"): max(real) * 4}
+
+    async def _note_peak(self, quarter: Quarter, month: str) -> None:
+        """This month's highest quarter-hour power, as a capacity tariff counts it."""
+        if quarter.peak_kw is None or quarter.peak_kw <= self._peaks.get(month, 0.0):
+            return
+        self._peaks[month] = round(quarter.peak_kw, 3)
+        self._peaks = {m: self._peaks[m] for m in sorted(self._peaks)[-13:]}
+        await self.db.set_setting(PEAKS, self._peaks)
+
+    def month_peak(self, now: datetime) -> float | None:
+        """This month's highest measured quarter-hour power; None when nothing measured it."""
+        return self._peaks.get(now.astimezone(self._tz).strftime("%Y-%m"))
+
+    def peak_known(self, now: datetime) -> bool:
+        """Whether a quarter's power can be measured here: a power sensor of the grid, or a
+        counter that keeps counting."""
+        return bool(self.setup.grid_readings) or self.month_peak(now) is not None
 
     def replan(self, states: dict[str, State], now: datetime, force: bool = False) -> Plan | None:
         """Plan again every quarter, and at once on new prices (B-37)."""
         if not self.setup.has_any:
             return None
-        price = states.get(self.setup.price or "")
-        tomorrow = bool(
-            price
-            and any(
-                isinstance(v, list) and v for k, v in price.attributes.items() if "tomorrow" in k
-            )
-        )
-        key = (quarter_floor(now), tomorrow)
+        prices = self.coming.series(states.get(self.setup.price or ""), now.astimezone(self._tz))
+        key = (quarter_floor(now), prices[-1].end if prices else None)
         if not force and key == self._plan_key and self.plan is not None:
             return self.plan
         self._plan_key = key
+        self._follow_water(states, now)
+        self._missed_rounds(now)
         slots = self.forecast(states, now)
         self.plan = make_plan(slots, self.start_state(states, now, slots), self.settings, now)
         return self.plan
 
     def heat_offset(self, entity_id: str) -> float:
-        """Comfort-band shift for a heat pump while the plan preheats (E8.10)."""
+        """Comfort-band shift for a heat pump while the plan preheats, or – below zero – while
+        it precools (E8.10)."""
         if entity_id not in self.setup.heat_pumps or self.plan is None:
             return 0.0
         now = self.clock.now()
         if not self.planning(now):
             return 0.0
         step = self.plan.now(now).get("heat_pump")
-        return float(step.value or 0.0) if step is not None else 0.0
+        if step is None:
+            return 0.0
+        band = float(step.value or 0.0)
+        return -band if step.action == "precool" else band
 
     def _block(self, skill: str, step: Step | None) -> str:
         """What one question and one situation of learning is about (E8.8): one step of the
@@ -977,6 +1268,11 @@ class EnergyManager:
 
 
 BASELINE = timedelta(days=14)  # E1.9: the first two weeks HouseMind only measures
+
+
+def _runs(state: State | None) -> bool:
+    """A boiler that is there and not switched off."""
+    return state is not None and state.available and state.state != "off"
 
 
 def _named(name: str, other: str) -> str:

@@ -2,7 +2,9 @@
 // colours of where the sun really is, the weather is the weather of now, and a window is lit
 // when a lamp behind it is on. What this house does not have is not drawn. Only numbers and
 // colours go into the drawing – never a name or a text from Home Assistant.
+import { decimals } from "./numbers";
 import type { LivingHouseView } from "./types";
+import type { T } from "./ui";
 
 export interface Weather {
   cloud: number; // 0 clear … 1 closed
@@ -511,8 +513,8 @@ export function flowsOf(s: Scene): { path: string; from: "sun" | "battery" }[] {
 }
 
 /** The small numbers at the panels, the battery and the car. */
-export function numbersOf(s: Scene, language: string): { x: number; y: number; text: string }[] {
-  const kw = (watts: number) => `${(watts / 1000).toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kW`;
+export function numbersOf(s: Scene, t: T): { x: number; y: number; text: string }[] {
+  const kw = (watts: number) => `${decimals(watts / 1000, t, 1, 1)} kW`;
   const { solar, battery, charger } = s.energy;
   const out: { x: number; y: number; text: string }[] = [];
   const car = 938 + cable(s)[0];

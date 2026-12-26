@@ -1,5 +1,6 @@
 // The lines under a card of Home Assistant netjes (E14.4, E14.5, E14.6, B-245): what is wrong, what
 // depends on it, and whether HouseMind itself uses it.
+import { decimals } from "./numbers";
 import type { TidyItem, TidyKeep } from "./types";
 import type { T } from "./ui";
 
@@ -23,7 +24,7 @@ export function tidyLines(item: TidyItem, t: T): string[] {
   if (item.kind === "meter_still" && item.meter) {
     const value = [item.meter.value, item.meter.unit].filter(Boolean).join(" ");
     lines.push(t("ui.tidy.what.meter_still", { role: t(`ui.tidy.role.${item.meter.role}`), value }));
-    if (item.meter.expected_wh) lines.push(t("ui.tidy.expected", { kwh: (item.meter.expected_wh / 1000).toFixed(1) }));
+    if (item.meter.expected_wh) lines.push(t("ui.tidy.expected", { kwh: decimals(item.meter.expected_wh / 1000, t, 1, 1) }));
     lines.push(t("ui.tidy.used_meter"));
     return lines;
   }
@@ -38,7 +39,7 @@ export function tidyLines(item: TidyItem, t: T): string[] {
     // What Energie misses to make its sum exact (E8.21), one calm line each.
     lines.push(t("ui.tidy.what.energy_missing"));
     for (const m of item.energyMissing ?? []) {
-      const kwh = (m.kwh ?? "").replace(".", t("format.decimal"));
+      const kwh = m.kwh ? decimals(Number(m.kwh), t, 1, 1) : "";
       lines.push(t(`ui.tidy.missing.${m.what}`, { name: m.name, kwh }));
     }
     return lines;
@@ -70,15 +71,15 @@ export function tidyLines(item: TidyItem, t: T): string[] {
 }
 
 /** A size the way Home Assistant shows it: GB from 1 GB on, else MB (B-241). */
-export function size(bytes: number, lang: string): string {
+export function size(bytes: number, lang: string, t: T): string {
   const gib = bytes / 2 ** 30;
-  if (gib >= 1) return `${gib.toLocaleString(lang, { maximumFractionDigits: 1 })} GB`;
+  if (gib >= 1) return `${decimals(gib, t)} GB`;
   return `${Math.round(bytes / 2 ** 20).toLocaleString(lang)} MB`;
 }
 
 /** 'every 2 seconds', '5 minutes' or '3 hours': how often an entity changes. */
-export function every(seconds: number, t: T, lang: string): string {
-  const n = (value: number) => value.toLocaleString(lang, { maximumFractionDigits: value < 10 ? 1 : 0 });
+export function every(seconds: number, t: T): string {
+  const n = (value: number) => decimals(value, t, value < 10 ? 1 : 0);
   if (seconds < 90) return t("ui.tidy.system.seconds", { n: n(seconds) });
   if (seconds < 90 * 60) return t("ui.tidy.system.minutes", { n: n(seconds / 60) });
   return t("ui.tidy.system.hours", { n: n(seconds / 3600) });

@@ -1,5 +1,24 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.5.0":
+  one: "Une grande remise en état : plus rapide et plus sûr en cas d’urgence, plus honnête sur ce qui a marché, et meilleur dans les maisons différentes des autres."
+  list:
+    - "En cas de fumée, de gaz ou d’eau, le message part tout de suite, même si un appareil de la maison ne répond pas. HouseMind vérifie ensuite que tout a fait ce qu’il fallait."
+    - "Une porte de garage, un portail ou une serrure ne s’ouvre jamais tout seul, même s’il apparaît comme une lampe ou un interrupteur dans Home Assistant. Un four ou une plaque ne s’allume jamais tout seul. Si HouseMind ne sait pas si quelque chose est une lampe ou une porte, il le demande une fois."
+    - "Une lampe qui ne répond pas ne retient plus la lumière dans le reste de la maison."
+    - "Quand l'alarme anti-intrusion sonne, les lampes restent allumées jusqu'à ce qu'elle soit coupée. Et l'alarme ne s'active pas toute seule si HouseMind ne peut pas voir si un habitant est à la maison."
+    - "Seul un administrateur crée une règle pour toute une pièce, maintenant aussi quand tu le demandes par Home Assistant."
+    - "Si quelque chose casse dans une partie, le reste continue. L’administrateur voit ce qui manque."
+    - "Si tu tournes toi-même un thermostat, aussi au mur, ton réglage reste jusqu’à la partie suivante de la journée, ou jusqu’à ce que le mode de la maison change."
+    - "Si tu donnes un autre code à un appareil dans Home Assistant, tout ce que HouseMind en sait suit."
+    - "Si HouseMind ne connaît pas un bouton, l’automatisation qui va avec reste active. HouseMind demande d’abord."
+    - "Si Vesta ne peut pas suivre un mot, comme « pas » ou « plus tard », elle ne fait rien et dit quel mot c’était. Elle comprend maintenant « deux degrés de plus ». Si tu demandes sans IA deux choses dans une phrase, elle te demande de les dire séparément."
+    - "HouseMind marche maintenant bien aussi dans une maison sans téléphones liés, avec un animal, avec du travail de nuit ou avec des lampes derrière des interrupteurs."
+    - "Énergie : la limite de pointe compte vraiment, les prix de demain sont trouvés avec plus d’intégrations, et la pompe à chaleur peut aussi refroidir un peu à l’avance."
+    - "Le nom d’une personne, ou un nom que vous avez donné vous-mêmes, ne va jamais à l’IA."
+    - "Paramètres de la maison et Mes préférences ont un seul bouton Enregistrer. « Enregistré. » ne s’affiche que si c’est vraiment le cas."
+    - "Dans le Journal, tu peux aussi voir ce que quelqu’un d’autre a fait, avec un interrupteur, une app ou une automatisation. Le manuel est maintenant aussi sur le site."
+    - "Après la mise à jour, tu n’as rien à régler de nouveau."
 "0.4.58":
   one: "Un rythme du jour très fort ne met plus tes lampes sur Maximal : le jour, elles reçoivent simplement ton Vif."
   list:

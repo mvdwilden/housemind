@@ -250,6 +250,7 @@ async def test_the_switch_for_public_knowledge_is_always_there(
         await switch.wait_for(timeout=5000)
         assert await switch.locator("input").is_checked()
         await switch.locator("input").uncheck()
+        await page.locator(".sheet [data-save] .primary").click()  # one Bewaren (E5.18)
         await page.wait_for_timeout(800)
         assert await hm.db.get_setting("knowledge_updates") is False
         await browser.close()

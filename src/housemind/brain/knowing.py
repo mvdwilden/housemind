@@ -16,11 +16,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
-import yaml
-
 from housemind.brain.readiness import readiness
-from housemind.brain.talk import normalise
-from housemind.core.model import Entity
+from housemind.brain.talk import kind_words, name_in, normalise
+from housemind.core.model import Area, Entity
+from housemind.knowledge.area_roles import role_words
+from housemind.knowledge.reading import forgiving, read_yaml
 
 if TYPE_CHECKING:
     from housemind.runtime import HouseMind
@@ -43,6 +43,7 @@ class Setting:
     now: str = ""
 
 
+@forgiving
 def load_settings(directories: list[Path]) -> dict[str, Setting]:
     """Where each setting is (knowledge/settings.yaml); a later folder replaces an entry."""
     out: dict[str, Setting] = {}
@@ -50,7 +51,7 @@ def load_settings(directories: list[Path]) -> dict[str, Setting]:
         path = directory / "settings.yaml"
         if not path.is_file():
             continue
-        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        raw = read_yaml(path)
         for key, spec in (raw.get("settings") or {}).items():
             out[str(key)] = Setting(
                 str(key),
@@ -150,7 +151,7 @@ class Knowing:
             return {"text": self._did(lang, user_id)}
         if self._has(t, self._words(lang, "talk.know.energy")):
             return {"text": self._energy(lang, user_id)}
-        area = self._area(t, lang)
+        area = self._area(t, lang, loose=True)
         if self._has(t, self._words(lang, "talk.know.humid")):
             return {"text": self._humidity(area, lang, user_id)}
         if self._has(t, self._words(lang, "talk.know.warm")):
@@ -190,9 +191,12 @@ class Knowing:
     def _device(self, t: str, lang: str) -> str | None:
         """The device the question names: by its name in HA, or by its plain name."""
         candidates = self._candidates()
-        for entity in sorted(candidates, key=lambda e: -len(e.name or "")):
-            if entity.name and len(entity.name) >= 3 and normalise(entity.name) in t:
-                return entity.entity_id
+        by_name = sorted(candidates, key=lambda e: -len(e.name or ""))
+        for tails in ((), kind_words(self.hm.languages, lang)):  # its own name first
+            for entity in by_name:
+                name = normalise(entity.name or "")
+                if len(name) >= 3 and name_in(t, name, kinds=tails):
+                    return entity.entity_id
         best: tuple[int, str] | None = None
         tokens = set(re.findall(r"[\w'’-]+", t))
         for entity in candidates:
@@ -264,13 +268,14 @@ class Knowing:
 
     # -- rooms -----------------------------------------------------------------------------
 
-    def _area(self, t: str, lang: str) -> str | None:
-        """The room the question names: its name in HA (or an alias), or its plain words."""
+    def _area(self, t: str, lang: str, loose: bool = False) -> str | None:
+        """The room the question names: its name in HA (or an alias), or its plain words.
+        ``loose``: also in a longer word, "het keukenraam"."""
         best: tuple[int, str] | None = None
         tokens = set(re.findall(r"[\w'’-]+", t))
         for area in self.hm.model.areas.values():
-            for name in (area.name, *area.aliases):
-                if len(name) >= 2 and normalise(name) in t:
+            for name in self.room_names(area):
+                if name_in(t, normalise(name), room=True, loose=loose) is not None:
                     score = 100 + len(name)
                     if best is None or score > best[0]:
                         best = (score, area.id)
@@ -281,6 +286,32 @@ class Knowing:
                 if best is None or score > best[0]:
                     best = (score, area.id)
         return best[1] if best else None
+
+    def room_names(self, area: Area) -> list[str]:
+        """Its name and aliases, and what its name is short for: "hallway" for the room "Hall",
+        "Badezimmer" for "Bad" – a longer word for just this kind of room."""
+        role = self.hm.area_roles.get(area.id, "")
+        own = [n for n in (area.name, *area.aliases) if n]
+        starts = tuple(normalise(n) for n in own if len(normalise(n)) >= 3)
+        words = role_words(self.hm.languages).get(role, []) if starts else []
+        return [*own, *(w for w in words if w.startswith(starts) and w not in starts)]
+
+    def areas(self, t: str, lang: str, loose: bool = False) -> list[str]:
+        """Every room it names: "in de keuken en de gang"."""
+        found: list[str] = []
+        while (area := self._area(t, lang, loose)) is not None and area not in found:
+            found.append(area)
+            known = self.hm.model.areas[area]
+            names = sorted({normalise(n) for n in self.room_names(known)}, key=len)
+            places = [name_in(t, name, room=True, loose=loose) for name in names]
+            if any(place is not None for place in places):
+                while (place := next((p for p in reversed(places) if p), None)) is not None:
+                    t = f"{t[: place.start()]} {t[place.end() :]}"
+                    places = [name_in(t, name, room=True, loose=loose) for name in names]
+            else:
+                for word in re.findall(r"[\w'’-]+", self.hm.names.room(area, lang).lower()):
+                    t = re.sub(rf"(?<!\w){re.escape(word)}(?!\w)", " ", t)
+        return found
 
     def _where(self, area: str, lang: str) -> str:
         return self.hm.names.where(area, lang) or self.hm.names.room(area, lang)
@@ -331,7 +362,7 @@ class Knowing:
 
     def _someone(self, area: str, lang: str, user_id: str | None) -> str:
         assert self.hm.world is not None
-        snapshot = self.hm.world.snapshot(self.hm.clock.now())
+        snapshot = self.hm.world.look(self.hm.clock.now())
         topic = "know_someone_yes" if snapshot.occupied(area) else "know_someone_no"
         return self._say(lang, topic, user_id, where=self._where(area, lang))
 
@@ -346,7 +377,7 @@ class Knowing:
             for area in hm.model.areas:
                 if user_id in (hm._people_in(area) or set()):
                     return self._say(lang, "know_me_here", user_id, where=self._where(area, lang))
-        snapshot = hm.world.snapshot(hm.clock.now())
+        snapshot = hm.world.look(hm.clock.now())
         rooms = sorted(
             a for a, o in snapshot.occupancy.items() if o.occupied and hm.world.indoors(a)
         )
@@ -361,9 +392,12 @@ class Knowing:
     def _home(self, lang: str, user_id: str | None) -> str:
         """Who is home: only how many – she speaks aloud, so never names (18.3)."""
         assert self.hm.world is not None
-        count = self.hm.world.snapshot(self.hm.clock.now()).residents_home
+        count, more = self.hm.world.people_shown(self.hm.clock.now())
         if not count:
             return self._say(lang, "know_home_none", user_id)
+        if more:  # no phone says it, or the sensors see more people than phones (E3.31)
+            key = "know_home_someone" if count == 1 else "know_home_least"
+            return self._say(lang, key, user_id, count=count)
         if count == 1:
             return self._say(lang, "know_home_one", user_id)
         return self._say(lang, "know_home_count", user_id, count=count)

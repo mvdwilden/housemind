@@ -24,7 +24,7 @@
   import { groupTree, type GroupTree } from "../lib/grouptree";
   import type { DeviceRow } from "../lib/types";
   import type { T } from "../lib/ui";
-  import { onDestroy, type Snippet } from "svelte";
+  import { onDestroy, untrack, type Snippet } from "svelte";
 
   interface Props {
     devices: DeviceRow[] | undefined;
@@ -33,7 +33,7 @@
     name?: string; // Vesta's name, for the column with what she calls each device (E10.7)
     excluded: string[];
     t: T;
-    onexclude: (ids: string[]) => void;
+    onexclude: (id: string, on: boolean, kept: (ok: boolean) => void) => void; // one tick (audit P2-43)
     onwhynot: (id: string) => void;
     why: Record<string, string>;
     onlevels?: (message: Record<string, unknown>) => void; // Standen voor lampen (E5.11)
@@ -136,12 +136,23 @@
     return key;
   }
 
-  function toggle(device: DeviceRow): void {
-    const now = new Set((devices ?? []).filter((d) => d.excluded).map((d) => d.id));
-    if (now.has(device.id)) now.delete(device.id);
-    else now.add(device.id);
-    onexclude([...now]);
+  // The tick as you just set it, until the list says the same; not kept: back as it was. Each
+  // tick goes on its own: a whole list from before the last tick would undo that one.
+  let ticks = $state<Record<string, boolean>>({});
+  const without = (id: string) => Object.fromEntries(Object.entries(ticks).filter(([key]) => key !== id));
+  function toggle(device: DeviceRow, tick: HTMLInputElement): void {
+    const on = tick.checked;
+    ticks = { ...ticks, [device.id]: on };
+    onexclude(device.id, on, (ok) => {
+      if (ok) return;
+      ticks = without(device.id);
+      tick.checked = !on; // also when it did not even go out: then nothing changed to draw again
+    });
   }
+  $effect(() => {
+    const now = devices ?? [];
+    untrack(() => now.forEach((d) => { if (ticks[d.id] === d.excluded) ticks = without(d.id); }));
+  });
 </script>
 
 {#snippet row(device: DeviceRow)}
@@ -169,7 +180,7 @@
       {#if isAdmin && device.levels?.edit}<button class="levels" onclick={() => (levelsOf = device.id)}>{device.levels.can === "onoff" ? t("ui.stands.adjust") : t("ui.stands.button")}</button>{/if}
       {#if device.controls}<button aria-expanded={asked === device.id} onclick={() => { asked = asked === device.id ? null : device.id; if (asked) onwhynot(device.id); }}>{t("ui.why_not")}</button>{/if}
       {#if isAdmin && device.controls}
-        <label class="toggle"><input type="checkbox" checked={device.excluded} onchange={() => toggle(device)} /> {t("ui.devices.leave_alone")}</label>
+        <label class="toggle"><input type="checkbox" checked={ticks[device.id] ?? device.excluded} onchange={(e) => toggle(device, e.currentTarget)} /> {t("ui.devices.leave_alone")}</label>
       {/if}
     </div>
     {#if asked === device.id}<p class="why" role="status">{why[device.id] ?? "…"}</p>{/if}
@@ -184,7 +195,7 @@
   {#if v}
     <span class="chips">
       {#each ["home", "sleep", "away"] as const as moment (moment)}
-        <span class="chip">{t(`ui.temps.${moment}`)} <b>{degrees(v[moment].value, lang)}</b></span>
+        <span class="chip">{t(`ui.temps.${moment}`)} <b>{degrees(v[moment].value, t)}</b></span>
       {/each}
     </span>
     {#if tv.own}<span><span class="tag own">{t("ui.temps.from.own")}</span></span>{/if}
@@ -285,7 +296,7 @@
 
 {#if tempsDevice?.temps}
   <Sheet title={t("ui.temps.title", { room: tempsDevice.temps.room })} closeLabel={t("ui.close")} onclose={() => (tempsOf = null)} {brief} {foot}>
-    {#key tempsDevice.id}<RoomTemperatures temps={tempsDevice.temps} {lang} {t} onsend={ontemps} onclose={() => (tempsOf = null)} />{/key}
+    {#key tempsDevice.id}<RoomTemperatures temps={tempsDevice.temps} {t} onsend={ontemps} onclose={() => (tempsOf = null)} />{/key}
   </Sheet>
 {/if}
 

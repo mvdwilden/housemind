@@ -13,11 +13,11 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
-from housemind.brain.rain import RAIN
 from housemind.core import degrees
 from housemind.core.degrees import CELSIUS
 from housemind.core.model import HouseModel, State
 from housemind.knowledge.area_roles import SLEEPING_ROLES
+from housemind.world.weather import RAIN
 
 Text = Callable[..., str]
 PARTS = ("weather", "agenda", "energy")
@@ -128,10 +128,11 @@ def findings(
     occupied: set[str],
     openings: set[str] | None = None,
     not_lamps: set[str] | frozenset[str] = frozenset(),
+    is_lamp: Callable[[str], bool] = lambda entity_id: entity_id.startswith("light."),
 ) -> list[tuple[str, str]]:
     """What is still open or on: doors and windows, locks, the garage door, and lights in
-    empty rooms that are not bedrooms – not a device's status light (E3.18). As (kind, device
-    name)."""
+    empty rooms that are not bedrooms – also one behind a switch (E5.33), not a device's status
+    light (E3.18). As (kind, device name)."""
     found: list[tuple[str, str]] = []
     lit: set[str] = set()
     for entity in sorted(model.entities.values(), key=lambda e: e.name or e.entity_id):
@@ -147,7 +148,9 @@ def findings(
         elif entity.domain == "cover" and entity.device_class in GARAGE_COVERS:
             if state.state in ("open", "opening"):
                 found.append(("open", name))
-        elif entity.domain == "light" and state.state == "on" and entity.entity_id not in not_lamps:
+        elif (
+            state.state == "on" and entity.entity_id not in not_lamps and is_lamp(entity.entity_id)
+        ):
             # A lamp by the group that steers it, once; nothing left alone (E3.29).
             unit = model.unit(entity.entity_id)
             if unit is None or unit in lit:

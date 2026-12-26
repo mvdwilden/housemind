@@ -8,8 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import yaml
-
+from housemind.knowledge.reading import forgiving, read_yaml
 from housemind.knowledge.words import plain
 
 
@@ -43,6 +42,7 @@ class NamingWords:
         return found.pop() if len(found) == 1 else None
 
 
+@forgiving
 def load_naming_words(directories: Iterable[Path]) -> NamingWords:
     """The words of every knowledge folder together (a house may add its own)."""
     words = NamingWords()
@@ -50,7 +50,7 @@ def load_naming_words(directories: Iterable[Path]) -> NamingWords:
         path = directory / "naming.yaml"
         if not path.is_file():
             continue
-        raw: dict[str, Any] = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        raw: dict[str, Any] = read_yaml(path)
         words.not_short |= {str(w).lower() for w in raw.get("not_short") or ()}
         words.units |= {str(w).lower() for w in raw.get("units") or ()}
         words.energy |= {plain(str(w)) for w in raw.get("energy") or ()}

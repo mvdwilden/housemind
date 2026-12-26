@@ -1,6 +1,8 @@
 # The Home Assistant versions this HouseMind version was tested with, by year.month
 # (E13.16). The release check fills this list (tests/test_real_ha.py against the real
 # Home Assistant containers); a knowledge update can add a newer version without a new App.
+# A month between two tested ones (2026.5 up to 2026.9) was not run by itself; it counts as
+# tested because the one before and the one after both passed.
 # Older than "oldest" is not supported: the App's config.yaml asks for the same lowest version.
 schema: 1
 oldest: "2026.4"

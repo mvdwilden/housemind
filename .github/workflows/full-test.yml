@@ -1,16 +1,17 @@
 name: Full test
 
 # Phase 4 of the design (H12.1, H12.3): the long tests that do not run on every change.
-# Weekly, before every release tag, and by hand. Release check items 2–4 (E13.16, E16.1, E18.4).
+# Weekly, by hand, and before every release: release.yml calls it and waits (audit P2-41; it ran
+# beside the release, so a red test held nothing back). Release check items 2–4 (E13.16, E16.1,
+# E18.4).
 on:
   schedule:
     - cron: "17 3 * * 1"
-  push:
-    tags: ["v*"]
+  workflow_call: # from release.yml
   workflow_dispatch:
     inputs:
       part:
-        description: "Which part (by hand only; on schedule and tags always all)"
+        description: "Which part (by hand only; else always all)"
         type: choice
         options: [all, year, speed, real-ha]
         default: all
@@ -20,7 +21,7 @@ permissions:
 
 jobs:
   year:
-    name: A year in the time machine (E16.2, E17.2)
+    name: A year in the time machine, and the energy plan (E16.2, E17.2, E17.14)
     if: github.event_name != 'workflow_dispatch' || contains(fromJSON('["all","year"]'), inputs.part)
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -28,7 +29,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
       - run: uv sync --locked
-      - run: uv run pytest -m slow -s tests/test_year.py
+      - run: uv run pytest -m slow -s tests/test_year.py tests/test_release_r2.py
 
   speed:
     name: Speed like a Raspberry Pi 4 (E16.1, B-40)
@@ -38,12 +39,18 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: tools/pi_like.sh tests/test_speed.py
+      # A big house: what a change takes in HouseMind itself, without the limits of a Raspberry Pi.
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - run: uv sync --locked
+      - run: uv run pytest -m slow -s tests/test_speed_big_house.py
 
   real-ha:
     name: Real Home Assistant ${{ matrix.tag }} (E13.16)
     if: github.event_name != 'workflow_dispatch' || contains(fromJSON('["all","real-ha"]'), inputs.part)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # The coming version of Home Assistant can be broken by itself: that holds no release back.
+    continue-on-error: ${{ matrix.tag == 'beta' && github.event_name == 'push' }}
     strategy:
       fail-fast: false
       matrix:

@@ -38,6 +38,7 @@
   import { listChoice } from "../lib/device.svelte";
   import { filtered, type Chosen, type FilterDef } from "../lib/filters";
   import { pageOf, ROWS } from "../lib/lists";
+  import { decimals } from "../lib/numbers";
   import { openBeside } from "../lib/openha";
   import { checkedAfter, every, keepLine, size, tidyLines, tidyTitle, unusedLine } from "../lib/tidy";
   import { openTidyTab, systemWrong, TIDY_TABS, tidyCount, type TidyTab } from "../lib/tidytabs";
@@ -135,7 +136,7 @@
   // The system (B-241) and the last update (B-242).
   const percent = (share: number) => share.toLocaleString(lang, { style: "percent", maximumFractionDigits: 0 });
   // Home Assistant's own words for a size ("40.7 GB"), with the number in the reader's way.
-  const local = (text: string) => text.replace(/^[0-9]+(\.[0-9]+)?/, (n) => Number(n).toLocaleString(lang, { maximumFractionDigits: 1 }));
+  const local = (text: string) => text.replace(/^[0-9]+(\.[0-9]+)?/, (n) => decimals(Number(n), t));
   // What was updated: Home Assistant, its system or Supervisor in the reader's words, the rest
   // by Home Assistant's own name (E14.10).
   const thing = (th: TidyThing) => (th.part ? t(`ui.tidy.update.part.${th.part}`) : th.name);
@@ -151,7 +152,7 @@
     return h.looked ? t("ui.tidy.update.was.well") : t("ui.tidy.update.was.unknown");
   }
   function busiest(list: NonNullable<NonNullable<TidyView["system"]>["database"]["busiest"]>): string {
-    const names = list.map((b) => t("ui.tidy.system.db_every", { name: b.name, time: every(b.every, t, lang) }));
+    const names = list.map((b) => t("ui.tidy.system.db_every", { name: b.name, time: every(b.every, t) }));
     return t("ui.tidy.system.db_busiest", { list: new Intl.ListFormat(lang, { type: "conjunction" }).format(names) });
   }
   const date = (iso: string) => new Date(iso).toLocaleDateString(lang, { dateStyle: "medium" });
@@ -218,13 +219,13 @@
         {#if wrong.database}
         <article class="tile">
           <p class="label">{t("ui.tidy.system.database")}</p>
-          <p class="value">{sys.database.bytes !== undefined ? size(sys.database.bytes, lang) : t("ui.tidy.system.unknown")}</p>
+          <p class="value">{sys.database.bytes !== undefined ? size(sys.database.bytes, lang, t) : t("ui.tidy.system.unknown")}</p>
           {#if sys.database.state === "unknown"}
             <p class="line">{t("ui.tidy.system.db_unknown")}</p>
           {:else}
             <p class="line">
               {#if sys.database.growth === null || sys.database.growth === undefined}{t("ui.tidy.system.db_growth_later")}
-              {:else}{t(sys.database.state === "grows" ? "ui.tidy.system.db_grows" : "ui.tidy.system.db_growth", { size: size(Math.max(0, sys.database.growth), lang) })}{/if}
+              {:else}{t(sys.database.state === "grows" ? "ui.tidy.system.db_grows" : "ui.tidy.system.db_growth", { size: size(Math.max(0, sys.database.growth), lang, t) })}{/if}
             </p>
             {#if sys.database.busiest?.length}<p class="muted">{busiest(sys.database.busiest)}</p>{/if}
           {/if}
@@ -243,7 +244,7 @@
             <p class="line">{sys.disk.room > 0 ? t("ui.tidy.system.disk_room", { count: sys.disk.room }, sys.disk.room) : t("ui.tidy.system.disk_room_none")}</p>
           {/if}
           <p class="line">{t(sys.disk.state === "ok" && sys.disk.room !== undefined ? "ui.tidy.system.disk_ok_room" : `ui.tidy.system.disk_${sys.disk.state}`)}</p>
-          {#if sys.disk.looseBytes}<p class="muted">{t("ui.tidy.system.disk_loose", { size: size(sys.disk.looseBytes, lang) })}</p>{/if}
+          {#if sys.disk.looseBytes}<p class="muted">{t("ui.tidy.system.disk_loose", { size: size(sys.disk.looseBytes, lang, t) })}</p>{/if}
           <div class="actions"><button type="button" onclick={() => openBeside("/config/storage")}>{t("ui.tidy.system.open")}</button></div>
         </article>
         {/if}
@@ -263,13 +264,13 @@
       {#if sys.loose.length}
         <!-- Old loose backups Home Assistant does not clear itself (E14.9); HouseMind never deletes. -->
         <article class="card">
-          <p class="title">{t("ui.tidy.system.loose_title", { count: sys.loose.length, size: size(sys.loose.reduce((n, b) => n + b.size, 0), lang) }, sys.loose.length)}</p>
+          <p class="title">{t("ui.tidy.system.loose_title", { count: sys.loose.length, size: size(sys.loose.reduce((n, b) => n + b.size, 0), lang, t) }, sys.loose.length)}</p>
           <p class="line">{t("ui.tidy.system.loose_text")}</p>
           <details>
             <summary>{t("ui.tidy.system.loose_which")}</summary>
             <ul>
               {#each sys.loose as b (b.id)}
-                <li>{b.name} · {new Date(b.date).toLocaleDateString(lang, { dateStyle: "medium" })} · {size(b.size, lang)}</li>
+                <li>{b.name} · {new Date(b.date).toLocaleDateString(lang, { dateStyle: "medium" })} · {size(b.size, lang, t)}</li>
               {/each}
             </ul>
           </details>
@@ -459,6 +460,7 @@
             <p class="line">{t("ui.tidy.coming.none")}</p>
           {/if}
           {#if co.unread.length}<p class="muted">{t("ui.tidy.coming.unread", { list: co.unread.join(", ") })}</p>{/if}
+          {#if co.older?.length}<p class="muted">{t("ui.tidy.coming.older", { list: co.older.join(" – ") })}</p>{/if}
           <p class="muted">{t("ui.tidy.coming.how")}</p>
         </article>
         {#each co.changes as c (c.version + c.title)}

@@ -18,9 +18,9 @@ def test_text_resolves_language_and_plurals() -> None:
     languages = load_languages(KNOWLEDGE / "languages")
     assert languages.text("nl", "orb.calm") == "Alles rustig"
     assert languages.text("nl-BE", "orb.calm") == "Alles rustig"
-    assert languages.text("nl", "ui.people_home", count=1) == "1 persoon thuis"
-    assert languages.text("nl", "ui.people_home", count=2) == "2 mensen thuis"
-    assert languages.text("en", "ui.people_home", count=3) == "3 people home"
+    assert languages.text("nl", "status.people_home", count=1) == "1 persoon thuis"
+    assert languages.text("nl", "status.people_home", count=2) == "2 mensen thuis"
+    assert languages.text("en", "status.people_home", count=3) == "3 people home"
 
 
 def test_missing_text_falls_back_to_english(tmp_path: Path) -> None:

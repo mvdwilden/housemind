@@ -17,13 +17,15 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from housemind.brain import parts as part_list
 from housemind.brain.filters import part_of
 from housemind.brain.levels import ALWAYS_ON
+from housemind.brain.undo import before_from, may_undo
 from housemind.energy.money import sign as money_sign
 from housemind.ha.integration import FOREVER
 from housemind.knowledge.catalog import Step
 from housemind.memory.database import LOGBOOK_DAYS
-from housemind.runtime import DOMAINS, HouseMind
+from housemind.runtime import HouseMind
 from housemind.safety.gate import KEPT_AS_SET, ActionRequest, Check, Decision, Layer, Outcome
 from housemind.server.views import (
     Viewer,
@@ -162,7 +164,7 @@ async def _naming_items(hm: HouseMind, lang: str, since: str, end: str) -> list[
                     "id": f"{what}-{row['id']}",
                     "back": what == "back",
                     "text": hm.languages.text(lang, key, count=int(row["n"]), who=who),
-                    **_when(hm, datetime.fromisoformat(str(row["moment"]))),
+                    **when_of(hm, datetime.fromisoformat(str(row["moment"]))),
                 }
             )
     return out
@@ -174,7 +176,7 @@ def _pause_item(hm: HouseMind, lang: str, row: Any) -> dict[str, Any]:
     t = hm.languages.text
     who = str(row["display_name"] or t(lang, "pause.log.someone"))
     domain = str(row["part"]).partition(".")[2]
-    part = next((k for k, ds in DOMAINS.items() if domain in ds), None)
+    part = next((k for k in part_list.ALL if domain in part_list.pause_keys(k)), None)
     what = t(lang, f"ui.domain.{part}") if part else t(lang, "pause.log.house")
     if row["state"] == "on":
         text = t(lang, "pause.log.resumed", what=what, who=who)
@@ -183,14 +185,14 @@ def _pause_item(hm: HouseMind, lang: str, row: Any) -> dict[str, Any]:
         if until.year >= FOREVER.year:
             text = t(lang, "pause.log.open", what=what, who=who)
         else:
-            text = t(lang, "pause.log.until", what=what, who=who, at=_when(hm, until)["at"])
+            text = t(lang, "pause.log.until", what=what, who=who, at=when_of(hm, until)["at"])
     return {
         "type": "part",
         "id": int(row["id"]),
         "part": "pause",
         "off": row["state"] != "on",
         "text": text,
-        **_when(hm, datetime.fromisoformat(str(row["at"]))),
+        **when_of(hm, datetime.fromisoformat(str(row["at"]))),
     }
 
 
@@ -250,7 +252,35 @@ async def _asked_and_answered(
     return found
 
 
-def _when(hm: HouseMind, at: datetime) -> dict[str, str]:
+async def _testers(hm: HouseMind, lang: str) -> dict[int, tuple[datetime, str]]:
+    """Per test of Test het huis when it began and which administrator started it (E17.9)."""
+    rows = await hm.db.fetchall(
+        "SELECT t.id, t.started, p.display_name FROM tests t "
+        "LEFT JOIN people p ON p.user_id = t.user_id"
+    )
+    someone = hm.languages.text(lang, "ui.parts.someone")
+    return {
+        int(r["id"]): (datetime.fromisoformat(str(r["started"])), str(r["display_name"] or someone))
+        for r in rows
+    }
+
+
+def _tested(
+    hm: HouseMind, lang: str, decision: Decision, testers: dict[int, tuple[datetime, str]]
+) -> str | None:
+    """ "Test, gestart door Anna." for what was done, or put back, in a test (E17.9) – also what
+    HouseMind did in it by its everyday rules, at Loop zelf rond. None for everything else, and
+    for a stand tried on a lamp: that sentence says it already (E5.17)."""
+    facts = decision.request.facts
+    if not facts.get("test") or facts.get("tried"):
+        return None
+    started, who = testers.get(int(facts["test"]), (None, ""))
+    if started is None or decision.at < started:  # its number was another test's, before 0.4.59
+        who = hm.languages.text(lang, "ui.parts.someone")
+    return hm.languages.text(lang, "ui.logbook.tested", who=who)
+
+
+def when_of(hm: HouseMind, at: datetime) -> dict[str, str]:
     local = _local(hm, at)
     return {"when": at.isoformat(), "day": local.date().isoformat(), "at": local.strftime("%H:%M")}
 
@@ -285,6 +315,7 @@ async def logbook(
     )
     stored = []
     row_of: dict[int, int] = {}
+    trace_of: dict[int, str] = {}
     for row in rows:
         try:
             decision = decision_from_row(row)
@@ -297,6 +328,7 @@ async def logbook(
         ):
             continue  # a lamp that stays on or off as it is set is no news (E5.31)
         row_of[id(decision)] = int(row["id"])
+        trace_of[id(decision)] = row["trace"]
         stored.append(decision)
     most = DONE.get(level, 50)
     if not recent:
@@ -308,29 +340,32 @@ async def logbook(
     remembered = hm.recent
     roles = hm.gate.state.roles if hm.gate is not None else {}
     answered_q = await _asked_and_answered(hm, since, end, [d for d, _ in done])
+    testers = await _testers(hm, lang)
     for decision, devices in done:
         if id(decision) in answered_q.after:
             continue  # done after a yes: one line with the question (QA 3, schermen 9)
         item = _thought(hm, lang, max(level, 2), decision, devices, now)
         row_id = row_of.get(id(decision))
         record = remembered.get(row_id) if row_id is not None else None
-        item.update(_when(hm, decision.at))
+        item.update(when_of(hm, decision.at))
         item["type"] = "done"
         item["id"] = row_id
         # For Filter: the part, as in Apparaten en entiteiten (E11.36).
         item["part"] = part_of(decision.request.entity_id, roles)
-        item["undo"] = bool(
-            record
-            and record.decision.executed
-            and not record.undone
-            and record.previous is not None
-            and decision.request.layer not in (Layer.EMERGENCY, Layer.PERSON_ANSWER)
-        )
+        if record is not None:
+            was, undone = record.previous, record.undone
+        else:  # longer ago than the brain remembers, or from before a restart (E4.22)
+            trace = json.loads(trace_of.get(id(decision)) or "{}")
+            was = before_from(trace.get("was"), decision.request.entity_id, decision.at)
+            undone = bool(trace.get("undone"))
+        item["undo"] = row_id is not None and may_undo(decision, was, undone, now)
+        if (tested := _tested(hm, lang, decision, testers)) is not None:
+            item["test"] = tested
         answered = answered_q.answers.get(id(decision))
         if answered is not None:
             # The question, the answer and what came of it in one line: "jij zei ja om 09:14".
             yes, at, then = answered
-            when_ = _when(hm, at)["at"]
+            when_ = when_of(hm, at)["at"]
             item["answered"] = hm.languages.text(
                 lang, "ui.logbook.answered_yes" if yes else "ui.logbook.answered_no", at=when_
             )
@@ -359,7 +394,7 @@ async def logbook(
         notice = notice_item(hm, lang, dict(row), viewer.is_admin, user_id, full=True)
         if notice is None:
             continue
-        notice.update(_when(hm, datetime.fromisoformat(row["at"])))
+        notice.update(when_of(hm, datetime.fromisoformat(row["at"])))
         notice["type"] = "notice"
         notice["open"] = row["resolved_at"] is None
         items.append(notice)
@@ -392,7 +427,7 @@ async def logbook(
                 "answer": str(talk["answer"]),
                 # Where it was said: through Assist, a voice satellite or a wall tablet.
                 "via": "" if channel == "app" else where.replace(" ()", "").strip(),
-                **_when(hm, datetime.fromisoformat(talk["at"])),
+                **when_of(hm, datetime.fromisoformat(talk["at"])),
             }
         )
 
@@ -418,7 +453,7 @@ async def logbook(
                     "ok": bool(row["ok"]),
                     "cost": round(float(row["cost"]), 5),
                     "currency": money_sign(hm.config.currency if hm.config else "EUR"),
-                    **_when(hm, datetime.fromisoformat(str(row["at"]))),
+                    **when_of(hm, datetime.fromisoformat(str(row["at"]))),
                 }
             )
 
@@ -435,7 +470,7 @@ async def logbook(
                 "id": int(row["id"]),
                 "state": alarm_kind(str(row["state"])),
                 "text": alarm_text(hm, lang, dict(row)),
-                **_when(hm, datetime.fromisoformat(str(row["at"]))),
+                **when_of(hm, datetime.fromisoformat(str(row["at"]))),
             }
         )
 
@@ -461,7 +496,7 @@ async def logbook(
                 "part": str(row["part"]),
                 "off": row["state"] == "off",
                 "text": t(lang, key, part=part, who=who),
-                **_when(hm, datetime.fromisoformat(str(row["at"]))),
+                **when_of(hm, datetime.fromisoformat(str(row["at"]))),
             }
         )
 
@@ -492,7 +527,7 @@ async def logbook(
                 "kind": kind,
                 "title": t(lang, f"ui.logbook.said.{kind}", room=room),
                 "text": str(row["text"]),
-                **_when(hm, at),
+                **when_of(hm, at),
             }
         )
 
@@ -500,7 +535,7 @@ async def logbook(
     # morning, it is that line instead – once, not twice.
     briefing = await morning_card(hm, viewer, lang) if until is None and not said_today else None
     if briefing:  # shown this morning, so it is the newest thing until something happens
-        items.append({"type": "briefing", "text": briefing, **_when(hm, now)})
+        items.append({"type": "briefing", "text": briefing, **when_of(hm, now)})
     report = await hm.db.fetchone(
         "SELECT * FROM reports WHERE at < ? ORDER BY week DESC LIMIT 1", (end,)
     )
@@ -514,7 +549,7 @@ async def logbook(
                 "week": str(report["week"]),
                 "lines": lines,
                 "ai": by_ai,  # in the AI's words; the numbers are the core's (E12.14)
-                **_when(hm, at),
+                **when_of(hm, at),
             }
         )
 

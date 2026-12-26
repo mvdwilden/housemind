@@ -7,12 +7,14 @@ through the gate as a 'Do it' of the test layer, and puts it back as it was afte
 (B-390, B-444). While that minute runs, the everyday rules keep off those devices (B-445); what
 goes back is kept in the database, so a restart still puts it back (B-394). Loop zelf rond: a
 part of a room on Autonomous with the real sensors (the testkwartier). A test counts for
-nothing."""
+nothing. What is left of a test that is over – which administrator, when – stays as long as the
+Logboek does, for its lines there (E17.9)."""
 
 from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
@@ -41,8 +43,8 @@ from housemind.brain.pretend import (
     implied,
     room_of,
 )
-from housemind.brain.skills import quiet_copy
-from housemind.brain.undo import inverse
+from housemind.brain.skills import acts_as, quiet_copy
+from housemind.brain.undo import Asked, as_left, ask_too, dump_way, read_way, way_back
 from housemind.core.model import Source, State, StateChange, daypart
 from housemind.knowledge.matcher import recognise
 from housemind.parts import Part
@@ -68,6 +70,8 @@ if TYPE_CHECKING:
     from housemind.world.world import World, WorldState
 
 HAPPENED = 12  # lines under 'Wat er net gebeurde'
+_LOGGER = logging.getLogger(__name__)
+
 TRY_S = 60.0  # Doe het echt goes back after a minute (E17.5)
 HOLD_S = 60.0  # the Standen window says it is still open every 20 s (E5.17)
 PLAYS_SHOWN = 3  # the last plays of a room in the panel
@@ -75,6 +79,10 @@ QUARTER_MINUTES = (5, 15, 60)  # a testkwartier, standard 15 minutes (E17.8, B-3
 QUARTER_DEFAULT = 15
 # The parts that may be tried for real, and their devices (E17.11): the rest only Doe alsof.
 TESTABLE = {"lighting": ("light",), "covers": ("cover",), "climate": ("climate",), "air": ("fan",)}
+# After a restart of the whole computer a device can take a while to be there again: what a test
+# did to it goes back as soon as it is, for this long (E17.12).
+BACK_WAIT = timedelta(minutes=15)
+BACK_AGAIN_S = 15.0
 
 
 @dataclass(slots=True)
@@ -87,9 +95,10 @@ class Try:
     text: str
     started: datetime
     until: datetime
-    back: ActionRequest
+    was: State  # before the test
+    asked: Asked  # what the test asked of it
+    skill: str | None
     members: frozenset[str]  # the lamps of a group: a hand on one of them counts too
-    done_state: str  # what HouseMind set: after a restart, only that goes back
     kept: bool = False
     touched: bool = False  # a person changed it since: it stays as that person left it
     over: bool = False
@@ -119,8 +128,8 @@ class Quarter:
     area_id: str
     part: str
     until: datetime
-    changed: dict[str, ActionRequest]  # per device the way back to before the test
-    done: dict[str, str]  # per device what the test left it in (a restart, B-394)
+    # Per device how it was before the test, what the test asked of it since, and the skill.
+    changed: dict[str, tuple[State, Asked, str | None]]
     touched: set[str]  # a person changed it since: it stays as that person left it
     over: bool = False
 
@@ -241,9 +250,7 @@ class TestingPart(Part):
         out["happened"] = self._test_happened(lang, area_id)
         out["plays"] = self._test_plays(lang, area_id)
         out["quarter"] = self._test_quarter_view(lang, area_id)
-        out["anyRunning"] = any(not t.over for t in self._tries.values()) or any(
-            not q.over for q in self._quarters.values()
-        )
+        out["anyRunning"] = self.testing()
         if self._hm.status.emergency in ALARMS:
             out["blocked"] = t(lang, "test.alarm")  # the emergency reactions rule (E17.12)
             return out
@@ -252,6 +259,12 @@ class TestingPart(Part):
         if not out["lines"]:
             out["nothing"] = t(lang, "test.pretend.nothing" if chosen else "ui.simulate.nothing")
         return out
+
+    def testing(self) -> bool:
+        """Something is being tried in a room right now (E17.5)."""
+        return any(not t.over for t in self._tries.values()) or any(
+            not q.over for q in self._quarters.values()
+        )
 
     def _test_plays(self, lang: str, area_id: str) -> list[dict[str, Any]]:
         """Doe het echt in this room (E17.5): running, or over in the last ten minutes – per
@@ -583,20 +596,29 @@ class TestingPart(Part):
         twin = quiet_copy(self.skills, self.learning)
         return twin.evaluate(picture, states, rooms=[area_id])
 
-    def _test_way_back(self, request: ActionRequest) -> ActionRequest | None:
-        """How it goes back: None when it cannot – then there is no Probeer nu (E17.12)."""
-        assert self.world is not None
+    def _test_way_back(self, request: ActionRequest) -> bool:
+        """Whether it can go back to how it is now: when not, a test leaves it alone (E17.12).
+        Also not when how it is now is something HouseMind may never set, such as a preset or a
+        temperature outside the catalogue: it would stay as the test left it."""
+        assert self.world is not None and self.gate is not None
         previous = self.world.states.get(request.entity_id)
-        if previous is None:
-            return None
-        return inverse(request, previous, self.clock.now(), None)
+        entity = self.model.entities.get(request.entity_id)
+        if previous is None or entity is None:
+            return False
+        steps = way_back(previous, {request.action: dict(request.data)}, self.clock.now())
+        kind = recognise(self.catalog, entity, self.gate.state.roles.get(entity.entity_id)).kind
+        for step in steps:
+            allowed = kind.allowed(step.action) if kind is not None else None
+            if allowed is None or allowed.accepts(step.data) is not None:
+                return False
+        return bool(steps)
 
     def _test_can_try(self, request: ActionRequest) -> bool:
         """For real only where it may go and can come back: the gate lets a test through
         (Vrij or Voorzichtig, nothing else steers it, no house rule against it, not off or
         paused) and there is a way back (E17.12)."""
         assert self.gate is not None
-        if self._test_way_back(request) is None:
+        if not self._test_way_back(request):
             return False
         asked = replace(request, layer=Layer.TEST, created_at=self.clock.now())
         return self.gate.evaluate(asked).outcome is Outcome.EXECUTED
@@ -604,7 +626,7 @@ class TestingPart(Part):
     def _test_why_not(self, lang: str, request: ActionRequest) -> str:
         """Why Doe het echt leaves this line: no way back, or what the gate says to a test."""
         assert self.gate is not None and self.explainer is not None
-        if self._test_way_back(request) is None:
+        if not self._test_way_back(request):
             return self.languages.text(lang, "test.try.no_way_back")
         asked = replace(request, layer=Layer.TEST, created_at=self.clock.now())
         return self.explainer.why_not(self.gate.evaluate(asked), lang)
@@ -634,6 +656,13 @@ class TestingPart(Part):
         self._plays[play.id] = play
         for request in requests:
             icon = self._test_icon(request)
+            before = next((x for x in play.tries if x.entity_id == request.entity_id), None)
+            if before is not None:
+                # The same device again: two reasons to close a curtain, or an alarm's lamp that
+                # is white first and then red. One line, and one way back – to before the test.
+                await self._test_again(lang, before, request, user_id)
+                play.icons[before.id] = icon
+                continue
             test_id: int | None = None
             if not self._test_can_try(request):
                 said: str | None = self._test_why_not(lang, request)
@@ -705,11 +734,11 @@ class TestingPart(Part):
         database with its way back first, so a restart still puts it back (B-394)."""
         assert self.gate is not None and self.world is not None and self.explainer is not None
         t = self.languages.text
-        back = self._test_way_back(request)
         previous = self.world.states.get(request.entity_id)
-        if back is None or previous is None:
+        if previous is None or not self._test_way_back(request):
             return None, t(lang, "test.try.no_way_back")
         now = self.clock.now()
+        asked: Asked = {request.action: dict(request.data)}
         test_id = await self.db.execute_insert(
             "INSERT INTO tests(kind, area_id, entity_id, user_id, started, until, back)"
             " VALUES(?,?,?,?,?,?,?)",
@@ -720,21 +749,17 @@ class TestingPart(Part):
                 user_id,
                 now.isoformat(),
                 until.isoformat(),
-                json.dumps({"action": back.action, "data": back.data, "done": ""}),
+                json.dumps(dump_way(previous, asked)),
             ),
         )
         facts = {**request.facts, "test": test_id}
-        asked = replace(request, layer=Layer.TEST, created_at=now, user_id=user_id, facts=facts)
-        decision = await self.gate.submit(asked)
+        decision = await self.gate.submit(
+            replace(request, layer=Layer.TEST, created_at=now, user_id=user_id, facts=facts)
+        )
         await self._record(decision, previous)
         if not decision.executed:
             await self.db.execute("DELETE FROM tests WHERE id = ?", (test_id,))
             return None, self.explainer.why_not(decision, lang)
-        done = _desired_state(request)
-        await self.db.execute(
-            "UPDATE tests SET back = ? WHERE id = ?",
-            (json.dumps({"action": back.action, "data": back.data, "done": done}), test_id),
-        )
         self._tries[test_id] = Try(
             test_id,
             area_id,
@@ -742,15 +767,34 @@ class TestingPart(Part):
             self.explainer.wanted(lang, decision),
             now,
             until,
-            replace(back, layer=Layer.TEST, skill=request.skill, area_id=area_id),
+            previous,
+            asked,
+            request.skill,
             frozenset(self.model.groups.get(request.entity_id, ())),
-            done,
         )
         # In the network the line flows to the room and the device, as for real work (E17.5).
         self._hm.status.thoughts.append(decision)
         del self._hm.status.thoughts[:-100]
         self._beside(self._test_back_later(test_id), "test-back")
         return test_id, None
+
+    async def _test_again(
+        self, lang: str, trial: Try, request: ActionRequest, user_id: str | None
+    ) -> None:
+        """Something more for a device that this Doe het echt already changed."""
+        assert self.gate is not None and self.world is not None and self.explainer is not None
+        if trial.asked.get(request.action) == request.data:
+            return
+        facts = {**request.facts, "test": trial.id}
+        now, previous = self.clock.now(), self.world.states.get(trial.entity_id)
+        decision = await self.gate.submit(
+            replace(request, layer=Layer.TEST, created_at=now, user_id=user_id, facts=facts)
+        )
+        await self._record(decision, previous)
+        if decision.executed:
+            ask_too(trial.asked, request.action, request.data)
+            trial.text = self.explainer.wanted(lang, decision)
+            await self._test_way_kept(trial)
 
     def _test_hold(self) -> None:
         """While a Doe het echt runs, the everyday rules keep off its devices (E17.5, B-445):
@@ -797,7 +841,7 @@ class TestingPart(Part):
         if trial is not None and not trial.over:
             trial.kept = trial.over = True
             self._test_hold()
-            await self.db.execute("DELETE FROM tests WHERE id = ?", (test_id,))
+            await self._test_closed(test_id)
             await self._notify()
 
     async def test_back(self, test_id: int) -> None:
@@ -809,18 +853,51 @@ class TestingPart(Part):
             return
         trial.over = True
         self._test_hold()
-        await self.db.execute("DELETE FROM tests WHERE id = ?", (test_id,))
-        if not trial.touched:
-            await self._test_put_back(trial.back, test_id, trial.stand)
+        await self._test_closed(test_id)
+        if not trial.touched and not self._test_knob(trial.was, trial.asked):
+            await self._test_put_back(
+                trial.was, trial.asked, test_id, trial.skill, trial.area_id, trial.stand
+            )
+        elif not trial.touched:
+            trial.touched = True  # the panel says so: it stays as that person left it
         await self._notify()
 
-    async def _test_put_back(self, back: ActionRequest, test_id: int, stand: bool = False) -> None:
-        assert self.gate is not None and self.world is not None
+    async def _test_closed(self, test_id: int) -> None:
+        """This test is over: nothing of it goes back any more, also not after a restart. Who
+        started it stays for its lines in the Logboek (E17.9), and goes with those."""
+        await self.db.execute("UPDATE tests SET back = '' WHERE id = ?", (test_id,))
+
+    def _test_knob(self, was: State, asked: Asked) -> bool:
+        """Someone turned the knob of a thermostat during the test (E17.5): that changes only
+        its temperature, which by itself is nobody's action (see ``_test_touched``)."""
+        assert self.world is not None
+        state = self.world.states.get(was.entity_id)
+        if state is None or not state.available or not was.entity_id.startswith("climate."):
+            return False
+        return not as_left(was, asked, state)
+
+    async def _test_put_back(
+        self,
+        was: State,
+        asked: Asked,
+        test_id: int,
+        skill: str | None = None,
+        area_id: str | None = None,
+        stand: bool = False,
+    ) -> None:
+        """A device as it was before the test, through the gate as everything."""
         now = self.clock.now()
         facts: dict[str, Any] = {"test": test_id, "back": True}
         if stand:
             facts["tried"] = True  # the end of a Proef: no message (E5.17)
-        request = replace(back, created_at=now, reason="test_back", facts=facts)
+        for step in way_back(was, asked, now):
+            await self._test_send(replace(step, skill=skill, area_id=area_id, facts=facts))
+
+    async def _test_send(self, step: ActionRequest) -> None:
+        assert self.gate is not None and self.world is not None
+        request = replace(
+            step, layer=Layer.TEST, reason="test_back", created_at=self.clock.now(), user_id=None
+        )
         previous = self.world.states.get(request.entity_id)
         await self._record(await self.gate.submit(request), previous)
 
@@ -831,22 +908,47 @@ class TestingPart(Part):
         if change.source not in (Source.PERSON, Source.PHYSICAL) or change.online_only:
             return
         for trial in self._tries.values():
-            if not trial.over and (
+            if not (trial.over or trial.touched) and (
                 change.entity_id == trial.entity_id or change.entity_id in trial.members
             ):
+                if self._test_answer(change, trial.was, trial.asked):
+                    continue
                 trial.touched = True
+                # Also when HouseMind stops before the minute is over: it stays (E17.5).
+                self._beside(self._test_closed(trial.id), "test-touched")
         for quarter in self._quarters.values():
             if not quarter.over and self._in_quarter(change.entity_id, quarter):
+                mine = quarter.changed.get(change.entity_id)
+                if mine is not None and self._test_answer(change, mine[0], mine[1]):
+                    continue
+                before = len(quarter.touched)
                 quarter.touched.add(change.entity_id)
                 # The group it is in, too: its way back would undo this hand.
                 quarter.touched |= {
                     g for g, lamps in self.model.groups.items() if change.entity_id in lamps
                 }
+                if len(quarter.touched) != before:
+                    self._beside(self._quarter_kept(quarter), "test-touched")
+
+    def _test_answer(self, change: StateChange, was: State, asked: Asked) -> bool:
+        """A thermostat that says in its own steps what the test asked of it: its answer, nobody's
+        hand – also one that takes a while to say so (E17.5)."""
+        climate = change.entity_id.startswith("climate.")
+        return climate and change.new is not None and as_left(was, asked, change.new)
 
     def _in_quarter(self, entity_id: str, quarter: Quarter) -> bool:
         area = self.model.area_of(entity_id)
-        domain = entity_id.split(".", 1)[0]
-        return area is not None and area.id == quarter.area_id and domain in TESTABLE[quarter.part]
+        kind = self._test_kind(entity_id)
+        return area is not None and area.id == quarter.area_id and kind in TESTABLE[quarter.part]
+
+    def _test_kind(self, entity_id: str) -> str:
+        """What this device is for a test: its own kind, or what its switch powers – a lamp, a
+        fan, a heater (E5.33, E3.55)."""
+        entity = self.model.entities.get(entity_id)
+        if entity is None or entity.domain != "switch" or self.gate is None:
+            return entity_id.split(".", 1)[0]
+        kind = recognise(self.catalog, entity, self.gate.state.roles.get(entity_id)).kind
+        return acts_as(entity, kind) if kind is not None else entity.domain
 
     def in_test(self, entity_id: str, now: datetime) -> bool:
         """A device in a running test, or a lamp whose standen are being set: what happens to
@@ -962,14 +1064,15 @@ class TestingPart(Part):
                 await self._record(decision, previous)
                 if decision.executed:
                     running.until = self._try_until(lamp, now)
-                    running.done_state = _desired_state(request)
+                    ask_too(running.asked, request.action, request.data)
+                    await self._test_way_kept(running)
                 else:
                     said = self.explainer.why_not(decision, lang)
                 continue
-            back = inverse(request, previous, now, None)
-            if back is None:
+            if not self._test_way_back(request):
                 said = self.languages.text(lang, "test.try.no_way_back")
                 continue
+            asked: Asked = {request.action: dict(request.data)}
             until = self._try_until(lamp, now)
             test_id = await self.db.execute_insert(
                 "INSERT INTO tests(kind, area_id, entity_id, user_id, started, until, back)"
@@ -981,7 +1084,7 @@ class TestingPart(Part):
                     user_id,
                     now.isoformat(),
                     until.isoformat(),
-                    json.dumps({"action": back.action, "data": back.data, "done": ""}),
+                    json.dumps(dump_way(previous, asked)),
                 ),
             )
             facts = {**request.facts, "test": test_id}
@@ -991,11 +1094,6 @@ class TestingPart(Part):
                 await self.db.execute("DELETE FROM tests WHERE id = ?", (test_id,))
                 said = self.explainer.why_not(decision, lang)
                 continue
-            done = _desired_state(request)
-            await self.db.execute(
-                "UPDATE tests SET back = ? WHERE id = ?",
-                (json.dumps({"action": back.action, "data": back.data, "done": done}), test_id),
-            )
             self._tries[test_id] = Try(
                 test_id,
                 request.area_id or "",
@@ -1003,9 +1101,10 @@ class TestingPart(Part):
                 self.explainer.wanted(lang, decision),
                 now,
                 until,
-                replace(back, layer=Layer.TEST, area_id=request.area_id),
+                previous,
+                asked,
+                None,
                 frozenset(self.model.groups.get(lamp, ())),
-                done,
                 stand=True,
             )
             self._stand_tries[lamp] = test_id
@@ -1026,9 +1125,15 @@ class TestingPart(Part):
         anew = found != levels.own.get(lamp)
         levels.own[lamp] = found
         await self.db.set_setting(LEVELS_SETTING, levels.dump())
+        self._surely_a_lamp(lamp)
         if anew:
             await self._stands_anew(lamp)
         return True
+
+    def _surely_a_lamp(self, lamp: str) -> None:
+        """Whoever sets the standen or the wait of "Voordeur" says it is a lamp (E9.3)."""
+        if self.gate is not None and lamp in self.gate.state.guarded.unsure:
+            self._hm._apply_knowledge()
 
     async def _stands_anew(self, lamp: str) -> None:
         """An administrator set the standen of this lamp: from now on those count (E5.36), until
@@ -1055,6 +1160,7 @@ class TestingPart(Part):
                 return False
             levels.waits[lamp] = minutes
         await self.db.set_setting(WAIT_SETTING, levels.dump_waits())
+        self._surely_a_lamp(lamp)
         return True
 
     async def levels_use(self, lamp: str, on: bool) -> bool:
@@ -1134,7 +1240,7 @@ class TestingPart(Part):
     def _test_parts(self, area_id: str) -> list[str]:
         """The parts this room can test for real: it has their devices, and they are on."""
         domains = {
-            e.split(".", 1)[0]
+            self._test_kind(e)
             for e, entity in self.model.entities.items()
             if not (entity.hidden or entity.disabled)
             and (area := self.model.area_of(e)) is not None
@@ -1164,7 +1270,7 @@ class TestingPart(Part):
             " VALUES(?,?,?,?,?,?,?)",
             ("quarter", area_id, part, user_id, now.isoformat(), until.isoformat(), "{}"),
         )
-        self._quarters[test_id] = Quarter(test_id, area_id, part, until, {}, {}, set())
+        self._quarters[test_id] = Quarter(test_id, area_id, part, until, {}, set())
         self.gate.state.tests[(part, area_id)] = (until, test_id)
         self._beside(self._quarter_later(test_id), "test-quarter")
         await self._notify()
@@ -1185,34 +1291,43 @@ class TestingPart(Part):
         quarter.over = True
         if self.gate.state.tests.get((quarter.part, quarter.area_id), (None, None))[1] == test_id:
             del self.gate.state.tests[(quarter.part, quarter.area_id)]
-        await self.db.execute("DELETE FROM tests WHERE id = ?", (test_id,))
-        for entity_id, back in quarter.changed.items():
-            if entity_id not in quarter.touched:
-                await self._test_put_back(back, test_id)
+        await self._test_closed(test_id)
+        for entity_id, (was, asked, skill) in quarter.changed.items():
+            if entity_id not in quarter.touched and not self._test_knob(was, asked):
+                await self._test_put_back(was, asked, test_id, skill, quarter.area_id)
         await self._notify()
 
     async def _test_recorded(self, decision: Decision, previous: State | None) -> None:
-        """HouseMind changed a device in a testkwartier: remember how it was before, once."""
+        """HouseMind changed a device in a testkwartier: remember how it was before the first
+        time, and what was asked of it since – also what a later change left it in."""
         request = decision.request
         quarter = self._quarters.get(int(request.facts.get("test") or 0))
         if quarter is None or quarter.over or request.facts.get("back") or previous is None:
             return
-        if request.entity_id in quarter.changed:
-            return
-        back = inverse(request, previous, self.clock.now(), None)
-        if back is None:
-            return
-        quarter.changed[request.entity_id] = replace(
-            back, layer=Layer.TEST, skill=request.skill, area_id=quarter.area_id
-        )
-        quarter.done[request.entity_id] = _desired_state(request)
+        known = quarter.changed.get(request.entity_id)
+        if known is None:
+            known = quarter.changed[request.entity_id] = (previous, {}, request.skill)
+        ask_too(known[1], request.action, request.data)
+        await self._quarter_kept(quarter)
+
+    async def _quarter_kept(self, quarter: Quarter) -> None:
+        """What goes back after a restart: not what a person changed since (E17.5)."""
         devices = {
-            e: {"action": b.action, "data": b.data, "done": quarter.done[e]}
-            for e, b in quarter.changed.items()
+            e: dump_way(was, asked)
+            for e, (was, asked, _) in quarter.changed.items()
+            if e not in quarter.touched
         }
+        if not quarter.over:
+            await self.db.execute(
+                "UPDATE tests SET back = ? WHERE id = ? AND back != ''",
+                (json.dumps({"devices": devices}), quarter.id),
+            )
+
+    async def _test_way_kept(self, trial: Try) -> None:
+        """Another stand on a lamp that is being tried: what it is left in changed (E5.17)."""
         await self.db.execute(
-            "UPDATE tests SET back = ? WHERE id = ?",
-            (json.dumps({"devices": devices}), quarter.id),
+            "UPDATE tests SET back = ? WHERE id = ? AND back != ''",
+            (json.dumps(dump_way(trial.was, trial.asked)), trial.id),
         )
 
     async def test_stop_all(self) -> None:
@@ -1224,17 +1339,15 @@ class TestingPart(Part):
 
     def _test_halt(self) -> None:
         """An emergency (E17.12): every test stops at once, and nothing is put back – the
-        emergency reactions go first."""
+        emergency reactions go first. Also what still waits for a device after a restart."""
         halted = [t for t in self._tries.values() if not t.over]
         halted += [q for q in self._quarters.values() if not q.over]  # type: ignore[misc]
-        if not halted:
-            return
         for test in halted:
             test.over = True
         if self.gate is not None:
             self.gate.state.tests.clear()
             self.gate.state.testing_until.clear()
-        self._beside(self.db.execute("DELETE FROM tests"), "test-halt")
+        self._beside(self.db.execute("UPDATE tests SET back = '' WHERE back != ''"), "test-halt")
 
     def test_running(self, lang: str) -> list[dict[str, Any]]:
         """The testkwartieren that run, for the bar at the top (E17.8)."""
@@ -1283,41 +1396,65 @@ class TestingPart(Part):
     async def _test_start(self) -> None:
         """After a restart (B-394): a test that was still open is over, and what it did goes
         back – only where the device still stands as the test left it."""
-        assert self.world is not None
-        rows = await self.db.fetchall("SELECT id, entity_id, back FROM tests")
+        rows = await self.db.fetchall(
+            "SELECT id, area_id, entity_id, back FROM tests WHERE back != ''"
+        )
         for row in rows:
-            await self.db.execute("DELETE FROM tests WHERE id = ?", (row["id"],))
+            test_id, area_id = int(row["id"]), str(row["area_id"] or "") or None
             try:
                 back = json.loads(str(row["back"]))
             except ValueError:
+                back = None
+            kept = back if isinstance(back, dict) else {}
+            devices = kept.get("devices") or {str(row["entity_id"]): kept}
+            waits = await self._test_right(test_id, area_id, devices)
+            if waits:
+                self._beside(self._test_right_later(test_id, area_id, waits), "test-start")
+            else:
+                await self._test_closed(test_id)
+
+    async def _test_right(
+        self, test_id: int, area_id: str | None, devices: dict[str, Any]
+    ) -> dict[str, Any]:
+        """These devices of a test as they were before it. Returns those that are not there
+        yet: Home Assistant may be starting too."""
+        assert self.world is not None
+        waits: dict[str, Any] = {}
+        for entity_id, raw in devices.items():
+            if entity_id not in self.model.entities or not isinstance(raw, dict):
                 continue
-            devices = back.get("devices") or {str(row["entity_id"]): back}
-            for entity_id, way in devices.items():
-                state = self.world.states.get(entity_id)
-                if not way.get("done") or state is None or state.state != way["done"]:
-                    continue
-                request = ActionRequest(
-                    Layer.TEST,
-                    entity_id,
-                    str(way["action"]),
-                    dict(way.get("data") or {}),
-                    area_id=(found.id if (found := self.model.area_of(entity_id)) else None),
-                )
-                await self._test_put_back(request, int(row["id"]))
+            state = self.world.states.get(entity_id)
+            if state is None or not state.available:
+                waits[entity_id] = raw
+                continue
+            try:
+                await self._test_right_one(test_id, area_id, entity_id, raw, state)
+            except Exception:  # one device never keeps HouseMind from starting, nor the others
+                _LOGGER.exception("Putting back %s after a test failed", entity_id)
+        return waits
 
+    async def _test_right_one(
+        self, test_id: int, area_id: str | None, entity_id: str, raw: dict[str, Any], state: State
+    ) -> None:
+        way = read_way(entity_id, raw, self.clock.now())
+        if way is not None and as_left(*way, state):
+            await self._test_put_back(*way, test_id, None, area_id)
+        elif way is None and raw.get("done") == state.state:
+            # A test that ran while HouseMind was updated from 0.4.58 or before.
+            facts = {"test": test_id, "back": True}
+            action, data = str(raw.get("action")), dict(raw.get("data") or {})
+            await self._test_send(
+                ActionRequest(Layer.TEST, entity_id, action, data, area_id=area_id, facts=facts)
+            )
 
-def _desired_state(request: ActionRequest) -> str:
-    """The state a test leaves the device in: after a restart only that goes back (B-394)."""
-    verb = request.action.split(".", 1)[1]
-    if verb == "turn_on":
-        return "on"
-    if verb == "turn_off":
-        return "off"
-    if verb == "open_cover":
-        return "open"
-    if verb == "close_cover":
-        return "closed"
-    if verb == "set_cover_position":
-        position = request.data.get("position")
-        return "closed" if position == 0 else "open"
-    return ""
+    async def _test_right_later(
+        self, test_id: int, area_id: str | None, waits: dict[str, Any]
+    ) -> None:
+        until = self.clock.now() + BACK_WAIT
+        while waits and self.clock.now() < until:
+            await self.clock.sleep(BACK_AGAIN_S)
+            row = await self.db.fetchone("SELECT back FROM tests WHERE id = ?", (test_id,))
+            if row is None or not row["back"]:
+                return  # an emergency stopped it (E17.12)
+            waits = await self._test_right(test_id, area_id, waits)
+        await self._test_closed(test_id)

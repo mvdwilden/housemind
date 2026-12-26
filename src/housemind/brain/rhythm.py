@@ -6,7 +6,8 @@ companion app) wins over the learned time. Only a clear rhythm counts: with too 
 nights that differ a lot, there is no usual time and HouseMind does not wake anyone.
 
 A bedtime belongs to the *next* day: on Sunday evening the house goes to bed for a workday.
-Days that differ from normal (E3.43) are not learned.
+Days that differ from normal (E3.43) are not learned. Going to bed by day, after a night shift,
+belongs to that day itself.
 
 The same way it learns when the house empties in the morning and fills again (E3.41): only a
 day away of at least two hours counts, so a trip to the shop is no workday. From the four
@@ -30,6 +31,10 @@ MIN_NIGHTS = 3
 MAX_SPREAD_MIN = 45  # the middle half of the nights lies within this many minutes
 UNSURE_AT_LEAST = 15  # a time still being learned is unsure at least this long either side
 WAKE_EARLIEST, WAKE_LATEST = 3, 12  # a wake-up time lies between 03:00 and 12:00
+# Someone with night shifts goes to bed in the morning (E3.41). A sleep that starts by day counts
+# only once it was one: longer than a nap, shorter than a choice nobody ended (twelve hours).
+BY_DAY_FROM, BY_DAY_UNTIL = 5, 17
+BY_DAY_AT_LEAST, BY_DAY_AT_MOST = timedelta(hours=3), timedelta(hours=11, minutes=30)
 LEAVE_EARLIEST, LEAVE_LATEST = 5, 13  # the house empties for the day between 05:00 and 13:00
 BACK_EARLIEST, BACK_LATEST = 12, 23  # and fills again between 12:00 and 23:00
 AWAY_AT_LEAST = timedelta(hours=2)  # shorter is a trip to the shop, not a day away
@@ -48,6 +53,10 @@ def _minutes(moment: datetime, noon: bool) -> int:
     """Minutes since midnight, or since noon for bedtimes (so 23:30 and 00:30 stay close)."""
     minutes = moment.hour * 60 + moment.minute
     return (minutes - 720) % 1440 if noon else minutes
+
+
+def _by_day(moment: time) -> bool:
+    return BY_DAY_FROM <= moment.hour < BY_DAY_UNTIL
 
 
 def _median(values: list[int]) -> int:
@@ -104,6 +113,7 @@ class Rhythm:
     away_from: str = ""  # when the house went away, until it is back (ISO)
     seen: dict[str, str] = field(default_factory=dict)  # "leave"/"back" → the day it counted
     periods: dict[str, list[str]] = field(default_factory=dict)  # the last vacation, guests
+    asleep_from: str = ""  # when the house went to sleep by day, until it is up (ISO)
 
     # -- learning -----------------------------------------------------------------------
 
@@ -111,6 +121,19 @@ class Rhythm:
         self, old: HouseMode, new: HouseMode, local: datetime, today: DayType, tomorrow: DayType
     ) -> bool:
         """A change of house mode; returns True when it taught something."""
+        if new is not HouseMode.SLEEP and self.asleep_from:
+            start, self.asleep_from = datetime.fromisoformat(self.asleep_from), ""
+            slept = local - start
+            if new is not HouseMode.HOME or today is DayType.DEVIANT:
+                return False
+            if not BY_DAY_AT_LEAST <= slept < BY_DAY_AT_MOST:
+                return False  # a nap, or nobody said they were up
+            self._add(self.bed, today.value, _minutes(start, noon=True))
+            self._add(self.wake, today.value, _minutes(local, noon=False))
+            return True
+        if new is HouseMode.SLEEP and _by_day(local.time()):
+            self.asleep_from = local.isoformat()
+            return False
         if old is HouseMode.HOME and new is HouseMode.SLEEP:
             evening_after_midnight = local.hour < WAKE_EARLIEST + 3
             next_day = today if evening_after_midnight else tomorrow
@@ -294,7 +317,8 @@ class Rhythm:
         """When the house wakes up on ``day``: the phone's alarm, else the usual time."""
         if alarm is not None:
             local = alarm.astimezone(tz)
-            if local.date() == day and WAKE_EARLIEST <= local.hour < WAKE_LATEST:
+            morning = WAKE_EARLIEST <= local.hour < WAKE_LATEST
+            if local.date() == day and (morning or self.asleep_from):  # asleep by day: any hour
                 return local, "alarm"
         if day_type is DayType.DEVIANT:
             return None  # a different day: no usual time (E3.43)
@@ -320,6 +344,11 @@ class Rhythm:
     def bed_tonight(self, local: datetime, today: DayType, tomorrow: DayType) -> datetime | None:
         """This evening's usual bedtime (for a calm evening, E3.46)."""
         after_midnight = local.hour < WAKE_EARLIEST + 3
+        by_day = self.usual("bed", today)
+        if by_day is not None and _by_day(by_day):
+            at = datetime.combine(local.date(), by_day, tzinfo=local.tzinfo)
+            if local < at + timedelta(hours=12):
+                return at
         usual = self.usual("bed", today if after_midnight else tomorrow)
         if usual is None:
             return None
@@ -425,6 +454,7 @@ class Rhythm:
             "leave": self.leave,
             "back": self.back,
             "away_from": self.away_from,
+            "asleep_from": self.asleep_from,
             "seen": self.seen,
             "periods": self.periods,
         }
@@ -461,6 +491,7 @@ class Rhythm:
                 for k, v in (periods.items() if isinstance(periods, dict) else [])
                 if isinstance(v, list) and len(v) == 2
             },
+            asleep_from=str(raw.get("asleep_from") or ""),
         )
 
 

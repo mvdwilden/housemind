@@ -7,9 +7,11 @@ from level 3 (stored in the database). Unknown names get the neutral role "other
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 
 from housemind.core.model import Area
 from housemind.i18n.catalog import Languages
+from housemind.knowledge.words import plain
 
 ROLE_ORDER = (
     "child_bedroom",
@@ -32,34 +34,82 @@ SLEEPING_ROLES = frozenset({"bedroom", "child_bedroom", "guest_room"})
 PASSING_ROLES = frozenset({"hall"})
 
 
+WHOLE = "="  # in front of a word that counts only as a whole word
+
+
 def role_words(languages: Languages) -> dict[str, list[str]]:
+    """The words of the languages HouseMind speaks, then those of ``knowledge/rooms.yaml``."""
     words: dict[str, list[str]] = {role: [] for role in ROLE_ORDER}
     for texts in languages.languages.values():
         for role in ROLE_ORDER:
             raw = texts.get(f"area_roles.{role}")
             if raw:
                 words[role].extend(w.strip().lower() for w in raw.split(",") if w.strip())
+    for role in ROLE_ORDER:
+        own = set(words[role])
+        words[role] += [WHOLE + w for w in languages.rooms.get(role, ()) if w not in own]
     return words
 
 
-def _matches(word: str, haystack: str, compound: bool = False) -> bool:
-    """A word matches at the start of a word; longer words also at the end of a compound
-    (Dutch/German "hoofdslaapkamer"), so "den" never matches inside "garden". Words for the
-    outside and the garage match at the end of a compound whatever their length: "Voortuin",
-    "Achtertuin", "Backyard", so they never count as rooms indoors."""
-    escaped = re.escape(word)
-    if re.search(rf"\b{escaped}", haystack):
-        return True
-    return (compound or len(word) >= 6) and re.search(rf"{escaped}\b", haystack) is not None
-
-
 COMPOUND_ROLES = frozenset({"outside", "garage"})
+LONG = 6  # a word this long also counts at the end of a compound: "hoofdslaapkamer"
+START = 4  # and one this long at the start: "trappenhuis" – but "den" is never "Dennenkamer"
+
+
+@dataclass(frozen=True, slots=True, order=True)
+class _Found:
+    """How well a word fits: the whole word, the end of a compound (that says what the room
+    is: "keukentuin" is a garden), then its start; and the longest word wins ("bijkeuken" is no
+    kitchen)."""
+
+    fit: int
+    length: int
+    order: int  # the role's place in ROLE_ORDER, the first first
+    role: str
+
+
+def _fit(word: str, token: str, role: str, whole: bool) -> int:
+    if word == token:
+        return 3
+    if token.endswith(word) and (len(word) >= LONG or (role in COMPOUND_ROLES and not whole)):
+        return 2
+    if token.startswith(word) and len(word) >= (LONG if whole else START):
+        return 1
+    return 0
+
+
+def _role_of(name: str, words: dict[str, list[str]]) -> str | None:
+    tokens = [re.sub(r"(?<=[^\W\d_])\d+$", "", t) for t in plain(name).split()]
+    best: dict[int, _Found] = {}  # per word of the name
+
+    def found(place: range, fit: int, length: int, role: str) -> None:
+        one = _Found(fit, length, -ROLE_ORDER.index(role), role)
+        for i in place:
+            if i not in best or best[i] < one:
+                best[i] = one
+
+    for role in ROLE_ORDER:
+        for raw in words.get(role, ()):
+            whole = raw.startswith(WHOLE)
+            parts = plain(raw).split()
+            if len(parts) == 1:
+                for i, token in enumerate(tokens):
+                    if fit := _fit(parts[0], token, role, whole):
+                        found(range(i, i + 1), fit, len(parts[0]), role)
+                continue
+            for i in range(len(tokens) - len(parts) + 1):
+                here = tokens[i : i + len(parts)]
+                if here[:-1] == parts[:-1] and here[-1].startswith(parts[-1]) and parts:
+                    # Several words together say more than each on its own: "salle de bain".
+                    found(range(i, i + len(parts)), 4, len(plain(raw)), role)
+    if not best:
+        return None
+    sure = max(one.fit for one in best.values())
+    clear = {one.role for one in best.values() if one.fit >= min(sure, 3)}
+    return next(role for role in ROLE_ORDER if role in clear)
 
 
 def area_role(area: Area, words: dict[str, list[str]]) -> str:
-    haystack = f"{area.id.replace('_', ' ')} {area.name}".lower()
-    for role in ROLE_ORDER:
-        compound = role in COMPOUND_ROLES
-        if any(_matches(word, haystack, compound) for word in words.get(role, ())):
-            return role
-    return "other"
+    """From the name people gave the room; its id only when the name says nothing, for a room
+    that was renamed keeps the id of its old name."""
+    return _role_of(area.name, words) or _role_of(area.id, words) or "other"

@@ -20,11 +20,10 @@ is home are one message, a line per place and kind (E9.21).
 
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import hmac
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Coroutine, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
 from enum import StrEnum
@@ -32,6 +31,7 @@ from typing import Any
 
 from housemind.brain.air import AIR_TOPIC
 from housemind.core.model import State
+from housemind.core.waiting import together, within
 from housemind.ha.adapter import HAUser, HomeAssistant
 from housemind.i18n.catalog import Languages
 from housemind.memory.database import Database
@@ -44,6 +44,9 @@ class Kind(StrEnum):
     LEARNING = "learning"
 
 
+# An emergency message waits this long for the disk, and the house this long for a phone.
+STORE_WAIT_S = 1.0
+PHONE_WAIT_S = 5.0
 BUDGET = {1: 0, 2: 3, 3: 6, 4: 20}  # messages per day (E10.34); questions have their own
 # One budget for all questions together, per person per day (E10.31): proposals, questions to
 # get to know the house, about automations, "Was this good?". Level 4 sets it, default five.
@@ -253,6 +256,29 @@ def notify_services_for(
     return found
 
 
+@dataclass(slots=True)
+class _Open:
+    """An open message, as it went out. Of an emergency it stays in memory: the message once more
+    after two minutes (E9.18) and "it is over" do not depend on the disk."""
+
+    number: int  # as it is kept; below zero while it is not
+    kind: Kind
+    text_key: str
+    params: dict[str, Any]
+    delivered: dict[str, str] = field(default_factory=dict)  # person → how it reached them
+    keeping: bool = False  # on its way to the disk
+
+
+def _opened(row: Any) -> _Open:
+    return _Open(
+        int(row["id"]),
+        Kind(str(row["kind"])),
+        str(row["text_key"]),
+        json.loads(row["params"] or "{}"),
+        json.loads(row["delivered"] or "{}"),
+    )
+
+
 class NotificationRouter:
     def __init__(
         self, db: Database, ha: HomeAssistant, languages: Languages, signer: Signer
@@ -273,6 +299,12 @@ class NotificationRouter:
         # A camera's image path and where a tap goes (16.4): only a path in Home Assistant;
         # "label:<code>" is a button's own words, such as an alarm's name (E9.10).
         self._push: dict[int, dict[str, str]] = {}
+        # Emergencies going on, by topic. One that went out before it was kept – a full or slow
+        # disk – has a number below zero, so it is never one of the kept ones.
+        self._danger: dict[str, _Open] = {}
+        self._unsaved = 0
+        # Over, while the disk did not take that: closed there as soon as it does.
+        self._unclosed: dict[str, datetime] = {}
         # Who reacted to a message (a button, the app): notification → people; "*" is someone
         # whose phone did not say who. Whoever did not, gets an alarm once more (E9.18).
         self._seen: dict[int, set[str]] = {}
@@ -313,6 +345,11 @@ class NotificationRouter:
         self._bundled = {str(k): str(v) for k, v in (raw.get("bundled") or {}).items()}
         self._decayed_on = raw.get("decayed_on")
         self._asked = {str(k) for k in raw.get("asked") or []}
+        for row in await self.db.fetchall(
+            "SELECT * FROM notifications WHERE kind = ? AND resolved_at IS NULL",
+            (Kind.EMERGENCY.value,),
+        ):
+            self._danger[str(row["topic"])] = _opened(row)  # going on when HouseMind stopped
         for row in await self.db.fetchall(
             "SELECT topic, snoozed_until FROM notifications "
             "WHERE resolved_at IS NULL AND snoozed_until IS NOT NULL"
@@ -545,30 +582,14 @@ class NotificationRouter:
         safety: bool = False,
         push: dict[str, str] | None = None,
     ) -> int | None:
-        existing = await self.db.fetchone(
-            "SELECT id FROM notifications WHERE topic = ? AND resolved_at IS NULL", (topic,)
-        )
-        if existing is not None:
-            await self.db.execute(
-                "UPDATE notifications SET params = ? WHERE id = ?",
-                (json.dumps(params), existing["id"]),
-            )
+        keep = self._store(kind, topic, text_key, params, concerns, now)
+        if kind is Kind.EMERGENCY:
+            stored = await self._keep_danger(topic, text_key, params, keep, now)
+        else:
+            stored = await keep
+        if not stored:
             return None
-        await self.db.execute(
-            "INSERT INTO notifications(at, kind, topic, text_key, params, severity, concerns) "
-            "VALUES(?,?,?,?,?,?,?)",
-            (
-                now.isoformat(),
-                kind.value,
-                topic,
-                text_key,
-                json.dumps(params),
-                _severity(kind),
-                concerns,
-            ),
-        )
-        row = await self.db.fetchone("SELECT max(id) AS id FROM notifications")
-        notification_id = int(row["id"]) if row else 0
+        notification_id = stored
         if actions:
             self._actions[notification_id] = actions
         if push:
@@ -576,7 +597,7 @@ class NotificationRouter:
         if safety:
             self._safety.add(notification_id)
         if kind is Kind.EMERGENCY:
-            people = people + self.unregistered  # also who has not done the introduction
+            people = self._everyone(people)  # also who has not done the introduction
         if kind is not Kind.INFO:
             await self._route(
                 notification_id,
@@ -593,17 +614,154 @@ class NotificationRouter:
             )
         return notification_id
 
+    async def _keep_danger(
+        self,
+        topic: str,
+        text_key: str,
+        params: dict[str, Any],
+        keep: Coroutine[Any, Any, int],
+        now: datetime,
+    ) -> int:
+        """A full or slow disk never holds up a message about danger (E9.7): then it goes to the
+        phones first, and is kept as soon as that works. Its number; 0 when it is said already.
+        What is going on is what is in memory: something still open on the disk alone is an
+        earlier danger, of which the end could not be written – the message goes all the same."""
+        going = self._danger.get(topic)
+        if going is not None:
+            going.params = params
+        if going is not None and going.keeping:
+            keep.close()  # it is on its way to the disk, with who got it
+            return 0
+        this = going or _Open(0, Kind.EMERGENCY, text_key, params)
+        self._danger[topic] = this
+        early = False
+
+        async def kept() -> int:
+            this.keeping = True
+            try:
+                number = await keep
+                if early or (number and this.number < 0):
+                    await self._kept_late(topic, this, number)
+                return number
+            finally:
+                this.keeping = False
+
+        stored = await within(kept(), STORE_WAIT_S, "keeping an emergency message")
+        if stored is None:
+            early = True
+            if going is not None or self._danger.get(topic) is not this:
+                return 0  # said already, or over by now
+            self._unsaved -= 1
+            stored = this.number = self._unsaved
+        elif going is not None:
+            return 0  # it went out before; now it is kept as well
+        else:
+            this.number = stored
+            if self._danger.get(topic) is not this:  # over before it was kept
+                self._unclosed[topic] = now
+                await self._close_late()
+                return 0
+        return stored
+
+    async def _kept_late(self, topic: str, this: _Open, number: int) -> None:
+        """What went out before it was kept is on the disk now: who got it goes with it. Is it
+        over meanwhile, then it closes at once."""
+        if not number:  # open already, from before
+            row = await self.db.fetchone(
+                "SELECT id FROM notifications WHERE topic = ? AND resolved_at IS NULL", (topic,)
+            )
+            if row is None:
+                return
+            number = int(row["id"])
+        before, this.number = this.number, number
+        known: tuple[dict[int, Any], ...] = (self._actions, self._push, self._seen)
+        for of in known:
+            if before in of:
+                of[number] = of.pop(before)
+        if self._danger.get(topic) is this:
+            await self.db.execute(
+                "UPDATE notifications SET delivered = ? WHERE id = ?",
+                (json.dumps(this.delivered), number),
+            )
+        else:
+            await self.db.execute(
+                "UPDATE notifications SET resolved_at = at WHERE id = ? AND resolved_at IS NULL",
+                (number,),
+            )
+
+    async def _open(self, topic: str) -> _Open | None:
+        """The open message about this, or None."""
+        if (going := self._danger.get(topic)) is not None and going.number:
+            return going
+        row = await self.db.fetchone(
+            "SELECT * FROM notifications WHERE topic = ? AND resolved_at IS NULL", (topic,)
+        )
+        return _opened(row) if row is not None else None
+
+    async def _store(
+        self,
+        kind: Kind,
+        topic: str,
+        text_key: str,
+        params: dict[str, Any],
+        concerns: str,
+        now: datetime,
+    ) -> int:
+        """Keep a message, and give its number; 0 when this one is open already (then it only
+        gets its new facts)."""
+        existing = await self.db.fetchone(
+            "SELECT id FROM notifications WHERE topic = ? AND resolved_at IS NULL", (topic,)
+        )
+        this = self._danger.get(topic)
+        if existing is not None and kind is Kind.EMERGENCY and this is not None and not this.number:
+            await self.db.execute(  # an earlier danger, of which the end was never written
+                "UPDATE notifications SET resolved_at = ? WHERE id = ?",
+                ((self._unclosed.pop(topic, None) or now).isoformat(), existing["id"]),
+            )
+        elif existing is not None:
+            await self.db.execute(
+                "UPDATE notifications SET params = ? WHERE id = ?",
+                (json.dumps(params), existing["id"]),
+            )
+            return 0
+        return await self.db.execute_insert(
+            "INSERT INTO notifications(at, kind, topic, text_key, params, severity, concerns) "
+            "VALUES(?,?,?,?,?,?,?)",
+            (
+                now.isoformat(),
+                kind.value,
+                topic,
+                text_key,
+                json.dumps(params),
+                _severity(kind),
+                concerns,
+            ),
+        )
+
+    async def _to_phones(self, sends: list[Coroutine[Any, Any, Any]]) -> None:
+        """Every phone at the same time: one that does not answer never holds up another, nor
+        the house (E9.7)."""
+        await together(sends, PHONE_WAIT_S, "a message to a phone")
+
     async def resolve(self, topic: str, now: datetime) -> bool:
         """Answered or solved: closed for everyone, and taken off every phone it reached, so
         that nobody sees it or answers it a second time (E10.32)."""
-        rows = await self.db.fetchall(
+        danger = self._danger.pop(topic, None)
+        look = self.db.fetchall(
             "SELECT id, delivered FROM notifications WHERE topic = ? AND resolved_at IS NULL",
             (topic,),
         )
-        changed = await self.db.execute(
+        close = self.db.execute(
             "UPDATE notifications SET resolved_at = ? WHERE topic = ? AND resolved_at IS NULL",
             (now.isoformat(), topic),
         )
+        if danger is None:
+            rows, changed = await look, await close
+        else:  # "it is over" does not wait for the disk either
+            rows = await within(look, STORE_WAIT_S, "reading an emergency message") or []
+            if await within(close, STORE_WAIT_S, "closing an emergency message") is None:
+                self._unclosed[topic] = now
+            changed = 1
         # Solved by itself (the door was closed): nobody ignored it.
         solved = {int(r["id"]) for r in rows}
         for key in [k for k in self._pending if k[1] in solved]:
@@ -618,11 +776,40 @@ class NotificationRouter:
             for user_id, how in json.loads(r["delivered"] or "{}").items()
             if how == "push"
         }
-        for user_id in sorted(reached):
-            for service in self.phones_of(user_id):
-                with contextlib.suppress(Exception):  # a phone that is away: it does not matter
-                    await self.ha.notify(service, "", "clear_notification", {"tag": topic})
+        if danger is not None:
+            reached |= {user_id for user_id, how in danger.delivered.items() if how == "push"}
+        await self._to_phones(
+            [
+                self.ha.notify(service, "", "clear_notification", {"tag": topic})
+                for user_id in sorted(reached)
+                for service in self._phones(user_id)
+            ]
+        )
         return changed > 0
+
+    async def _close_late(self) -> None:
+        """What was over while the disk did not take it: closed now, so that the Logboek shows no
+        danger that is long gone. Not when it goes on again meanwhile."""
+        for topic, at in list(self._unclosed.items()):
+            close = self.db.execute(
+                "UPDATE notifications SET resolved_at = ? WHERE topic = ? AND resolved_at IS NULL",
+                (at.isoformat(), topic),
+            )
+            if topic in self._danger:
+                close.close()
+            elif await within(close, STORE_WAIT_S, "closing an emergency message") is None:
+                return  # the disk still does not take it
+            self._unclosed.pop(topic, None)
+
+    def _everyone(self, people: list[Person]) -> list[Person]:
+        """Also whoever has a phone and did not do the introduction yet: an emergency reached
+        them, so what was done since, and that it is over, does too."""
+        known = {p.user_id for p in people}
+        return people + [p for p in self.unregistered if p.user_id not in known]
+
+    def _phones(self, user_id: str) -> list[str]:
+        own = [p.notify_services for p in self.unregistered if p.user_id == user_id]
+        return self.phones_of(user_id) or [s for services in own for s in services]
 
     async def refresh(
         self,
@@ -632,25 +819,29 @@ class NotificationRouter:
         now: datetime,
         local: datetime,
         push: dict[str, str] | None = None,
+        quiet: bool = False,
     ) -> bool:
         """An open message gets new facts ("3 keer iemand op de oprit", 16.4): the same
         message on the phones it reached, replaced in place and quietly – not one more. Not
-        for whoever put it off or switched it off (E10.40). ``push``: a newer camera image."""
-        row = await self.db.fetchone(
-            "SELECT * FROM notifications WHERE topic = ? AND resolved_at IS NULL", (topic,)
-        )
-        if row is None:
+        for whoever put it off or switched it off (E10.40). ``push``: a newer camera image.
+        ``quiet``: an emergency message too, when it only tells what was done since."""
+        going = await self._open(topic)
+        if going is None:
             return False
-        notification_id = int(row["id"])
-        await self.db.execute(
+        going.params = params
+        notification_id, kind, delivered = going.number, going.kind, going.delivered
+        keep = self.db.execute(
             "UPDATE notifications SET params = ? WHERE id = ?",
             (json.dumps(params), notification_id),
         )
-        delivered = json.loads(row["delivered"] or "{}")
-        kind = Kind(str(row["kind"]))
+        if kind is Kind.EMERGENCY:
+            await within(keep, STORE_WAIT_S, "keeping what an emergency message says")
+        else:
+            await keep
         if push:
             self._push[notification_id] = {**self._push.get(notification_id, {}), **push}
-        for person in people:
+        sends: list[Coroutine[Any, Any, Any]] = []
+        for person in self._everyone(people):
             if delivered.get(person.user_id) != "push":
                 continue
             if kind is not Kind.EMERGENCY and self.hidden(person.user_id, topic, params, now):
@@ -658,7 +849,7 @@ class NotificationRouter:
             lang = self.languages.resolve(person.language)
             title = self.languages.text(lang, f"notify.title.{kind.value}", name=self.name_of(lang))
             skip = self.skipped(person.user_id, now)
-            message = notice_text(self.languages, lang, str(row["text_key"]), params, skip)
+            message = notice_text(self.languages, lang, going.text_key, params, skip)
             for service in person.notify_services:
                 data = self._data(
                     notification_id, kind, topic, (), self._links(notification_id, lang)
@@ -667,8 +858,12 @@ class NotificationRouter:
                     # Updated in place: no new sound or buzz (Android, iPhone).
                     data["alert_once"] = True
                     data["push"] = {**data.get("push", {}), "interruption-level": "passive"}
-                await self.ha.notify(service, title, message, data)
+                elif quiet:
+                    data["alert_once"] = True  # it stays an emergency, without its sound again
+                    data["push"] = {**data.get("push", {}), "sound": "none"}
+                sends.append(self.ha.notify(service, title, message, data))
             self.deliveries.append(Delivery(person.user_id, "push", title, message))
+        await self._to_phones(sends)
         del self.deliveries[:-200]
         return True
 
@@ -687,33 +882,31 @@ class NotificationRouter:
     async def remind(self, topic: str, people: list[Person], now: datetime, local: datetime) -> int:
         """An emergency still going after two minutes (E9.18): the same message once more, with
         its sound, on the phones of whoever has not reacted to it. Returns how many."""
-        row = await self.db.fetchone(
-            "SELECT * FROM notifications WHERE topic = ? AND resolved_at IS NULL", (topic,)
-        )
-        if row is None:
+        going = await self._open(topic)
+        if going is None:
             return 0
-        notification_id = int(row["id"])
+        notification_id, kind, params = going.number, going.kind, going.params
         seen = self._seen.get(notification_id, set())
         if "*" in seen:
             return 0
-        delivered = json.loads(row["delivered"] or "{}")
-        kind = Kind(str(row["kind"]))
-        params = json.loads(row["params"] or "{}")
+        delivered = going.delivered
         sent = 0
-        for person in people:
+        sends: list[Coroutine[Any, Any, Any]] = []
+        for person in self._everyone(people):
             if delivered.get(person.user_id) != "push" or person.user_id in seen:
                 continue
             lang = self.languages.resolve(person.language)
             title = self.languages.text(lang, f"notify.title.{kind.value}", name=self.name_of(lang))
             skip = self.skipped(person.user_id, now)
-            message = notice_text(self.languages, lang, str(row["text_key"]), params, skip)
+            message = notice_text(self.languages, lang, going.text_key, params, skip)
             for service in person.notify_services:
                 data = self._data(
                     notification_id, kind, topic, (), self._links(notification_id, lang)
                 )
-                await self.ha.notify(service, title, message, data)
+                sends.append(self.ha.notify(service, title, message, data))
             self.deliveries.append(Delivery(person.user_id, "push", title, message))
             sent += 1
+        await self._to_phones(sends)
         del self.deliveries[:-200]
         return sent
 
@@ -776,11 +969,9 @@ class NotificationRouter:
         for sent, (kind, _) in list(self._pending.items()):
             if kind == topic_type and (user_id is None or sent[0] == user_id):
                 del self._pending[sent]
-        row = await self.db.fetchone(
-            "SELECT id FROM notifications WHERE topic = ? AND resolved_at IS NULL", (topic,)
-        )
-        if row is not None:
-            self._seen.setdefault(int(row["id"]), set()).add(user_id or "*")
+        going = await self._open(topic)
+        if going is not None:
+            self._seen.setdefault(going.number, set()).add(user_id or "*")
 
     async def acknowledged(self, notification_id: int, user_id: str) -> None:
         """A person reacted: reset the ignore counter for this kind of topic."""
@@ -901,11 +1092,17 @@ class NotificationRouter:
         if only is not None:
             recipients = [p for p in recipients if p.user_id in only]
         topic_type = topic.split(":", 1)[0]
-        row = await self.db.fetchone(
-            "SELECT delivered FROM notifications WHERE id = ?", (notification_id,)
+        # An emergency message is new: nobody has it yet, and it does not wait for the disk.
+        row = (
+            await self.db.fetchone(
+                "SELECT delivered FROM notifications WHERE id = ?", (notification_id,)
+            )
+            if kind is not Kind.EMERGENCY
+            else None
         )
         delivered: dict[str, str] = json.loads(row["delivered"] or "{}") if row else {}
         delivered.pop("held", None)
+        sends: list[Coroutine[Any, Any, Any]] = []
         designated = concerns.startswith("user:")
         safety = topic_type in SAFETY_TOPICS or notification_id in self._safety
         urgent = kind is Kind.EMERGENCY or safety or topic_type in SECURITY_TOPICS
@@ -953,7 +1150,7 @@ class NotificationRouter:
             links = self._links(notification_id, lang)
             for service in person.notify_services:
                 data = self._data(notification_id, kind, topic, signed, links)
-                await self.ha.notify(service, title, message, data)
+                sends.append(self.ha.notify(service, title, message, data))
             channel = "push" if person.notify_services else "app"
             self.deliveries.append(Delivery(person.user_id, channel, title, message, signed))
             delivered[person.user_id] = channel
@@ -961,10 +1158,23 @@ class NotificationRouter:
         if people_done and all(v == "held" for v in people_done.values()):
             delivered["held"] = "yes"
         del self.deliveries[:-200]
-        await self.db.execute(
-            "UPDATE notifications SET delivered = ? WHERE id = ?",
-            (json.dumps(delivered), notification_id),
-        )
+        going = self._danger.get(topic)
+        if going is not None:
+            going.delivered = delivered
+        await self._to_phones(sends)
+        if going is not None:
+            told = self._told(going.number, delivered, local)
+            await within(told, STORE_WAIT_S, "keeping who got an emergency message")
+        else:
+            await self._told(notification_id, delivered, local)
+
+    async def _told(self, notification_id: int, delivered: dict[str, str], local: datetime) -> None:
+        """Who got it and how, kept."""
+        if notification_id > 0:
+            await self.db.execute(
+                "UPDATE notifications SET delivered = ? WHERE id = ?",
+                (json.dumps(delivered), notification_id),
+            )
         await self._save(local)
 
     async def escalate(
@@ -972,6 +1182,7 @@ class NotificationRouter:
     ) -> int:
         """Important notifications nobody reacted to in 15 minutes also go to admins (B-31).
         Not while the house sleeps: then they wait for the morning."""
+        await self._close_late()
         if sleeping:
             return 0
         rows = await self.db.fetchall(
@@ -1060,8 +1271,12 @@ class NotificationRouter:
             return False
         lang = self.languages.resolve(person.language)
         title = self.languages.text(lang, title_key, name=self.name_of(lang))
-        for service in person.notify_services:
-            await self.ha.notify(service, title, message, {"tag": tag, "group": "housemind"})
+        await self._to_phones(
+            [
+                self.ha.notify(service, title, message, {"tag": tag, "group": "housemind"})
+                for service in person.notify_services
+            ]
+        )
         delivery = Delivery(
             person.user_id, "push" if person.notify_services else "app", title, message
         )
@@ -1120,10 +1335,14 @@ class NotificationRouter:
             ]
             title = self.languages.text(lang, "notify.title.info", name=self.name_of(lang))
             message = "\n".join(f"• {line}" for line in lines)
-            for service in person.notify_services:
-                await self.ha.notify(
-                    service, title, message, {"tag": "housemind-daily", "group": "housemind"}
-                )
+            await self._to_phones(
+                [
+                    self.ha.notify(
+                        service, title, message, {"tag": "housemind-daily", "group": "housemind"}
+                    )
+                    for service in person.notify_services
+                ]
+            )
             delivery = Delivery(
                 person.user_id, "push" if person.notify_services else "app", title, message
             )

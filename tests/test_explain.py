@@ -73,6 +73,15 @@ async def test_explanation_per_level(tmp_path: Path) -> None:
     await explainer.learning.db.close()  # type: ignore[union-attr]
 
 
+async def test_what_nobody_taught_it_is_not_zero_percent_sure(tmp_path: Path) -> None:
+    """Basic behaviour has no answers yet: "I am 0% sure" reads as a mistake (E11.37)."""
+    explainer = await _explainer(tmp_path)
+    lines = explainer.explain(_decision(skill="light_off_leave"), 4, "en", T0)
+    assert lines and not any("% sure" in line for line in lines)
+    assert any("checks passed" in line for line in lines)
+    await explainer.learning.db.close()  # type: ignore[union-attr]
+
+
 async def test_dim_warning_and_proposal_wording(tmp_path: Path) -> None:
     explainer = await _explainer(tmp_path)
     warning = explainer.explain(_decision(skill="light_off_leave", warning=True), 2, "nl", T0)[0]

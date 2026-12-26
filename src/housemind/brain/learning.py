@@ -12,10 +12,11 @@ HouseMind learns by *counting*, never with a black box:
   mean per skill × area × context, used instead of the start knowledge.
 
 The step per skill × area follows the thresholds of E4.8 (and E4.10 for start knowledge);
-an administrator can set them per part (E4.15). Two corrections or "no" within a week give
-one step back; then the next step up is earned again, from that moment and after at least a
-week (20.9). What an existing Home Assistant automation does counts as start knowledge too
-(E3.49): a few experiences and its values.
+an administrator can set them per part (E4.15). Five corrections or "no" within a week that
+are also more than a quarter of what HouseMind did or asked there give one step back (E4.9);
+then the next step up is earned again, from that moment and after at least a week (20.9).
+What an existing Home Assistant automation does counts as start knowledge too (E3.49): a few
+experiences and its values.
 """
 
 from __future__ import annotations
@@ -90,10 +91,8 @@ SETBACKS_FOR_STEP = 5
 SETBACK_SHARE = 0.25
 EARN_AGAIN_DAYS = 7.0
 DONE = "done"  # what HouseMind did or asked, kept with the setbacks for the share
+SAME_ORDER = timedelta(seconds=5)  # an order, and what learning wrote down about it
 DONE_ONCE = timedelta(seconds=30)  # the lamps of one moment are done once
-# "Not now" is no step back by itself; a proposal people mostly say no to still goes back to
-# watching (the faded share of yes under half, at least this many no).
-MOSTLY_NO = 3.0
 SITUATIONS = "_situations"
 # Learning from the history in Home Assistant (E4.14, B-101): its counts carry this mark in
 # their bucket, weigh half and fade from their own day; its situations count apart.
@@ -1511,6 +1510,34 @@ class Learning:
                         arrival.deadline = now + timedelta(minutes=30)
         self.first_seen.setdefault((request.skill, request.area_id), now)
 
+    def not_done(self, request: ActionRequest, at: datetime) -> None:
+        """What HouseMind asked did not happen after all: the device said no, or something newer
+        went before it. Nothing was there to keep or to put back, so it teaches nothing, and it
+        is no part of what HouseMind did here (20.9)."""
+        mine = [
+            p
+            for p in self.pending
+            if p.entity_id == request.entity_id
+            and p.executed
+            and p.action == request.action
+            and p.skill == request.skill
+            and abs(p.at - at) < SAME_ORDER
+        ]
+        self.pending = [p for p in self.pending if p not in mine]
+        for p in mine:
+            if any(o.executed and o.at == p.at and o.skill == p.skill for o in self.pending):
+                continue  # another lamp of this moment did go on
+            pair = (p.skill, p.area_id)
+            if (p.at, DONE) in self.setbacks.get(pair, []):
+                self.setbacks[pair].remove((p.at, DONE))
+                self._earn_dirty.add(pair)
+            for entry in self.open_entries:
+                if entry.area_id == p.area_id and p.entity_id in entry.lamps:
+                    entry.housemind = ""
+            for arrival in self.arrivals:
+                if arrival.group == p.group:
+                    arrival.housemind = ""
+
     def observe(
         self,
         change: StateChange,
@@ -1834,7 +1861,11 @@ class Learning:
     def may_try(self, skill: str, area_id: str, now: datetime) -> bool:
         """Whether HouseMind may do it without asking, as a trial (E4.12): when it knows it by
         the thresholds of E4.8, or – start knowledge – when the lower bound of its confidence is
-        at least TRY_CONFIDENCE after TRY_DAYS of watching (QA 2, B-176)."""
+        at least TRY_CONFIDENCE after TRY_DAYS of watching (QA 2, B-176). After a step back
+        not within a week (E4.10): people just said this was not right."""
+        again = self.earn.get((skill, area_id))
+        if again is not None and (now - again.since).total_seconds() / 86400 < EARN_AGAIN_DAYS:
+            return False
         if self.knows(skill, area_id, now):
             return True
         _, _, days = self.score(skill, area_id, now)
@@ -1896,8 +1927,6 @@ class Learning:
             score, _, _ = self.score(skill, area_id, now)
             # The share fades (new habits win); the number of answers is a plain count.
             approved, rejected, _ = self.approval(skill, area_id, now)
-            # "Mostly no" is about this room only: other rooms do not send it back (E4.11).
-            own_approved, own_rejected, _ = self.approval(skill, area_id, now, shared=False)
             n, answers, days = self.earned(skill, area_id, now)
             again = self.earn.get(pair)
             setbacks = self.step_back_due(skill, area_id, now)
@@ -1944,17 +1973,6 @@ class Learning:
                 )
             ):
                 new, reason = Step.AUTONOMOUS, "approved"
-            elif (
-                earned is Step.PROPOSE
-                and own_rejected >= MOSTLY_NO
-                and own_approved / (own_approved + own_rejected) < 0.5
-            ):
-                # Mostly "no", also "Not now": back to watching, and earning it again.
-                _, plain_n, _ = self.score(skill, area_id, now)
-                _, _, plain_answers = self.approval(skill, area_id, now)
-                self.earn[pair] = Earn(now, plain_n, plain_answers, Step.OBSERVE)
-                self._earn_dirty.add(pair)
-                new, reason = Step.OBSERVE, "mostly_no"
             if new is not earned:
                 self.steps[pair] = new
                 await self._save_step(skill, area_id, new, now, reason)

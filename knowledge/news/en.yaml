@@ -1,5 +1,24 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.5.0":
+  one: "A big round of upkeep: faster and surer in an emergency, more honest about what worked, and better in homes that are different from most."
+  list:
+    - "With smoke, gas or water the message leaves at once, even when a device in the house does not answer. HouseMind then checks whether everything did what it should."
+    - "A garage door, gate or lock never opens by itself, also not when it shows as a lamp or a switch in Home Assistant. An oven or hob never goes on by itself. If HouseMind is not sure whether something is a lamp or a door, it asks once."
+    - "One lamp that does not answer no longer holds up the light in the rest of the house."
+    - "When the burglar alarm goes off, the lamps stay on until the alarm is off. And the alarm does not go on by itself if HouseMind cannot see whether a resident is home."
+    - "Only an administrator makes a house rule for a whole room, now also when you ask for it through Home Assistant."
+    - "If something breaks in one part, the rest keeps working. The administrator sees what is missing."
+    - "If you turn a thermostat yourself, also on the wall, it stays your way until the next part of the day, or until the house mode changes."
+    - "If you give a device another code in Home Assistant, everything HouseMind knows about it moves along."
+    - "If HouseMind does not know a button, the automation that belongs to it stays on. HouseMind asks first."
+    - "If Vesta cannot follow a word, such as “not” or “later”, she does nothing and says which word it was. She does understand “two degrees warmer” now. Ask for two things in one sentence without AI, and she asks you to say them one by one."
+    - "HouseMind now also works well in a home without linked phones, with a pet, with night shifts or with lamps behind switches."
+    - "Energy: the peak limit now really counts, tomorrow's prices are found with more integrations, and the heat pump can also cool a little beforehand."
+    - "The name of a person, or a name you gave something yourselves, never goes to AI."
+    - "House settings and My preferences have one Save button. “Saved.” only shows when it is really so."
+    - "In the Logbook you can also see what someone else did, with a switch, an app or an automation. The manual is now on the website too."
+    - "After the update you do not need to set anything up again."
 "0.4.58":
   one: "A bright day's rhythm no longer puts your lamps on Full: by day they simply get your Bright."
   list:

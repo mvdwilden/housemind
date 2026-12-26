@@ -1,6 +1,8 @@
 // Live connection to the HouseMind backend over a websocket (through Ingress, E15.9).
 
+import { text } from "./i18n";
 import { addNotice, type Notice } from "./notices";
+import { fromPerson, Outbox, type Answered } from "./outbox";
 import { afterListening, canListen, listen, type Listening } from "./listen";
 import { timing, type Timing } from "./timing";
 import { detectBrowser, micPermission, micProblem, type MicProblem } from "./michelp";
@@ -18,7 +20,9 @@ export interface Said {
 
 export type { Notice };
 
+const TRY_MS = 10000;
 const LANGUAGE_CHECK_MS = 5000;
+const FOLLOWS = new Set(["logbook", "play", "test"]); // asked again with every picture anyway
 const READ_MS = 2500; // her words after your answer, before her next question (E10.30)
 
 /** The page around HouseMind: Home Assistant itself, when HouseMind is in its Ingress frame. */
@@ -103,6 +107,8 @@ export class Connection {
   private waitTimer: ReturnType<typeof setTimeout> | null = null;
   data = $state<Record<string, unknown>>({});
   private ws: WebSocket | null = null;
+  private asked = new Set<string>(); // the lists this screen has (audit P3-16)
+  private outbox = new Outbox(); // what is on its way, until the server answers (audit P2-43)
   private retry = 1000;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private returning = false; // listening for the person coming back (E16.7)
@@ -117,16 +123,25 @@ export class Connection {
     url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
     const ws = new WebSocket(url);
     this.ws = ws;
+    // A try that hangs – Home Assistant is starting, a network that swallows it – would also
+    // keep the next one waiting: after ten seconds it is over, and the usual wait follows (E16.7).
+    const giveUp = setTimeout(() => ws.readyState === WebSocket.CONNECTING && ws.close(), TRY_MS);
     ws.onopen = () => {
+      clearTimeout(giveUp);
       this.online = true;
       this.retry = 1000;
       this.hello();
+      this.askAgain();
       this.followLanguage();
     };
     ws.onmessage = (event) => this.receive(JSON.parse(event.data as string));
     ws.onclose = () => {
+      clearTimeout(giveUp);
       if (this.ws !== ws) return; // an older try, already followed by a new one
       this.online = false;
+      this.stopWaiting(); // no answer comes any more: Vesta does not think on
+      if (this.vesta.phase === "thinking" || this.vesta.phase === "hearing") this.vesta = { ...this.vesta, phase: "idle" };
+      if (this.outbox.lost(Date.now())) this.problem("ui.not_sure");
       this.retryTimer = setTimeout(() => this.connect(), this.retry);
       // Each try waits twice as long: on the screen at most ten seconds, in the background
       // at most half a minute (E16.7).
@@ -279,8 +294,13 @@ export class Connection {
       case "saved":
         // A short confirmation ("Bewaard") is plain text in the header, not a notice (E11.25);
         // the same one again starts its time again. Longer messages stay a notice with Oké.
-        if (message.brief === true) this.brief = { text: message.text as string, round: (this.brief?.round ?? 0) + 1 };
-        else this.notify({ kind: "saved", text: message.text as string, ms: this.timing.savedMs });
+        // What did not work is a message above every window (audit P2-43).
+        if (message.brief === true) this.kept(message.text as string);
+        else this.notify({ kind: message.problem === true ? "problem" : "saved", text: message.text as string, ms: this.timing.savedMs });
+        if (message.lost === true) this.outbox.lost(Date.now()); // more than it reads: said already
+        break;
+      case "done":
+        this.outbox.done(message.n as number, message.ok === true, message.left as number[] | undefined);
         break;
       case "data":
         if (message.what === "why") {
@@ -298,9 +318,29 @@ export class Connection {
     }
   }
 
-  send(message: Record<string, unknown>): void {
-    if (this.ws?.readyState !== WebSocket.OPEN) return;
-    this.ws.send(JSON.stringify(message));
+  /** Something went wrong here, in the words of the language files – unless the first picture
+   * never came: then there are no words yet, and the screen shows that it is still loading. */
+  private problem(key: string): void {
+    const snap = this.snapshot;
+    if (snap) this.notify({ kind: "problem", text: text(snap.texts, snap.fallback, key), ms: this.timing.savedMs });
+  }
+
+  /** Kept on this device itself, without the server (E5.18): the same short 'Bewaard.'. */
+  kept(text: string): void {
+    this.brief = { text, round: (this.brief?.round ?? 0) + 1 };
+  }
+
+  /** A command to HouseMind. `answered` hears whether it was done or kept; a tap that does not
+   * arrive is said, never lost without a word (audit P2-43). Whether it could be sent. */
+  send(message: Record<string, unknown>, answered?: Answered): boolean {
+    const person = fromPerson(message);
+    if (message.type === "get" && !FOLLOWS.has(String(message.what))) this.asked.add(String(message.what));
+    if (this.ws?.readyState !== WebSocket.OPEN) {
+      if (person) this.problem("ui.not_sent");
+      answered?.(false);
+      return false;
+    }
+    this.ws.send(JSON.stringify({ ...message, n: this.outbox.add(Date.now(), person, answered) }));
     if (message.type === "orb_tap") {
       // A tap opens the Vesta window: a new conversation (E10.16).
       if (this.closeTimer) clearTimeout(this.closeTimer);
@@ -326,6 +366,7 @@ export class Connection {
       if (this.waitTimer) clearTimeout(this.waitTimer);
       this.waitTimer = setTimeout(() => this.stopWaiting(), 20000); // E10.19: at most 20 s
     }
+    return true;
   }
 
   private async startListening(): Promise<void> {
@@ -617,5 +658,11 @@ export class Connection {
 
   get(what: string, extra: Record<string, unknown> = {}): void {
     this.send({ type: "get", what, ...extra }); // extra: the period of Logboek (E11.36)
+  }
+
+  /** Connected again: every list this screen has is asked anew, so none stays as it was before
+   * the connection fell away until you happen to open it again (audit P3-16). */
+  private askAgain(): void {
+    for (const what of this.asked) this.send({ type: "get", what });
   }
 }

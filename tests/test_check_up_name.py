@@ -35,7 +35,7 @@ def test_it_is_called_check_up(lang: str) -> None:
         return languages.text(lang, key)
 
     assert t("tabs.tidy") == t("tabs_short.tidy") == "Check-up"
-    assert t("ui.sheet.tidy") == t("ui.tidy.title") == TITLE[lang]
+    assert t("ui.sheet.tidy") == TITLE[lang]
     for level, q in (("l3", "q28"), ("l4", "q24")):
         assert "Check-up" in t(f"help.{level}.{q}") + t(f"help.{level}.a{q[1:]}")
     assert "check-up" in t("talk.know.tidy")  # 'Check-up' is understood when you ask Vesta

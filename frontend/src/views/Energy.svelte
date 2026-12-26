@@ -9,6 +9,7 @@
   import EnergyFlow from "../components/EnergyFlow.svelte";
   import EnergyPlan from "../components/EnergyPlan.svelte";
   import { kw } from "../lib/energyplan";
+  import { decimals, money } from "../lib/numbers";
   import type { EnergySum, EnergyTodayKey, EnergyView } from "../lib/types";
   import type { T } from "../lib/ui";
 
@@ -25,7 +26,7 @@
   const OUT: EnergyTodayKey[] = ["house_kwh", "car_kwh", "battery_in_kwh", "export_kwh"];
 
   function kwh(value: number): string {
-    return `${value.toFixed(1).replace(".", t("format.decimal"))} kWh`;
+    return `${decimals(value, t, 1, 1)} kWh`;
   }
   const live = $derived(energy.live);
   const into = $derived(INTO.filter((k) => energy.today?.[k] !== undefined));
@@ -113,6 +114,7 @@
     />
     {#if energy.priceRange}<p>{energy.priceRange}</p>{/if}
     {#if energy.priceBasis}<p class="muted">{energy.priceBasis}</p>{/if}
+    {#if energy.peak}<p class="muted">{energy.peak}</p>{/if}
   </section>
 {/if}
 
@@ -126,7 +128,7 @@
   </section>
 {/if}
 
-{#if level >= 3 && energy.tips?.length}
+{#if energy.tips?.length}<!-- on Informed now and then one (E8.18) -->
   <section class="block">
     <h2>{t("ui.energy.tips")}</h2>
     <ul class="tips">{#each energy.tips as tip, i (i)}<li>{tip}</li>{/each}</ul>
@@ -147,7 +149,7 @@
         <thead><tr><th></th><th>{t("ui.energy.cost")}</th><th>{t("ui.energy.expected")}</th><th>{t("ui.energy.difference")}</th></tr></thead>
         <tbody>
           {#each energy.savings.days as day (day.day)}
-            <tr><td class="mono">{day.label}</td><td class="mono">{day.cost.toFixed(2)}</td><td class="mono">{day.expected.toFixed(2)}</td><td class="mono" class:minus={day.saving < 0}>{day.saving.toFixed(2)}</td></tr>
+            <tr><td class="mono">{day.label}</td><td class="mono">{money(day.cost, t)}</td><td class="mono">{money(day.expected, t)}</td><td class="mono" class:minus={day.saving < 0}>{money(day.saving, t)}</td></tr>
           {/each}
         </tbody>
       </table>
