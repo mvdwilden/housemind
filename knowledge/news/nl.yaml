@@ -1,6 +1,6 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
-"0.6.0":
+"0.6.1":
   one: "Vesta kan nu met een natuurlijkere stem praten, met een stem van Google Gemini. Je kiest het zelf."
   list:
     - "Vul bij Huisinstellingen › Vesta een eigen sleutel van Google in en kies Bewaren. Daarna laat HouseMind zien wat er naar Google gaat, en vraagt het één keer om je ja. Zonder ja gaat er niets heen."
@@ -9,6 +9,7 @@
     - "Geen internet, het bedrag voor de maand op, of duurt het te lang? Dan praat Vesta met haar gewone stem. Ze valt nooit stil."
     - "Waarschuwingen bij rook, gas, water of inbraak staan klaar in huis en wachten nooit op internet."
     - "Doe je niets, dan verandert er niets. Wil je de nieuwe stem, dan vraagt HouseMind je één keer om Home Assistant te herstarten."
+    - "HouseMind doet nu altijd één ding tegelijk in zijn geheugen. Als het erg druk was, kon bijvoorbeeld ‘Vergeet mij’ soms mislukken."
 "0.5.1":
   one: "Vesta doet precies wat je vraagt, en HouseMind zet geen automatisering meer uit die iets eigens doet."
   list:

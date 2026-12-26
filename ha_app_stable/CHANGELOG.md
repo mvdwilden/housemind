@@ -13,7 +13,7 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
-## 0.6.0 – 26-12-2026
+## 0.6.1 – 26-12-2026
 
 Vesta can now speak with a more natural voice, with a voice from Google Gemini. It is your choice.
 
@@ -23,6 +23,7 @@ Vesta can now speak with a more natural voice, with a voice from Google Gemini. 
 - No internet, the amount for the month used up, or does it take too long? Then Vesta speaks with her ordinary voice. She never falls silent.
 - Warnings for smoke, gas, water or a break-in are ready in the house and never wait for the internet.
 - If you do nothing, nothing changes. If you want the new voice, HouseMind asks you once to restart Home Assistant.
+- HouseMind now always does one thing at a time in its memory. When it was very busy, ‘Forget me’, for example, could sometimes fail.
 
 ## 0.5.1 – 26-12-2026
 

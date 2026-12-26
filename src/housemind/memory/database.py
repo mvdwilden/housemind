@@ -208,7 +208,9 @@ class Database:
 
     async def checkpoint(self) -> None:
         """Write everything into the main file (before an HA backup, H6.6)."""
-        await self._run(lambda c: c.execute("PRAGMA wal_checkpoint(TRUNCATE)"))
+        # Read to the end: an open answer counts as unfinished work, and then the next whole
+        # piece of work cannot be closed.
+        await self._run(lambda c: c.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall())
 
     # -- generic access -----------------------------------------------------------------
 
@@ -217,7 +219,19 @@ class Database:
             raise RuntimeError("database is not open")
         conn = self._conn
         async with self._lock:
-            return await asyncio.to_thread(fn, conn)
+            work = asyncio.get_running_loop().run_in_executor(None, fn, conn)
+            gave_up: asyncio.CancelledError | None = None
+            while not work.done():
+                try:
+                    await asyncio.wait({work})
+                except asyncio.CancelledError as err:
+                    # A thread cannot be stopped halfway: nobody else gets the connection
+                    # before it is done.
+                    gave_up = err
+            if gave_up is not None:
+                work.exception()  # nobody waits for it any more
+                raise gave_up
+            return work.result()
 
     async def execute(self, sql: str, params: Iterable[Any] = ()) -> int:
         def run(conn: sqlite3.Connection) -> int:

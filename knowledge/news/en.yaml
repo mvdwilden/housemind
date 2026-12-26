@@ -1,6 +1,6 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
-"0.6.0":
+"0.6.1":
   one: "Vesta can now speak with a more natural voice, with a voice from Google Gemini. It is your choice."
   list:
     - "Fill in your own key from Google at House settings › Vesta and choose Save. Then HouseMind shows what goes to Google, and asks for your yes once. Without a yes nothing goes there."
@@ -9,6 +9,7 @@
     - "No internet, the amount for the month used up, or does it take too long? Then Vesta speaks with her ordinary voice. She never falls silent."
     - "Warnings for smoke, gas, water or a break-in are ready in the house and never wait for the internet."
     - "If you do nothing, nothing changes. If you want the new voice, HouseMind asks you once to restart Home Assistant."
+    - "HouseMind now always does one thing at a time in its memory. When it was very busy, ‘Forget me’, for example, could sometimes fail."
 "0.5.1":
   one: "Vesta does exactly what you ask, and HouseMind no longer turns off an automation that does something of its own."
   list:
