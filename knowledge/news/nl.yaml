@@ -1,8 +1,11 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
-"0.6.6":
-  one: "Je kunt nu vrij met Vesta praten: de microfoon blijft open, ze antwoordt bijna meteen, en je mag haar onderbreken."
+"0.6.7":
+  one: "Staan de Standen van een lamp aan, dan gaan ze altijd voor. En je kunt nu vrij met Vesta praten: de microfoon blijft open en ze antwoordt bijna meteen."
   list:
+    - "Koos je bij Standen 2 minuten, dan is het 2 minuten, ook als HouseMind voor die ruimte 6 minuten leerde. Bij ‘Klaar voor autonomie?’ staat nu dezelfde tijd, en per lamp als ze verschillen."
+    - "Een lamp gaat aan op de stand die jij instelde. Zet je hem zelf feller of zachter, dan geldt dat voor dat moment. Eerder begon HouseMind er na drie keer vanzelf op; dat doet het niet meer."
+    - "Ook de lamp bij de voordeur of op de oprit houdt zich bij thuiskomen aan zijn eigen minuten. Staan de Standen uit, dan kiest HouseMind zelf, zoals het leerde."
     - "Dit kan als Vesta een stem van Google Gemini heeft, op een scherm met microfoon en op de wandtablet, waar ze hardop praat. Tik één keer op haar en praat gewoon."
     - "Eerst vraagt HouseMind een beheerder apart om een ja, want in zo'n gesprek gaat ook je stem naar Google. Zonder ja blijft praten zoals het was."
     - "Het gesprek stopt vanzelf als je even niets zegt. Je kunt ook ‘dat was het’ zeggen, typen, of op ‘Stop het gesprek’ tikken."

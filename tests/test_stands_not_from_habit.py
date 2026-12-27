@@ -6,8 +6,8 @@ Two things made HouseMind learn a brightness nobody chose. A lamp that is switch
 where it was – where HouseMind itself had put it – and every such "on" counted, so Gedimd kept
 itself alive: a garage stayed on 5% for weeks while its Normaal was 98%. And an automation for
 one lamp of a group (a coffee corner on full) made the whole group report "100%" without saying
-who did it: that counted as someone's hand, and the kitchen "chose" Maximaal. Now only someone
-who puts a burning lamp on another stand and leaves it there teaches, three times. Each test
+who did it: that counted as someone's hand, and the kitchen "chose" Maximaal. Since 0.6.7 no
+hand teaches it either (tests/test_stands_rule.py): the standen are what was set. Each test
 fails without the change, except where its docstring says what it keeps."""
 
 from __future__ import annotations
@@ -183,73 +183,31 @@ async def test_one_lamp_of_a_group_on_full_teaches_nothing(
     await hm.stop()
 
 
-# -- what people really choose --------------------------------------------------------------------
+# -- a hand counts for now ------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("rhythm", [LOW, ELSEWHERE])
-async def test_three_evenings_another_stand_goes_first(tmp_path: Path, rhythm: Any) -> None:
-    """Keeps it (E5.35): they come in, the lamp goes to Normaal, and they turn it up to full.
-    After the third time it starts there, and the card says it was learned."""
-    hm, clock, ha = await _living(tmp_path, rhythm=rhythm)
-    assert hm.learning is not None
-    hm.learning.first_seen[("light_on_entry", "living")] = clock.now()
-    for _ in range(3):
-        assert await _come_in(hm, clock, ha) == 40
-        await _choose(hm, clock, ha, 100)
-    assert await _come_in(hm, clock, ha) == 100
-    card = await _card(hm)
-    assert "’s avonds op Maximaal" in card["when"], card["when"]
-    await hm.stop()
-
-
-async def test_asking_vesta_is_choosing_too(tmp_path: Path) -> None:
-    """Three evenings "zet de lampen … op 100%": HouseMind carries it out, but they chose it."""
+async def test_asking_vesta_counts_for_that_evening(tmp_path: Path) -> None:
+    """Three evenings "zet het licht … op 100%": it is so at once and stays so that evening.
+    The next evening it is the stand that was set."""
     hm, clock, ha = await _living(tmp_path)
     for _ in range(3):
         assert await _come_in(hm, clock, ha) == 40
         await _say(hm, "Zet het licht in de woonkamer op 100%")
         assert _lamp(ha, GROUP)[1] == 100
         await _wait(hm, clock, 70)
-    assert await _come_in(hm, clock, ha) == 100
-    await hm.stop()
-
-
-async def test_putting_it_back_within_a_minute_is_no_choice(tmp_path: Path) -> None:
-    """Trying a brighter light and going back, or bright for a moment to find something."""
-    hm, clock, ha = await _living(tmp_path)
-    for _ in range(4):
-        assert await _come_in(hm, clock, ha) == 40
-        await _choose(hm, clock, ha, 100, stays=20)
-        await _choose(hm, clock, ha, 40)
+        assert _lamp(ha, GROUP)[1] == 100
     assert await _come_in(hm, clock, ha) == 40
     await hm.stop()
 
 
-async def test_an_evening_says_nothing_about_the_day(tmp_path: Path) -> None:
-    """Chosen in the evening, three times: by day it is still Helder. It took the evening's."""
+async def test_dimming_every_evening_leaves_the_evening_and_the_day_as_set(tmp_path: Path) -> None:
+    """Dimmed by hand, three evenings: the next evening is Normaal again, and the day Helder."""
     hm, clock, ha = await _living(tmp_path)
     for _ in range(3):
         await _come_in(hm, clock, ha)
         await _choose(hm, clock, ha, 5)
-    assert await _come_in(hm, clock, ha) == 5
+    assert await _come_in(hm, clock, ha) == 40
     assert await _come_in(hm, clock, ha, AFTERNOON.hour) == 70
-    await hm.stop()
-
-
-async def test_setting_the_standen_anew_makes_them_count_again(tmp_path: Path) -> None:
-    """They often chose Maximaal; then an administrator sets this lamp's standen: those count.
-    Bewaren without another stand – only the wait, say – leaves what was learned."""
-    hm, clock, ha = await _living(tmp_path)
-    for _ in range(3):
-        await _come_in(hm, clock, ha)
-        await _choose(hm, clock, ha, 100)
-    assert await hm.levels_save(GROUP, {**Standen().to_json(), **STANDEN})
-    assert await _come_in(hm, clock, ha) == 100
-    assert await hm.levels_save(GROUP, {**Standen().to_json(), "pct": [5, 45, 70, 100]})
-    assert await _come_in(hm, clock, ha) == 45
-    await hm.learning.save()
-    await hm.learning.reload()  # also after a restart
-    assert hm.learning.chosen_stand("living", "evening") is None
     await hm.stop()
 
 

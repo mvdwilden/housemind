@@ -242,11 +242,9 @@ def test_the_nearest_stand_and_halfway_the_softer() -> None:
     ]
 
 
-async def test_what_people_often_chose_becomes_the_nearest_stand_with_its_colour(
-    tmp_path: Path,
-) -> None:
-    """People here put their lamps at about 22% themselves, often: on a lamp with standen that is
-    Gedimd – purple. A lamp without standen goes by the 22% it learned (E5.36)."""
+async def test_what_the_room_learned_is_for_the_lamp_without_standen(tmp_path: Path) -> None:
+    """The room learned about 22%. A lamp with standen goes on the stand of the evening, Normaal,
+    in its own colour; a lamp without goes by the 22% (E5.36)."""
     hm, clock, ha = await start(local(19, 20, 0), tmp_path, ("living",))
     assert hm.learning is not None
     assert await hm.levels_save(COLOUR, PURPLE)
@@ -255,16 +253,11 @@ async def test_what_people_often_chose_becomes_the_nearest_stand_with_its_colour
         5.0,
         clock.now(),
     )
-    for part in ("evening", "day"):
-        for _ in range(3):
-            hm.learning.chose_stand("living", part, 22.0, clock.now())
     await ha.simulate(PRESENCE, "on")
     await clock.advance(11)
     await hm.tick()
-    colour = ha.states[COLOUR]
-    assert colour.state == "on" and pct(ha, COLOUR) == 10  # its own Gedimd
-    assert colour.attributes.get("hs_color") == NAMED_HS["mediumpurple"]
-    # A lamp on the start values does what it learned, as before.
+    assert ha.states[COLOUR].state == "on" and pct(ha, COLOUR) == 30  # its own Normaal
+    assert ha.states[COLOUR].attributes.get("color_temp_kelvin") == 2700
     assert pct(ha, READING) == 22
     await hm.stop()
 
@@ -326,11 +319,25 @@ async def test_the_warning_dims_purple_and_coming_back_brings_the_colour_back(
     await hm.stop()
 
 
-async def test_a_lamp_on_the_start_values_dims_in_its_own_colour(tmp_path: Path) -> None:
+async def test_a_lamp_without_standen_dims_in_the_colour_it_had(tmp_path: Path) -> None:
+    """Nothing set for this lamp: the warning only dims it (E5.8)."""
+    hm, clock, ha = await evening_in_the_living_room(tmp_path)
+    assert hm.learning is not None
+    hm.learning.seed_hold("living", 2.0, clock.now())
+    empty = await nobody_there(hm, clock, ha)
+    await until(clock, hm, empty + timedelta(minutes=2, seconds=20))
+    assert pct(ha, CEILING) == 15
+    assert ha.states[CEILING].attributes.get("color_temp_kelvin") == 4000
+    await hm.stop()
+
+
+async def test_a_lamp_with_only_its_minutes_set_dims_as_its_window_shows(tmp_path: Path) -> None:
+    """Only the minutes set: the window shows the start values with the standen on, and Gedimd
+    begins warm there (E5.11) – so that is what the warning looks like."""
     hm, clock, ha = await evening_in_the_living_room(tmp_path)
     assert await hm.off_wait_save(CEILING, 2)
     empty = await nobody_there(hm, clock, ha)
     await until(clock, hm, empty + timedelta(minutes=1, seconds=20))
     assert pct(ha, CEILING) == 15
-    assert ha.states[CEILING].attributes.get("color_temp_kelvin") == 4000  # as it was (E5.8)
+    assert ha.states[CEILING].attributes.get("color_temp_kelvin") == 2200
     await hm.stop()

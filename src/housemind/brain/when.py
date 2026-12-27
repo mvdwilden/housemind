@@ -159,9 +159,13 @@ class When:
             return "".join(items)
         return f"{', '.join(items[:-1])} {self.t('when.or')} {items[-1]}"
 
-    def _minutes(self, minutes: float) -> str:
+    def _minutes(self, minutes: float, half: bool = False) -> str:
+        """ "2 minuten", "1 uur"; with ``half`` also "7,5 minuten"."""
         if minutes >= 60 and minutes % 60 == 0:
             return self.t("when.n.hours", count=int(minutes // 60))
+        if half and minutes != round(minutes):
+            shown = self.hm.languages.number(self.lang, minutes)
+            return self.hm.languages.text(self.lang, "when.n.minutes_half", n=shown)
         return self.t("when.n.minutes", count=round(minutes))
 
     def _seconds(self, seconds: float) -> str:
@@ -656,10 +660,9 @@ class When:
         self, area_id: str, lamps: list[Entity], night: bool
     ) -> dict[str, tuple[float, bool]]:
         """The stand the lamps with standen of this room get per part of the day – by itself, or
-        on a day's rhythm that HouseMind does (E5.35, E5.36) – and whether people often chose it
-        so themselves; empty when there is no such lamp. Of more than one the brightest."""
+        on a day's rhythm that HouseMind does (E5.35, E5.36); empty when there is no such lamp.
+        Of more than one the brightest."""
         book = self.hm.daylight
-        chose = partial(self.learning.chosen_stand, area_id)
         start = self.hm.skill_params.get("light_on_entry", {}).get("brightness_pct")
         found: dict[str, int] = {}
         for lamp in lamps:
@@ -670,16 +673,16 @@ class When:
                 continue  # the integration still does it
             if rhythm is None or is_own(rhythm):
                 over_the_day = {
-                    part: nearest(chosen if (chosen := chose(part)) is not None else value)
+                    part: nearest(value)
                     for part in ("day", "evening", "night")
                     if isinstance(start, dict) and isinstance(value := start.get(part), int | float)
                 }
             else:
-                over_the_day = book.stands_over_the_day(chose)
+                over_the_day = book.stands_over_the_day()
             for part, stand in over_the_day.items():
                 if night or part != "night":
                     found[part] = max(stand, found.get(part, 0))
-        return {part: (FELT[s], chose(part) is not None) for part, s in found.items()}
+        return {part: (FELT[s], False) for part, s in found.items()}  # set, never learned
 
     def _detail_own_rhythm(self, rhythm: HALightRhythm) -> str:
         return self.t(
@@ -770,7 +773,7 @@ class When:
             params, self.learning, area_id, self._role(area_id), False, bool(sensed.get("presence"))
         )
         hold = round(hold * 2) / 2  # to the half minute: "1,5 min", not "1,37 min"
-        said.fill["hold"] = self._minutes(hold) if hold == int(hold) else self._seconds(hold * 60)
+        own = self._own_minutes(lamps, area_id)
         shown = self.hm.languages.number(self.lang, hold)
         said.note(
             lambda: (
@@ -778,19 +781,54 @@ class When:
                 + (f" ({self.t('when.detail.learned')})" if learned else "")
             )
         )
-        self._own_waits(said, lamps, area_id)
+        self._own_waits(said, own)
         if self.hm.world is not None and self.hm.world.occupancy.showers.sees(area_id):
             said.note(lambda: self.t("when.detail.sees_shower"))
+        # What really counts for these lamps: the minutes set at Standen, each its own, and the
+        # learned wait only for a lamp without (E5.4, B-640).
+        set_for = {e.entity_id: float(w) for e, w in own}
+        going = [e for e in lamps if self.hm.light_levels.kept(e.entity_id) != "on"]
+        times: dict[float, list[Entity]] = {}
+        for lamp in going:
+            times.setdefault(set_for.get(lamp.entity_id, hold), []).append(lamp)
+        said.fill["after"] = self._after(times or {hold: []})
         said.fill["dim"] = ""
-        if any(self._dims(e) for e in lamps):
-            seconds = float(params.get("dim_warning_seconds", 60))
+        longest = float(params.get("dim_warning_seconds", 60))
+        # The dim warning is inside the wait, half of it at most; at 0 there is none (E5.4).
+        warned = {min(longest, m * 30) for m, of in times.items() if any(map(self._dims, of))}
+        if any(warned):
             stand = self._stand(float(params.get("dim_to_pct", 15)))
-            said.fill["dim"] = self.t("when.dim", time=self._seconds(seconds))
-            said.note(lambda: self.t("when.detail.dim", seconds=f"{seconds:g}", stand=stand))
+            once = len(warned) == 1 and len(times) == 1
+            said.fill["dim"] = (
+                self.t("when.dim", time=self._seconds(max(warned)))
+                if once
+                else self.t("when.dim_first")
+            )
+            said.note(lambda: self.t("when.detail.dim", seconds=f"{max(warned):g}", stand=stand))
+        if any(e.entity_id in set_for for e in going):
+            said.limits.append(self.t("when.limit.stands"))
 
-    def _own_waits(self, said: Said, lamps: list[Entity], area_id: str) -> None:
-        """A lamp with a wait of its own goes on its own time (E5.4), and a lamp behind a switch
-        with the lamps around it (E5.33)."""
+    def _after(self, times: dict[float, list[Entity]]) -> str:
+        """When lamps go off: "als er 2 minuten niemand meer is", "zodra er niemand meer is" –
+        or, when they differ, each with its own minutes."""
+        if len(times) == 1:
+            [minutes] = times
+            if not minutes:
+                return self.t("when.after.at_once")
+            return self.t("when.after.minutes", hold=self._minutes(minutes, half=True))
+        each = [
+            self.t(
+                "when.after.lamp" if minutes else "when.after.lamp_at_once",
+                lamps=self._and([e.name for e in lamps]),
+                hold=self._minutes(minutes, half=True),
+            )
+            for minutes, lamps in sorted(times.items(), key=lambda item: item[0])
+        ]
+        return self.t("when.after.each", list=", ".join(each))
+
+    def _own_minutes(self, lamps: list[Entity], area_id: str) -> list[tuple[Entity, int]]:
+        """The lamps with minutes set at Standen (E5.4), and a lamp behind a switch with those
+        of the lamps around it (E5.33)."""
         waits, skills, world = self.hm.light_levels, self.hm.skills, self.hm.world
         parts = world.occupancy.lamp_parts(area_id) if world is not None else {}
 
@@ -798,7 +836,9 @@ class When:
             around = skills.beside(lamp, area_id, parts) if skills is not None else []
             return waits.wait_of(lamp, around)
 
-        own = [(e, w) for e in lamps if (w := minutes(e.entity_id)) is not None]
+        return [(e, w) for e in lamps if (w := minutes(e.entity_id)) is not None]
+
+    def _own_waits(self, said: Said, own: list[tuple[Entity, int]]) -> None:
         if own:
             said.note(
                 lambda: self.t(
@@ -816,14 +856,15 @@ class When:
     ) -> None:
         lamps = self._lamps(said, area_id, usual=False)
         minutes = float(self.hm.security.words.light_minutes)
-        said.fill["hold"] = self._minutes(minutes)
+        own = self._own_minutes(lamps, area_id)
+        said.fill["hold"] = self._holds(own, lamps, minutes)
         cameras = self._sensed(area_id).get("camera")
         if cameras:
             said.note(
                 first=True, make=lambda: self.t("when.detail.cameras", names=", ".join(cameras))
             )
         said.note(lambda: self.t("when.detail.hold", minutes=f"{minutes:g}"))
-        self._own_waits(said, lamps, area_id)  # once the camera sees no one (E5.4, E5.5)
+        self._own_waits(said, own)  # once the camera sees no one (E5.4, E5.5)
 
     def _say_light_outside_evening(self, said: Said, area_id: str, params: dict[str, Any]) -> None:
         self._lamps(said, area_id, usual=False)
@@ -846,10 +887,11 @@ class When:
         said.note(lambda: self.t("when.detail.evening_away", minutes=f"{vary:g}"))
 
     def _say_light_outside_arrival(self, said: Said, area_id: str, params: dict[str, Any]) -> None:
-        self._lamps(said, area_id, usual=False)
+        lamps = self._lamps(said, area_id, usual=False)
         minutes, learned = arrival_minutes(params, self.learning, area_id)
         minutes = round(minutes * 2) / 2  # to the half minute; the sentence says whole ones
-        said.fill["hold"] = self._minutes(max(1, round(minutes)))
+        own = self._own_minutes(lamps, area_id)
+        said.fill["hold"] = self._holds(own, lamps, max(1, round(minutes)))
         shown = self.hm.languages.number(self.lang, minutes)
         said.note(
             lambda: self.t(
@@ -863,7 +905,17 @@ class When:
                 "when.detail.arrival_on", minutes=shown, learned=mark, most=f"{longest:g}"
             )
         )
+        self._own_waits(said, own)
         said.note(lambda: self.t("when.detail.arrival_where"))
+
+    def _holds(self, own: list[tuple[Entity, int]], lamps: list[Entity], else_: float) -> str:
+        """How long lamps outside stay on after somebody was seen or came home: the minutes set
+        at Standen where a lamp has them (E5.4), at least one; when they differ, from – to."""
+        set_for = {e.entity_id: float(max(1, w)) for e, w in own}
+        found = sorted({set_for.get(e.entity_id, float(else_)) for e in lamps} or {float(else_)})
+        if len(found) == 1:
+            return self._minutes(found[0])
+        return self.t("when.n.between", low=f"{found[0]:g}", high=self._minutes(found[-1]))
 
     def _say_night_light(self, said: Said, area_id: str, params: dict[str, Any]) -> None:
         self._lamps(said, area_id, usual=False)

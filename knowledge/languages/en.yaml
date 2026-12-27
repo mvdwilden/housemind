@@ -3729,9 +3729,15 @@ when:
     ask: "I ask whether I may turn on {lamps} {entry} and it is dark{levels}"
     would: "I would turn on {lamps} {entry} and it is dark{levels}"
   light_off_leave:
-    do: "I turn off {lamps} when nobody has been there for {hold}{dim}"
-    ask: "I ask whether I may turn off {lamps} when nobody has been there for {hold}"
-    would: "I would turn off {lamps} when nobody has been there for {hold}{dim}"
+    do: "I turn off {lamps} {after}{dim}"
+    ask: "I ask whether I may turn off {lamps} {after}"
+    would: "I would turn off {lamps} {after}{dim}"
+  after:  # when lamps go off: the minutes set at Standen, else the learned ones (E5.4)
+    minutes: "when nobody has been there for {hold}"
+    at_once: "as soon as nobody is there any more"
+    each: "when nobody is there any more: {list}"
+    lamp: "{lamps} after {hold}"
+    lamp_at_once: "{lamps} at once"
   light_on_person_outside:
     do: "I turn on {lamps} when a camera sees someone in the dark, and off again {hold} after the camera sees no one any more"
     ask: "I ask whether I may turn on {lamps} when a camera sees someone in the dark"
@@ -3877,6 +3883,7 @@ when:
     day: "during the day"
     evening: "in the evening"
   dim: ", dimmed for {time} first"
+  dim_first: ", dimmed for a moment first"
   or: "or"
   "on_day": "on {days} around {time}"
   before_day: "before {days} around {time}"
@@ -3896,6 +3903,8 @@ when:
     minutes:
       one: "{count} minute"
       other: "{count} minutes"
+    minutes_half: "{n} minutes"
+    between: "{low} to {high}"
     hours:
       one: "{count} hour"
       other: "{count} hours"
@@ -3927,6 +3936,7 @@ when:
     always: "; a house rule allows that"
     skill_never: ", but a house rule says I never do this here"
   limit:
+    stands: "; that is how it is set under Levels"
     not_at_night: ", but not at night"
     minimum: ", never lower than {temp}"
     valve: "; I never open it myself"
@@ -4095,7 +4105,7 @@ help:
     q35: "Does the outside light go on when we are away?"
     a35: "Yes, once HouseMind may do it by itself. When it gets dark, the lamps outside go on, also when nobody is home: the house looks lived in. They go off when the house goes to sleep. When nobody is home, around your usual bedtime, a few minutes different each evening."
     q36: "Does the outside light go on when I come home in the dark?"
-    a36: "Yes, at the entrance, once HouseMind may do it by itself. When you come home in the dark, the lamps on the driveway, at the front door or at the carport go on at once, and off again after 5 minutes. If someone is still outside then, they stay on longer. If the light is already on, it stays as it is. If you switch the lamp on again just after, HouseMind keeps it on longer next time."
+    a36: "Yes, at the entrance, once HouseMind may do it by itself. When you come home in the dark, the lamps on the driveway, at the front door or at the carport go on at once, and off again after 5 minutes. If someone is still outside then, they stay on longer. If the light is already on, it stays as it is. If you switch the lamp on again just after, HouseMind keeps it on longer next time. If the lamp has its own minutes at Levels, those count."
     q37: "Why does HouseMind ask whether it may do something itself from now on?"
     a37: "Because it saw it go well often enough. You see the question at ‘Waiting for you’ in Logbook. Choose ‘Yes, from now on’, ‘Not yet’ or ‘Never’. If you later often put it back in a week, HouseMind asks first again."
     q38: "I worked a lamp by hand. How long does HouseMind keep off it?"
@@ -4233,7 +4243,7 @@ help:
     q27: "How do I test HouseMind in my own house?"  # Test het huis (E17.4)
     a27: "As an administrator on Expert, tap the flask at the top right, ‘Test the house’; on a phone it is the tab ‘Test’. Choose a room, and under ‘Play it out’ what happens, such as someone coming in in the dark, or the evening. HouseMind then shows what it would do, and per line how that goes for real: do it itself, ask first, only watch, or not and why. Nothing is switched yet. With ‘Do it for real’ HouseMind really does it in your house: the lamp goes on, the curtain closes, and the line flows in the network. After a minute it puts everything back, unless you choose ‘Keep it’; with ‘Put back’ it goes at once. If a house rule says no, an automation steers the device, or it cannot go back, the test does not do it, and the reason is shown. Evening brings the light of that evening: in November it is dark. With ‘Walk around yourself’ a part is on Autonomous for a while with the real sensors, and you walk through the room yourself. Under ‘What just happened’ you see what HouseMind decided, which check said no, and how fast it was. What you test does not count for learning. If it says someone operated the device by hand, someone just did that themselves; a moment off the network does not count."
     q28: "How do I set the levels of a lamp?"  # Standen voor lampen (E5.11)
-    a28: "Every lamp dims differently: 40% is still bright on one lamp and dusk on another. That is why every lamp has four levels: Dimmed, Normal, Bright and Full. As an administrator on Expert, open the Devices and entities tab in Brain, and tap ‘Levels’ at a lamp. Switch on ‘Use levels’ at the top: then what you set goes before what HouseMind learned. If it is off, HouseMind chooses by itself. Move each level to the percentage that feels right on that lamp, and choose its colour: it follows the day's rhythm, or you fix it from warm to white. With ‘Try’ the lamp itself goes to that level. While the window is open, HouseMind leaves the lamp alone. With ‘Done’ or when you close the window, it is back as it was. Tap ‘Save’: that is only for this lamp. Under the switch you can also choose ‘Always on’ or ‘Always off’: HouseMind then keeps the lamp on, or never turns it on itself. HouseMind then speaks in levels: ‘Shall I set the dining room to Dimmed?’"
+    a28: "Every lamp dims differently: 40% is still bright on one lamp and dusk on another. That is why every lamp has four levels: Dimmed, Normal, Bright and Full. As an administrator on Expert, open the Devices and entities tab in Brain, and tap ‘Levels’ at a lamp. Switch on ‘Use levels’ at the top: then what you set here always counts, the minutes until off too, whatever HouseMind learned. If it is off, HouseMind chooses by itself, as it learned. Move each level to the percentage that feels right on that lamp, and choose its colour: it follows the day's rhythm, or you fix it from warm to white. With ‘Try’ the lamp itself goes to that level. While the window is open, HouseMind leaves the lamp alone. With ‘Done’ or when you close the window, it is back as it was. Tap ‘Save’: that is only for this lamp. Under the switch you can also choose ‘Always on’ or ‘Always off’: HouseMind then keeps the lamp on, or never turns it on itself. HouseMind then speaks in levels: ‘Shall I set the dining room to Dimmed?’"
 daily_words:
   hazard: "smoke, gas, monoxide, leak, flood, burglary, intrusion, siren"  # a danger in a sensor's name: what it starts never goes off by itself (E3.52)
   storm: "wind, gust, gusts, storm, rain, rainfall, precipitation, frost, freeze, hail"  # bad weather, the same

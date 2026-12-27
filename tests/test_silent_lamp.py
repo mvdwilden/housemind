@@ -81,19 +81,36 @@ async def _one_by_one(ha: Any, *seen: tuple[str, str]) -> asyncio.Task[None]:
     return asyncio.create_task(work())
 
 
-@pytest.mark.parametrize("lamps", [1, 8])
-async def test_the_next_room_gets_its_light_at_once(tmp_path: Path, lamps: int) -> None:
-    """Into the bathroom, whose lamps say nothing, and someone else into the kitchen and the
-    toilet: light there within half a second. 0.5.0 waited as long as the lamp did."""
+async def _light_next_door(tmp_path: Path, lamps: int, *silent: str) -> dict[str, float]:
+    """Someone into the bathroom, the kitchen and the toilet: after how many seconds the last two
+    get their first order."""
     hm, _clock, ha = await _house(tmp_path, lamps)
-    sent = _slow(ha, 3, *(f"light.bath_{i}" for i in range(lamps)))
+    sent = _slow(ha, 3, *silent)
     began = time.monotonic()
     seen = [(f"binary_sensor.{r}", "on") for r in ("bath", "kitchen", "toilet")]
     await asyncio.wait_for(await _one_by_one(ha, *seen), 30)
     first = {room: min(t for t, e in sent if room in e) - began for room in ("kitchen", "toilet")}
-    assert max(first.values()) < NORM_S, first
     assert all(ha.states[f"light.{r}_{i}"].state == "on" for r in first for i in range(lamps))
     await hm.stop()
+    return first
+
+
+@pytest.mark.parametrize("lamps", [1, 8])
+async def test_the_next_room_gets_its_light_at_once(tmp_path: Path, lamps: int) -> None:
+    """Into the bathroom, whose lamps say nothing, and someone else into the kitchen and the
+    toilet: light there within half a second. 0.5.0 waited as long as the lamp did.
+
+    With eight silent lamps HouseMind waits 0.39 s of that on purpose. What is left is computing,
+    and on a busy computer that takes longer (0.54 s on GitHub, 27-12-2026, for a version as fast
+    as the one before). So the same is measured with lamps that answer: only a computer that is
+    slow there gets more time here, never as much as one more wait."""
+    waits = REAL_WAIT + (lamps - 1) * gate_module.NEXT_ANSWER_S
+    assert waits < NORM_S
+    plain = max((await _light_next_door(tmp_path / "plain", lamps)).values())
+    silent = [f"light.bath_{i}" for i in range(lamps)]
+    first = await _light_next_door(tmp_path / "silent", lamps, *silent)
+    most = max(NORM_S, waits + min(10 * plain, REAL_WAIT))
+    assert max(first.values()) < most, (first, plain)
 
 
 async def _out_by_radio(

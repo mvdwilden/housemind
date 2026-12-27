@@ -56,8 +56,6 @@ class Preferences(Protocol):
 
     def day_shift(self, area_id: str, part: str, key: str) -> float | None: ...
 
-    def chosen_stand(self, area_id: str, part: str) -> float | None: ...
-
     def usual_lights(self, area_id: str) -> set[str] | None: ...
 
     def dark(self, area_id: str, levels: dict[str, float], now: datetime) -> bool | None: ...
@@ -118,9 +116,6 @@ class NoPreferences:
     def day_shift(self, area_id: str, part: str, key: str) -> float | None:
         return None
 
-    def chosen_stand(self, area_id: str, part: str) -> float | None:
-        return None
-
     def usual_lights(self, area_id: str) -> set[str] | None:
         return None
 
@@ -169,9 +164,6 @@ def load_skill_params(directories: Iterable[Path]) -> dict[str, dict[str, Any]]:
 
 
 EVENING = "light_outside_evening"
-# How bright these are, people show with their own hand; on a lamp with standen only a real
-# choice does (E5.36).
-OF_PEOPLE = frozenset({"light_on_entry", "night_light"})
 ARRIVAL = "light_outside_arrival"
 # What the curtains do once a day in a room, and the key that remembers it (E6.1, E6.4).
 COVERS_ONCE = {
@@ -909,21 +901,20 @@ class SkillEngine:
         # In felt percentages, each lamp its own (B-406, B-408): a rule that uses its start
         # value asks for that stand, and a fixed colour of that stand goes first.
         levels = self.standen()
-        # With standen, how bright is what is set for this part of the day (E5.36): only what
-        # people themselves often chose goes before it, never what a lamp happened to be on.
-        set_here = skill in OF_PEOPLE and levels.has_stands(entity.entity_id)
+        # With its standen on, what is set there counts and nothing learned goes before it
+        # (E5.36): the rule's own start says which of the four it is now.
+        set_here = levels.has_stands(entity.entity_id)
         found: dict[str, tuple[float, bool]] = {}
         for key in ("brightness_pct", "color_temp_kelvin"):
             if key not in allowed.values:
                 continue
             start = params.get(key)
             default = start.get(part) if isinstance(start, dict) else start
-            if set_here and key == "brightness_pct":
-                learned = self.prefs.chosen_stand(
-                    area_id, "night" if skill == "night_light" else part
-                )
-            else:
-                learned = self.prefs.light_value(skill, area_id, world.context_key(), part, key)
+            learned = (
+                None
+                if set_here
+                else self.prefs.light_value(skill, area_id, world.context_key(), part, key)
+            )
             chosen = learned if learned is not None else default
             if isinstance(chosen, int | float):
                 found[key] = (float(chosen), learned is not None)
@@ -931,8 +922,8 @@ class SkillEngine:
         stand: int | None = None
         if "brightness_pct" in found:
             felt, learned_it = found["brightness_pct"]
-            if levels.has_stands(entity.entity_id):
-                # Someone gave it standen: one of the four, its brightness and its colour (E5.15).
+            if set_here:
+                # Its standen are on: one of the four, its brightness and its colour (E5.15).
                 stand = nearest(felt)
                 felt = FELT[stand]
             else:
@@ -1622,10 +1613,14 @@ class SkillEngine:
         held = [(lamp, at) for lamp, (area, at) in self._arrival_lit.items() if area == area_id]
         if not held:
             return []
-        minutes, _ = arrival_minutes(params, self.prefs, area_id)
+        room, _ = arrival_minutes(params, self.prefs, area_id)
         longest = timedelta(minutes=float(params.get("max_minutes", 30)))
         out: list[ActionRequest] = []
         for lamp, since in held:
+            # Its own minutes go before what the house taught (E5.4); at least one, for there is
+            # no moment that nobody is there yet: somebody just came home.
+            own = self.standen().off_wait(lamp)
+            minutes = room if own is None else max(HOLD_MIN, float(own))
             state = states.get(lamp)
             entity = self.model.entities.get(lamp)
             if state is None or state.state != "on" or entity is None:
@@ -1652,7 +1647,8 @@ class SkillEngine:
                     {},
                     variant=variant,
                     minutes=f"{round(minutes):g}",
-                    hold_minutes=minutes,
+                    # Set, not taught: nothing to learn from (E5.2).
+                    **({"hold_minutes": minutes} if own is None else {"own_wait": own}),
                 )
             )
         return out

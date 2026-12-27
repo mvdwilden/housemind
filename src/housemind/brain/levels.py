@@ -343,9 +343,10 @@ class LightLevels:
         return self.of(entity_id)[0]
 
     def has_stands(self, entity_id: str) -> bool:
-        """Someone gave this lamp standen – its own, its group's or its type's (E5.15): then
-        every rule takes one of the four, not a percentage of its own."""
-        return self.of(entity_id)[1] != "start"
+        """The standen of this lamp are on – its own or its group's (E5.15, E5.36): then every
+        rule takes one of the four, as they are set, and nothing learned goes before them. With
+        only the minutes set, the four are the start values its window shows (B-642)."""
+        return self.active(entity_id)
 
     def follows_rhythm(self, entity_id: str) -> bool:
         return self.standen(entity_id).rhythm

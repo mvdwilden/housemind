@@ -206,13 +206,11 @@ async def test_the_card_of_a_bright_rhythm_says_the_standen_too(tmp_path: Path) 
 
 
 def test_which_stand_goes_with_the_part_of_the_day() -> None:
-    """Day Helder, evening Normaal, night Gedimd, whatever the rhythm's own percentages; and
-    what people often chose by hand goes before it."""
-    assert asked(1.0, "day", None) == 60
-    assert asked(0.0, "evening", None) == 35
-    assert asked(0.5, "evening", None) == 47.5
-    assert asked(0.0, "night", None) == 15
-    assert asked(0.0, "evening", 15.0) == 15  # they put it on Gedimd every evening
+    """Day Helder, evening Normaal, night Gedimd, whatever the rhythm's own percentages."""
+    assert asked(1.0, "day") == 60
+    assert asked(0.0, "evening") == 35
+    assert asked(0.5, "evening") == 47.5
+    assert asked(0.0, "night") == 15
 
 
 async def test_the_card_says_the_standen(tmp_path: Path) -> None:

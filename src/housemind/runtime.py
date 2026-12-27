@@ -532,7 +532,7 @@ class HouseMind(
         self._daylight_plain: set[str] = set()
         self._daylight_task: asyncio.Task[Any] | None = None
         self._daylight_saving: set[asyncio.Task[Any]] = set()
-        self._daylight_own_kept: dict[str, tuple[datetime, HALightRhythm]] = {}
+        self._daylight_own_kept: dict[tuple[str, bool], tuple[datetime, HALightRhythm]] = {}
         # Energy per step (E8.8): which block already counted for learning and was asked about.
         self._energy_blocks: dict[str, str] = {}
         self._energy_asked: dict[str, str] = {}

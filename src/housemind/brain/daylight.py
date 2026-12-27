@@ -181,16 +181,13 @@ def brightness(
     return max(low, min(high, level))
 
 
-def asked(share: float, part: str, chose: float | None) -> float:
+def asked(share: float, part: str) -> float:
     """How bright a lamp with standen is asked to be, on the felt scale (E5.35): the rhythm says
     when it is day and when evening (``share``: how far it is up its line), the standen say how
     bright that is. By day Helder, in the evening Normaal, at night Gedimd, and in between from
     the one to the other – also when the rhythm itself is softer or brighter: a group that
     never went above 10% asked for Gedimd all day, and one that goes to 100% for Maximaal, in a
-    bathroom whose Helder is 25% (24-12-2026). Only what people here often chose by hand goes
-    before it (``chose``, on the felt scale, E5.36)."""
-    if chose is not None:
-        return chose
+    bathroom whose Helder is 25% (24-12-2026). Nothing learned goes before it (E5.36)."""
     if part == "night":
         return FELT[0]
     return FELT[1] + max(0.0, min(1.0, share)) * (FELT[2] - FELT[1])
@@ -238,7 +235,6 @@ class DaylightBook:
     choices: dict[str, Choice] = field(default_factory=dict)
     left: dict[str, Level] = field(default_factory=dict)
     echo_until: dict[str, datetime] = field(default_factory=dict)
-    chose: Callable[[str, str], float | None] = lambda _area, _part: None  # room, part of day
     read_at: datetime | None = None
     known: bool = False  # the settings could be read: no group then means no integration
     own_for: Callable[[str], HALightRhythm | None] | None = None  # E5.24
@@ -347,12 +343,10 @@ class DaylightBook:
         rhythm: HALightRhythm,
         now: datetime,
         part: str,
-        chose: float | None = None,
     ) -> float | None:
         """What the group asks of a lamp with standen now, on the felt scale (E5.35) – also when
-        its settings leave the brightness alone: a stand always has one. ``chose``: what people
-        in that room often chose in this part of the day (E5.36). None when the house has no
-        place."""
+        its settings leave the brightness alone: a stand always has one. None when the house has
+        no place."""
         if self.place is None:
             return None
         switch = self.switches.get(rhythm.entry_id, {}).get("sleep")
@@ -365,18 +359,14 @@ class DaylightBook:
             share = (pct - low) / (high - low)
         else:  # one brightness all day: the sun says what part of the day it is
             share = 1.0 if sun_position(rhythm, *self.place, now, self.zone) > 0 else 0.0
-        return asked(share, part, chose)
+        return asked(share, part)
 
-    def chosen_here(self, lamp: str, part: str) -> float | None:
-        """What people often chose themselves in this lamp's room (E5.36)."""
-        area = self.model.area_of(lamp)
-        return self.chose(area.id, part) if area is not None else None
-
-    def stands_over_the_day(self, chose: Callable[[str], float | None]) -> dict[str, int]:
+    @staticmethod
+    def stands_over_the_day() -> dict[str, int]:
         """The stand a lamp with standen gets by day, in the evening and at night (E5.35), for
-        the card. ``chose``: what people often chose themselves, per part of the day."""
+        the card."""
         return {
-            part: nearest(asked(share, part, chose(part)))
+            part: nearest(asked(share, part))
             for part, share in (("day", 1.0), ("evening", 0.0), ("night", 0.0))
         }
 
@@ -399,12 +389,14 @@ class DaylightBook:
             if skill != "light_on_entry" or part == "night":
                 return None  # the night, and other kinds of light, keep what they learned
             shift = _no_shift  # what people choose already moves its limits
+        elif self.stands is not None and self.stands.has_stands(entity_id):
+            shift = _no_shift  # its standen are on: the rhythm as it is, nothing learned (E5.36)
         if self.is_on(rhythm):
             return {}
         if not self.ours(rhythm):
             return None
         pct, warm = self.level(rhythm, now, shift)
-        felt = self.for_stands(rhythm, now, part, self.chosen_here(entity_id, part))
+        felt = self.for_stands(rhythm, now, part)
         stand = self.stand_data(entity_id, allowed, felt, warm)
         if stand is not None:
             return with_transition(stand, allowed, rhythm.initial_transition_s)

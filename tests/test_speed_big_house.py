@@ -101,13 +101,18 @@ async def test_a_change_in_a_big_house_takes_milliseconds(tmp_path: Path) -> Non
     """In a house of about 1300 devices and 180 rooms, a motion takes HouseMind at most
     PER_CHANGE_MS (p95) – it took 220 ms here before S1 and S2."""
     hm, ha, clock = await _big_house(tmp_path, 12)
-    motions = [e for e in ha.states if e.startswith("binary_sensor.") and "motion" in e][:40]
+    motions = [e for e in ha.states if e.startswith("binary_sensor.") and "motion" in e][:41]
     for motion in motions:
         await ha.simulate(motion, "off")
     await clock.advance(3 * 3600)
     await hm.tick()
+    # The first motion after three hours at once also gets some 230 other changes of the
+    # pretended house to finish: that is not the time of a motion (27-12-2026: 53 ms on a slow
+    # GitHub computer, with 6 ms for a motion). So it goes before the timing.
+    await ha.simulate(motions[0], "on")
+    await hm.settled()
     took = []
-    for motion in motions:
+    for motion in motions[1:]:
         started = timer.perf_counter()
         await ha.simulate(motion, "on")
         took.append((timer.perf_counter() - started) * 1000)

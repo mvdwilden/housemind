@@ -74,9 +74,9 @@ HOLD_MIN = 1.0
 HOLD_MAX = 30.0
 HOLD_TOO_SOON = timedelta(minutes=2)
 DAY_RHYTHM = "day_rhythm"  # what people choose beside the day's rhythm (E5.9)
-LIGHT_CHOSEN = "light_chosen"  # the stand people really chose, per room and part of the day (E5.36)
-CHOICES = (DAY_RHYTHM, LIGHT_CHOSEN)
-# Three choices go before what is set: one stays one choice. The older ones fade a little – three
+# The stand people often chose, before 0.6.7: it went before the standen (E5.36). Not any more.
+NO_LONGER = "light_chosen"
+# Three choices move the day's rhythm: one stays one choice. The older ones fade a little – three
 # evenings in a row weigh 2.9 – and two never weigh this much.
 OFTEN = 2.5
 # The evening light outside (E5.6): a lamp put out from this hour on ends the evening.
@@ -483,6 +483,7 @@ class Learning:
             self.counts[(row["skill"], row["area_id"], row["bucket"], row["outcome"])] = _Count(
                 float(row["weight"]), datetime.fromisoformat(row["updated"])
             )
+        await self.db.execute("DELETE FROM skill_values WHERE skill = ?", (NO_LONGER,))
         for row in await self.db.fetchall("SELECT * FROM skill_values"):
             self.values[(row["skill"], row["area_id"], row["bucket"], row["key"])] = (
                 float(row["mean"]),
@@ -1105,26 +1106,14 @@ class Learning:
         found = self.values.get(slot)
         return round(found[0], 1) if found is not None and found[1] >= OFTEN else None
 
-    def chose_stand(self, area_id: str, part: str, felt: float, now: datetime) -> None:
-        """Someone put burning lamps with standen on another stand and left them there (E5.36):
-        how bright, on the felt scale, once per room and moment."""
-        self._chose((LIGHT_CHOSEN, area_id, part, "brightness_pct"), felt, now)
-
-    def chosen_stand(self, area_id: str, part: str) -> float | None:
-        """How bright people here put their lamps themselves in this part of the day, once they
-        did so often enough: only this goes before the standen that are set (E5.36). What a
-        lamp happened to be on when it went on is no choice."""
-        return self._often((LIGHT_CHOSEN, area_id, part, "brightness_pct"))
-
     async def forget_choices(self, area_id: str) -> None:
-        """The standen of a lamp here were set anew, or the whole rule is forgotten: what people
-        chose beside them before no longer counts (E5.36)."""
-        for slot in [k for k in self.values if k[0] in CHOICES and k[1] == area_id]:
+        """The whole rule of this room is forgotten: what people chose beside the day's rhythm no
+        longer counts either (E5.9)."""
+        for slot in [k for k in self.values if k[0] == DAY_RHYTHM and k[1] == area_id]:
             del self.values[slot]
-        for name in CHOICES:
-            await self.db.execute(
-                "DELETE FROM skill_values WHERE skill = ? AND area_id = ?", (name, area_id)
-            )
+        await self.db.execute(
+            "DELETE FROM skill_values WHERE skill = ? AND area_id = ?", (DAY_RHYTHM, area_id)
+        )
 
     def usual_lights(self, area_id: str) -> set[str] | None:
         """The lamps people use in this room, and the ones an automation switched on there for

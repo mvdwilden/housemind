@@ -3729,9 +3729,15 @@ when:
     ask: "Je demande si je peux allumer {lamps} {entry} et qu’il fait sombre{levels}"
     would: "J’allumerais {lamps} {entry} et qu’il fait sombre{levels}"
   light_off_leave:
-    do: "J’éteins {lamps} quand il n’y a plus personne depuis {hold}{dim}"
-    ask: "Je demande si je peux éteindre {lamps} quand il n’y a plus personne depuis {hold}"
-    would: "J’éteindrais {lamps} quand il n’y a plus personne depuis {hold}{dim}"
+    do: "J’éteins {lamps} {after}{dim}"
+    ask: "Je demande si je peux éteindre {lamps} {after}"
+    would: "J’éteindrais {lamps} {after}{dim}"
+  after:  # when lamps go off: the minutes set at Standen, else the learned ones (E5.4)
+    minutes: "quand il n’y a plus personne depuis {hold}"
+    at_once: "dès qu’il n’y a plus personne"
+    each: "quand il n’y a plus personne : {list}"
+    lamp: "{lamps} après {hold}"
+    lamp_at_once: "{lamps} tout de suite"
   light_on_person_outside:
     do: "J’allume {lamps} quand une caméra voit quelqu’un dans le noir, jusqu’à {hold} après que la caméra ne voit plus personne"
     ask: "Je demande si je peux allumer {lamps} quand une caméra voit quelqu’un dans le noir"
@@ -3877,6 +3883,7 @@ when:
     day: "en journée"
     evening: "le soir"
   dim: ", d’abord atténuées pendant {time}"
+  dim_first: ", d’abord un moment atténuées"
   or: "ou"
   "on_day": "{days} vers {time}"
   before_day: "la veille d’{days} vers {time}"
@@ -3896,6 +3903,8 @@ when:
     minutes:
       one: "{count} minute"
       other: "{count} minutes"
+    minutes_half: "{n} minutes"
+    between: "{low} à {high}"
     hours:
       one: "{count} heure"
       other: "{count} heures"
@@ -3927,6 +3936,7 @@ when:
     always: " ; une règle de la maison le permet"
     skill_never: ", mais une règle de la maison dit que je ne le fais jamais ici"
   limit:
+    stands: " ; c’est réglé ainsi dans Niveaux"
     not_at_night: ", mais pas la nuit"
     minimum: ", jamais plus bas que {temp}"
     valve: " ; je ne l’ouvre jamais moi-même"
@@ -4095,7 +4105,7 @@ help:
     q35: "La lumière extérieure s'allume-t-elle quand nous sommes absents ?"
     a35: "Oui, dès que HouseMind peut le faire lui-même. À la tombée de la nuit, les lampes extérieures s'allument, même quand personne n'est à la maison : la maison paraît habitée. Elles s'éteignent quand la maison va dormir. Quand personne n'est à la maison, vers ton heure de coucher habituelle, quelques minutes différemment chaque soir."
     q36: "La lumière extérieure s’allume-t-elle quand je rentre dans le noir ?"
-    a36: "Oui, à l’entrée, dès que HouseMind peut le faire lui-même. Quand tu rentres dans le noir, les lampes de l’allée, de la porte d’entrée ou du carport s’allument tout de suite, et s’éteignent après 5 minutes. S’il y a encore quelqu’un dehors, elles restent allumées plus longtemps. Si la lumière est déjà allumée, elle reste comme elle est. Si tu rallumes la lampe juste après, HouseMind la laisse allumée plus longtemps la fois suivante."
+    a36: "Oui, à l’entrée, dès que HouseMind peut le faire lui-même. Quand tu rentres dans le noir, les lampes de l’allée, de la porte d’entrée ou du carport s’allument tout de suite, et s’éteignent après 5 minutes. S’il y a encore quelqu’un dehors, elles restent allumées plus longtemps. Si la lumière est déjà allumée, elle reste comme elle est. Si tu rallumes la lampe juste après, HouseMind la laisse allumée plus longtemps la fois suivante. Si la lampe a ses propres minutes dans Niveaux, ce sont elles qui comptent."
     q37: "Pourquoi HouseMind demande-t-il s'il peut faire quelque chose lui-même désormais ?"
     a37: "Parce qu'il a vu cela bien marcher assez souvent. Tu vois la question dans ‘Attend ta réponse’ dans le Journal. Choisis ‘Oui, désormais’, ‘Pas encore’ ou ‘Jamais’. Si tu le remets ensuite souvent comme avant en une semaine, HouseMind demande de nouveau d'abord."
     q38: "J'ai commandé une lampe à la main. Combien de temps HouseMind n'y touche-t-il pas ?"
@@ -4233,7 +4243,7 @@ help:
     q27: "Comment tester HouseMind dans ma propre maison ?"  # Test het huis (E17.4)
     a27: "En tant qu'administrateur en Expert, touche la fiole en haut à droite, ‘Tester la maison’ ; sur un téléphone, c'est l'onglet ‘Tester’. Choisis une pièce, et sous ‘Rejouer’ ce qui se passe, par exemple quelqu'un qui entre dans le noir, ou le soir. HouseMind montre alors ce qu'il ferait, et pour chaque ligne comment cela irait pour de vrai : le faire lui-même, demander d'abord, seulement observer, ou non et pourquoi. Rien n'est encore commandé. Avec ‘Le faire pour de vrai’, HouseMind le fait vraiment dans ta maison : la lampe s'allume, le rideau se ferme, et la ligne circule dans le réseau. Après une minute, il remet tout, sauf si tu choisis ‘Laisser ainsi’ ; avec ‘Remettre’, c'est tout de suite. Si une règle de la maison dit non, si une automatisation pilote l'appareil, ou si cela ne peut pas revenir, le test ne le fait pas, et la raison est indiquée. Le soir apporte la lumière de ce soir-là : en novembre, il fait nuit. Avec ‘Fais le tour toi-même’, un domaine passe un moment en Autonome avec les vrais capteurs, et tu traverses toi-même la pièce. Sous ‘Ce qui vient de se passer’, tu vois ce que HouseMind a décidé, quel contrôle a dit non, et à quelle vitesse. Ce que tu testes ne compte pas pour l'apprentissage. S'il est dit que quelqu'un a utilisé l'appareil à la main, quelqu'un vient de le faire lui-même ; une courte absence du réseau ne compte pas."
     q28: "Comment régler les niveaux d’une lampe ?"  # Standen voor lampen (E5.11)
-    a28: "Chaque lampe varie autrement : 40 % est encore fort sur une lampe et déjà pénombre sur une autre. C’est pourquoi chaque lampe a quatre niveaux : Tamisé, Normal, Vif et Maximal. En tant qu’administrateur en Expert, ouvre dans Cerveau l’onglet Appareils et entités, et touche ‘Niveaux’ à côté d’une lampe. Active en haut ‘Utiliser les niveaux’ : ce que tu règles passe alors avant ce que HouseMind a appris. S’il est désactivé, HouseMind choisit lui-même. Règle chaque niveau sur le pourcentage qui convient à cette lampe, et choisis sa couleur : elle suit le rythme du jour, ou tu la fixes, du chaud au blanc. Avec ‘Essayer’, la lampe elle-même passe à ce niveau. Tant que la fenêtre est ouverte, HouseMind laisse la lampe tranquille. Avec ‘Terminé’ ou quand tu fermes la fenêtre, elle est de nouveau comme elle était. Touche ‘Enregistrer’ : cela ne vaut que pour cette lampe. Sous l’interrupteur, tu peux aussi choisir ‘Toujours allumée’ ou ‘Toujours éteinte’ : HouseMind garde alors la lampe allumée, ou ne l’allume jamais lui-même. HouseMind parle ensuite en niveaux : ‘Puis-je mettre la salle à manger sur Tamisé ?’"
+    a28: "Chaque lampe varie autrement : 40 % est encore fort sur une lampe et déjà pénombre sur une autre. C’est pourquoi chaque lampe a quatre niveaux : Tamisé, Normal, Vif et Maximal. En tant qu’administrateur en Expert, ouvre dans Cerveau l’onglet Appareils et entités, et touche ‘Niveaux’ à côté d’une lampe. Active en haut ‘Utiliser les niveaux’ : ce que tu règles ici compte alors toujours, les minutes avant l’extinction aussi, quoi que HouseMind ait appris. S’il est désactivé, HouseMind choisit lui-même, comme il l’a appris. Règle chaque niveau sur le pourcentage qui convient à cette lampe, et choisis sa couleur : elle suit le rythme du jour, ou tu la fixes, du chaud au blanc. Avec ‘Essayer’, la lampe elle-même passe à ce niveau. Tant que la fenêtre est ouverte, HouseMind laisse la lampe tranquille. Avec ‘Terminé’ ou quand tu fermes la fenêtre, elle est de nouveau comme elle était. Touche ‘Enregistrer’ : cela ne vaut que pour cette lampe. Sous l’interrupteur, tu peux aussi choisir ‘Toujours allumée’ ou ‘Toujours éteinte’ : HouseMind garde alors la lampe allumée, ou ne l’allume jamais lui-même. HouseMind parle ensuite en niveaux : ‘Puis-je mettre la salle à manger sur Tamisé ?’"
 daily_words:
   hazard: "fumée, fumee, incendie, gaz, monoxyde, fuite, inondation, intrusion, sirène, sirene"  # a danger in a sensor's name: what it starts never goes off by itself (E3.52)
   storm: "vent, rafale, rafales, tempête, tempete, orage, pluie, précipitations, precipitations, gel, grêle, grele"  # bad weather, the same

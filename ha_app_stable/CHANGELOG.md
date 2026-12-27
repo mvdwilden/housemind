@@ -13,10 +13,13 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
-## 0.6.6 – 27-12-2026
+## 0.6.7 – 27-12-2026
 
-You can now talk freely with Vesta: the microphone stays open, she answers almost at once, and you may interrupt her.
+When a lamp's levels are on, they always go first. And you can now talk freely with Vesta: the microphone stays open and she answers almost at once.
 
+- If you chose 2 minutes at Levels, it is 2 minutes, also if HouseMind learned 6 minutes for that room. ‘Ready for autonomy?’ now says the same time, and per lamp when they differ.
+- A lamp goes on at the level you set. If you make it brighter or softer yourself, that counts for that moment. Before, HouseMind started there by itself after three times; it no longer does.
+- The lamp at the front door or on the driveway also keeps to its own minutes when you come home. With the levels off, HouseMind chooses by itself, as it learned.
 - This works when Vesta has a voice from Google Gemini, on a screen with a microphone and on the wall tablet, where she speaks aloud. Tap her once and just talk.
 - First HouseMind asks an administrator for a separate yes, because in such a conversation your voice goes to Google too. Without a yes, talking stays as it was.
 - The conversation stops by itself when you say nothing for a moment. You can also say ‘that's it’, type, or tap ‘Stop the conversation’.
