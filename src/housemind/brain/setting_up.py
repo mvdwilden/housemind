@@ -14,6 +14,7 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 from housemind.brain import start_over
+from housemind.ha import assist
 
 if TYPE_CHECKING:
     from housemind.runtime import HouseMind
@@ -229,7 +230,9 @@ async def make_pipeline(hm: HouseMind, adopt: bool = False) -> bool:
     if own is None and adopt:
         other = next((p for p in pipelines if p.get("conversation_engine") == me), None)
         own = str(other["id"]) if other else None
-    made = await hm.ha.vesta_pipeline(own, await _settings(hm, me))
+    settings = await _settings(hm, me)
+    settings["name"] = assist.free_name(settings["name"], own, pipelines)
+    made = await hm.ha.vesta_pipeline(own, settings)
     if made is None:
         return False
     record = await hm._integration_record()
@@ -242,6 +245,7 @@ async def make_pipeline(hm: HouseMind, adopt: bool = False) -> bool:
 
 
 async def refresh_pipeline(hm: HouseMind) -> None:
-    """Her name, the language or her voice changed: her own pipeline follows (E13.10)."""
+    """Her name, the language or her voice changed: her own pipeline follows, and the speech
+    devices that use it stay with it (E13.10, B-630)."""
     if await _own(hm) is not None and agent(hm) is not None:
         await make_pipeline(hm)

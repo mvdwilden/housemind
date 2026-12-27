@@ -1272,7 +1272,7 @@
         <h3>Vesta's own Assist pipeline</h3>
         <p>With an Assist pipeline of her own, you talk to Vesta through Assist, in her voice and in the language of the house. This works once the link is there: under Name and voice, or later under House settings › Vesta. Tap <span class="ui">Yes, make the pipeline</span>.</p>
         <ul>
-          <li>If you change her name, her voice or the language of the house, HouseMind adjusts the pipeline.</li>
+          <li>If you change her name, her voice or the language of the house, HouseMind adjusts the pipeline. Voice devices that use her stay with her. Devices with another assistant do not change.</li>
           <li>Ordinary commands, such as turning on a lamp, are handled by Home Assistant itself.</li>
           <li>If Home Assistant already has a wake word with her name, the pipeline gets it. See <a href="#vesta-later">"Hey Vesta"</a>.</li>
           <li>If a pipeline already uses HouseMind's agent, Vesta asks whether she may take it over.</li>
@@ -3526,6 +3526,7 @@
         <h3>Talking through Assist</h3>
         <p>Ask, for example, <span class="typ">how is it going</span>, <span class="typ">why</span> or <span class="typ">pause</span>. Home Assistant handles normal commands itself, like turning on a lamp. You can speak a house rule from Involved, on your own phone: HouseMind reads it out, and you say yes or no. On a shared speaker, where Vesta does not know who you are, a yes to a suggestion does not count; a no does.</p>
         <p>HouseMind only answers questions that are not about the house if an administrator chooses so, in House settings › Vesta › <span class="ui">Questions that are not about the house</span>: <span class="ui">Do not answer</span>, <span class="ui">HouseMind's AI</span> or a conversation agent that cannot control the house. Only the question goes along: no house data, no names, no history.</p>
+        <p>On a voice device the wake word decides who answers. In Home Assistant you choose which assistant belongs to which wake word, under Settings › Devices &amp; services, at your voice device. If your device knows two wake words, you call Vesta with one and another assistant with the other.</p>
       </div>
       <div class="sub" id="koppeling-app-opties">
         <h3>The App in Home Assistant</h3>

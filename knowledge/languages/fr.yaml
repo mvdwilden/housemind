@@ -208,7 +208,7 @@ ui:
       title: "Pipeline Assist"
       text: "Dois-je créer un pipeline Assist rien que pour {name} ? Tu lui parles alors via Assist, avec sa voix et dans la langue de la maison. Tes propres pipelines restent comme ils sont."
       make: "Oui, créer le pipeline"
-      ours: "{name} a son propre pipeline Assist. Si tu changes son nom ou sa voix, HouseMind l'adapte."
+      ours: "{name} a son propre pipeline Assist. Si tu changes son nom ou sa voix, HouseMind l'adapte. Les appareils vocaux qui l'utilisent restent avec elle."
       no_agent: "C'est possible dès que le lien avec Home Assistant est là."
       other: "Il y a déjà un pipeline « {other} » avec l'agent de HouseMind. Puis-je le reprendre et le tenir à jour ?"
       adopt: "Oui, le reprendre"

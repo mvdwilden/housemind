@@ -207,7 +207,7 @@ ui:
       title: "Assist-pijplijn"
       text: "Zal ik een eigen Assist-pijplijn voor {name} maken? Dan spreek je haar via Assist, met haar stem en in de taal van het huis. Pijplijnen van jezelf blijven zoals ze zijn."
       make: "Ja, maak de pijplijn"
-      ours: "{name} heeft een eigen Assist-pijplijn. Verander je haar naam of stem, dan past HouseMind die aan."
+      ours: "{name} heeft een eigen Assist-pijplijn. Verander je haar naam of stem, dan past HouseMind die aan. Spraakapparaten die haar gebruiken, blijven bij haar."
       no_agent: "Dit kan zodra de koppeling met Home Assistant er is."
       other: "Er staat al een pijplijn ‘{other}’ met de agent van HouseMind. Mag ik die overnemen en bijhouden?"
       adopt: "Ja, neem die over"

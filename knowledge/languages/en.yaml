@@ -208,7 +208,7 @@ ui:
       title: "Assist pipeline"
       text: "Shall I make an Assist pipeline of her own for {name}? Then you talk to her through Assist, in her voice and in the language of the house. Pipelines of your own stay as they are."
       make: "Yes, make the pipeline"
-      ours: "{name} has an Assist pipeline of her own. If you change her name or voice, HouseMind changes it too."
+      ours: "{name} has an Assist pipeline of her own. If you change her name or voice, HouseMind changes it too. Voice devices that use her stay with her."
       no_agent: "This can be done once the link with Home Assistant is there."
       other: "There is already a pipeline ‘{other}’ with HouseMind's agent. May I take it over and keep it up to date?"
       adopt: "Yes, take it over"

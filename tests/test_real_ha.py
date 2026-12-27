@@ -19,7 +19,7 @@ import pytest
 from aiohttp import web
 
 from housemind.ai.voice import MODELS, VoiceConfig
-from housemind.brain import start_over
+from housemind.brain import setting_up, start_over
 from housemind.core.clock import SystemClock
 from housemind.core.model import Source, StateChange
 from housemind.ha.websocket import WebSocketHomeAssistant
@@ -85,7 +85,8 @@ async def _her_own_voice(hm: HouseMind) -> None:
     async def there(wanted: bool) -> str | None:
         for _ in range(60):  # Home Assistant asks HouseMind every twenty seconds
             await hm._refresh_model()
-            if own_voice.ready(hm) is wanted:
+            # Off is only off when the entity itself is gone: its state goes a moment before.
+            if own_voice.ready(hm) if wanted else own_voice.engine(hm) is None:
                 return own_voice.engine(hm)
             await asyncio.sleep(1)
         raise AssertionError(f"the speech entity is {'not ' if wanted else 'still '}there")
@@ -108,6 +109,30 @@ async def _her_own_voice(hm: HouseMind) -> None:
     await hm.gemini.configure(VoiceConfig(enabled=False), None)
     await own_voice.look(hm)
     assert await there(False) is None
+
+
+async def _speech_devices_stay(hm: HouseMind) -> None:
+    """Vesta gets another name (E13.10, B-630): the speech device that was on her stays with
+    her. Home Assistant itself would put it on "preferred"; the two others do not change."""
+    assert await setting_up.make_pipeline(hm)
+    hers = hm.vesta_name(hm._language())
+    agent = setting_up.agent(hm)
+    pipelines = await hm.ha.assist_pipelines()
+    other = next(str(p["name"]) for p in pipelines if p.get("conversation_engine") != agent)
+    choices = {
+        "select.speech_kitchen": hers,
+        "select.speech_hall": other,
+        "select.speech_bedroom": "preferred",
+    }
+    for entity_id, option in choices.items():
+        chosen = {"entity_id": entity_id, "option": option}
+        await asyncio.to_thread(_rest, "/api/services/select/select_option", chosen)
+    states = await hm.ha.get_states()
+    assert {e: states[e].state for e in choices} == choices
+    assert await hm.set_house_setting("vesta_name", "Juno")
+    states = await hm.ha.get_states()
+    print(f"\nJuno: { {e: states[e].state for e in choices} }")
+    assert {e: states[e].state for e in choices} == {**choices, "select.speech_kitchen": "Juno"}
 
 
 async def _until(check: object, limit_s: float, what: str) -> None:
@@ -262,6 +287,7 @@ async def test_house_mind_finishes_its_own_link_in_a_real_home_assistant(tmp_pat
         status = await hm.integration_status()
         assert status["contact"] == "ok" and not status["linking"]
         await _her_own_voice(hm)
+        await _speech_devices_stay(hm)
         assert await start_over.remove_link(hm)  # and away again (E13.19, E13.20)
         assert await ha.integration_setup("housemind") != "configured"
     finally:

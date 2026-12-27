@@ -1,0 +1,10 @@
+{
+  "domain": "voice_devices",
+  "name": "Speech devices for the test",
+  "codeowners": [],
+  "dependencies": ["assist_pipeline"],
+  "documentation": "https://github.com/mvdwilden/housemind",
+  "iot_class": "assumed_state",
+  "requirements": [],
+  "version": "1.0.0"
+}

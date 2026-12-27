@@ -1,5 +1,12 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.6.4":
+  one: "Do you give Vesta another name? Then your voice devices stay with her."
+  list:
+    - "Until now a voice device went back to Home Assistant's default assistant after a new name, without you seeing it. You could then no longer reach HouseMind there with your voice."
+    - "A voice device with another assistant does not change. The wake word stays as it is too; you choose that at the device itself."
+    - "Does another assistant in Home Assistant already have that name? Then Vesta's is called ‘Name (HouseMind)’ there, so your device never ends up with the wrong one."
+    - "Did you give her another name before? Then look once at Settings › Devices & services, at your voice device, and choose her there as the assistant."
 "0.6.3":
   one: "Vesta has a new window: you see the room it is about, with more buttons. And she now really listens after her question."
   list:

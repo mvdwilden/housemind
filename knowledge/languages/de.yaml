@@ -208,7 +208,7 @@ ui:
       title: "Assist-Pipeline"
       text: "Soll ich eine eigene Assist-Pipeline für {name} anlegen? Dann sprichst du sie über Assist an, mit ihrer Stimme und in der Sprache des Hauses. Deine eigenen Pipelines bleiben, wie sie sind."
       make: "Ja, Pipeline anlegen"
-      ours: "{name} hat eine eigene Assist-Pipeline. Änderst du ihren Namen oder ihre Stimme, passt HouseMind sie an."
+      ours: "{name} hat eine eigene Assist-Pipeline. Änderst du ihren Namen oder ihre Stimme, passt HouseMind sie an. Sprachgeräte, die sie nutzen, bleiben bei ihr."
       no_agent: "Das geht, sobald die Verbindung mit Home Assistant da ist."
       other: "Es gibt schon eine Pipeline ‚{other}‘ mit dem Agenten von HouseMind. Darf ich sie übernehmen und pflegen?"
       adopt: "Ja, übernehmen"

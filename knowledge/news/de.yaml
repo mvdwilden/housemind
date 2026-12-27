@@ -1,5 +1,12 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.6.4":
+  one: "Gibst du Vesta einen anderen Namen? Dann bleiben deine Sprachgeräte bei ihr."
+  list:
+    - "Bisher sprang ein Sprachgerät nach einem neuen Namen auf den Standardassistenten von Home Assistant zurück, ohne dass du es gesehen hast. Mit deiner Stimme war HouseMind dort dann nicht mehr zu erreichen."
+    - "Ein Sprachgerät mit einem anderen Assistenten ändert sich nicht. Auch das Aktivierungswort bleibt, wie es ist; das wählst du am Gerät selbst."
+    - "Hat ein anderer Assistent in Home Assistant diesen Namen schon? Dann heißt der von Vesta dort ‚Name (HouseMind)‘, damit dein Gerät nie beim falschen landet."
+    - "Hast du ihr schon früher einen anderen Namen gegeben? Dann sieh einmal unter Einstellungen › Geräte & Dienste bei deinem Sprachgerät nach und wähle sie dort als Assistentin."
 "0.6.3":
   one: "Vesta hat ein neues Fenster: Du siehst den Raum, um den es geht, mit mehr Schaltflächen. Und sie hört nach ihrer Frage jetzt wirklich zu."
   list:

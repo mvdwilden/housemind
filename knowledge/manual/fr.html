@@ -1272,7 +1272,7 @@
         <h3>Le propre pipeline Assist de Vesta</h3>
         <p>Avec son propre pipeline Assist, tu parles à Vesta via Assist, avec sa voix et dans la langue de la maison. C'est possible dès que le lien est là : dans Nom et voix, ou plus tard dans Paramètres de la maison › Vesta. Touche <span class="ui">Oui, créer le pipeline</span>.</p>
         <ul>
-          <li>Si tu changes son nom, sa voix ou la langue de la maison, HouseMind adapte le pipeline.</li>
+          <li>Si tu changes son nom, sa voix ou la langue de la maison, HouseMind adapte le pipeline. Les appareils vocaux qui l'utilisent restent avec elle. Les appareils avec un autre assistant ne changent pas.</li>
           <li>Les commandes ordinaires, comme allumer une lampe, Home Assistant les traite lui-même.</li>
           <li>Si Home Assistant a déjà un mot d'activation avec son nom, le pipeline reçoit ce mot. Voir <a href="#vesta-later">« Hey Vesta »</a>.</li>
           <li>Si un pipeline utilise déjà l'agent de HouseMind, Vesta demande si elle peut le reprendre.</li>
@@ -3525,6 +3525,7 @@
         <h3>Parler via Assist</h3>
         <p>Demande par exemple <span class="typ">comment ça va</span>, <span class="typ">pourquoi</span> ou <span class="typ">pause</span>. Home Assistant traite lui-même les commandes normales, comme allumer une lampe. Dicter une règle de la maison est possible à partir d'Impliqué, sur ton propre téléphone : HouseMind la lit à voix haute, et tu dis oui ou non. Sur une enceinte partagée, où Vesta ne sait pas qui tu es, un oui à une proposition ne compte pas ; un non, si.</p>
         <p>HouseMind ne répond aux questions qui ne concernent pas la maison que si un administrateur le choisit, dans Paramètres de la maison › Vesta › <span class="ui">Questions qui ne concernent pas la maison</span> : <span class="ui">Ne pas répondre</span>, <span class="ui">L'IA de HouseMind</span> ou un agent de conversation qui ne peut pas commander la maison. Seule la question est transmise : pas de données de la maison, pas de noms, pas d'historique.</p>
+        <p>Sur un appareil vocal, c'est le mot d'activation qui décide qui répond. Dans Home Assistant, tu choisis quel assistant va avec quel mot d'activation, dans Paramètres › Appareils et services, à ton appareil vocal. Si ton appareil connaît deux mots d'activation, tu appelles Vesta avec l'un et un autre assistant avec l'autre.</p>
       </div>
       <div class="sub" id="koppeling-app-opties">
         <h3>L'App dans Home Assistant</h3>

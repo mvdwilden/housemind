@@ -1,5 +1,12 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.6.4":
+  one: "Tu donnes un autre nom à Vesta ? Tes appareils vocaux restent avec elle."
+  list:
+    - "Jusqu'ici, après un nouveau nom, un appareil vocal revenait à l'assistant par défaut de Home Assistant, sans que tu le voies. Tu ne pouvais alors plus joindre HouseMind à la voix à cet endroit."
+    - "Un appareil vocal avec un autre assistant ne change pas. Le mot d'activation reste aussi comme il est ; tu le choisis sur l'appareil lui-même."
+    - "Un autre assistant de Home Assistant porte déjà ce nom ? Celui de Vesta s'y appelle alors ‘Nom (HouseMind)’, pour que ton appareil n'arrive jamais chez le mauvais."
+    - "Tu lui avais déjà donné un autre nom ? Regarde une fois dans Paramètres › Appareils et services, à ton appareil vocal, et choisis-la comme assistante."
 "0.6.3":
   one: "Vesta a une nouvelle fenêtre : tu vois la pièce concernée, avec plus de boutons. Et elle écoute maintenant vraiment après sa question."
   list:

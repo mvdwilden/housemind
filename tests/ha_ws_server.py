@@ -55,6 +55,8 @@ class FakeWsServer:
         self.temperature_unit: str | None = None  # the unit Home Assistant is set to
         self.forecast: list[dict[str, Any]] = []  # what weather.get_forecasts answers
         self.history: dict[str, list[dict[str, Any]]] = {}  # the recorder's rows per entity
+        self.pipelines: list[dict[str, Any]] = []  # its Assist pipelines
+        self.platforms: dict[str, str] = {}  # which integration an entity is of
 
     async def drop(self) -> None:
         """Home Assistant restarts: every connection closes and new ones are refused."""
@@ -211,6 +213,32 @@ class FakeWsServer:
                 return
             await asyncio.sleep(self.speaking_s)
             await self._result(ws, msg_id, {})
+        elif kind == "config/entity_registry/get":
+            found = {"entity_id": msg["entity_id"], "platform": self.platforms[msg["entity_id"]]}
+            await self._result(ws, msg_id, found)
+        elif kind == "assist_pipeline/pipeline/list":
+            await self._result(ws, msg_id, {"pipelines": [dict(p) for p in self.pipelines]})
+        elif kind == "assist_pipeline/pipeline/update":
+            pipeline = next(p for p in self.pipelines if p["id"] == msg["pipeline_id"])
+            pipeline.update({k: v for k, v in msg.items() if k not in ("id", "type")})
+            # As Home Assistant, before it answers: every list of assistants gets the names of
+            # now, and one whose choice is gone goes to "preferred".
+            options = ["preferred", *sorted(str(p["name"]) for p in self.pipelines)]
+            for state in self.states.values():
+                if "preferred" in state["attributes"].get("options", []):
+                    state["attributes"]["options"] = options
+                    state["state"] = state["state"] if state["state"] in options else "preferred"
+            await self._result(ws, msg_id, dict(pipeline))
+        elif kind == "call_service" and msg["domain"] == "select":
+            self.calls.append(msg)
+            state = self.states[msg["target"]["entity_id"]]
+            if msg["service_data"]["option"] not in state["attributes"]["options"]:
+                error = {"code": "service_validation_error", "message": "not a valid option"}
+                answer = {"id": msg_id, "type": "result", "success": False, "error": error}
+                await ws.send_json(answer)
+                return
+            state["state"] = msg["service_data"]["option"]
+            await self._result(ws, msg_id, {"context": {"id": "srv-select"}})
         elif kind == "call_service":
             self.calls.append(msg)
             self._ctx += 1

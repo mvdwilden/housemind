@@ -522,5 +522,6 @@ class HomeAssistant(Protocol):
     async def vesta_pipeline(self, pipeline: str | None, settings: dict[str, Any]) -> str | None:
         """Make, or bring up to date, Vesta's own Assist pipeline (E13.10): only one whose agent
         (``conversation_engine``) is HouseMind's own – the layer checks that itself, also of a
-        pipeline it updates. Returns its id, or None."""
+        pipeline it updates. With another name, the speech devices that use it stay with it,
+        and no other device changes (B-630). Returns its id, or None."""
         ...

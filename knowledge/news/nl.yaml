@@ -1,5 +1,12 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.6.4":
+  one: "Geef je Vesta een andere naam? Dan blijven je spraakapparaten bij haar."
+  list:
+    - "Tot nu toe sprong een spraakapparaat na een nieuwe naam terug naar de standaardassistent van Home Assistant, zonder dat je het zag. Je kon HouseMind daar dan niet meer met je stem bereiken."
+    - "Een spraakapparaat met een andere assistent verandert niet. Ook het wekwoord blijft zoals het is; dat kies je bij het apparaat zelf."
+    - "Heeft een andere assistent in Home Assistant die naam al? Dan heet die van Vesta daar ‘Naam (HouseMind)’, zodat je apparaat nooit bij de verkeerde uitkomt."
+    - "Gaf je haar al eerder een andere naam? Kijk dan één keer bij Instellingen › Apparaten en diensten, bij je spraakapparaat, en kies haar daar als assistent."
 "0.6.3":
   one: "Vesta heeft een nieuw venster: je ziet de kamer waar het over gaat, met meer knoppen. En ze luistert nu echt na haar vraag."
   list:

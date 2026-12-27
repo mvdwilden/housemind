@@ -20,6 +20,7 @@ import asyncio
 import json
 import os
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -51,6 +52,8 @@ websocket_api:
 config:
 person:
 demo:
+select:
+  - platform: voice_devices  # tests/real_ha: speech devices with a list of assistants
 automation:
   - id: "housemind_test_1"
     alias: "Kitchen light at motion"
@@ -192,6 +195,11 @@ def main() -> int:
         prefix="housemind-real-ha-", ignore_cleanup_errors=True
     ) as config:
         Path(config, "configuration.yaml").write_text(CONFIGURATION)
+        shutil.copytree(
+            ROOT / "tests" / "real_ha" / "voice_devices",
+            Path(config, "custom_components", "voice_devices"),
+            ignore=shutil.ignore_patterns("__pycache__"),
+        )
         subprocess.run(["docker", "rm", "-f", name], capture_output=True, check=False)
         network = ("--network", "host") if SHARED_NETWORK else ("-p", f"127.0.0.1:{PORT}:{PORT}")
         subprocess.run(

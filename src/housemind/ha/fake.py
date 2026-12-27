@@ -23,6 +23,7 @@ from housemind.core.model import (
     State,
     StateChange,
 )
+from housemind.ha import assist
 from housemind.ha.adapter import (
     REGISTRY_FIELDS,
     URGENT_DOMAINS,
@@ -703,11 +704,33 @@ class FakeHomeAssistant:
             existing = next((p for p in self.pipelines if p["id"] == pipeline), None)
             if existing is None or not self._ours(existing.get("conversation_engine")):
                 return None
+            before = [dict(p) for p in self.pipelines]
+            hers = assist.devices_with(pipeline, before, self.states.values())
             existing.update(settings)
+            if any(p["id"] == pipeline and p.get("name") != existing.get("name") for p in before):
+                await self._pipelines_changed(before)
+                for entity_id in hers:
+                    await self.call_action(
+                        "select.select_option", entity_id, {"option": existing["name"]}
+                    )
             return pipeline
         made = {"id": f"pipeline-{len(self.pipelines) + 1}", **settings}
         self.pipelines.append(made)
         return str(made["id"])
+
+    async def _pipelines_changed(self, before: list[dict[str, Any]]) -> None:
+        """As Home Assistant: every list of assistants gets the names of now, and one whose
+        choice is gone goes to "preferred"."""
+        old = {assist.PREFERRED, *(str(p["name"]) for p in before if p.get("name"))}
+        names = sorted(str(p["name"]) for p in self.pipelines if p.get("name"))
+        for entity_id, state in list(self.states.items()):
+            if not entity_id.startswith("select.") or not old <= set(
+                state.attributes.get("options") or ()
+            ):
+                continue
+            chosen = state.state if state.state in names else assist.PREFERRED
+            attrs = {**state.attributes, "options": [assist.PREFERRED, *names]}
+            await self._emit(entity_id, chosen, attrs, Context(id=f"ctx-{next(self._ids)}"))
 
     def on_notification_action(self, listener: EventListener) -> Subscription:
         self._action_listeners.append(listener)

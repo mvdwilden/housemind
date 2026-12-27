@@ -16,7 +16,7 @@ import aiohttp
 
 from housemind.core.clock import Clock
 from housemind.core.model import HouseModel, Source, State, StateChange
-from housemind.ha import supervisor
+from housemind.ha import assist, supervisor
 from housemind.ha.adapter import (
     REGISTRY_FIELDS,
     URGENT_DOMAINS,
@@ -1271,19 +1271,33 @@ class WebSocketHomeAssistant:
         }
         try:
             if pipeline is not None:
-                existing = next(
-                    (p for p in await self.assist_pipelines() if p.get("id") == pipeline), None
-                )
+                pipelines = await self.assist_pipelines()
+                existing = next((p for p in pipelines if p.get("id") == pipeline), None)
                 if existing is None or not await self._ours(existing.get("conversation_engine")):
                     return None
+                hers: list[str] = []
+                if existing.get("name") != fields["name"]:  # else no device loses her (B-630)
+                    states = (await self.get_states()).values()
+                    hers = assist.devices_with(pipeline, pipelines, states)
                 result = await self._command(
                     {"type": "assist_pipeline/pipeline/update", "pipeline_id": pipeline, **fields}
                 )
+                await self._stay_with_her(hers, str(fields["name"]))
             else:
                 result = await self._command({"type": "assist_pipeline/pipeline/create", **fields})
         except (HAConnectionError, TimeoutError):
             return None
         return str(result["id"]) if isinstance(result, dict) and result.get("id") else pipeline
+
+    async def _stay_with_her(self, lists: list[str], name: str) -> None:
+        """The speech devices that were on Vesta's pipeline, on its new name (B-630). Home
+        Assistant knows the new name by now. One that fails does not keep the others."""
+        for entity_id in lists:
+            done = await self.call_action("select.select_option", entity_id, {"option": name})
+            if done.ok:
+                _LOGGER.info("%s stays with %s", entity_id, name)
+            else:
+                _LOGGER.warning("%s did not stay with %s: %s", entity_id, name, done.error)
 
     async def multicast(self, on: bool, command_class: int, entity_ids: list[str]) -> ActionResult:
         value: bool | int = (255 if on else 0) if command_class == 38 else on

@@ -13,6 +13,15 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.6.4 – 27-12-2026
+
+Do you give Vesta another name? Then your voice devices stay with her.
+
+- Until now a voice device went back to Home Assistant's default assistant after a new name, without you seeing it. You could then no longer reach HouseMind there with your voice.
+- A voice device with another assistant does not change. The wake word stays as it is too; you choose that at the device itself.
+- Does another assistant in Home Assistant already have that name? Then Vesta's is called ‘Name (HouseMind)’ there, so your device never ends up with the wrong one.
+- Did you give her another name before? Then look once at Settings › Devices & services, at your voice device, and choose her there as the assistant.
+
 ## 0.6.3 – 27-12-2026
 
 Vesta has a new window: you see the room it is about, with more buttons. And she now really listens after her question.
