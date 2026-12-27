@@ -81,7 +81,7 @@ from housemind.knowledge.labels import automation_hint, category_names, entity_h
 from housemind.knowledge.matcher import recognise
 from housemind.knowledge.roles import EntityRole, entity_role
 from housemind.memory.database import KEEP_DAYS, KEEP_LONGER, LOGBOOK_DAYS
-from housemind.parts import own_voice
+from housemind.parts import appliances, own_voice
 from housemind.parts.proof import PROOF_KEYS, READY
 from housemind.runtime import DOMAINS, LEVELS, RESIDENT_TOP_LEVEL, HouseMind
 from housemind.safety.gate import ANSWERED_BY, ASKED, Decision, Layer, Outcome
@@ -727,6 +727,7 @@ def rooms(hm: HouseMind, lang: str, level: int) -> list[dict[str, Any]]:
                 "summary": " · ".join(parts),
                 "devices": devices,
                 "groups": _by_device(hm, devices),
+                "appliances": appliances.in_room(hm, lang, area.id),  # one line each (E11.63)
                 "zones": [_zone(hm, lang, area.id, z) for z in zones],
                 "scenes": [
                     {"id": sc.id, "name": hm.scene_name(sc, lang), "source": sc.source}
@@ -2199,6 +2200,10 @@ def parts_view(hm: HouseMind, lang: str | None = None) -> list[dict[str, Any]]:
             "part": part,
             "state": hm.parts.get(part, part_list.default(part)),
             "experimental": part in part_list.EXPERIMENTAL,
+            # Only messages: on or off, and what it does (E11.64).
+            "does": hm.languages.text(lang, f"ui.parts.does.{part}")
+            if lang is not None and part in part_list.MESSAGES
+            else None,
             "offSince": off_since(hm, part),
             "goes": autonomous_note(hm, lang, part, limit=True)
             if lang is not None and hm.parts.get(part, part_list.default(part)) != "autonomous"

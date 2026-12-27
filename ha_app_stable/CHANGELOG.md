@@ -13,6 +13,15 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.6.9 – 27-12-2026
+
+Your oven, dishwasher and washing machine now speak up: ready, salt nearly empty or needs help. And Vesta knows them.
+
+- With Household on you get a message at once when an appliance is ready, has preheated, is nearly out of something or needs help. In your quiet hours it waits.
+- ‘Ready for autonomy?’ has a new tile Household: each appliance, what it does now and which messages you get. Can it tell more than Home Assistant passes on now? Switch that on there with one tap.
+- Ask Vesta ‘Do I have a dishwasher?’, ‘Is the oven on?’ or ‘Is the laundry done?’ Before, she sometimes said that you did not have something that was there. That is repaired, with and without AI.
+- In a room an appliance is now one line, such as ‘running, ready at 22:15’. And Household is simply On or Off in the settings.
+
 ## 0.6.8 – 27-12-2026
 
 HouseMind takes better care at a leak, with a smoke detector and with an emergency message. The levels of a lamp always go first, and you can now talk freely with Vesta.

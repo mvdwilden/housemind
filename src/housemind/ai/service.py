@@ -1099,6 +1099,10 @@ class AIService:
             "first, in at most two short whole sentences (three only when asked to tell more), "
             "using only the facts in the data, in plain words: never a device id, a label like "
             "light_3, a brand, or a status light, and no opening like 'I looked it up'. "
+            'What the question itself names is in "named", if anything: it is in this home, '
+            "also when it is off or the home never works it, so never say that it is not there; "
+            "'what' says what it is. A name left out as [device] or [name] is there too: say "
+            "that you cannot see that one. "
             "When the person asks the home to do something – also politely, as 'can you …', "
             'or with a slip of the tongue – put every action in "do" as {device, action, data}, '
             "e.g. light.turn_off, cover.close_cover, climate.set_temperature with "

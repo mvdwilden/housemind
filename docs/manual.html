@@ -3226,7 +3226,7 @@
         <table class="stapel">
           <thead><tr><th scope="col">Part</th><th scope="col">What it does</th><th scope="col">How far</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Household</th><td data-label="What it does">Says out loud, and as a For your information notification, that the washing machine, dryer or dishwasher is done.</td><td data-label="How far">Only reports</td></tr>
+            <tr><th scope="row">Household</th><td data-label="What it does">Passes on what household appliances have to say, such as ready or salt nearly empty. See <a href="#app-huishouden">Household, media and garden</a>.</td><td data-label="How far">Messages only: On or Off</td></tr>
             <tr><th scope="row">Media</th><td data-label="What it does">TV off when nobody has been in the room for half an hour.</td><td data-label="How far">Always a proposal</td></tr>
             <tr><th scope="row">Cleaning</th><td data-label="What it does">Robot vacuum on when nobody is home, 9 to 18 o'clock, once a day.</td><td data-label="How far">Itself, after learning</td></tr>
             <tr><th scope="row">Garden</th><td data-label="What it does">Robot mower on a dry day, 10 to 18 o'clock, when nobody is outside.</td><td data-label="How far">Always a proposal</td></tr>
@@ -3409,6 +3409,12 @@
       <div class="sub" id="app-huishouden">
         <div class="subkop"><h3>Household, media and garden</h3><div class="plaat" aria-hidden="true"><svg viewBox="0 0 331 146" aria-hidden="true" focusable="false"><use href="#t-p-proef"/></svg></div></div>
         <ul>
+          <li><strong>Messages from your appliances.</strong> If <span class="ui">Household</span> is on in <a href="#beheer">House settings</a>, HouseMind passes on what your oven, dishwasher, washing machine, dryer, fridge, freezer or coffee machine has to say: ready, preheated, the kitchen timer went off, salt or rinse aid nearly empty, tray full, clean it, needs help or a fault. Which messages you get depends on what the appliance passes to Home Assistant.</li>
+          <li><strong>When.</strong> At once, on the phone of whoever is home. In your quiet hours it waits. If nobody is home, ‘ready’ is only in the overview. A message goes away by itself: ‘ready’ after two hours or when the appliance starts again, ‘salt nearly empty’ once it is filled.</li>
+          <li><strong>Ready is really ready.</strong> If you switch the oven off yourself, there is no message. If a washing machine is only on a plug that measures power, it must have run for at least ten minutes and then be quiet for five.</li>
+          <li><strong>Where you see it.</strong> In Brain › Ready for autonomy? there is the tile <span class="ui">Household</span> with ‘messages only’. Tap it for each appliance: what it does now and which messages you get. If it says ‘Can also tell’, that is still off in Home Assistant; an administrator switches it on with <span class="ui">Switch on</span>. In the window of a room an appliance is one line.</li>
+          <li><strong>Too many messages?</strong> An administrator chooses <span class="ui">Don't show again</span> at the message. That is only for that kind of message from that appliance.</li>
+          <li><strong>Ask Vesta.</strong> ‘Is the oven on?’, ‘Is the laundry done?’ or ‘When is the dishwasher ready?’ That needs no AI.</li>
           <li><strong>TV and speaker.</strong> HouseMind speaks through speakers. It never plays anything itself.</li>
           <li><strong>TV off, vacuum and mower</strong> are <a href="#proef">trial parts</a>. A vacuum never counts as a person.</li>
           <li><strong>Oven, hob and fridge</strong>: see <a href="#rondhuis">Around the house</a>. <strong>Batteries</strong>: see <a href="#onderhoud">Maintenance</a>.</li>

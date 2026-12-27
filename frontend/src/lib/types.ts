@@ -61,6 +61,7 @@ export interface Room {
   summary: string;
   devices: Device[];
   groups?: DeviceGroupRef[];
+  appliances?: { id: string; name: string; icon: string; status: string }[]; // one line each (E11.63)
   scenes?: { id: string; name: string; source: "start" | "person" }[];
   zones?: RoomZone[];
 }
@@ -247,12 +248,27 @@ export interface ReadyPart {
   skills?: ReadySkill[];
   rooms?: number; // in how many rooms, each once; 0 for the whole house (E11.7)
   automations?: ReadyAutomation[];
+  appliances?: ApplianceView[]; // Huishouden: only messages (E11.64)
+}
+
+/** A household appliance as one (E3.56): what it does now and which messages it gives. */
+export interface ApplianceView {
+  id: string;
+  name: string;
+  icon: string;
+  room: string;
+  status: string;
+  tells: string;
+  away: string; // an oven: on while nobody is home is always told
+  could: string; // what Home Assistant could tell but keeps off
+  mayTurnOn: boolean; // an administrator
 }
 
 export interface PartView {
   part: string;
   state: string; // off, observe, propose, autonomous
   experimental: boolean;
+  does?: string | null; // a part that only gives messages: on or off, and what it does (E11.64)
   offSince?: string | null;
   goes?: string | null; // which automations go off on Autonoom, and which it asks about (E4.26)
 }

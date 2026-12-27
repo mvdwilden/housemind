@@ -916,7 +916,29 @@ ui:
       important: Important
       info: For your information
       learning: Question
+  appliances:  # the tile Huishouden at Klaar voor autonomie? (E11.64)
+    tile: "messages only"
+    count:
+      one: "1 appliance"
+      other: "{count} appliances"
+    text: "I pass on what these appliances have to say. There is nothing to learn or take over here: I never switch them on myself."
+    is_off: "Household is off. You get no messages from these appliances now. Switch it on in House settings › Parts."
+    tells: "Messages: {list}"
+    nothing: "This appliance passes no messages to Home Assistant."
+    could: "Can also tell: {list}. That is off in Home Assistant now."
+    turn_on: "Switch on"
+    asked: "Switched on. Home Assistant passes it on within a minute."
+    failed: "That did not work in Home Assistant."
+    switches:
+      one: "1 switch"
+      other: "{count} switches"
+    away_oven: "Is it on while nobody is home? I always tell you that."
   parts:  # one list of parts, Uit to Autonoom (E4.3, E13.8)
+    "on": "On"
+    "off": "Off"
+    does:  # a part that only gives messages (E11.64)
+      household: "Messages from the oven, dishwasher, washing machine and other household appliances: ready, nearly empty or a fault."
+      care: "Messages for who said yes to them."
     title: "Parts"
     hint: "Per part how far HouseMind may go. Off: then HouseMind does nothing with it, no proposals and no notifications, and does not learn from it. What it learned stays; switch it on again and it carries on where it was. Emergency reactions always work."
     involved: "Switching off a core part is possible on Expert. The experimental parts you can switch on and off here."
@@ -2792,6 +2814,66 @@ device_kinds:
   radiator: "radiator, underfloor heating, heater"
   pet: "dog, cat, pet, rabbit"
 
+# What a household appliance is called, and what it says when its integration gives no fixed
+# name (E3.56, design 173): a word at the start of a word. Plain words, no brands.
+appliance_kinds:
+  dishwasher: "dishwasher, dish washer"
+  washer: "washing machine, washer dryer, washer"
+  dryer: "tumble dryer, clothes dryer, dryer"
+  microwave: "microwave"
+  oven: "oven, stove, range cooker"
+  hob: "hob, cooktop"
+  freezer: "freezer"
+  fridge: "fridge, refrigerator"
+  coffee: "coffee machine, coffee maker, espresso machine"
+appliance_signals:
+  done: "program finished, programme finished, cycle complete, cycle finished"
+  preheated: "preheated, preheat finished, pre-heat finished"
+  timer: "alarm clock elapsed, timer elapsed, timer finished"
+  help: "program aborted, programme aborted"
+  fault: "failure, malfunction"
+  warm: "temperature alarm"
+  door: "door alarm"
+  salt: "salt nearly empty, salt low, salt empty, refill salt, salt lack"
+  rinse_aid: "rinse aid nearly empty, rinse aid low, rinse aid empty, rinse aid lack"
+  detergent: "detergent low, detergent empty, softener low"
+  water: "water tank empty"
+  beans: "bean container empty, beans empty"
+  tray: "drip tray full, water container full, dust box full"
+  descale: "descale, descaling needed"
+  clean: "cleaning needed, machine care"
+  filter: "clean filter, filter cleaning, replace filter, filter full"
+appliance:  # what an appliance does now, and what it asks for (E11.63)
+  state:
+    running: "running"
+    paused: "paused"
+    finished: "ready"
+    waiting: "starts later"
+    help: "asks for help"
+    fault: "fault"
+    "off": "off"
+    "on": "on"
+    gone: "no connection"
+    unknown: "unknown"
+    until: "{state}, ready at {time}"
+  signal:
+    done: "ready"
+    preheated: "preheated"
+    timer: "kitchen timer"
+    help: "needs help"
+    fault: "fault"
+    warm: "too warm"
+    door: "door open"
+    salt: "salt nearly empty"
+    rinse_aid: "rinse aid nearly empty"
+    detergent: "detergent nearly empty"
+    water: "water tank empty"
+    beans: "beans empty"
+    tray: "tray full"
+    descale: "descale"
+    clean: "clean"
+    filter: "clean the filter"
+
 area_roles:
   child_bedroom: "child, kids, nursery, boys, girls"
   guest_room: "guest"
@@ -3159,6 +3241,21 @@ notify:
     cooking_away_off: "{device} is on while nobody is home. Shall I switch it off?"  # with a power switch (E9.5, B-327)
     fridge_open: "The door of {device} has been open for a few minutes."
     appliance_done: "{device} is ready."
+    appliance_preheated: "{device} has reached its temperature."
+    appliance_timer: "{device}: the kitchen timer went off."
+    appliance_help: "{device} has stopped and asks for help."
+    appliance_fault: "{device} reports a fault."
+    appliance_warm: "{device} is too warm. Check that its door is closed."
+    appliance_door: "{device}: the door is still open."
+    appliance_salt: "{device}: the salt is nearly empty."
+    appliance_rinse_aid: "{device}: the rinse aid is nearly empty."
+    appliance_detergent: "{device}: the detergent is nearly empty."
+    appliance_water: "{device}: the water tank is empty."
+    appliance_beans: "{device}: the coffee beans have run out."
+    appliance_tray: "{device}: the drip tray or water container is full."
+    appliance_descale: "{device} needs descaling."
+    appliance_clean: "{device} asks to be cleaned."
+    appliance_filter: "{device}: the filter needs cleaning or replacing."
   rule_suggest: "A suggested house rule: {rule} Why: {why} Shall I make it?"  # a house rule the AI suggests (E12.16)
   unusual:  # something unusual as a question (E12.15)
     light_on: "{device} has been on for {hours} hours, and nobody has been there for a while. Shall I switch it off?"
@@ -3534,6 +3631,14 @@ talk:
     ready: "how far are you, how far along are you, how far is housemind, ready for autonomy, how well do you know"
     tidy: "broken in home assistant, is anything broken, what is broken, tidy home assistant, check-up, checkup, how old is the backup, backup of home assistant, latest backup"
     tidy_backup: "backup, back-up"
+    # An appliance (E10.59): is it there, is it ready, what is it doing; and what people
+    # call its work.
+    have: "do i have a, do i have an, do i have, do we have a, do we have an, do we have, is there a, is there an, where is the, where is my, do you know my, do you know the"
+    done: "done, ready, finished"
+    doing: "what is, what does, what time is, when is, when will, how long does, how long will, how is, running"
+    work:
+      washer: "the laundry, the washing"
+      dishwasher: "the dishes"
     part:
       lighting: "lighting, lights, lamps, light"
       covers: "curtains, blinds, shutters, covers"
@@ -4136,6 +4241,8 @@ help:
     a40: "How things are now: the weather, where the sun is, and where a light is on or the curtains are closed. Solar panels, home battery and charge point are only there if your house has them; the car when it is plugged in. A small light goes from {name} to the window where HouseMind just did something. There is nothing to set up. Want to try it first? In a demo house, tap Try the wall tablet at the top."
     q41: "Which drawing does a room get?"
     a41: "HouseMind chooses it from the name: a music room, home cinema, library or attic gets its own drawing. If the name says nothing, the room gets a drawing without a purpose. Want another one? Give the room a fitting icon in Home Assistant, such as a piano or a bookshelf."
+    q42: "Do I get a message when the dishwasher or the oven is ready?"
+    a42: "Yes, once an administrator switches on Household in House settings › Learning and steps › Parts. You then also hear when the salt is nearly empty, the oven has preheated or an appliance needs help, as far as it passes that to Home Assistant. In Brain › Ready for autonomy? the tile Household shows per appliance which messages you get. Or ask {name}: ‘Is the dishwasher ready?’"
   l3:
     q1: What are proposals?
     a1: "When HouseMind is not sure yet, it asks first. You answer ‘Do it’, ‘Not now’, ‘Myself from now on’ or ‘Never’. ‘Myself from now on’ does it now and from now on without asking. ‘Never’ becomes a house rule after you confirm. With AI, HouseMind can also suggest at most three house rules a week to administrators, from what it learned, with why. Only ‘never’ or a maximum temperature, and only after your yes; after no, that suggestion does not come back."

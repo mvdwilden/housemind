@@ -15,6 +15,7 @@
   // Both lists can also be one flat list in pages (Groeperen: Geen); above them how many, the
   // details per row (Kolommen, Compact) and Exporteren, and an overview per step – per part for
   // the automations (E11.8). Compact (Thuis) stays as small as it was: none of that.
+  import ApplianceList from "./ApplianceList.svelte";
   import DeviceIcon from "./DeviceIcon.svelte";
   import { PART_ICONS } from "../lib/deviceicons";
   import type { ReadyAutomation, ReadyPart } from "../lib/types";
@@ -436,9 +437,9 @@
           <!-- The name the whole width, then the steps, then the rooms (E11.7); no ring with a
                number on the tile (QA 3): the steps say how far it is. -->
           <span class="head"><span class="part-icon" aria-hidden="true"><DeviceIcon name={PART_ICONS[part.domain] ?? "device"} size={20} /></span><span class="name">{part.name}</span></span>
-          {@render counts(part)}
+          {#if part.appliances}<span class="counts"><span class="only">{t("ui.appliances.tile")}</span></span>{:else}{@render counts(part)}{/if}
           <span class="foot"><span class="sub">
-            {#if part.off}{t("ui.parts.off_since", { date: offDate(part) })}{:else if part.capName}{t("ui.ready.may", { cap: part.capName })}{:else if rooms}{t("ui.ready.n_rooms", { count: rooms }, rooms)}{:else if skills}{t("ui.ready.n_skills", { count: skills }, skills)}{:else}{t("ui.ready.none_yet")}{/if}
+            {#if part.appliances && !part.off}{t("ui.appliances.count", { count: part.appliances.length }, part.appliances.length)}{:else if part.off}{t("ui.parts.off_since", { date: offDate(part) })}{:else if part.capName}{t("ui.ready.may", { cap: part.capName })}{:else if rooms}{t("ui.ready.n_rooms", { count: rooms }, rooms)}{:else if skills}{t("ui.ready.n_skills", { count: skills }, skills)}{:else}{t("ui.ready.none_yet")}{/if}
           </span></span>
         </button>
       {/each}
@@ -448,6 +449,7 @@
       <article class="part chosen" aria-label={part.name}>
         <h3>{part.name}</h3>
         {@render about(part)}
+        {#if part.appliances}<ApplianceList items={part.appliances} {t} {send} />{/if}
         {#if part.own && send && !part.off}<OwnStep own={part.own} what={part.name} {t} {send} />{/if}
       </article>
     {/if}
@@ -552,6 +554,8 @@
   header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
   .corrections { margin: 0; font-size: calc(13px * var(--text-scale)); color: var(--muted); }
   .counts { display: flex; flex-wrap: wrap; gap: 6px; font-size: calc(13px * var(--text-scale)); }
+  /* A part that only gives messages has no step (E11.64): the same shape, without a step's colour. */
+  .only { padding: 2px 10px; border-radius: 11px; border: 1px solid var(--edge); font-size: calc(12px * var(--text-scale)); font-weight: 600; line-height: 18px; white-space: nowrap; }
   .cap { color: var(--muted); font-style: italic; font-size: calc(13px * var(--text-scale)); }
   .text { margin: 0; line-height: 1.45; }
   .link { align-self: flex-start; border: none; background: none; color: var(--accent); font-weight: 600; cursor: pointer; min-height: 44px; padding: 0; }

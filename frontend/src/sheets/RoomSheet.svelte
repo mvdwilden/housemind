@@ -22,6 +22,9 @@
       ? room.groups.map((g) => ({ ...g, items: g.items.map((id) => room.devices.find((d) => d.id === id)).filter((d) => d !== undefined) }))
       : [{ id: "", name: "", model: "", items: room.devices }],
   );
+  // A household appliance is one line (E11.63): what it does; its switches folded away.
+  const appliances = $derived((room.appliances ?? []).map((a) => ({ ...a, items: groups.find((g) => g.id === a.id)?.items ?? [] })));
+  const others = $derived(groups.filter((g) => !appliances.some((a) => a.id === g.id)));
   function explain(id: string) {
     opened = opened === id ? null : id;
     if (opened) onwhynot(id); // always fresh: what HouseMind thinks now
@@ -94,12 +97,23 @@
     {/if}
   </li>
 {/snippet}
-{#each groups as group (group.id)}
+{#each appliances as one (one.id)}
+  <section class="device appliance" aria-label={one.name}>
+    <p class="row plain"><span class="icon"><DeviceIcon name={one.icon} size={20} /></span><span class="name">{one.name}<small class="fn">{one.status}</small></span></p>
+    {#if one.items.length}
+      <details>
+        <summary>{t("ui.appliances.switches", {}, one.items.length)}</summary>
+        <ul>{#each one.items as device (device.id)}{@render row(device)}{/each}</ul>
+      </details>
+    {/if}
+  </section>
+{/each}
+{#each others as group (group.id)}
   {@const own = group.items.filter((d) => d.kind !== "setting")}
   {@const settings = group.items.filter((d) => d.kind === "setting")}
   <section class="device" aria-label={group.name || t("ui.room.no_device")}>
     <!-- No heading when the device is just one thing with the same name (QA 3, schermen 18). -->
-    {#if (group.name || groups.length > 1) && !(group.items.length === 1 && group.items[0].name === group.name)}
+    {#if (group.name || others.length > 1) && !(group.items.length === 1 && group.items[0].name === group.name)}
       <h4>{group.name || t("ui.room.no_device")}{#if group.model}<small>{group.model}</small>{/if}</h4>
     {/if}
     {#if own.length}<ul>{#each own as device (device.id)}{@render row(device)}{/each}</ul>{/if}
@@ -111,13 +125,14 @@
     {/if}
   </section>
 {/each}
-{#if room.devices.length === 0}<p class="muted">{t("ui.room.no_devices")}</p>{/if}
+{#if room.devices.length === 0 && !appliances.length}<p class="muted">{t("ui.room.no_devices")}</p>{/if}
 
 <style>
   .summary { margin: 0; color: var(--muted); }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   li { border-radius: 12px; background: var(--raised); }
   .row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 12px; border: none; border-radius: 12px; background: transparent; color: inherit; text-align: left; cursor: pointer; font-size: calc(15px * var(--text-scale)); }
+  .row.plain { margin: 0; cursor: default; border-radius: 12px; background: var(--raised); }
   .chev { color: var(--muted); font-size: calc(12px * var(--text-scale)); }
   .why { margin: 0; padding: 0 12px 12px 30px; color: var(--muted); font-size: calc(14px * var(--text-scale)); line-height: 1.5; }
   .dot { width: 8px; height: 8px; border-radius: 4px; background: var(--line); flex: none; }

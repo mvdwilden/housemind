@@ -16,11 +16,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
+from housemind.brain.appliances import KINDS, Appliance
 from housemind.brain.readiness import readiness
 from housemind.brain.talk import kind_words, name_in, normalise
 from housemind.core.model import Area, Entity
 from housemind.knowledge.area_roles import role_words
 from housemind.knowledge.reading import forgiving, read_yaml
+from housemind.parts import appliances
 
 if TYPE_CHECKING:
     from housemind.runtime import HouseMind
@@ -152,6 +154,8 @@ class Knowing:
         if self._has(t, self._words(lang, "talk.know.energy")):
             return {"text": self._energy(lang, user_id)}
         area = self._area(t, lang, loose=True)
+        if (said := self._appliances(t, lang, area, user_id)) is not None:
+            return {"text": said}
         if self._has(t, self._words(lang, "talk.know.humid")):
             return {"text": self._humidity(area, lang, user_id)}
         if self._has(t, self._words(lang, "talk.know.warm")):
@@ -174,6 +178,97 @@ class Knowing:
         if device is not None:
             return {"text": self._state(device, asked, lang, user_id)}
         return None
+
+    # -- household appliances, and what is there at all (E10.59) ----------------------------
+
+    def _appliances(self, t: str, lang: str, area: str | None, user_id: str | None) -> str | None:
+        """ "Heb ik een vaatwasser?", "Staat de oven aan?", "Is de was klaar?", "Hoe laat is de
+        vaatwasser klaar?": one appliance each, also when it is off or HouseMind never works it.
+        And "heb ik een …" of any other kind of device she knows."""
+        if t.split()[0] in self._words(lang, "talk.words.command"):
+            return None
+        have, done, doing = (
+            self._has(t, self._words(lang, f"talk.know.{key}")) for key in ("have", "done", "doing")
+        )
+        asked = self._asked_state(t, lang)
+        if not (have or done or doing or asked in ("on", "off")):
+            return None
+        found, word = self._named_appliances(t, lang, area)
+        if found:
+            return " ".join(
+                self._of_appliance(a, asked, bool(done), bool(have or doing), lang, user_id)
+                for a in found[:3]
+            )
+        device = self._device(t, lang)
+        if word is not None and device is None:
+            return self._say(lang, "know_have_not", user_id, thing=word)
+        if not have:
+            return None
+        kind = self._kind(t, lang)
+        there = [
+            e.entity_id
+            for e in self._candidates()
+            if kind is not None
+            and (thing := self.hm.names.thing(e.entity_id, lang)) is not None
+            and thing.head == kind
+            and (area is None or self.hm.names.area_of(e.entity_id) == area)
+        ]
+        if not there:
+            return None  # an AI, or the honest "I do not know that"
+        return self._say(lang, "know_have_some", user_id, things=self.hm.names.group(there, lang))
+
+    def of_appliances(self, text: str, lang: str, user_id: str | None) -> str | None:
+        """The same, only for a household appliance the question names."""
+        t = normalise(text)
+        area = self._area(t, lang, loose=True)
+        return self._appliances(t, lang, area, user_id) if self._names_one(t, lang, area) else None
+
+    def _names_one(self, t: str, lang: str, area: str | None) -> bool:
+        return bool(self._named_appliances(t, lang, area)[0])
+
+    def _named_appliances(
+        self, t: str, lang: str, area: str | None
+    ) -> tuple[list[Appliance], str | None]:
+        """The appliances a question is about – by their own name, else by their kind – and the
+        word for that kind, also when the house has none."""
+        if self.hm.appliances is None:
+            return [], None
+        every = list(self.hm.appliances.all.values())
+        found = [a for a in every if len(a.name) >= 3 and name_in(t, normalise(a.name))]
+        word = None
+        if not found:
+            for kind in KINDS:
+                names = self._words(lang, f"appliance_kinds.{kind}")
+                word = next((w for w in names if name_in(t, w)), None)
+                if word is not None or self._has(t, self._words(lang, f"talk.know.work.{kind}")):
+                    found = [a for a in every if a.kind == kind]
+                    break
+        return [a for a in found if area is not None and a.area_id == area] or found, word
+
+    def _of_appliance(
+        self,
+        appliance: Appliance,
+        asked: str | None,
+        done: bool,
+        plain: bool,
+        lang: str,
+        user_id: str | None,
+    ) -> str:
+        assert self.hm.appliances is not None and self.hm.world is not None
+        name = self.hm.names.device(appliance.entities[0], lang)
+        now = self.hm.appliances.now(appliance, self.hm.world.states, self.hm.clock.now()).state
+        if now in ("gone", "unknown"):
+            return self._say(lang, "know_state_unknown", user_id, thing=name)
+        state = appliances.status(self.hm, lang, appliance).replace(" · ", ", ")
+        topic = "know_appliance"
+        if asked in ("on", "off") and not done:
+            on = now in appliances.ON
+            topic += "_yes" if on is (asked == "on") else "_no"
+        elif done and now != "off" and not plain:
+            topic += "_yes" if now == "finished" else "_no"
+        elif plain and not done and asked is None:
+            topic = "know_have"
+        return self._say(lang, topic, user_id, thing=name, state=state)
 
     # -- devices ---------------------------------------------------------------------------
 

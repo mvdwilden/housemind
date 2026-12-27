@@ -78,6 +78,12 @@ _LOGGER = logging.getLogger(__name__)
 VOICE_LOCALES = {"en": "en-US", "nl": "nl-NL", "de": "de-DE", "fr": "fr-FR"}
 
 ARRIVAL_WINDOW = timedelta(minutes=5)  # a greeting comes this soon after coming home
+# Other texts of the same thing: her words are the same.
+SAME_WORDS = {
+    "cooking_away_off": "cooking_away",
+    "appliance_fault": "appliance_help",
+    "appliance_door": "fridge_open",
+}
 ASK_AGAIN = timedelta(hours=1)  # the same question not twice within the hour (E10.28)
 WEATHER_EVERY = timedelta(minutes=30)  # which weather source to go by, looked at again
 GREET_GAP = timedelta(minutes=2)  # one greeting per room for people coming home together
@@ -1213,7 +1219,7 @@ class VestaPart(Part):
         values = {k: self.languages.render(lang, v) for k, v in params.items()}
         count = values.pop("count", None)
         name = key.rsplit(".", 1)[-1]
-        name = {"cooking_away_off": "cooking_away"}.get(name, name)  # her words are the same
+        name = SAME_WORDS.get(name, name)
         if name in ("device_hot", "device_very_hot"):
             values["device"] = values.get("name", "")
         facts = self._plain_facts({k: str(v) for k, v in values.items()}, lang)

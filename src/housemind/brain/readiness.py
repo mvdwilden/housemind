@@ -33,6 +33,7 @@ from housemind.energy.manager import BASELINE
 from housemind.knowledge.catalog import DeviceKind, Step
 from housemind.knowledge.labels import category_names, label_names
 from housemind.knowledge.matcher import recognise
+from housemind.parts import appliances
 
 if TYPE_CHECKING:
     from housemind.runtime import HouseMind
@@ -810,7 +811,34 @@ class Readiness:
 
     # -- a part ----------------------------------------------------------------------------
 
+    def _household(self) -> dict[str, Any] | None:
+        """Huishouden (E11.64): only messages, so no steps and no rules – which appliances there
+        are, what each does now and what it tells. Without an appliance there is no tile."""
+        hm, t, lang = self.hm, self.t, self.lang
+        found = appliances.view(hm, lang, self.admin)
+        if not found:
+            return None
+        asleep = hm.parts_off.get("household")
+        out: dict[str, Any] = {
+            "domain": "household",
+            "name": t(lang, "ui.domain.household"),
+            "off": asleep is not None,
+            "offSince": (asleep or {}).get("since")
+            if (asleep or {}).get("by") != "default"
+            else None,
+            "counts": {},
+            "cap": None,
+            "capName": None,
+            "text": t(lang, "ui.appliances.text" if asleep is None else "ui.appliances.is_off"),
+            "limit": False,
+        }
+        if self.level >= 3:
+            out |= {"appliances": found, "skills": [], "rooms": 0, "automations": []}
+        return out
+
     def part(self, domain: str, given_back: bool) -> dict[str, Any] | None:
+        if domain == "household":
+            return self._household()
         hm, learning, t, lang = self.hm, self.hm.learning, self.t, self.lang
         assert learning is not None
         skills = {s for s, p in hm.skill_params.items() if p.get("domain") == domain}

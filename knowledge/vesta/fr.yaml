@@ -222,6 +222,62 @@ appliance_done:
     - "Je vous préviens juste que {device} a terminé."
     - "{device} vient de finir son travail."
 
+appliance_preheated:
+  je:
+    - "{device} est à la bonne température, le plat peut y aller."
+    - "Juste pour dire que {device} est préchauffé."
+    - "{device} est assez chaud pour commencer."
+    - "Bonne nouvelle : {device} est à température."
+    - "Le préchauffage est fini, {device} est prêt."
+  u:
+    - "{device} est à la bonne température, le plat peut y aller."
+    - "Juste pour dire que {device} est préchauffé."
+    - "{device} est assez chaud pour commencer."
+    - "Bonne nouvelle : {device} est à température."
+    - "Le préchauffage est fini, {device} est prêt."
+
+appliance_timer:
+  je:
+    - "Le minuteur vient de sonner pour {device}."
+    - "Le temps est écoulé pour {device}, un coup d'œil serait sage."
+    - "{device} signale que le temps est écoulé."
+    - "Attention : le minuteur a sonné pour {device}."
+    - "Le temps réglé est passé pour {device}."
+  u:
+    - "Le minuteur vient de sonner pour {device}."
+    - "Le temps est écoulé pour {device}, un coup d'œil serait sage."
+    - "{device} signale que le temps est écoulé."
+    - "Attention : le minuteur a sonné pour {device}."
+    - "Le temps réglé est passé pour {device}."
+
+appliance_help:
+  je:
+    - "{device} s'est arrêté et a besoin de quelqu'un un instant."
+    - "Quelque chose ne va pas avec {device}, un coup d'œil aiderait."
+    - "{device} ne peut pas continuer sans aide."
+    - "Attention : {device} est à l'arrêt et demande de l'aide."
+    - "{device} signale que quelque chose ne va pas."
+  u:
+    - "{device} s'est arrêté et a besoin de quelqu'un un instant."
+    - "Quelque chose ne va pas avec {device}, un coup d'œil aiderait."
+    - "{device} ne peut pas continuer sans aide."
+    - "Attention : {device} est à l'arrêt et demande de l'aide."
+    - "{device} signale que quelque chose ne va pas."
+
+appliance_warm:
+  je:
+    - "{device} est trop chaud, la porte est-elle bien fermée ?"
+    - "Attention : il fait trop chaud dans {device} pour les aliments."
+    - "La température est trop haute dans {device}, il vaut mieux regarder."
+    - "{device} ne refroidit pas assez en ce moment."
+    - "Il fait trop chaud dans {device}, la porte est peut-être ouverte."
+  u:
+    - "{device} est trop chaud, la porte est-elle bien fermée ?"
+    - "Attention : il fait trop chaud dans {device} pour les aliments."
+    - "La température est trop haute dans {device}, il vaut mieux regarder."
+    - "{device} ne refroidit pas assez en ce moment."
+    - "Il fait trop chaud dans {device}, la porte est peut-être ouverte."
+
 cooking_away:
   je:
     - "{device} est encore allumé alors que personne n'est là, éteins-le si tu peux."
@@ -620,6 +676,36 @@ ask_done:
 
 # Antwoorden over het huis, de instellingen en de huisregels (E10.24, E10.25, 18.3 – 18.5).
 # Feiten in haar eigen woorden: minstens drie varianten; een u-vorm alleen waar een je of u in staat.
+know_have:
+  je:
+    - "Oui, je connais {thing}. En ce moment : {state}."
+    - "Oui, {thing} est bien là. Pour l'instant : {state}."
+    - "Bien sûr, {thing} est là. Voici où ça en est : {state}."
+know_have_some:
+  je:
+    - "Oui, {things}."
+    - "Oui : {things}."
+    - "Bien sûr : {things}."
+know_have_not:
+  je:
+    - "Non, je ne vois pas de {thing} dans Home Assistant."
+    - "Non, il n'y a pas de {thing} dans Home Assistant."
+    - "Je ne vois pas de {thing} dans Home Assistant, donc je n'en sais rien."
+know_appliance:
+  je:
+    - "En ce moment, {thing} : {state}."
+    - "Voici où en est {thing} : {state}."
+    - "{thing} signale : {state}."
+know_appliance_yes:
+  je:
+    - "Oui, {thing} : {state}."
+    - "Oui, tout à fait, {thing} : {state}."
+    - "C'est ça, {thing} : {state}."
+know_appliance_no:
+  je:
+    - "Non, {thing} : {state}."
+    - "Non, pas en ce moment, {thing} : {state}."
+    - "Non, pas maintenant, {thing} : {state}."
 know_state_yes:
   je:
     - "Oui, {thing} est {state}."

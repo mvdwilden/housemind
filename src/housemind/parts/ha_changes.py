@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from housemind.brain import groups, history, security
+from housemind.brain.appliances import Appliances
 from housemind.brain.automations import (
     Automations,
 )
@@ -137,6 +138,7 @@ class HAChangesPart(Part):
         gate: SafetyGate | None
         ha: HomeAssistant
         history_status: history.HistoryStatus
+        appliances: Appliances | None
         household: Household | None
         installation: Installation | None
         _install_read: datetime | None
@@ -266,6 +268,8 @@ class HAChangesPart(Part):
         self.water.flows = flow_sensors(self.model, self.water.meters)
         if self.household is not None:
             self.household.index()
+            if self.appliances is not None:
+                self.appliances.index()
             self._cooking_roles()
         await self._sync_automations()
         await self._refresh_labels()

@@ -40,7 +40,7 @@ from housemind.brain.talk import normalise
 from housemind.brain.voice import Moment
 from housemind.core.degrees import typed
 from housemind.demo.play import Busy, Locked, Play
-from housemind.parts import own_voice
+from housemind.parts import appliances, own_voice
 from housemind.runtime import DOMAINS, HouseMind
 from housemind.safety.gate import Decision, Layer
 from housemind.server import bridge, manual, views
@@ -2388,6 +2388,15 @@ class Session:
             return False
         await self._tell("ui.ready.forget.done")
         return True
+
+    async def on_appliance_on(self, data: dict[str, Any]) -> bool:
+        """ "Zet aan" at an appliance (E11.64): what its integration left off in Home Assistant
+        comes on there. Only an administrator."""
+        if not await self._admin():
+            return await self._refuse("ui.admin_only")
+        done = await appliances.turn_on_what_it_could(self.hm, str(data.get("id")))
+        await self._tell("ui.appliances.asked" if done else "ui.appliances.failed")
+        return done
 
     async def on_snapshot_restore(self, data: dict[str, Any]) -> bool:
         """Put back what was learned on an earlier day, on Expert, after a yes (20.13)."""

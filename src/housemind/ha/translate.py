@@ -203,6 +203,9 @@ def build_model(
         modes = attrs.get("supported_color_modes")
         if isinstance(modes, list | tuple | set | frozenset):
             capabilities["supported_color_modes"] = list(modes)
+        for key in ("options", "event_types"):  # what a sensor or an event can say (E3.56)
+            if entity_id.startswith(("sensor.", "event.")) and isinstance(attrs.get(key), list):
+                capabilities[key] = list(attrs[key])
         name = (
             reg.get("name") or reg.get("original_name") or attrs.get("friendly_name") or entity_id
         )
@@ -222,6 +225,7 @@ def build_model(
             entity_category=reg.get("entity_category"),
             disabled=reg.get("disabled_by") is not None,
             hidden=reg.get("hidden_by") is not None,
+            off_by_integration=reg.get("disabled_by") == "integration",
             platform=reg.get("platform"),
             capabilities=capabilities,
             unique_id=str(reg["unique_id"]) if reg.get("unique_id") is not None else None,

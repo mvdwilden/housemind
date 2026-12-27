@@ -222,6 +222,62 @@ appliance_done:
     - "Nur kurz Bescheid: {device} ist fertig."
     - "{device} ist gerade mit seiner Arbeit fertig."
 
+appliance_preheated:
+  je:
+    - "{device} hat die Temperatur erreicht, das Essen kann hinein."
+    - "Nur kurz Bescheid: {device} ist vorgeheizt."
+    - "{device} ist jetzt warm genug zum Anfangen."
+    - "Gute Nachricht: {device} hat die richtige Temperatur."
+    - "Das Vorheizen ist fertig, {device} ist bereit."
+  u:
+    - "{device} hat die Temperatur erreicht, das Essen kann hinein."
+    - "Nur kurz Bescheid: {device} ist vorgeheizt."
+    - "{device} ist jetzt warm genug zum Anfangen."
+    - "Gute Nachricht: {device} hat die richtige Temperatur."
+    - "Das Vorheizen ist fertig, {device} ist bereit."
+
+appliance_timer:
+  je:
+    - "Der Küchenwecker bei {device_dat} ist gerade abgelaufen."
+    - "{device} meldet, dass die Zeit um ist."
+    - "Die Zeit bei {device_dat} ist um, kurz nachsehen ist klug."
+    - "Kurz aufpassen: Der Wecker bei {device_dat} ging los."
+    - "Die eingestellte Zeit bei {device_dat} ist vorbei."
+  u:
+    - "Der Küchenwecker bei {device_dat} ist gerade abgelaufen."
+    - "{device} meldet, dass die Zeit um ist."
+    - "Die Zeit bei {device_dat} ist um, kurz nachsehen ist klug."
+    - "Kurz aufpassen: Der Wecker bei {device_dat} ging los."
+    - "Die eingestellte Zeit bei {device_dat} ist vorbei."
+
+appliance_help:
+  je:
+    - "{device} hat angehalten und braucht kurz jemanden."
+    - "Bei {device_dat} stimmt etwas nicht, nachsehen hilft."
+    - "{device} kommt ohne Hilfe nicht weiter."
+    - "Kurz aufpassen: {device} steht still und braucht Hilfe."
+    - "{device} meldet, dass etwas nicht stimmt."
+  u:
+    - "{device} hat angehalten und braucht kurz jemanden."
+    - "Bei {device_dat} stimmt etwas nicht, nachsehen hilft."
+    - "{device} kommt ohne Hilfe nicht weiter."
+    - "Kurz aufpassen: {device} steht still und braucht Hilfe."
+    - "{device} meldet, dass etwas nicht stimmt."
+
+appliance_warm:
+  je:
+    - "{device} ist zu warm, ist die Tür richtig zu?"
+    - "Achtung: Bei {device_dat} ist es zu warm für das Essen."
+    - "Die Temperatur bei {device_dat} ist zu hoch, nachsehen ist klug."
+    - "{device} kühlt gerade nicht gut genug."
+    - "Es ist zu warm bei {device_dat}, vielleicht steht die Tür offen."
+  u:
+    - "{device} ist zu warm, ist die Tür richtig zu?"
+    - "Achtung: Bei {device_dat} ist es zu warm für das Essen."
+    - "Die Temperatur bei {device_dat} ist zu hoch, nachsehen ist klug."
+    - "{device} kühlt gerade nicht gut genug."
+    - "Es ist zu warm bei {device_dat}, vielleicht steht die Tür offen."
+
 cooking_away:
   je:
     - "{device} ist noch an, während niemand zu Hause ist, schalte es aus, wenn das geht."
@@ -620,6 +676,36 @@ ask_done:
 
 # Antwoorden over het huis, de instellingen en de huisregels (E10.24, E10.25, 18.3 – 18.5).
 # Feiten in haar eigen woorden: minstens drie varianten; een u-vorm alleen waar een je of u in staat.
+know_have:
+  je:
+    - "Ja, das gibt es hier: {thing}. Jetzt: {state}."
+    - "Ja, {thing} ist da. Im Moment: {state}."
+    - "Sicher, {thing} ist da. So steht es: {state}."
+know_have_some:
+  je:
+    - "Ja, {things}."
+    - "Ja: {things}."
+    - "Sicher: {things}."
+know_have_not:
+  je:
+    - "Nein, in Home Assistant sehe ich das nicht: {thing}."
+    - "Nein, das steht nicht in Home Assistant: {thing}."
+    - "In Home Assistant sehe ich nichts dazu: {thing}."
+know_appliance:
+  je:
+    - "Im Moment sehe ich, {thing}: {state}."
+    - "So steht es, {thing}: {state}."
+    - "{thing} meldet: {state}."
+know_appliance_yes:
+  je:
+    - "Ja, {thing}: {state}."
+    - "Ja, stimmt, {thing}: {state}."
+    - "Stimmt, {thing}: {state}."
+know_appliance_no:
+  je:
+    - "Nein, {thing}: {state}."
+    - "Nein, im Moment nicht, {thing}: {state}."
+    - "Nein, jetzt nicht, {thing}: {state}."
 know_state_yes:
   je:
     - "Ja, {thing} ist {state}."

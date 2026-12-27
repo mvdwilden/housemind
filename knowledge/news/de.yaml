@@ -1,5 +1,12 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.6.9":
+  one: "Backofen, Geschirrspüler und Waschmaschine melden sich jetzt: fertig, Salz fast leer oder braucht Hilfe. Und Vesta kennt sie."
+  list:
+    - "Ist Haushalt an, bekommst du sofort eine Meldung, wenn ein Gerät fertig oder vorgeheizt ist, etwas fast leer ist oder es Hilfe braucht. In deinen Ruhezeiten wartet sie."
+    - "Bei ‚Bereit für Selbstständigkeit?‘ gibt es eine neue Kachel Haushalt: jedes Gerät, was es gerade tut und welche Meldungen du bekommst. Kann es mehr melden, als Home Assistant jetzt weitergibt? Schalte das dort mit einem Tipp ein."
+    - "Frag Vesta ‚Habe ich einen Geschirrspüler?‘, ‚Ist der Backofen an?‘ oder ‚Ist die Wäsche fertig?‘ Früher sagte sie manchmal, dass es etwas nicht gibt, obwohl es da war. Das ist behoben, mit und ohne KI."
+    - "In einem Raum ist ein Gerät jetzt eine Zeile, etwa ‚läuft, fertig um 22:15‘. Und Haushalt hat in den Einstellungen einfach An oder Aus."
 "0.6.8":
   one: "HouseMind passt besser auf bei einem Leck, einem Rauchmelder und einer Notfallmeldung. Die Stufen einer Lampe gehen immer vor, und du kannst jetzt frei mit Vesta sprechen."
   list:

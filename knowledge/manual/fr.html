@@ -3225,7 +3225,7 @@
         <table class="stapel">
           <thead><tr><th scope="col">Domaine</th><th scope="col">Ce qu'il fait</th><th scope="col">Jusqu'où</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Maison (appareils ménagers)</th><td data-label="Ce qu'il fait">Dit à voix haute et en notification Pour information que le lave-linge, le sèche-linge ou le lave-vaisselle a terminé.</td><td data-label="Jusqu'où">Signaler seulement</td></tr>
+            <tr><th scope="row">Maison (appareils ménagers)</th><td data-label="Ce qu'il fait">Transmet ce que les appareils ménagers ont à dire, comme terminé ou sel presque épuisé. Voir <a href="#app-huishouden">Appareils ménagers, médias et jardin</a>.</td><td data-label="Jusqu'où">Messages seulement : Activé ou Désactivé</td></tr>
             <tr><th scope="row">Médias</th><td data-label="Ce qu'il fait">Éteindre la télé quand personne n'est dans la pièce depuis une demi-heure.</td><td data-label="Jusqu'où">Toujours une proposition</td></tr>
             <tr><th scope="row">Ménage</th><td data-label="Ce qu'il fait">Lancer le robot aspirateur quand personne n'est à la maison, de 9 à 18 heures, une fois par jour.</td><td data-label="Jusqu'où">Lui-même, après apprentissage</td></tr>
             <tr><th scope="row">Jardin</th><td data-label="Ce qu'il fait">Lancer le robot tondeuse par temps sec, de 10 à 18 heures, quand personne n'est dehors.</td><td data-label="Jusqu'où">Toujours une proposition</td></tr>
@@ -3408,6 +3408,12 @@
       <div class="sub" id="app-huishouden">
         <div class="subkop"><h3>Appareils ménagers, médias et jardin</h3><div class="plaat" aria-hidden="true"><svg viewBox="0 0 331 146" aria-hidden="true" focusable="false"><use href="#t-p-proef"/></svg></div></div>
         <ul>
+          <li><strong>Les messages de tes appareils.</strong> Si le domaine <span class="ui">Maison</span> est activé dans les <a href="#beheer">Paramètres de la maison</a>, HouseMind transmet ce que ton four, ton lave-vaisselle, ton lave-linge, ton sèche-linge, ton frigo, ton congélateur ou ta machine à café a à dire : terminé, préchauffé, minuteur sonné, sel ou liquide de rinçage presque épuisé, bac plein, à nettoyer, besoin d'aide ou panne. Les messages que tu reçois dépendent de ce que l'appareil transmet à Home Assistant.</li>
+          <li><strong>Quand.</strong> Tout de suite, sur le téléphone de ceux qui sont à la maison. Pendant tes heures calmes, cela attend. S'il n'y a personne, « terminé » est seulement dans l'aperçu. Un message disparaît de lui-même : « terminé » après deux heures ou quand l'appareil redémarre, « sel presque épuisé » dès qu'il est rempli.</li>
+          <li><strong>Terminé, c'est vraiment terminé.</strong> Si tu éteins le four toi-même, il n'y a pas de message. Si un lave-linge est seulement sur une prise qui mesure le courant, il doit avoir tourné au moins dix minutes, puis être resté cinq minutes silencieux.</li>
+          <li><strong>Où tu le vois.</strong> Dans Cerveau › Prêt pour l'autonomie ? se trouve la tuile <span class="ui">Maison</span> avec « messages seulement ». Touche-la pour voir chaque appareil : ce qu'il fait et quels messages tu reçois. S'il y a « Peut aussi signaler », c'est encore désactivé dans Home Assistant ; un administrateur l'active avec <span class="ui">Activer</span>. Dans la fenêtre d'une pièce, un appareil tient sur une ligne.</li>
+          <li><strong>Trop de messages ?</strong> Un administrateur choisit <span class="ui">Ne plus afficher</span> sur le message. Cela ne vaut que pour ce genre de message de cet appareil.</li>
+          <li><strong>Demande à Vesta.</strong> « Le four est-il allumé ? », « Le linge est-il terminé ? » ou « À quelle heure le lave-vaisselle a-t-il terminé ? » Aucune IA n'est nécessaire.</li>
           <li><strong>Télé et enceinte.</strong> HouseMind parle par les enceintes. Il ne lance jamais rien lui-même.</li>
           <li><strong>Éteindre la télé, l'aspirateur et la tondeuse</strong> sont des <a href="#proef">domaines à l'essai</a>. Un aspirateur ne compte jamais comme quelqu'un.</li>
           <li><strong>Four, plaque et frigo</strong> : voir <a href="#rondhuis">Autour de la maison</a>. <strong>Les piles</strong> : voir <a href="#onderhoud">Entretien</a>.</li>

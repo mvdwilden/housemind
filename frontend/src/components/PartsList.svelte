@@ -29,16 +29,26 @@
         {#if part.experimental}<span class="tag">{t("ui.parts.experimental")}</span>{/if}
         {#if part.state === "off" && part.offSince}<span class="since">{t("ui.parts.off_since", { date: since(part.offSince) })}</span>{/if}
       </label>
-      <select id="part-{part.part}" class="step-choice {part.state}" value={part.state} aria-describedby={part.goes ? `goes-${part.part}` : undefined}
-        onchange={(e) => onchange(part.part, e.currentTarget.value)}>
-        {#each STATES as s (s)}
-          {#if s !== "off" || expert || part.experimental || part.state === "off"}
-            <option value={s}>{t(`steps.${s}`)}</option>
-          {/if}
-        {/each}
-      </select>
+      {#if part.does}
+        <!-- Only messages (E11.64): on or off, for a step would change nothing. -->
+        <select id="part-{part.part}" class="step-choice" class:autonomous={part.state !== "off"} value={part.state === "off" ? "off" : "autonomous"}
+          aria-describedby="goes-{part.part}" onchange={(e) => onchange(part.part, e.currentTarget.value)}>
+          <option value="autonomous">{t("ui.parts.on")}</option>
+          <option value="off">{t("ui.parts.off")}</option>
+        </select>
+        <p class="goes" id="goes-{part.part}">{part.does}</p>
+      {:else}
+        <select id="part-{part.part}" class="step-choice {part.state}" value={part.state} aria-describedby={part.goes ? `goes-${part.part}` : undefined}
+          onchange={(e) => onchange(part.part, e.currentTarget.value)}>
+          {#each STATES as s (s)}
+            {#if s !== "off" || expert || part.experimental || part.state === "off"}
+              <option value={s}>{t(`steps.${s}`)}</option>
+            {/if}
+          {/each}
+        </select>
+      {/if}
       <!-- What Autonoom does with the automations, before someone picks it (E4.26). -->
-      {#if part.goes}<p class="goes" id="goes-{part.part}">{part.goes}</p>{/if}
+      {#if part.goes && !part.does}<p class="goes" id="goes-{part.part}">{part.goes}</p>{/if}
     </li>
   {/each}
 </ul>
@@ -52,7 +62,7 @@
   .name { font-weight: 600; }
   .tag { font-size: calc(12px * var(--text-scale)); color: var(--learning); border: 1px solid currentColor; border-radius: 999px; padding: 0 6px; }
   .since { font-size: calc(13px * var(--text-scale)); color: var(--muted); }
-  select { min-height: 44px; border-radius: 12px; border: 1px solid var(--edge); background: var(--raised); color: var(--text); padding: 0 12px; font: inherit; }
+  select { min-width: 132px; min-height: 44px; border-radius: 12px; border: 1px solid var(--edge); background: var(--raised); color: var(--text); padding: 0 12px; font: inherit; }
   /* Each part in its step's colour (StepPill), the same as everywhere else; off is plain. */
   select.step-choice { border-left-width: 6px; }
   select.step-choice.observe { border-left-color: var(--step-observe); }

@@ -916,7 +916,29 @@ ui:
       important: Wichtig
       info: "Zur Info"
       learning: Frage
+  appliances:  # the tile Huishouden at Klaar voor autonomie? (E11.64)
+    tile: "nur Meldungen"
+    count:
+      one: "1 Gerät"
+      other: "{count} Geräte"
+    text: "Ich gebe weiter, was diese Geräte zu melden haben. Hier gibt es nichts zu lernen oder zu übernehmen: Ich schalte sie nie selbst ein."
+    is_off: "Haushalt ist aus. Du bekommst jetzt keine Meldungen dieser Geräte. Schalte es unter Hauseinstellungen › Bereiche ein."
+    tells: "Meldungen: {list}"
+    nothing: "Dieses Gerät gibt keine Meldungen an Home Assistant weiter."
+    could: "Kann auch melden: {list}. Das ist in Home Assistant jetzt aus."
+    turn_on: "Einschalten"
+    asked: "Eingeschaltet. Home Assistant gibt es innerhalb einer Minute weiter."
+    failed: "Das hat in Home Assistant nicht geklappt."
+    switches:
+      one: "1 Schalter"
+      other: "{count} Schalter"
+    away_oven: "Ist es an, obwohl niemand zu Hause ist? Das melde ich immer."
   parts:  # one list of parts, Uit to Autonoom (E4.3, E13.8)
+    "on": "An"
+    "off": "Aus"
+    does:  # a part that only gives messages (E11.64)
+      household: "Meldungen von Backofen, Geschirrspüler, Waschmaschine und anderen Haushaltsgeräten: fertig, fast leer oder eine Störung."
+      care: "Meldungen für alle, die selbst Ja gesagt haben."
     title: "Bereiche"
     hint: "Pro Bereich, wie weit HouseMind gehen darf. Aus: Dann tut HouseMind damit nichts, keine Vorschläge und keine Meldungen, und lernt nicht daraus. Was es schon gelernt hat, bleibt erhalten; schaltest du es wieder ein, macht es weiter, wo es war. Notfallreaktionen funktionieren immer."
     involved: "Einen Kernbereich ausschalten geht auf Experte. Die Testbereiche kannst du hier ein- und ausschalten."
@@ -2792,6 +2814,66 @@ device_kinds:
   radiator: "heizkörper, fußbodenheizung"
   pet: "hund, katze, haustier, kaninchen"
 
+# What a household appliance is called, and what it says when its integration gives no fixed
+# name (E3.56, design 173): a word at the start of a word. Plain words, no brands.
+appliance_kinds:
+  dishwasher: "geschirrspüler, spülmaschine"
+  washer: "waschmaschine, waschtrockner"
+  dryer: "wäschetrockner, trockner"
+  microwave: "mikrowelle"
+  oven: "backofen, dampfgarer, elektroherd, herd"
+  hob: "kochfeld, induktionskochfeld"
+  freezer: "gefrierschrank, gefriertruhe, tiefkühlschrank, tiefkühltruhe"
+  fridge: "kühlschrank, kühl-gefrierkombination"
+  coffee: "kaffeemaschine, kaffeevollautomat, espressomaschine"
+appliance_signals:
+  done: "programm beendet, programm fertig"
+  preheated: "vorgeheizt, vorheizen beendet"
+  timer: "wecker abgelaufen, kurzzeitwecker abgelaufen"
+  help: "programm abgebrochen"
+  fault: "störung, fehler"
+  warm: "temperaturalarm, zu warm"
+  door: "türalarm"
+  salt: "salz fast leer, salzmangel, salz nachfüllen, salz leer"
+  rinse_aid: "klarspüler fast leer, klarspülermangel, klarspüler leer"
+  detergent: "waschmittel fast leer, waschmittel leer, spülmittel leer"
+  water: "wassertank leer, wasserbehälter leer"
+  beans: "bohnenbehälter leer, bohnen leer"
+  tray: "abtropfschale voll, tropfschale voll, wasserbehälter voll, staubbehälter voll"
+  descale: "entkalken, entkalkung nötig"
+  clean: "reinigung nötig, maschinenpflege"
+  filter: "filter reinigen, filter wechseln, filter voll"
+appliance:  # what an appliance does now, and what it asks for (E11.63)
+  state:
+    running: "läuft"
+    paused: "Pause"
+    finished: "fertig"
+    waiting: "startet später"
+    help: "braucht Hilfe"
+    fault: "Störung"
+    "off": "aus"
+    "on": "an"
+    gone: "keine Verbindung"
+    unknown: "unbekannt"
+    until: "{state}, fertig um {time}"
+  signal:
+    done: "fertig"
+    preheated: "vorgeheizt"
+    timer: "Küchenwecker"
+    help: "braucht Hilfe"
+    fault: "Störung"
+    warm: "zu warm"
+    door: "Tür offen"
+    salt: "Salz fast leer"
+    rinse_aid: "Klarspüler fast leer"
+    detergent: "Waschmittel fast leer"
+    water: "Wassertank leer"
+    beans: "Bohnen leer"
+    tray: "Schale voll"
+    descale: "entkalken"
+    clean: "reinigen"
+    filter: "Filter reinigen"
+
 area_roles:
   child_bedroom: "kinderzimmer, kinderschlafzimmer, babyzimmer, jugendzimmer"
   guest_room: "gästezimmer, gästeschlafzimmer, gastzimmer"
@@ -3160,6 +3242,21 @@ notify:
     cooking_away_off: "{device} ist an, obwohl niemand zu Hause ist. Soll ich es ausschalten?"  # with a power switch (E9.5, B-327)
     fridge_open: "Die Tür von {device} steht seit ein paar Minuten offen."
     appliance_done: "{device} ist fertig."
+    appliance_preheated: "{device} ist vorgeheizt."
+    appliance_timer: "{device}: Der Küchenwecker ist abgelaufen."
+    appliance_help: "{device} hat angehalten und braucht Hilfe."
+    appliance_fault: "{device} meldet eine Störung."
+    appliance_warm: "{device} ist zu warm. Schau, ob die Tür richtig zu ist."
+    appliance_door: "{device}: Die Tür steht noch offen."
+    appliance_salt: "{device}: Das Salz ist fast leer."
+    appliance_rinse_aid: "{device}: Der Klarspüler ist fast leer."
+    appliance_detergent: "{device}: Das Waschmittel ist fast leer."
+    appliance_water: "{device}: Der Wassertank ist leer."
+    appliance_beans: "{device}: Die Kaffeebohnen sind alle."
+    appliance_tray: "{device}: Die Auffangschale ist voll."
+    appliance_descale: "{device} muss entkalkt werden."
+    appliance_clean: "{device} möchte gereinigt werden."
+    appliance_filter: "{device}: Der Filter muss gereinigt oder gewechselt werden."
   rule_suggest: "Vorschlag für eine Hausregel: {rule} Warum: {why} Soll ich sie anlegen?"  # a house rule the AI suggests (E12.16)
   unusual:  # something unusual as a question (E12.15)
     light_on: "{device} ist seit {hours} Stunden an, und dort war schon eine Weile niemand. Soll ich es ausschalten?"
@@ -3535,6 +3632,14 @@ talk:
     ready: "wie weit bist du, wie weit ist housemind, bereit für selbstständigkeit, wie gut kennst du"
     tidy: "kaputt in home assistant, ist etwas kaputt, was ist kaputt, home assistant aufgeräumt, check-up, checkup, wie alt ist das backup, backup von home assistant, letztes backup"
     tidy_backup: "backup, sicherung"
+    # An appliance (E10.59): is it there, is it ready, what is it doing; and what people
+    # call its work.
+    have: "habe ich einen, habe ich eine, habe ich ein, habe ich, haben wir einen, haben wir eine, haben wir ein, haben wir, gibt es einen, gibt es eine, gibt es ein, wo steht der, wo steht die, wo steht das, kennst du meinen, kennst du meine, kennst du den, kennst du die"
+    done: "fertig, zu ende"
+    doing: "was macht, wann ist, um wie viel uhr ist, wie lange dauert, wie lange noch, wie steht es mit, läuft"
+    work:
+      washer: "die wäsche"
+      dishwasher: "der abwasch"
     part:
       lighting: "beleuchtung, lampen, lampe, licht"
       covers: "vorhänge, vorhang, rollläden, jalousien, beschattung"
@@ -4137,6 +4242,8 @@ help:
     a40: "Wie es gerade ist: das Wetter, wo die Sonne steht und wo Licht brennt oder die Vorhänge zu sind. Solarmodule, Hausbatterie und Ladestation sind nur da, wenn euer Haus sie hat; das Auto, wenn es am Kabel hängt. Ein kleines Licht geht von {name} zu dem Fenster, wo HouseMind gerade etwas getan hat. Du musst nichts einstellen. Erst ausprobieren? Tippe in einem Demohaus oben auf Wandtablet ausprobieren."
     q41: "Welche Zeichnung bekommt ein Raum?"
     a41: "HouseMind wählt sie nach dem Namen: Ein Musikzimmer, Heimkino, eine Bibliothek oder ein Dachboden bekommt eine eigene Zeichnung. Sagt der Name nichts, bekommt der Raum eine Zeichnung ohne Zweck. Willst du eine andere? Gib dem Raum in Home Assistant ein passendes Symbol, etwa ein Klavier oder ein Bücherregal."
+    q42: "Bekomme ich eine Meldung, wenn der Geschirrspüler oder der Backofen fertig ist?"
+    a42: "Ja, wenn ein Administrator Haushalt unter Hauseinstellungen › Lernen und Stufen › Bereiche einschaltet. Du bekommst dann auch eine Meldung, wenn das Salz fast leer ist, der Backofen vorgeheizt ist oder ein Gerät Hilfe braucht, soweit es das an Home Assistant weitergibt. Unter Gehirn › Bereit für Selbstständigkeit? zeigt die Kachel Haushalt pro Gerät, welche Meldungen du bekommst. Oder frag {name}: ‚Ist der Geschirrspüler fertig?‘"
   l3:
     q1: "Was sind Vorschläge?"
     a1: "Wenn HouseMind noch nicht sicher ist, fragt es zuerst. Du antwortest mit ‚Mach es‘, ‚Jetzt nicht‘, ‚Ab jetzt selbst‘ oder ‚Nie‘. ‚Ab jetzt selbst‘ tut es jetzt und ab jetzt, ohne zu fragen. ‚Nie‘ wird nach deiner Bestätigung zur Hausregel. Mit KI kann HouseMind Administratoren auch einmal pro Woche höchstens drei Hausregeln vorschlagen, aus dem, was es gelernt hat, mit Begründung. Nur ‚nie‘ oder eine Höchsttemperatur, und erst nach deinem Ja; nach Nein kommt dieser Vorschlag nicht wieder."

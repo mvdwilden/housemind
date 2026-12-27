@@ -1,0 +1,115 @@
+# What a household appliance says (E3.56, E10.57, E10.58, design 173). An integration splits an
+# oven or a dishwasher into dozens of entities; this file says what each means – by the fixed
+# name the integration gives it (translation_key: the same in every language), by the kind of an
+# event, or by its state. No makes and no models: what is here holds for every appliance whose
+# integration uses these names. Without a fixed name (MQTT, a template) the words of the
+# language files count (appliance_signals.*). Checked against five integrations for household
+# appliances of Home Assistant 2026.12.
+schema: 1
+# The states of an appliance itself. Written as "In use", "in-use" or "in_use": all the same.
+states:
+  running: [run, running, in_use, working, cook, cooking, cooking_in_progress, preheat, preheating,
+            fast_preheat, heating, wash, washing, pre_wash, prewash, ai_wash, air_wash, rinse,
+            rinsing, ai_rinse, spin, spinning, ai_spin, drying, ai_drying, soaking, steam, detecting,
+            refreshing, cycle_filling, cycle_rinsing, cycle_sensing, cycle_soaking, cycle_spinning,
+            cycle_washing, running_maincycle, running_postcycle, baking, grilling]
+  waiting: [delayedstart, delayed_start, waiting_to_start, programmed, reserved, reservation,
+            delay_countdown, scheduled_start, delay_wash]
+  paused: [pause, paused, rinse_hold, delay_paused, smart_grid_pause]
+  finished: [finished, finish, complete, completed, program_ended, end, ended, running_end, done,
+             cook_complete, cleaning_is_done]
+  help: [actionrequired, action_required, program_interrupted, interrupted]
+  fault: [error, failure, fault, hard_stop_or_error, exception, power_failure, power_fail]
+  stopped: [ready, inactive, "off", "on", idle, standby, stop, stopped, not_running, initial, none,
+            power_off, power_on, aborting]
+# When a signal says yes; "confirmed" is somebody who pressed it away.
+says_yes: ["on", "true", "yes", "1", present, problem, detected, needed, required, replace, warning, low,
+      empty, nearly_empty, full]
+# When a program is over: a moment, or minutes that are left.
+finish_time: [program_finish_time, completion_time, washer_completion_time, finish, end_time,
+              relative_to_stop_wm, absolute_to_stop]
+remaining: [remaining_time, remain, remaining_program_time]
+# group – now: a moment, said at once; help: something is wrong; supply: to refill, to empty or
+# to clean, open until it is done. away: also for who is not home. low_at: a level in per cent.
+signals:
+  done:
+    group: now
+    keys: [program_finished, drying_process_finished]
+    events: [washing_is_complete, drying_is_complete, cooking_is_complete, styling_is_complete]
+  preheated:
+    group: now
+    kinds: [oven]
+    keys: [preheat_finished, regular_preheat_finished]
+    events: [preheating_is_complete]
+    states: [preheat_complete, preheating_is_done]
+  timer:
+    group: now
+    keys: [alarm_clock_elapsed]
+    events: [timer_is_complete]
+  help:
+    group: help
+    keys: [program_aborted]
+    events: [need_to_check_location, cleaning_is_failed, drying_failed]
+  fault:
+    group: help
+    keys: [failure]
+    events: [error_has_occurred, error_during_washing, error_during_cleaning]
+  warm:
+    group: help
+    kinds: [fridge, freezer]
+    away: true
+    keys: [freezer_temperature_alarm, refrigerator_temperature_alarm]
+  door:
+    group: help
+    kinds: [fridge, freezer]
+    away: true
+    keys: [freezer_door_alarm, refrigerator_door_alarm]
+    events: [door_is_open]
+  salt:
+    group: supply
+    keys: [salt_nearly_empty, salt_lack, program_blocked_salt_lack]
+    levels: [salt_level]
+    events: [salt_refill_is_needed]
+  rinse_aid:
+    group: supply
+    keys: [rinse_aid_nearly_empty, rinse_aid_lack, rinse_refill]
+    levels: [rinse_aid_level]
+    events: [rinse_is_not_enough]
+  detergent:
+    group: supply
+    keys: [poor_i_dos_1_fill_level, poor_i_dos_2_fill_level]
+    levels: [twin_dos_1_level, twin_dos_2_level]
+  water:
+    group: supply
+    keys: [water_tank_empty]
+    events: [lack_of_water]
+  beans:
+    group: supply
+    keys: [bean_container_empty]
+  tray:
+    group: supply
+    keys: [drip_tray_full]
+    events: [water_is_full]
+  descale:
+    group: supply
+    keys: [device_should_be_descaled, device_descaling_overdue, device_descaling_blockage,
+           device_should_be_calc_n_cleaned, device_calc_n_clean_overdue, device_calc_n_clean_blockage]
+  clean:
+    group: supply
+    keys: [machine_care_reminder, device_should_be_cleaned, device_cleaning_overdue,
+           clean_light_reminder, machine_clean_reminder]
+    events: [time_to_clean]
+  filter:
+    group: supply
+    keys: [smart_filter_cleaning_reminder, machine_care_and_filter_cleaning_reminder,
+           machine_care_and_low_maintenance_filter_cleaning_reminder,
+           grease_filter_max_saturation_nearly_reached, grease_filter_max_saturation_reached,
+           microfiber_filter_blockage]
+    events: [time_to_clean_filter, time_to_change_filter, time_to_change_water_filter]
+low_at: 10      # per cent: nearly empty
+fine_from: 15   # and from here it is filled again
+running_watts: 10
+ran_minutes: 10       # shorter is no program (E10.58)
+quiet_minutes: 5      # only a power meter: a pause between two parts of a program is no end
+sure_seconds: 60      # what is wrong or nearly empty: said when it stays so
+done_hours: 2         # so long "ready" is news

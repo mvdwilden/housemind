@@ -107,6 +107,12 @@ KINDS = (
     "tv", "radio", "solar", "battery", "grid", "air", "fan", "radiator", "pet",
 )  # fmt: skip
 
+# A household appliance as one (E11.63): its own icon, or the one it looks like most.
+APPLIANCES = {
+    "dishwasher": "dishwasher", "washer": "washer", "dryer": "washer", "oven": "oven",
+    "microwave": "oven", "hob": "oven", "fridge": "fridge", "freezer": "fridge",
+}  # fmt: skip
+
 # Step 3: the device class.
 CLASS_ICONS = {
     "motion": "motion", "occupancy": "presence", "presence": "presence", "door": "door",

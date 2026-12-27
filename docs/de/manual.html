@@ -3225,7 +3225,7 @@
         <table class="stapel">
           <thead><tr><th scope="col">Bereich</th><th scope="col">Was er tut</th><th scope="col">Wie weit</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Haushalt</th><td data-label="Was er tut">Sagt laut und als Benachrichtigung Zur Info, dass Waschmaschine, Trockner oder Spülmaschine fertig ist.</td><td data-label="Wie weit">Nur melden</td></tr>
+            <tr><th scope="row">Haushalt</th><td data-label="Was er tut">Gibt weiter, was Haushaltsgeräte zu melden haben, etwa fertig oder Salz fast leer. Siehe <a href="#app-huishouden">Haushalt, Medien und Garten</a>.</td><td data-label="Wie weit">Nur Meldungen: An oder Aus</td></tr>
             <tr><th scope="row">Medien</th><td data-label="Was er tut">Fernseher aus, wenn eine halbe Stunde niemand im Raum ist.</td><td data-label="Wie weit">Immer ein Vorschlag</td></tr>
             <tr><th scope="row">Putzen</th><td data-label="Was er tut">Saugroboter an, wenn niemand zu Hause ist, 9 bis 18 Uhr, einmal am Tag.</td><td data-label="Wie weit">Selbst, nach dem Lernen</td></tr>
             <tr><th scope="row">Garten</th><td data-label="Was er tut">Mähroboter an einem trockenen Tag starten, 10 bis 18 Uhr, wenn niemand draußen ist.</td><td data-label="Wie weit">Immer ein Vorschlag</td></tr>
@@ -3408,6 +3408,12 @@
       <div class="sub" id="app-huishouden">
         <div class="subkop"><h3>Haushalt, Medien und Garten</h3><div class="plaat" aria-hidden="true"><svg viewBox="0 0 331 146" aria-hidden="true" focusable="false"><use href="#t-p-proef"/></svg></div></div>
         <ul>
+          <li><strong>Meldungen deiner Geräte.</strong> Ist <span class="ui">Haushalt</span> unter <a href="#beheer">Hauseinstellungen</a> an, gibt HouseMind weiter, was Backofen, Geschirrspüler, Waschmaschine, Trockner, Kühlschrank, Gefrierschrank oder Kaffeemaschine zu melden haben: fertig, vorgeheizt, Küchenwecker abgelaufen, Salz oder Klarspüler fast leer, Auffangschale voll, reinigen, braucht Hilfe oder eine Störung. Welche Meldungen du bekommst, hängt davon ab, was das Gerät an Home Assistant weitergibt.</li>
+          <li><strong>Wann.</strong> Sofort, auf dem Telefon von allen, die zu Hause sind. In deinen Ruhezeiten wartet es. Ist niemand zu Hause, steht ‚fertig‘ nur in der Übersicht. Eine Meldung verschwindet von selbst: ‚fertig‘ nach zwei Stunden oder wenn das Gerät wieder startet, ‚Salz fast leer‘, sobald es aufgefüllt ist.</li>
+          <li><strong>Fertig ist wirklich fertig.</strong> Schaltest du den Backofen selbst aus, kommt keine Meldung. Hängt eine Waschmaschine nur an einer Steckdose, die Strom misst, gilt: mindestens zehn Minuten gelaufen und danach fünf Minuten still.</li>
+          <li><strong>Wo du es siehst.</strong> Unter Gehirn › Bereit für Selbstständigkeit? steht die Kachel <span class="ui">Haushalt</span> mit ‚nur Meldungen‘. Tippe darauf, um jedes Gerät zu sehen: was es gerade tut und welche Meldungen du bekommst. Steht da ‚Kann auch melden‘, ist das in Home Assistant noch aus; ein Administrator schaltet es mit <span class="ui">Einschalten</span> ein. Im Fenster eines Raums ist ein Gerät eine Zeile.</li>
+          <li><strong>Zu viele Meldungen?</strong> Ein Administrator wählt bei der Meldung <span class="ui">Nicht mehr anzeigen</span>. Das gilt nur für diese Art Meldung von diesem Gerät.</li>
+          <li><strong>Frag Vesta.</strong> ‚Ist der Backofen an?‘, ‚Ist die Wäsche fertig?‘ oder ‚Wann ist der Geschirrspüler fertig?‘ Dafür braucht es keine KI.</li>
           <li><strong>Fernseher und Lautsprecher.</strong> HouseMind spricht über Lautsprecher. Selbst etwas abspielen tut es nie.</li>
           <li><strong>Fernseher aus, Sauger und Mäher</strong> sind <a href="#proef">Testbereiche</a>. Ein Sauger zählt nie als jemand.</li>
           <li><strong>Backofen, Kochfeld und Kühlschrank</strong>: siehe <a href="#rondhuis">Rund ums Haus</a>. <strong>Batterien</strong>: siehe <a href="#onderhoud">Wartung</a>.</li>

@@ -17,6 +17,7 @@ __all__ = [
     "CORE",
     "EXPERIMENTAL",
     "HA_DOMAINS",
+    "MESSAGES",
     "PLAIN",
     "STATES",
     "default",
@@ -33,6 +34,10 @@ ALL = CORE + EXPERIMENTAL
 HA_DOMAINS = {"lighting": ("light",), "covers": ("cover",), "climate": ("climate",)}
 # The parts a device belongs to by what it is, also when no skill asked (E4.3).
 PLAIN = ("lighting", "covers", "climate", "air", "water")
+
+
+# These only give messages: nothing to learn or to take over, so on or off (E11.64).
+MESSAGES = ("household", "care")
 
 
 # Under which names a pause of a part is kept (E4.33): Home Assistant's kinds of its devices,

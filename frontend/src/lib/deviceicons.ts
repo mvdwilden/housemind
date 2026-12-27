@@ -118,7 +118,7 @@ export const DOMAIN_ICONS: Record<string, string> = {
 /** The icon of a part on "Klaar voor autonomie?" and of its rules and automations (E11.14). */
 export const PART_ICONS: Record<string, string> = {
   lighting: "lamp", covers: "curtains", climate: "thermostat", air: "air", media: "tv",
-  cleaning: "vacuum", garden: "outside", water: "water", security: "alarm", messages: "phone",
+  household: "dishwasher", cleaning: "vacuum", garden: "outside", water: "water", security: "alarm", messages: "phone",
   energy: "energy", other: "device",
 };
 

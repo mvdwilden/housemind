@@ -57,6 +57,7 @@ from housemind.brain import (
 )
 from housemind.brain import parts as part_list
 from housemind.brain.air import AIR_TOPIC, LOOK_EVERY, AirWatch, co2_by_room, ppm_text
+from housemind.brain.appliances import Appliances
 from housemind.brain.automations import (
     Automations,
     SwitchWay,
@@ -183,7 +184,7 @@ from housemind.knowledge.roles import EntityRole, entity_role
 from housemind.knowledge.themes import Schemes, load_schemes, signature
 from housemind.memory import forgetting, moving, snapshots
 from housemind.memory.database import LOGBOOK_DAYS, Database, MigrationError, why_not
-from housemind.parts import own_voice
+from housemind.parts import appliances, own_voice
 from housemind.parts.automations import AutomationsPart
 from housemind.parts.daylight import DaylightPart
 from housemind.parts.emergencies import EmergenciesPart
@@ -273,7 +274,7 @@ AI_MEMORY_MAX = 10  # notices, house rules and choices an AI gets at most, each 
 PART_TOPICS = {
     "energy": ("energy:rest:", "base_load:"),
     "water": ("water_running", "water_valve_closed"),
-    "household": ("house:done:",),
+    "household": ("appliance:", "appliance_alert:"),
     "care": ("care:",),
 }
 
@@ -598,6 +599,7 @@ class HouseMind(
         self._assist_talks: dict[str, Conversation] = {}  # her question per Assist talk (E10.18)
         self.water = WaterWatch()
         self.household: Household | None = None
+        self.appliances: Appliances | None = None  # E3.56
         self.experimental: set[str] = set()  # experimental domains an administrator turned on
         # Parts on and off (E4.3, E13.8): per part its state, and since when it is off.
         self.parts: dict[str, str] = {}
@@ -637,7 +639,6 @@ class HouseMind(
         self._lived_in_lit: set[str] = set()  # lamps the plan has on now: skills keep off
         # Steps an administrator set themselves (20.10): key → (step, who set it).
         self.admin_steps: dict[str, tuple[Step, str]] = {}
-        self._done_notices: dict[str, datetime] = {}
         self._started_at = clock.now()
         self._woke: datetime | None = None  # when the house woke up this morning (local)
         self._briefing_data: tuple[datetime, list[dict[str, Any]], list[dict[str, Any]]] | None = (
@@ -804,10 +805,11 @@ class HouseMind(
         await self._start_part("speech", self._start_speech)
         await self._start_part("link", self._start_link)
         await self._start_part("water", self._start_water)
-        words = ("cooking", "fridge", "appliance", "tv", "power_switch", "not_power_switch")
+        words = ("cooking", "fridge", "tv", "power_switch", "not_power_switch")
         self.household = Household(
             self.model, {k: daily_words(self.languages, k) for k in words}, self.skill_params
         )
+        self.appliances = appliances.load(self)
         await self._start_part("cooking", self._cooking_roles, needed=True)
         self.scene_specs = load_start_scenes([p / "scenes" for p in self.paths.knowledge])
         self._own_names = load_own_names(self.paths.knowledge)
@@ -1931,6 +1933,11 @@ class HouseMind(
                 self.model, states, snapshot.now, daily_words(self.languages, "fault_danger")
             )  # a device's own fault (E9.29)
         )
+        # What an appliance says itself comes once, at Huishouden (E10.57) – danger always.
+        said = appliances.said_by_them(self)
+        found = [
+            f for f in found if f.kind == "problem_danger" or f.topic.rsplit(":", 1)[-1] not in said
+        ]
         current = {f.topic for f in found}
         day = snapshot.local.date().isoformat()
         counted = await self.db.get_setting("maintenance_today", {}) or {}
@@ -2143,19 +2150,13 @@ class HouseMind(
         notices = self.household.cooking_on_while_away(snapshot, states)
         notices += self.household.fridge_open(snapshot, states)
         current = {n.topic for n in notices}
-        if "household" in self.experimental:
-            done = self.household.appliances_done(snapshot, states)
-            notices += done
-            for notice in done:
-                self._done_notices[notice.topic] = snapshot.now
-        else:
-            self.household.appliances_done(snapshot, states)  # keep following, say nothing
+        if self.appliances is not None:  # followed also while the part is off: it says nothing
+            await appliances.look(self, snapshot)
         for notice in notices:
             if notice.topic in self._raised:
                 continue
             await self._raise(
-                # A machine that is ready is information; an oven on while away is not.
-                Kind.INFO if notice.key == "appliance_done" else Kind.IMPORTANT,
+                Kind.IMPORTANT,
                 notice.topic,
                 f"notify.house.{notice.key}",
                 {"device": notice.device},
@@ -2165,18 +2166,8 @@ class HouseMind(
                 if notice.switch
                 else (),
             )
-            if notice.key == "appliance_done":
-                for area_id in [a for a in self.speech.devices if snapshot.occupied(a)][:1]:
-                    text = await self._vesta_room(
-                        snapshot, "appliance_done", {"device": notice.device}, notice.topic, 40
-                    )
-                    await self.say(snapshot, area_id, text, "reminder")
         for topic in self._tracked("house:cooking:", "house:fridge:"):
             if topic not in current:
-                await self._resolve(topic)
-        for topic, at in list(self._done_notices.items()):
-            if snapshot.now - at >= timedelta(hours=2):
-                del self._done_notices[topic]
                 await self._resolve(topic)
         for request in self.household.requests(snapshot, states):
             decision = await self.consider(request)
@@ -4467,6 +4458,8 @@ class HouseMind(
             "residents_home": snap.residents_home,
             "rooms": rooms,
         }
+        if of_question := appliances.named_facts(self, question):
+            facts["named"] = of_question  # what the question names is there, also when off (E10.59)
         if self.energy is not None and self.energy.setup.has_any:
             setup, states = self.energy.setup, self.world.states
             flows = self.energy.flows_now(states)

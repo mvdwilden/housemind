@@ -77,7 +77,7 @@ SAFETY_TOPICS = frozenset(
     }
 )
 # Only for who is home: an administrator who is away cannot do anything about it (E7.6).
-AT_HOME_TOPICS = (AIR_TOPIC,)
+AT_HOME_TOPICS = (AIR_TOPIC, "appliance:")  # … nor empty a dishwasher (E10.57)
 # Questions about safety: closing the main water valve while water keeps running. They come
 # like safety (at night, outside the question budget) and never become a silent try (E10.37).
 SAFETY_SKILLS = frozenset({"water_leak_flow"})

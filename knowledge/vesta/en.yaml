@@ -135,6 +135,38 @@ appliance_done:
     - "Just letting you know that {device} is done."
     - "{device} has just finished its work."
 
+appliance_preheated:
+  je:
+    - "{device} is hot enough, the food can go in."
+    - "Just letting you know that {device} has preheated."
+    - "{device} is warm enough to begin."
+    - "Good news: {device} has reached its temperature."
+    - "The preheating is done, {device} is good to go."
+
+appliance_timer:
+  je:
+    - "The kitchen timer of {device} just went off."
+    - "{device} says that the time is up."
+    - "Time is up at {device}, a quick look is wise."
+    - "Heads up: the timer of {device} went off."
+    - "The time you set on {device} has passed."
+
+appliance_help:
+  je:
+    - "{device} has stopped and needs someone for a moment."
+    - "Something is not right with {device}, a look will help."
+    - "{device} cannot go on without some help."
+    - "Heads up: {device} stands still and asks for help."
+    - "{device} says that something is wrong."
+
+appliance_warm:
+  je:
+    - "{device} is too warm, check that its door is closed."
+    - "Careful: it is too warm for the food in {device}."
+    - "The temperature in {device} is too high, a look is wise."
+    - "{device} is not cooling well enough right now."
+    - "It is too warm in {device}, perhaps its door is open."
+
 cooking_away:
   je:
     - "{device} is still on while nobody is home, switch it off if you can."
@@ -365,6 +397,36 @@ ask_done:
 
 # Antwoorden over het huis, de instellingen en de huisregels (E10.24, E10.25, 18.3 – 18.5).
 # Feiten in haar eigen woorden: minstens drie varianten; een u-vorm alleen waar een je of u in staat.
+know_have:
+  je:
+    - "Yes, I know {thing}. Right now: {state}."
+    - "Yes, {thing} is there. At the moment: {state}."
+    - "Certainly, {thing} is there. This is how it is: {state}."
+know_have_some:
+  je:
+    - "Yes, {things}."
+    - "Yes: {things}."
+    - "Certainly: {things}."
+know_have_not:
+  je:
+    - "No, I see no {thing} in Home Assistant."
+    - "No, there is no {thing} in Home Assistant."
+    - "I see no {thing} in Home Assistant, so I know nothing about it."
+know_appliance:
+  je:
+    - "Here is {thing} right now: {state}."
+    - "This is how {thing} is doing: {state}."
+    - "{thing} says: {state}."
+know_appliance_yes:
+  je:
+    - "Yes, {thing}: {state}."
+    - "Yes indeed, {thing}: {state}."
+    - "That's right, {thing}: {state}."
+know_appliance_no:
+  je:
+    - "No, {thing}: {state}."
+    - "No, not at the moment, {thing}: {state}."
+    - "No, not right now, {thing}: {state}."
 know_state_yes:
   je:
     - "Yes, {thing} is {state}."

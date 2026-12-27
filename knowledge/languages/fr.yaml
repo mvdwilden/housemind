@@ -916,7 +916,29 @@ ui:
       important: "Important"
       info: "Pour information"
       learning: "Question"
+  appliances:  # the tile Huishouden at Klaar voor autonomie? (E11.64)
+    tile: "messages seulement"
+    count:
+      one: "1 appareil"
+      other: "{count} appareils"
+    text: "Je transmets ce que ces appareils ont à dire. Il n'y a rien à apprendre ni à reprendre ici : je ne les allume jamais moi-même."
+    is_off: "Le domaine Maison est désactivé. Tu ne reçois pas de messages de ces appareils. Active-le dans Paramètres de la maison › Domaines."
+    tells: "Messages : {list}"
+    nothing: "Cet appareil ne transmet aucun message à Home Assistant."
+    could: "Peut aussi signaler : {list}. C'est désactivé dans Home Assistant pour l'instant."
+    turn_on: "Activer"
+    asked: "Activé. Home Assistant le transmet dans la minute."
+    failed: "Cela n'a pas marché dans Home Assistant."
+    switches:
+      one: "1 interrupteur"
+      other: "{count} interrupteurs"
+    away_oven: "Est-il allumé alors que personne n'est à la maison ? Je le signale toujours."
   parts:  # one list of parts, Uit to Autonoom (E4.3, E13.8)
+    "on": "Activé"
+    "off": "Désactivé"
+    does:  # a part that only gives messages (E11.64)
+      household: "Messages du four, du lave-vaisselle, du lave-linge et d'autres appareils ménagers : terminé, presque vide ou en panne."
+      care: "Messages pour ceux qui ont dit oui eux-mêmes."
     title: "Domaines"
     hint: "Pour chaque domaine, jusqu'où HouseMind peut aller. Désactivé : HouseMind n'en fait rien, ni propositions ni notifications, et n'en apprend rien. Ce qu'il a appris est gardé ; réactive-le et il reprend où il en était. Les réactions d'urgence fonctionnent toujours."
     involved: "Désactiver un domaine de base est possible en Expert. Les domaines expérimentaux s'activent et se désactivent ici."
@@ -2792,6 +2814,66 @@ device_kinds:
   radiator: "radiateur, plancher chauffant"
   pet: "chien, chat, animal, lapin"
 
+# What a household appliance is called, and what it says when its integration gives no fixed
+# name (E3.56, design 173): a word at the start of a word. Plain words, no brands.
+appliance_kinds:
+  dishwasher: "lave-vaisselle, lave vaisselle"
+  washer: "lave-linge, lave linge, machine à laver"
+  dryer: "sèche-linge, seche linge"
+  microwave: "micro-ondes, micro ondes"
+  oven: "four, cuisinière"
+  hob: "plaque de cuisson, plaque à induction, table de cuisson"
+  freezer: "congélateur"
+  fridge: "réfrigérateur, frigo"
+  coffee: "machine à café, cafetière, machine à expresso"
+appliance_signals:
+  done: "programme terminé, cycle terminé"
+  preheated: "préchauffé, préchauffage terminé"
+  timer: "minuterie terminée, minuteur terminé"
+  help: "programme interrompu, programme annulé"
+  fault: "panne, défaut"
+  warm: "alarme de température"
+  door: "alarme de porte"
+  salt: "sel presque vide, manque de sel, sel vide, ajouter du sel"
+  rinse_aid: "liquide de rinçage presque vide, manque de liquide de rinçage, liquide de rinçage vide"
+  detergent: "lessive presque vide, lessive vide, détergent vide"
+  water: "réservoir d'eau vide"
+  beans: "réservoir à grains vide, grains vides"
+  tray: "bac d'égouttage plein, bac à eau plein, bac à poussière plein"
+  descale: "détartrer, détartrage nécessaire"
+  clean: "nettoyage nécessaire, entretien de la machine"
+  filter: "nettoyer le filtre, remplacer le filtre, filtre plein"
+appliance:  # what an appliance does now, and what it asks for (E11.63)
+  state:
+    running: "en marche"
+    paused: "en pause"
+    finished: "terminé"
+    waiting: "démarre plus tard"
+    help: "demande de l'aide"
+    fault: "panne"
+    "off": "éteint"
+    "on": "allumé"
+    gone: "pas de connexion"
+    unknown: "inconnu"
+    until: "{state}, terminé à {time}"
+  signal:
+    done: "terminé"
+    preheated: "préchauffé"
+    timer: "minuteur"
+    help: "demande de l'aide"
+    fault: "panne"
+    warm: "trop chaud"
+    door: "porte ouverte"
+    salt: "sel presque épuisé"
+    rinse_aid: "liquide de rinçage presque épuisé"
+    detergent: "lessive presque épuisée"
+    water: "réservoir d'eau vide"
+    beans: "plus de grains"
+    tray: "bac plein"
+    descale: "détartrer"
+    clean: "nettoyer"
+    filter: "nettoyer le filtre"
+
 area_roles:
   child_bedroom: "enfant, chambre d'enfant, chambre enfant, bébé, chambre de bébé, nurserie, garçon, fille"
   guest_room: "chambre d'amis, chambre d'ami, chambre amis, amis, invité, chambre d'hôte"
@@ -3159,6 +3241,21 @@ notify:
     cooking_away_off: "{device} est allumé alors que personne n'est à la maison. Je l'éteins ?"  # with a power switch (E9.5, B-327)
     fridge_open: "La porte de {device} est ouverte depuis quelques minutes."
     appliance_done: "{device} a terminé."
+    appliance_preheated: "{device} est préchauffé."
+    appliance_timer: "{device} : le minuteur a sonné."
+    appliance_help: "{device} s'est arrêté et demande de l'aide."
+    appliance_fault: "{device} signale une panne."
+    appliance_warm: "{device} est trop chaud. Vérifie que la porte est bien fermée."
+    appliance_door: "{device} : la porte est encore ouverte."
+    appliance_salt: "{device} : le sel est presque épuisé."
+    appliance_rinse_aid: "{device} : le liquide de rinçage est presque épuisé."
+    appliance_detergent: "{device} : la lessive est presque épuisée."
+    appliance_water: "{device} : le réservoir d'eau est vide."
+    appliance_beans: "{device} : il n'y a plus de grains de café."
+    appliance_tray: "{device} : le bac est plein."
+    appliance_descale: "{device} doit être détartré."
+    appliance_clean: "{device} demande un nettoyage."
+    appliance_filter: "{device} : le filtre doit être nettoyé ou remplacé."
   rule_suggest: "Proposition de règle de la maison : {rule} Pourquoi : {why} Je la crée ?"  # a house rule the AI suggests (E12.16)
   unusual:  # something unusual as a question (E12.15)
     light_on: "{device} est allumé depuis {hours} heures, et personne n'y est passé depuis un moment. Je l'éteins ?"
@@ -3534,6 +3631,14 @@ talk:
     ready: "où en es-tu, ou en es-tu, où en est housemind, prêt pour l'autonomie, connais-tu bien"
     tidy: "cassé dans home assistant, quelque chose de cassé, qu'est-ce qui est cassé, home assistant en ordre, check-up, checkup, de quand date la sauvegarde, sauvegarde de home assistant, dernière sauvegarde"
     tidy_backup: "sauvegarde, backup"
+    # An appliance (E10.59): is it there, is it ready, what is it doing; and what people
+    # call its work.
+    have: "ai-je un, ai-je une, est-ce que j'ai un, est-ce que j'ai une, j'ai un, j'ai une, avons-nous un, avons-nous une, on a un, on a une, y a-t-il un, y a-t-il une, il y a un, il y a une, où est le, où est la, où est mon, où est ma, connais-tu mon, connais-tu ma"
+    done: "terminé, terminée, fini, finie, prêt, prête"
+    doing: "que fait, à quelle heure, quand est-ce que, combien de temps, où en est, tourne"
+    work:
+      washer: "le linge, la lessive"
+      dishwasher: "la vaisselle"
     part:
       lighting: "éclairage, lampes, lampe, lumière"
       covers: "rideaux, rideau, volets, stores"
@@ -4136,6 +4241,8 @@ help:
     a40: "Comment c'est maintenant : la météo, où est le soleil, et où une lumière est allumée ou les rideaux fermés. Les panneaux solaires, la batterie domestique et la borne de recharge n'y sont que si votre maison en a ; la voiture, quand elle est branchée. Une petite lueur va de {name} à la fenêtre où HouseMind vient de faire quelque chose. Il n'y a rien à régler. Envie d'essayer d'abord ? Dans une maison de démo, touche Essayer la tablette murale en haut."
     q41: "Quel dessin pour une pièce ?"
     a41: "HouseMind le choisit d'après le nom : une salle de musique, un home cinéma, une bibliothèque ou un grenier a son propre dessin. Si le nom ne dit rien, la pièce reçoit un dessin sans usage précis. Tu en veux un autre ? Donne à la pièce une icône qui convient dans Home Assistant, comme un piano ou une étagère de livres."
+    q42: "Est-ce que je reçois un message quand le lave-vaisselle ou le four a terminé ?"
+    a42: "Oui, dès qu’un administrateur active Maison dans Paramètres de la maison › Apprentissage et étapes › Domaines. Tu reçois alors aussi un message quand le sel est presque épuisé, que le four est préchauffé ou qu’un appareil a besoin d’aide, dans la mesure où il le transmet à Home Assistant. Dans Cerveau › Prêt pour l’autonomie ?, la tuile Maison montre pour chaque appareil quels messages tu reçois. Ou demande à {name} : « Le lave-vaisselle a-t-il terminé ? »"
   l3:
     q1: "Que sont les propositions ?"
     a1: "Quand HouseMind n'est pas encore sûr, il demande d'abord. Tu réponds ‘Fais-le’, ‘Pas maintenant’, ‘Moi-même désormais’ ou ‘Jamais’. ‘Moi-même désormais’ le fait maintenant et désormais sans demander. ‘Jamais’ devient une règle de la maison après ta confirmation. Avec l'IA, HouseMind peut aussi proposer aux administrateurs au plus trois règles de la maison par semaine, à partir de ce qu'il a appris, avec la raison. Seulement ‘jamais’ ou une température maximale, et seulement après ton oui ; après non, cette proposition ne revient pas."

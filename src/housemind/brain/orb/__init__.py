@@ -704,6 +704,8 @@ class Orb:
         asked = state_of.get(intent.action or "")
         if asked is None or hm.world is None:
             return None
+        if asked in ("on", "off") and (said := hm.knowing.of_appliances(text, lang, user_id)):
+            return str(said)  # an oven is more than its switch: running, ready at … (E10.59)
         negated = bool(
             self.understanding.words(lang, "talk.words.not")
             and any(

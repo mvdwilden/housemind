@@ -67,6 +67,7 @@ l2:
   q39: {about: [housemind.brain.daylight.DaylightBook.on_data, housemind.parts.daylight.DaylightPart._daylight_keep_up, housemind.parts.daylight.DaylightPart._daylight_take]}
   q40: {about: [housemind.server.living_house.living_house, frontend/src/components/LivingHouse.svelte, frontend/src/lib/livinghouse.ts]}
   q41: {about: [housemind.brain.room_drawings.RoomDrawings, frontend/src/components/RoomDrawing.svelte]}
+  q42: {about: [housemind.brain.appliances.Appliances, housemind.parts.appliances.tell], labels: [ui.domain.household, ui.parts.title]}
 l3:
   q1: {about: [housemind.runtime.HouseMind.answer], labels: [notify.answer.do, notify.answer.not_now, notify.answer.from_now, notify.answer.never]}
   q2: {about: [housemind.knowledge.catalog.Step, housemind.brain.learning.Learning.review_steps, frontend/src/components/StepPill.svelte]}

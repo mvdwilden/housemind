@@ -1,5 +1,12 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.6.9":
+  one: "Ton four, ton lave-vaisselle et ton lave-linge se font entendre : terminé, sel presque épuisé ou besoin d'aide. Et Vesta les connaît."
+  list:
+    - "Si Maison est activé, tu reçois tout de suite un message quand un appareil a terminé, est préchauffé, n'a presque plus de quelque chose ou a besoin d'aide. Pendant tes heures calmes, il attend."
+    - "« Prêt pour l'autonomie ? » a une nouvelle tuile Maison : chaque appareil, ce qu'il fait et quels messages tu reçois. Peut-il en dire plus que ce que Home Assistant transmet ? Active-le là d'un seul geste."
+    - "Demande à Vesta « Est-ce que j'ai un lave-vaisselle ? », « Le four est-il allumé ? » ou « Le linge est-il terminé ? » Avant, elle disait parfois que tu n'avais pas quelque chose qui était bien là. C'est réparé, avec et sans IA."
+    - "Dans une pièce, un appareil tient maintenant sur une ligne, comme « en marche, terminé à 22:15 ». Et Maison est simplement Activé ou Désactivé dans les paramètres."
 "0.6.8":
   one: "HouseMind veille mieux en cas de fuite, sur un détecteur de fumée et sur un message d'urgence. Les niveaux d'une lampe passent toujours en premier, et tu peux maintenant parler librement avec Vesta."
   list:

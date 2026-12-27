@@ -3226,7 +3226,7 @@
         <table class="stapel">
           <thead><tr><th scope="col">Onderdeel</th><th scope="col">Wat het doet</th><th scope="col">Hoe ver</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Huishouden</th><td data-label="Wat het doet">Zegt hardop en als melding Ter informatie dat de wasmachine, droger of vaatwasser klaar is.</td><td data-label="Hoe ver">Alleen melden</td></tr>
+            <tr><th scope="row">Huishouden</th><td data-label="Wat het doet">Geeft door wat huishoudelijke apparaten te melden hebben, zoals klaar of zout bijna op. Zie <a href="#app-huishouden">Huishouden, media en tuin</a>.</td><td data-label="Hoe ver">Alleen berichten: Aan of Uit</td></tr>
             <tr><th scope="row">Media</th><td data-label="Wat het doet">Tv uit als een half uur niemand in de ruimte is.</td><td data-label="Hoe ver">Altijd een voorstel</td></tr>
             <tr><th scope="row">Schoonmaken</th><td data-label="Wat het doet">Robotstofzuiger aan als niemand thuis is, 9 tot 18 uur, één keer per dag.</td><td data-label="Hoe ver">Zelf, na leren</td></tr>
             <tr><th scope="row">Tuin</th><td data-label="Wat het doet">Robotmaaier aan op een droge dag, 10 tot 18 uur, als niemand buiten is.</td><td data-label="Hoe ver">Altijd een voorstel</td></tr>
@@ -3409,6 +3409,12 @@
       <div class="sub" id="app-huishouden">
         <div class="subkop"><h3>Huishouden, media en tuin</h3><div class="plaat" aria-hidden="true"><svg viewBox="0 0 331 146" aria-hidden="true" focusable="false"><use href="#t-p-proef"/></svg></div></div>
         <ul>
+          <li><strong>Berichten van je apparaten.</strong> Staat <span class="ui">Huishouden</span> aan bij <a href="#beheer">Huisinstellingen</a>, dan geeft HouseMind door wat je oven, vaatwasser, wasmachine, droger, koelkast, vriezer of koffiemachine te melden heeft: klaar, voorverwarmd, de kookwekker is af, zout of glansspoelmiddel bijna op, opvangbak vol, schoonmaken, hulp nodig of een storing. Welke berichten je krijgt, hangt af van wat het apparaat aan Home Assistant doorgeeft.</li>
+          <li><strong>Wanneer.</strong> Meteen, op de telefoon van wie thuis is. In je stille uren wacht het. Is niemand thuis, dan staat ‘klaar’ alleen in het overzicht. Een bericht verdwijnt vanzelf: ‘klaar’ na twee uur of als het apparaat weer start, ‘zout bijna op’ als het is bijgevuld.</li>
+          <li><strong>Klaar is echt klaar.</strong> Zet je de oven zelf uit, dan komt er geen bericht. Zit een wasmachine alleen op een stekker die stroom meet, dan geldt: minstens tien minuten gedraaid en daarna vijf minuten stil.</li>
+          <li><strong>Waar je het ziet.</strong> In Brein › Klaar voor autonomie? staat de tegel <span class="ui">Huishouden</span> met ‘alleen berichten’. Tik erop voor elk apparaat: wat het nu doet en welke berichten je krijgt. Staat er ‘Kan ook melden’, dan staat dat in Home Assistant nog uit; een beheerder zet het met <span class="ui">Zet aan</span> aan. In het venster van een ruimte is een apparaat één regel.</li>
+          <li><strong>Te veel berichten?</strong> Een beheerder kiest bij het bericht <span class="ui">Niet meer tonen</span>. Dat geldt alleen voor dat soort bericht van dat apparaat.</li>
+          <li><strong>Vraag het Vesta.</strong> ‘Staat de oven aan?’, ‘Is de was klaar?’ of ‘Hoe laat is de vaatwasser klaar?’ Daar is geen AI voor nodig.</li>
           <li><strong>Tv en speaker.</strong> HouseMind spreekt via speakers. Zelf iets afspelen doet het nooit.</li>
           <li><strong>Tv uit, stofzuiger en maaier</strong> zijn <a href="#proef">proefonderdelen</a>. Een stofzuiger telt nooit als iemand.</li>
           <li><strong>Oven, kookplaat en koelkast</strong>: zie <a href="#rondhuis">Rond het huis</a>. <strong>Batterijen</strong>: zie <a href="#onderhoud">Onderhoud</a>.</li>

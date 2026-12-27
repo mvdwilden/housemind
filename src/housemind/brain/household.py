@@ -28,7 +28,10 @@ from housemind.world.world import WorldState
 
 EXPERIMENTAL = ("household", "media", "cleaning", "garden", "care")
 # What an appliance's own state sensor says while it works (e.g. "run" for an oven program).
-RUN_STATES = {"run", "running", "delayedstart", "heating", "preheating", "cooking", "washing"}
+RUN_STATES = {
+    "run", "running", "in_use", "delayedstart", "heating", "preheat", "preheating", "fast_preheat",
+    "cook", "cooking", "cooking_in_progress", "baking", "grilling", "washing",
+}  # fmt: skip
 
 
 def _has_word(text: str, words: list[str]) -> bool:
@@ -68,11 +71,9 @@ class Household:
     model: HouseModel
     words: dict[str, list[str]]
     params: dict[str, dict[str, Any]]
-    _running_since: dict[str, datetime] = field(default_factory=dict)
     # Which entities matter, worked out once (a big house has thousands; E16.1).
     _cooking: list[Entity] = field(default_factory=list)
     _fridges: list[Entity] = field(default_factory=list)
-    _appliances: list[Entity] = field(default_factory=list)
     _machines: list[Entity] = field(default_factory=list)
     _off: dict[str, str] = field(default_factory=dict)  # cooking appliance -> its power switch
     weather_source: str | None = None  # the one the house goes by (world/weather.py)
@@ -82,7 +83,7 @@ class Household:
 
     def index(self) -> None:
         """Work out which entities matter (again after the house changed in HA)."""
-        for found in (self._cooking, self._fridges, self._appliances, self._machines):
+        for found in (self._cooking, self._fridges, self._machines):
             found.clear()
         for entity in self.model.entities.values():
             label = _label(self.model, entity)
@@ -90,8 +91,6 @@ class Household:
                 self._cooking.append(entity)
             if entity.domain == "binary_sensor" and _has_word(label, self.words.get("fridge", [])):
                 self._fridges.append(entity)
-            if _has_word(label, self.words.get("appliance", [])):
-                self._appliances.append(entity)
             if entity.domain in ("vacuum", "lawn_mower") or self.is_tv(entity):
                 self._machines.append(entity)
         self._off = self._power_switches()
@@ -204,29 +203,6 @@ class Household:
         return found
 
     # -- experimental -------------------------------------------------------------------
-
-    def appliances_done(self, world: WorldState, states: dict[str, State]) -> list[Notice]:
-        """A washing machine, dryer or dishwasher that ran for a while and stopped."""
-        found = []
-        for entity in self._appliances:
-            running = self._running(entity, states.get(entity.entity_id))
-            if running is None:
-                continue
-            key = entity.entity_id
-            if running:
-                self._running_since.setdefault(key, world.now)
-                continue
-            since = self._running_since.pop(key, None)
-            if since is not None and world.now - since >= timedelta(minutes=10):
-                found.append(
-                    Notice(
-                        f"house:done:{key}:{world.now.isoformat()[:16]}",
-                        "appliance_done",
-                        _name(self.model, entity),
-                        important=True,
-                    )
-                )
-        return found
 
     @staticmethod
     def _running(entity: Entity, state: State | None, watts: float = 10) -> bool | None:

@@ -25,7 +25,7 @@ PLURAL = {"one", "other"}  # or only "other", where one is said another way
 # The keys that are put together while running. ``*`` is one part that changes; ``{a,b}`` are
 # the only words that can stand there.
 GROUPS = """
-action.* ai.status.*
+action.* ai.status.* appliance.state.* appliance.signal.* appliance_kinds.* appliance_signals.*
 ai.why.{off,not_configured,needs_consent,budget,too_soon,timeout,unreachable,bad_answer}
 ai.why.{not_understood,cut_off,day_limit} area_roles.* ask.* ask.planned.* ask.planned.when.*
 ask.stand_reason.* bedtime.item.{open,unlocked,light} daily_words.* days.kind.* days.line.*
@@ -64,6 +64,7 @@ say.{carbon_monoxide_again_house,inactive,attention,learning}
 scenes.name.{cooking,dinner,work,reading} scenes.words.*
 show.part.{solar,battery,charger,garage} show.sky.* skills.* stands.colour.* stands.stand.*
 steps.{off,left_alone} tabs.{home,energy} tabs_short.* talk.know.part.* talk.know.state.*
+talk.know.work.* talk.know.{have,done,doing} ui.parts.does.*
 talk.mode_name.*
 talk.mode_* talk.settings.* talk.words.* test.play.state.{done,back,kept,left} test.pretend.*
 ui.about_facts.*_label ui.automations.group.* ui.automations.state.* ui.automations.take_over.*

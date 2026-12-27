@@ -1,5 +1,12 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.6.9":
+  one: "Je oven, vaatwasser en wasmachine laten nu van zich horen: klaar, zout bijna op of hulp nodig. En Vesta kent ze."
+  list:
+    - "Staat Huishouden aan, dan krijg je meteen bericht als een apparaat klaar is, voorverwarmd is, iets bijna op heeft of hulp nodig heeft. In je stille uren wacht het."
+    - "Bij ‘Klaar voor autonomie?’ staat een nieuwe tegel Huishouden: elk apparaat, wat het nu doet en welke berichten je krijgt. Kan het meer melden dan Home Assistant nu doorgeeft? Zet dat daar met één tik aan."
+    - "Vraag Vesta ‘Heb ik een vaatwasser?’, ‘Staat de oven aan?’ of ‘Is de was klaar?’ Eerst zei ze soms dat je iets niet had terwijl het er wel was. Dat is hersteld, met en zonder AI."
+    - "In een ruimte is een apparaat nu één regel, zoals ‘bezig, klaar om 22:15’. En Huishouden heeft in de instellingen gewoon Aan of Uit."
 "0.6.8":
   one: "HouseMind let beter op bij een lek, een rookmelder en een noodmelding. De Standen van een lamp gaan altijd voor, en je kunt nu vrij met Vesta praten."
   list:

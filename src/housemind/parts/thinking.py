@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
 from housemind.brain import security, start_over
+from housemind.brain.appliances import Appliances
 from housemind.brain.automations import Automations
 from housemind.brain.briefing import (
     findings,
@@ -49,7 +50,7 @@ from housemind.knowledge.catalog import Catalog, Step
 from housemind.knowledge.matcher import recognise
 from housemind.memory import snapshots
 from housemind.memory.database import Database
-from housemind.parts import Part
+from housemind.parts import Part, appliances
 from housemind.safety.emergency import ALARMS, Emergency, EmergencyReactions
 from housemind.safety.gate import (
     KEPT_AS_SET,
@@ -211,6 +212,9 @@ class ThinkingPart(Part):
         _moment: str | None
 
         async def _household(self, snapshot: WorldState) -> None: ...
+
+        appliances: Appliances | None
+
         async def _knowledge_update(self, snapshot: WorldState) -> None: ...
         def _language(self) -> str: ...
 
@@ -675,6 +679,9 @@ class ThinkingPart(Part):
         assert self.world is not None and self.learning is not None
         now = self.clock.now()
         self._answered(change)
+        if self.appliances is not None and self.appliances.changed(change, now):
+            # An oven says "ready" for seconds only: not at the next round, but now (E10.58).
+            self._beside(appliances.tell(self._hm, self.world.snapshot(now)), "appliances")
         if change.entity_id.startswith(URGENT_DOMAINS):
             # Smoke, water, the alarm: that went ahead of the queue (parts/emergencies.py) – or
             # goes now, when it was already so at the start.

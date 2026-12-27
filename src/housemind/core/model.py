@@ -125,6 +125,8 @@ class Entity:
     # Home Assistant puts its device's name in front of its own itself (E14.3): a new name for
     # the device is then its new name too.
     follows_device: bool = False
+    # Switched off by its integration, not by a person: there, and nobody chose it away (E11.64).
+    off_by_integration: bool = False
     icon: str | None = None  # the icon a person chose in HA ("mdi:fridge"; E11.15), not HA's own
     # "light", "sensor" …: worked out once, not at each of the many times a round asks for it
     # (code QA 3, punt 14).

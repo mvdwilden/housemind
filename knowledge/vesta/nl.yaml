@@ -222,6 +222,62 @@ appliance_done:
     - "Even laten weten dat {device} klaar is."
     - "{device} is zojuist klaar met zijn werk."
 
+appliance_preheated:
+  je:
+    - "{device} is op temperatuur, het eten kan erin."
+    - "Even laten weten dat {device} voorverwarmd is."
+    - "{device} is warm genoeg om te beginnen."
+    - "Goed nieuws: {device} is op temperatuur."
+    - "Het voorverwarmen zit erop, {device} is er klaar voor."
+  u:
+    - "{device} is op temperatuur, het eten kan erin."
+    - "Even laten weten dat {device} voorverwarmd is."
+    - "{device} is warm genoeg om te beginnen."
+    - "Goed nieuws: {device} is op temperatuur."
+    - "Het voorverwarmen zit erop, {device} is er klaar voor."
+
+appliance_timer:
+  je:
+    - "De kookwekker van {device} is net afgegaan."
+    - "{device} laat weten dat de tijd om is."
+    - "De tijd is om bij {device}, even kijken is slim."
+    - "Even opletten: de wekker van {device} ging af."
+    - "De ingestelde tijd van {device} is voorbij."
+  u:
+    - "De kookwekker van {device} is net afgegaan."
+    - "{device} laat weten dat de tijd om is."
+    - "De tijd is om bij {device}, even kijken is slim."
+    - "Even opletten: de wekker van {device} ging af."
+    - "De ingestelde tijd van {device} is voorbij."
+
+appliance_help:
+  je:
+    - "{device} is gestopt en heeft even iemand nodig."
+    - "Bij {device} gaat iets niet goed, even kijken helpt."
+    - "{device} kan niet verder zonder hulp."
+    - "Even opletten: {device} staat stil en vraagt om hulp."
+    - "{device} meldt dat er iets mis is."
+  u:
+    - "{device} is gestopt en heeft even iemand nodig."
+    - "Bij {device} gaat iets niet goed, even kijken helpt."
+    - "{device} kan niet verder zonder hulp."
+    - "Even opletten: {device} staat stil en vraagt om hulp."
+    - "{device} meldt dat er iets mis is."
+
+appliance_warm:
+  je:
+    - "{device} is te warm, kijk of de deur goed dicht is."
+    - "Let op: in {device} is het te warm voor het eten."
+    - "De temperatuur in {device} is te hoog, even kijken is verstandig."
+    - "{device} koelt niet goed genoeg op dit moment."
+    - "Het is te warm in {device}, misschien staat de deur open."
+  u:
+    - "{device} is te warm, kijk of de deur goed dicht is."
+    - "Let op: in {device} is het te warm voor het eten."
+    - "De temperatuur in {device} is te hoog, even kijken is verstandig."
+    - "{device} koelt niet goed genoeg op dit moment."
+    - "Het is te warm in {device}, misschien staat de deur open."
+
 cooking_away:
   je:
     - "{device} staat nog aan terwijl er niemand thuis is, zet hem uit als dat kan."
@@ -620,6 +676,36 @@ ask_done:
 
 # Antwoorden over het huis, de instellingen en de huisregels (E10.24, E10.25, 18.3 – 18.5).
 # Feiten in haar eigen woorden: minstens drie varianten; een u-vorm alleen waar een je of u in staat.
+know_have:
+  je:
+    - "Ja, {thing} ken ik. Nu: {state}."
+    - "Ja hoor, {thing} is er. Op dit moment: {state}."
+    - "Zeker, {thing} is er. Zo staat het ervoor: {state}."
+know_have_some:
+  je:
+    - "Ja, {things}."
+    - "Ja hoor: {things}."
+    - "Zeker: {things}."
+know_have_not:
+  je:
+    - "Nee, ik zie in Home Assistant geen {thing}."
+    - "Nee, een {thing} staat niet in Home Assistant."
+    - "Ik zie geen {thing} in Home Assistant, dus daar weet ik niets van."
+know_appliance:
+  je:
+    - "Bij {thing} zie ik nu: {state}."
+    - "Zo staat het met {thing}: {state}."
+    - "{thing} laat weten: {state}."
+know_appliance_yes:
+  je:
+    - "Ja, {thing}: {state}."
+    - "Ja hoor, {thing}: {state}."
+    - "Klopt, {thing}: {state}."
+know_appliance_no:
+  je:
+    - "Nee, {thing}: {state}."
+    - "Nee hoor, {thing}: {state}."
+    - "Nee, nu niet, {thing}: {state}."
 know_state_yes:
   je:
     - "Ja, {thing} is {state}."

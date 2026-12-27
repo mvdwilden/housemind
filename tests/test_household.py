@@ -107,10 +107,10 @@ async def test_a_ready_washing_machine_only_when_household_is_on(tmp_path: Path)
     await ticks(hm, clock, 15)
     await ha.simulate("binary_sensor.washer_running", "off")
     await ticks(hm, clock, 1)
-    # Information: in the list (and said in an occupied room), not pushed to a phone.
+    # At once, on the phone of who is home (E10.57; until 0.6.9 only in the day's overview).
     ready = [n for n in await hm.notifications() if n["text_key"] == "notify.house.appliance_done"]
-    assert ready and ready[0]["kind"] == "info"
-    assert not [n for n in ha.notifications if n[2].endswith("is klaar.")]
+    assert ready and ready[0]["kind"] == "important"
+    assert len([n for n in ha.notifications if n[2].endswith("is klaar.")]) == 1
     await hm.stop()
 
 

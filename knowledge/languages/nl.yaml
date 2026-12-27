@@ -915,7 +915,29 @@ ui:
       important: Belangrijk
       info: Ter informatie
       learning: Vraag
+  appliances:  # the tile Huishouden at Klaar voor autonomie? (E11.64)
+    tile: "alleen berichten"
+    count:
+      one: "1 apparaat"
+      other: "{count} apparaten"
+    text: "Ik geef door wat deze apparaten te melden hebben. Er is hier niets te leren of over te nemen: ik zet ze nooit zelf aan."
+    is_off: "Huishouden staat uit. Je krijgt nu geen berichten van deze apparaten. Zet het aan bij Huisinstellingen › Onderdelen."
+    tells: "Berichten: {list}"
+    nothing: "Dit apparaat geeft geen berichten door aan Home Assistant."
+    could: "Kan ook melden: {list}. Dat staat nu uit in Home Assistant."
+    turn_on: "Zet aan"
+    asked: "Aangezet. Binnen een minuut geeft Home Assistant het door."
+    failed: "Dat lukte niet in Home Assistant."
+    switches:
+      one: "1 schakelaar"
+      other: "{count} schakelaars"
+    away_oven: "Staat hij aan terwijl niemand thuis is? Dat meld ik altijd."
   parts:  # one list of parts, Uit to Autonoom (E4.3, E13.8)
+    "on": "Aan"
+    "off": "Uit"
+    does:  # a part that only gives messages (E11.64)
+      household: "Berichten van oven, vaatwasser, wasmachine en andere huishoudelijke apparaten: klaar, bijna op of een storing."
+      care: "Berichten voor wie er zelf ja op zei."
     title: "Onderdelen"
     hint: "Per onderdeel hoe ver HouseMind mag gaan. Uit: dan doet HouseMind er niets mee, geen voorstellen en geen meldingen, en leert het er niet van. Wat het al leerde, blijft bewaard; zet je het weer aan, dan gaat het verder waar het was. Noodreacties werken altijd."
     involved: "Een gewoon onderdeel uitzetten kan op Expert. De proefonderdelen kun je hier aan- en uitzetten."
@@ -2790,6 +2812,66 @@ device_kinds:
   radiator: "radiator, vloerverwarming, kachel"
   pet: "hond, kat, poes, huisdier, konijn"
 
+# What a household appliance is called, and what it says when its integration gives no fixed
+# name (E3.56, design 173): a word at the start of a word. Plain words, no brands.
+appliance_kinds:
+  dishwasher: "vaatwasser, vaatwasmachine, afwasmachine"
+  washer: "wasmachine, was-droogcombinatie, wasdroogcombinatie"
+  dryer: "droger, wasdroger, droogtrommel"
+  microwave: "magnetron, combimagnetron"
+  oven: "oven, stoomoven, bakoven, heteluchtoven, combioven, inbouwoven, fornuis"
+  hob: "kookplaat, inductiekookplaat, inductieplaat"
+  freezer: "vriezer, diepvries, vrieskast, vrieskist"
+  fridge: "koelkast, koel-vriescombinatie"
+  coffee: "koffiemachine, koffiezetapparaat, koffieautomaat, espressomachine"
+appliance_signals:
+  done: "programma voltooid, programma klaar, klaar"
+  preheated: "voorverwarmd, voorverwarming voltooid, op temperatuur"
+  timer: "wekker afgelopen, kookwekker afgelopen"
+  help: "programma afgebroken"
+  fault: "storing, fout"
+  warm: "temperatuuralarm, te warm"
+  door: "deuralarm"
+  salt: "zout bijna op, zouttekort, zout op, zout bijvullen"
+  rinse_aid: "glansspoelmiddel bijna op, glansmiddel bijna op, glansmiddeltekort, glansspoelmiddel op"
+  detergent: "wasmiddel bijna op, wasmiddel op, zeep bijna op, zeep op"
+  water: "waterreservoir leeg, watertank leeg"
+  beans: "bonenreservoir leeg, bonen op"
+  tray: "lekbak vol, opvangbak vol, waterbak vol, stofbak vol"
+  descale: "ontkalken, ontkalking nodig"
+  clean: "schoonmaken nodig, reiniging nodig, machineonderhoud"
+  filter: "filter reinigen, filter schoonmaken, filter vervangen, filter vol"
+appliance:  # what an appliance does now, and what it asks for (E11.63)
+  state:
+    running: "bezig"
+    paused: "op pauze"
+    finished: "klaar"
+    waiting: "begint later"
+    help: "vraagt om hulp"
+    fault: "storing"
+    "off": "uit"
+    "on": "aan"
+    gone: "geen verbinding"
+    unknown: "onbekend"
+    until: "{state}, klaar om {time}"
+  signal:
+    done: "klaar"
+    preheated: "voorverwarmd"
+    timer: "kookwekker af"
+    help: "hulp nodig"
+    fault: "storing"
+    warm: "te warm"
+    door: "deur open"
+    salt: "zout bijna op"
+    rinse_aid: "glansspoelmiddel bijna op"
+    detergent: "wasmiddel bijna op"
+    water: "waterreservoir leeg"
+    beans: "bonen op"
+    tray: "opvangbak vol"
+    descale: "ontkalken"
+    clean: "schoonmaken"
+    filter: "filter schoonmaken"
+
 area_roles:
   child_bedroom: "kinderkamer, babykamer, jongenskamer, meisjeskamer"
   guest_room: "logeerkamer, gastenkamer, logeer"
@@ -3155,6 +3237,21 @@ notify:
     cooking_away_off: "{device} staat aan terwijl er niemand thuis is. Zal ik hem uitzetten?"  # with a power switch (E9.5, B-327)
     fridge_open: "De deur van {device} staat al een paar minuten open."
     appliance_done: "{device} is klaar."
+    appliance_preheated: "{device} is voorverwarmd."
+    appliance_timer: "{device}: de kookwekker is afgegaan."
+    appliance_help: "{device} is gestopt en vraagt om hulp."
+    appliance_fault: "{device} meldt een storing."
+    appliance_warm: "{device} is te warm. Kijk of de deur goed dicht is."
+    appliance_door: "{device}: de deur staat nog open."
+    appliance_salt: "{device}: het zout is bijna op."
+    appliance_rinse_aid: "{device}: het glansspoelmiddel is bijna op."
+    appliance_detergent: "{device}: het wasmiddel is bijna op."
+    appliance_water: "{device}: het waterreservoir is leeg."
+    appliance_beans: "{device}: de koffiebonen zijn op."
+    appliance_tray: "{device}: de opvangbak is vol."
+    appliance_descale: "{device} moet ontkalkt worden."
+    appliance_clean: "{device} vraagt om een schoonmaakbeurt."
+    appliance_filter: "{device}: het filter moet schoon of vervangen worden."
   rule_suggest: "Voorstel voor een huisregel: {rule} Waarom: {why} Zal ik hem maken?"  # a house rule the AI suggests (E12.16)
   unusual:  # something unusual as a question (E12.15)
     light_on: "{device} brandt al {hours} uur, en er is daar al een tijd niemand geweest. Zal ik hem uitzetten?"
@@ -3530,6 +3627,14 @@ talk:
     ready: "hoe ver ben je, hoe ver ben jij, hoe ver is housemind, hoe ver sta je, klaar voor autonomie, hoe goed ken je"
     tidy: "stuk in home assistant, is er iets stuk, wat is er stuk, wat is stuk, home assistant netjes, check-up, checkup, hoe oud is de back-up, back-up van home assistant, laatste back-up"
     tidy_backup: "back-up, backup"
+    # An appliance (E10.59): is it there, is it ready, what is it doing; and what people
+    # call its work.
+    have: "heb ik een, heb ik, hebben we een, hebben wij een, hebben we, is er een, staat er een, zit er een, waar staat de, waar staat het, waar staat mijn, ken je de, ken je mijn, ken je een"
+    done: "klaar, afgelopen, gedaan"
+    doing: "wat doet, hoe laat is, hoe laat zijn, wanneer is, hoe lang duurt, hoelang duurt, hoe lang nog, hoelang nog, hoe staat het met, is bezig, draait"
+    work:
+      washer: "de was, het wasgoed"
+      dishwasher: "de afwas, de vaat"
     part:
       lighting: "verlichting, lampen, lamp, licht"
       covers: "gordijnen, gordijn, rolluiken, zonwering, raambekleding"
@@ -4132,6 +4237,8 @@ help:
     a40: "Hoe het nu is: het weer, waar de zon staat, en waar licht brandt of de gordijnen dicht zijn. Zonnepanelen, thuisbatterij en laadpaal staan er alleen als jullie huis ze heeft; de auto als hij aan de stekker hangt. Een lichtje gaat van {name} naar het raam waar HouseMind net iets deed. Je hoeft niets in te stellen. Eerst proberen? Tik in een demohuis bovenaan op Probeer de wandtablet."
     q41: "Welke tekening krijgt een ruimte?"
     a41: "HouseMind kiest die uit de naam: een muziekkamer, thuisbioscoop, bibliotheek of zolder krijgt een eigen tekening. Zegt de naam niets, dan krijgt de ruimte een tekening zonder bestemming. Wil je een andere? Geef de ruimte in Home Assistant een icoon dat past, zoals een piano of een boekenkast."
+    q42: "Krijg ik bericht als de vaatwasser of de oven klaar is?"
+    a42: "Ja, als een beheerder Huishouden aanzet bij Huisinstellingen › Leren en stappen › Onderdelen. Je krijgt dan ook bericht als het zout bijna op is, de oven voorverwarmd is of een apparaat hulp nodig heeft, voor zover het dat aan Home Assistant doorgeeft. In Brein › Klaar voor autonomie? zie je bij de tegel Huishouden per apparaat welke berichten je krijgt. Of vraag {name}: ‘Is de vaatwasser klaar?’"
   l3:
     q1: Wat zijn voorstellen?
     a1: "Als HouseMind nog niet zeker is, vraagt het eerst. Je kiest ‘Doe het’, ‘Nu niet’, ‘Voortaan zelf’ of ‘Nooit zo’. ‘Voortaan zelf’ doet het nu en voortaan zonder te vragen. ‘Nooit zo’ wordt een huisregel, na jouw bevestiging. Met AI kan HouseMind beheerders ook één keer per week hooguit drie huisregels voorstellen, uit wat het leerde, met waarom. Alleen ‘nooit’ of een maximumtemperatuur, en pas na jouw ja; na nee komt dat voorstel niet terug."
