@@ -63,7 +63,7 @@ async def tell(hm: HouseMind, snapshot: WorldState) -> None:
             # That it is ready while nobody is home is no reason to buzz: in the overview.
             Kind.INFO if away and signal.group == "now" else Kind.IMPORTANT,
             topic,
-            f"notify.house.appliance_{key}",
+            f"notify.house.appliance_{hm.appliances.word(appliance, key, hm.world.states)}",
             {"device": appliance.name},
             snapshot,
         )
@@ -93,7 +93,11 @@ def status(hm: HouseMind, lang: str, appliance: Appliance) -> str:
     said = t(lang, f"appliance.state.{now.state}")
     if now.until is not None:
         said = t(lang, "appliance.state.until", state=said, time=_clock(hm, now.until))
-    asks = [t(lang, f"appliance.signal.{k}") for k in now.asks if k != now.state]
+    asks = [
+        t(lang, f"appliance.signal.{hm.appliances.word(appliance, k, hm.world.states)}")
+        for k in now.asks
+        if k != now.state
+    ]
     return " · ".join([said, *asks])
 
 

@@ -13,6 +13,14 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.6.10 – 28-12-2026
+
+HouseMind no longer says that a machine is running when its power meter stands still, and tells empty from nearly empty.
+
+- Is your washing machine on a plug that measures power, but does that keep giving the same number? It said ‘running’ then, sometimes for days. Now it says ‘its power meter stands still’, so you know the plug needs a look.
+- When such a plug starts measuring again, you get no wrong message that the machine is ready. HouseMind still hears a real program.
+- If your dishwasher reports that the salt or the rinse aid has really run out, HouseMind now says so too. Before, it always said ‘nearly empty’.
+
 ## 0.6.9 – 27-12-2026
 
 Your oven, dishwasher and washing machine now speak up: ready, salt nearly empty or needs help. And Vesta knows them.

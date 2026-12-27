@@ -1,5 +1,11 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.6.10":
+  one: "HouseMind ne dit plus qu'une machine est en marche quand son compteur de courant ne bouge plus, et distingue vide et presque vide."
+  list:
+    - "Ton lave-linge est sur une prise qui mesure le courant, mais elle donne toujours le même chiffre ? Il était alors écrit « en marche », parfois pendant des jours. Maintenant, il est écrit « le compteur de courant ne bouge plus ». Tu sais ainsi qu'il faut vérifier la prise."
+    - "Quand cette prise mesure de nouveau, tu ne reçois pas de faux message disant que la machine a terminé. HouseMind entend toujours un vrai programme."
+    - "Si ton lave-vaisselle signale qu'il n'y a vraiment plus de sel ou de liquide de rinçage, HouseMind le dit aussi. Avant, il disait toujours « presque épuisé »."
 "0.6.9":
   one: "Ton four, ton lave-vaisselle et ton lave-linge se font entendre : terminé, sel presque épuisé ou besoin d'aide. Et Vesta les connaît."
   list:

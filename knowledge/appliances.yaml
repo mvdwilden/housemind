@@ -29,6 +29,7 @@ says_yes: ["on", "true", "yes", "1", present, problem, detected, needed, require
 finish_time: [program_finish_time, completion_time, washer_completion_time, finish, end_time,
               relative_to_stop_wm, absolute_to_stop]
 remaining: [remaining_time, remain, remaining_program_time]
+# out: of its keys, what says it is really empty and not nearly so.
 # group – now: a moment, said at once; help: something is wrong; supply: to refill, to empty or
 # to clean, open until it is done. away: also for who is not home. low_at: a level in per cent.
 signals:
@@ -68,11 +69,13 @@ signals:
   salt:
     group: supply
     keys: [salt_nearly_empty, salt_lack, program_blocked_salt_lack]
+    out: [salt_lack, program_blocked_salt_lack]
     levels: [salt_level]
     events: [salt_refill_is_needed]
   rinse_aid:
     group: supply
     keys: [rinse_aid_nearly_empty, rinse_aid_lack, rinse_refill]
+    out: [rinse_aid_lack]
     levels: [rinse_aid_level]
     events: [rinse_is_not_enough]
   detergent:
@@ -111,5 +114,6 @@ fine_from: 15   # and from here it is filled again
 running_watts: 10
 ran_minutes: 10       # shorter is no program (E10.58)
 quiet_minutes: 5      # only a power meter: a pause between two parts of a program is no end
+still_hours: 2        # a power meter that gives the same number so long does not measure
 sure_seconds: 60      # what is wrong or nearly empty: said when it stays so
 done_hours: 2         # so long "ready" is news

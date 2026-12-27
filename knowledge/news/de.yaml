@@ -1,5 +1,11 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.6.10":
+  one: "HouseMind sagt nicht mehr, dass eine Maschine läuft, wenn der Strommesser stillsteht, und unterscheidet leer von fast leer."
+  list:
+    - "Hängt deine Waschmaschine an einer Steckdose, die Strom misst, die aber immer dieselbe Zahl zeigt? Dann stand da ‚läuft‘, manchmal tagelang. Jetzt steht da ‚Strommesser steht still‘. So weißt du, dass du nach der Steckdose schauen musst."
+    - "Misst so eine Steckdose wieder, bekommst du keine falsche Meldung, dass die Maschine fertig ist. Ein echtes Programm hört HouseMind wie immer."
+    - "Meldet dein Geschirrspüler, dass Salz oder Klarspüler wirklich leer ist, sagt HouseMind das jetzt auch. Vorher stand da immer ‚fast leer‘."
 "0.6.9":
   one: "Backofen, Geschirrspüler und Waschmaschine melden sich jetzt: fertig, Salz fast leer oder braucht Hilfe. Und Vesta kennt sie."
   list:

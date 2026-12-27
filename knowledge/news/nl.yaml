@@ -1,5 +1,11 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.6.10":
+  one: "HouseMind zegt niet meer dat een machine bezig is als de stroommeter stilstaat, en maakt verschil tussen op en bijna op."
+  list:
+    - "Zit je wasmachine op een stekker die stroom meet, maar geeft die steeds hetzelfde getal? Dan stond er ‘bezig’, soms dagenlang. Nu staat er ‘stroommeter staat stil’. Je weet dan dat je de stekker moet nakijken."
+    - "Gaat zo'n stekker weer meten, dan krijg je geen onterecht bericht dat de machine klaar is. Een echt programma hoort HouseMind gewoon."
+    - "Meldt je vaatwasser dat het zout of het glansspoelmiddel echt op is, dan zegt HouseMind dat nu ook. Eerst stond er altijd ‘bijna op’."
 "0.6.9":
   one: "Je oven, vaatwasser en wasmachine laten nu van zich horen: klaar, zout bijna op of hulp nodig. En Vesta kent ze."
   list:

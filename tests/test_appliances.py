@@ -252,6 +252,30 @@ async def test_the_salt_is_nearly_empty_until_it_is_filled(tmp_path: Path) -> No
     await hm.stop()
 
 
+async def test_empty_is_not_nearly_empty(tmp_path: Path) -> None:
+    """The dishwasher of the real house has two for rinse aid: nearly empty said no, empty said
+    yes. HouseMind says which it is."""
+    rows = [
+        *DISHWASHER,
+        ("sensor.vaatwasser_glans_op", "Glansmiddeltekort", "off", "rinse_aid_lack", "enum", None,
+         EVENT, False),
+        ("sensor.vaatwasser_zout_op", "Zouttekort", "off", "salt_lack", "enum", None, EVENT, False),
+    ]  # fmt: skip
+    hm, clock, ha = await start(tmp_path, extra={"dev.dish": ("Vaatwasser", rows)})
+    assert hm.appliances is not None
+    machine = hm.appliances.all["dev.dish"]
+    await say(hm, clock, ha, "sensor.vaatwasser_glans_op", "present")
+    await say(hm, clock, ha, "sensor.vaatwasser_zout", "present")
+    await ticks(hm, clock, 3)
+    assert sorted(told(ha)) == [
+        "Vaatwasser: het glansspoelmiddel is op.",
+        "Vaatwasser: het zout is bijna op.",
+    ]
+    said = appliances.status(hm, "nl", machine)
+    assert "glansspoelmiddel op" in said and "zout bijna op" in said
+    await hm.stop()
+
+
 async def test_help_only_when_it_stays_so(tmp_path: Path) -> None:
     """The oven passes "action required" for a tenth of a second on its way to run: nothing. When
     it stays, it asks for help."""
@@ -361,6 +385,60 @@ async def test_a_machine_on_a_plug_that_measures_power(tmp_path: Path) -> None:
     await say(hm, clock, ha, "sensor.plug_power", "1")
     await ticks(hm, clock, 10)
     assert len(told(ha)) == 1
+    await hm.stop()
+
+
+async def test_a_power_meter_that_stands_still_says_nothing(tmp_path: Path) -> None:
+    """The real house, 28-12-2026: a plug gave 14.83 watts for a week while its counter did not
+    move. That is no washing machine at work, and the first other number is no "ready"."""
+    meter = "sensor.plug_power"
+    rows: list[tuple[Any, ...]] = [
+        (meter, "Power", "14.83", None, "power", "W", None, False),
+        ("switch.plug", "Plug", "on", None, None, None, None, False),
+    ]
+    hm, clock, ha = await start(tmp_path, extra={"dev.plug": ("Washing machine", rows)})
+    assert hm.appliances is not None
+    machine = hm.appliances.all["dev.plug"]
+    assert appliances.status(hm, "nl", machine) == "onbekend"
+    await clock.advance(3 * 3600)
+    await ticks(hm, clock, 1)
+    assert appliances.status(hm, "nl", machine) == "stroommeter staat stil"
+    for state in ("unavailable", "unknown", "14.83"):  # Home Assistant starts again
+        await say(hm, clock, ha, meter, state, 30)
+    await ticks(hm, clock, 20)
+    assert "bezig" not in appliances.status(hm, "nl", machine)
+    await say(hm, clock, ha, meter, "0")
+    await ticks(hm, clock, 10)
+    assert appliances.status(hm, "nl", machine) == "uit"
+    assert not told(ha, "Washing")
+    # The plug works again: a real program is heard as always.
+    for watts in ("1900", "140", "300"):
+        await say(hm, clock, ha, meter, watts)
+        await ticks(hm, clock, 10)
+        assert appliances.status(hm, "nl", machine) == "bezig"
+    await say(hm, clock, ha, meter, "1")
+    await ticks(hm, clock, 6)
+    assert told(ha, "Washing") == ["Washing machine is klaar."]
+    await hm.stop()
+
+
+async def test_a_power_meter_that_drops_out_during_a_program(tmp_path: Path) -> None:
+    """It measured, and then gave the same number for hours: not busy for ever, and no "ready"
+    when it comes back the next day."""
+    meter = "sensor.plug_power"
+    rows: list[tuple[Any, ...]] = [(meter, "Power", "1", None, "power", "W", None, False)]
+    hm, clock, ha = await start(tmp_path, extra={"dev.plug": ("Washing machine", rows)})
+    assert hm.appliances is not None
+    machine = hm.appliances.all["dev.plug"]
+    await say(hm, clock, ha, meter, "2100")
+    await ticks(hm, clock, 60)
+    assert appliances.status(hm, "nl", machine) == "bezig"
+    await clock.advance(3600)
+    await ticks(hm, clock, 2)
+    assert appliances.status(hm, "nl", machine) == "stroommeter staat stil"
+    await say(hm, clock, ha, meter, "1", 3600)
+    await ticks(hm, clock, 10)
+    assert not told(ha, "Washing")
     await hm.stop()
 
 
@@ -492,5 +570,7 @@ def test_every_message_has_its_words_in_every_language() -> None:
     for signal in load_book([ROOT / "knowledge"]).signals.values():
         assert signal.group in ("now", "help", "supply"), signal
         for lang in ("nl", "en", "de", "fr"):
-            for key in (f"notify.house.appliance_{signal.key}", f"appliance.signal.{signal.key}"):
-                assert languages.text(lang, key, device="X") != key, (lang, key)
+            for word in (signal.key, *([f"{signal.key}_out"] if signal.out else [])):
+                for key in (f"notify.house.appliance_{word}", f"appliance.signal.{word}"):
+                    assert languages.text(lang, key, device="X") != key, (lang, key)
+        assert signal.out <= signal.keys, signal

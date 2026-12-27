@@ -1,5 +1,11 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.6.10":
+  one: "HouseMind no longer says that a machine is running when its power meter stands still, and tells empty from nearly empty."
+  list:
+    - "Is your washing machine on a plug that measures power, but does that keep giving the same number? It said ‘running’ then, sometimes for days. Now it says ‘its power meter stands still’, so you know the plug needs a look."
+    - "When such a plug starts measuring again, you get no wrong message that the machine is ready. HouseMind still hears a real program."
+    - "If your dishwasher reports that the salt or the rinse aid has really run out, HouseMind now says so too. Before, it always said ‘nearly empty’."
 "0.6.9":
   one: "Your oven, dishwasher and washing machine now speak up: ready, salt nearly empty or needs help. And Vesta knows them."
   list:

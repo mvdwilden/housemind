@@ -257,7 +257,7 @@ class Knowing:
         assert self.hm.appliances is not None and self.hm.world is not None
         name = self.hm.names.device(appliance.entities[0], lang)
         now = self.hm.appliances.now(appliance, self.hm.world.states, self.hm.clock.now()).state
-        if now in ("gone", "unknown"):
+        if now in ("gone", "unknown", "silent"):
             return self._say(lang, "know_state_unknown", user_id, thing=name)
         state = appliances.status(self.hm, lang, appliance).replace(" · ", ", ")
         topic = "know_appliance"

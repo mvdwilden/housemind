@@ -1,6 +1,6 @@
 # HouseMind – Device catalogue
 
-*HouseMind 0.6.9, commit `380e286d`, 2026-12-27. 49 kinds of device. Generated from HouseMind's own knowledge files, so it says what this version really does.*
+*HouseMind 0.6.10, commit `5bf2fcbc`, 2026-12-27. 49 kinds of device. Generated from HouseMind's own knowledge files, so it says what this version really does.*
 
 HouseMind recognises devices by Home Assistant's own terms – the domain, the device class, the colour modes and the supported features – and never by brand or model. For every kind of device, the catalogue says what HouseMind may do with it, how far it may go on its own, and what it learns. Every action, whatever its source, passes the same safety gate, and a person always wins: switch something yourself, and HouseMind leaves it alone for a while.
 

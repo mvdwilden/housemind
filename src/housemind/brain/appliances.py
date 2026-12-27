@@ -55,6 +55,7 @@ class Signal:
     states: frozenset[str]
     kinds: frozenset[str]  # only of these appliances; empty: of every kind
     away: bool  # also for who is not home
+    out: frozenset[str] = frozenset()  # of its keys: really empty, not nearly (E10.57)
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,7 +99,7 @@ def load_book(directories: list[Path]) -> Book:
         for name, spec in (raw.get("signals") or {}).items():
             of = {
                 key: frozenset(_plain(v) for v in spec.get(key) or ())
-                for key in ("keys", "levels", "events", "states", "kinds")
+                for key in ("keys", "levels", "events", "states", "kinds", "out")
             }
             signals[str(name)] = Signal(
                 str(name), str(spec["group"]), away=bool(spec.get("away")), **of
@@ -139,7 +140,8 @@ class Appliance:
 @dataclass(slots=True)
 class Now:
     """What an appliance does: "running", "paused", "finished", "waiting", "help", "fault",
-    "off" or "gone" (no connection); until when, and what it asks for."""
+    "off", "silent" (its power meter stands still) or "gone" (no connection); until when, and
+    what it asks for."""
 
     state: str
     until: datetime | None = None
@@ -150,6 +152,8 @@ class Now:
 class _Run:
     since: datetime
     by: str  # the entity that said so
+    heard: datetime  # when that last changed
+    moved: bool = True  # False: a power meter nobody saw change yet (E10.58, B-653)
     quiet_since: datetime | None = None
 
 
@@ -280,7 +284,9 @@ class Appliances:
             for name in self._workers(appliance):
                 state = states.get(name)
                 if state is not None and self._says(appliance, name, state) == "running":
-                    self._runs[appliance.key] = _Run(min(state.last_changed, now), name)
+                    since = min(state.last_changed, now)
+                    moved = name != appliance.power  # a meter first has to show it measures
+                    self._runs[appliance.key] = _Run(since, name, since, moved)
                     break
 
     @staticmethod
@@ -324,7 +330,10 @@ class Appliances:
             for signal in self.book.signals.values():
                 if signal.group == "now" and _plain(state.state) in signal.states:
                     return self._moment(appliance, signal.key, now)
-        return self._follow(appliance, name, says, now)
+        # A number after "no connection" is where the meter stood, not something that happened.
+        old = change.old if change.old is not None and change.old.available else None
+        moved = name != appliance.power or (old is not None and _number(old.state) is not None)
+        return self._follow(appliance, name, says, now, moved)
 
     def _event(self, a: Appliance, state: State, old: State | None, now: datetime) -> bool:
         kind = _plain(state.attributes.get("event_type") or "")
@@ -346,26 +355,34 @@ class Appliances:
         self.done[(a.key, key)] = now
         return True
 
-    def _follow(self, a: Appliance, name: str, says: str | None, now: datetime) -> bool:
+    def _follow(
+        self, a: Appliance, name: str, says: str | None, now: datetime, moved: bool
+    ) -> bool:
         """Working, and then not any more."""
         run = self._runs.get(a.key)
         if says == "running":
+            fresh = run is None
             if run is None:
-                self._runs[a.key] = _Run(now, name)
-                over = [k for k in self.done if k[0] == a.key]
-                for k in over:
-                    del self.done[k]  # it started again: "ready" is no news any more
-                for k in [k for k in self._events if k[0] == a.key]:
-                    del self._events[k]
-                return bool(over)
-            run.quiet_since = None
-            return False
+                run = self._runs[a.key] = _Run(now, name, now, moved)
+            started = moved and (fresh or not run.moved)
+            run.heard, run.moved, run.quiet_since = now, run.moved or moved, None
+            if not started:
+                return False
+            over = [k for k in self.done if k[0] == a.key]
+            for k in over:
+                del self.done[k]  # it started again: "ready" is no news any more
+            for k in [k for k in self._events if k[0] == a.key]:
+                del self._events[k]
+            return bool(over)
         if says == "finished":
             # Only after it worked: a machine that still says "finished" at the start is no news.
             return run is not None and self._moment(a, "done", now)
         if says != "stopped" or run is None or run.by != name:
             return False
         if name == a.power:
+            if not run.moved:  # one and the same number until now: that was no program (B-653)
+                del self._runs[a.key]
+                return False
             run.quiet_since = run.quiet_since or now  # the round says when it is really over
             return False
         return self._stopped(a, run, now)
@@ -393,6 +410,8 @@ class Appliances:
         for key, run in list(self._runs.items()):
             if run.quiet_since is not None and now - run.quiet_since >= quiet:
                 self._stopped(self.all[key], run, run.quiet_since)
+            elif run.by == self.all[key].power and now - run.heard >= self._still:
+                del self._runs[key]  # the meter stopped measuring: it says nothing any more
         if quiet_hours:
             self.done = dict.fromkeys(self.done, now)
         hours = timedelta(hours=self.book.numbers.get("done_hours", 2))
@@ -400,6 +419,20 @@ class Appliances:
             limit = hours if of is self.done else timedelta(days=1)
             for k in [k for k, at in of.items() if now - at >= limit or k[0] not in self.all]:
                 del of[k]
+
+    @property
+    def _still(self) -> timedelta:
+        return timedelta(hours=self.book.numbers.get("still_hours", 2))
+
+    def word(self, a: Appliance, key: str, states: Mapping[str, State]) -> str:
+        """Which words say it: "salt" is nearly empty, "salt_out" really is (E10.57, B-654)."""
+        signal = self.book.signals.get(key)
+        for name in a.signals.get(key, ()) if signal is not None and signal.out else ():
+            entity, state = self.model.entities.get(name), states.get(name)
+            if entity is not None and state is not None and self._yes(name, state):
+                if signal is not None and _plain(entity.translation_key or "") in signal.out:
+                    return f"{key}_out"
+        return key
 
     def open(self, states: Mapping[str, State], now: datetime) -> dict[str, tuple[Appliance, str]]:
         """What there is to say now, by its topic ("appliance:salt:…")."""
@@ -457,11 +490,16 @@ class Appliances:
             wrong = next((w for w in ("fault", "help") if w in said), None)
             if said or off:
                 return Now(wrong or ("off" if off else "on"), None, asks)
+        run = self._runs.get(a.key)
+        if a.power in self._workers(a) and "running" in said and not (run and run.moved):
+            meter = states[a.power or ""]  # it says "a lot" and nobody saw it measure (B-653)
+            silent = at - meter.last_changed >= self._still
+            return Now("silent" if silent else "unknown", None, asks)
         for wanted in ("fault", "help", "paused", "running", "waiting"):
             if wanted in said:
                 until = self._until(a, states, at) if wanted in ("running", "paused") else None
                 return Now(wanted, until, asks)
-        if a.key in self._runs:
+        if run is not None:
             return Now("running", self._until(a, states, at), asks)
         if (a.key, "done") in self.done:
             return Now("finished", None, asks)
