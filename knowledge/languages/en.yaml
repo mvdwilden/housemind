@@ -1652,6 +1652,7 @@ ui:
       detector: "Emergency detector"
       button: "Button or sensor"  # E4.20
       rolled_up: "Awning"  # E6.5
+      works: "Alarm, hob or tap"  # E9.3, E9.5, E9.7
       function: "What it is"
       one_door: "Small room with one door"  # E3.26
     room_note: "The kind of a room decides what HouseMind does there. That is why it only counts after That's right."
@@ -1751,6 +1752,11 @@ ui:
       carbon_monoxide: "a carbon monoxide detector"
       gas: "a gas detector"
       moisture: "a water leak detector"
+    works:  # what a switch or valve may work (E9.3, E9.5, E9.7)
+      alarm: "the switch of the alarm system"
+      cooking: "a hob or an oven"
+      water: "the main water tap"
+      gas: "the gas tap of the house"
     what:
       temperature: "{sensor} measures this room"
       measures: "measures light"
@@ -1785,6 +1791,11 @@ ui:
       lamp_no: "This only goes on and off, and it seems to work a door or a gate. HouseMind never switches it itself."
       detector_yes: "By its name this warns of danger, but Home Assistant does not say what kind it is. Until you say ‘That's right’, HouseMind does nothing when it goes off."
       detector_no: "You said this is no detector for smoke, gas or water. HouseMind does nothing with it."
+      works_alarm: "By its name this may be the alarm system. Until you answer, HouseMind does not switch it off, not even when someone asks."
+      works_cooking: "By its name this may be a hob, or the lamp above it. Until you answer, HouseMind does not switch it on, not even when someone asks."
+      works_water: "By its name this is the main water tap. Only say ‘That's right’ if the water is shut when it is off. Then HouseMind switches it off at a leak. Until then it stays open."
+      works_valve: "By its name this may be the main water tap. Only say ‘That's right’ if the water really shuts when it is closed in Home Assistant. Then HouseMind closes it at a leak. Until then it stays open."
+      works_gas: "By its name this may be the gas tap of the house. If you say ‘That's right’, HouseMind closes it at a gas leak. Until then it stays open."
       button_yes: "Home Assistant does not say what this is, and it starts an automation the way a button on the wall does. Until you say ‘That's right’ or ‘Not right’, that automation stays on and HouseMind leaves those devices alone."
       button_no: "You said this is no button or switch. HouseMind treats it as an ordinary sensor."
       rolled_up_yes: "On most motors ‘closed’ is rolled up, on some it is let out. Take a look outside. Until you answer, HouseMind leaves this awning alone. Is it no awning? Then choose ‘Leave alone’ at Devices."  # E6.5
@@ -2663,6 +2674,8 @@ gate:
     device_setting: "This is a setting or status of the device; I leave it alone."
     hand_switch: "This is the switch you use to work the lamp yourselves. I leave it to you."
     maybe_a_door: "This may also be a door or a gate. That is why I leave it alone, until an administrator says in Brain what it is."
+    maybe_the_alarm: "This may be the alarm system. That is why I do not switch it off, until an administrator says in Brain what it is."
+    maybe_a_cooker: "This may be a hob. That is why I do not switch it on, until an administrator says in Brain what it is."
     house_rule: A house rule says not to.
     daily_limit: This device has been changed often enough today.
     battery_saving: I am saving this device's battery.
@@ -3077,6 +3090,11 @@ notify:
     lamp_yes: "Is {name} a lamp? Its name or its place fits a door or a gate as well. Until I am sure, I leave it alone."
     lamp_no: "I think {name} is no lamp but, for example, a door or a gate. Is that correct?"
     detector: "Is {name} {what}? Home Assistant does not say what kind it is. Until you say yes, I do nothing when it goes off."
+    works_alarm: "Is {name} the switch of the alarm system? Until you answer, I do not switch it off."
+    works_cooking: "Does {name} work a hob or an oven? Until you answer, I do not switch it on."
+    works_water: "Is {name} the main water tap, and is the water shut when it is off? If you say yes, I switch it off at a leak. Until then I do not."
+    works_valve: "Is {name} the main water tap, and does the water really shut when it is closed in Home Assistant? If you say yes, I close it at a leak. Until then I do not."
+    works_gas: "Is {name} the gas tap of the house? If you say yes, I close it at a gas leak. Until then I do not."
     button_yes: "Is {name} a button or switch you press? It starts {names}. If it is a button, that stays as it is and it always works."  # E4.20
     button_no: "I think {name} is no button or switch you press. Is that correct? It starts {names}."
     rolled_up_yes: "Is {name} rolled up when Home Assistant says ‘closed’? Take a look outside: on some motors it is the other way round. Until you answer, I leave it alone."  # E6.5
@@ -3148,6 +3166,8 @@ notify:
   maintenance:
     battery: "The battery of {device} is almost empty."
     battery_pct: "The battery of {device} is almost empty ({value}%)."
+    battery_safety: "The battery of {device} is almost empty. Replace the battery today: without it, it no longer warns you."  # of a smoke, CO, gas or leak detector (E9.31)
+    battery_safety_pct: "The battery of {device} is almost empty ({value}%). Replace the battery today: without it, it no longer warns you."
     offline: "{device} has not answered for a day. Check its power or connection."
     offline_safety: "{device} no longer answers. It is a safety sensor: please look at it soon."
     filter: "The filter of {device} needs replacing soon."
@@ -4254,7 +4274,8 @@ daily_words:
   season: "christmas, xmas, new year, easter, halloween, holiday, vacation, summer, winter"  # an automation for a season waits a year (Check-up, B-240)
   not_a_name: "upstairs, downstairs, up, down, back, front, big, small, old, new, east, west, north, south, first, second, third, attic, basement, landing, closet, walk, master, suite, studio, hobby, play, work, storage, shed, porch, driveway, garden, terrace, balcony, music, hall, other, mobile, room, area, corner, nook, floor, level, ground, side, wing, guest, games"  # words in room names that are no name (QA 2, B-174)
   street_ends: "street, road, avenue, lane, drive, close, crescent, square, boulevard, terrace"  # the address in a question to an AI (E15.4)
-  cooking: "oven, hob, cooktop, stove, range cooker, microwave"
+  cooking: "oven, hob, cooktop, stove, range cooker, microwave, cooker, stovetop, stove top, hotplate, hot plate, cooking plate"
+  cooking_place: "cooking island, cook island, cooking area, cooking corner"  # the hob there, or the lamp: asked, and never on until then (E9.5)
   power_switch: "power, on/off, plug, socket, outlet, mains"  # a switch that cuts power (E9.5, B-327)
   not_power_switch: "lock, child, light, lamp, remote"  # never a child lock or a light
   child_lock: "child lock, childlock, child safety"  # of an oven or a hob: it heats nothing, so it may go on (E9.5)
@@ -4301,8 +4322,12 @@ daily_words:
   side_south_west: "southwest, south west, south-west"
   side_west: "west, west side, western"
   side_north_west: "northwest, north west, north-west"
-  alarm_system: "alarm system, burglar alarm, intruder alarm, house alarm, home alarm"  # a switch that works the alarm system: never off (E9.3)
-  main_tap: "main valve, water valve, gas valve, water shutoff, gas shutoff, main tap, stopcock"  # the main tap behind a switch: only ever closed (E9.2)
+  alarm_system: "alarm system, burglar alarm, intruder alarm, house alarm, home alarm, alarm panel, alarm control panel"  # a switch that works the alarm system: never off (E9.3)
+  alarm_only: "alarm, alarms"  # perhaps the alarm system: asked, and never off until then (E9.3)
+  other_alarm: "clock, wake, wake up, timer, sound, volume, tone, chime, test, fire, frost, temperature, battery, doorbell, camera"  # … and what says that it is another alarm
+  main_tap: "main valve, water valve, gas valve, water shutoff, gas shutoff, main tap, stopcock, main water valve, main water tap, water mains, main shutoff, main shut off, water shut off, shutoff valve, shut off valve, stop cock, stop tap, gas shut off, gas tap, gas mains"  # the main tap behind a switch: only ever closed (E9.2)
+  main_water_tap: "main valve, main tap, main water valve, main water tap, main water, water mains, mains water, main shutoff, main shut off, main water shutoff, main water shut off, water shutoff, water shut off, stopcock, stop cock, stop tap"  # a valve called this shuts the water (E9.7)
+  gas_tap: "gas valve, gas shutoff, gas shut off, gas tap, gas mains"
   lamp: "lamp, light, lighting, spot, spots, led, chandelier, lantern, sconce, bulb, bulbs, neon, luminaire, downlight, floodlight, fluorescent, light fixture"  # "Lamp bij de poort" is a lamp, no gate
   lamp_spot: "ceiling, wall, workbench, bench, strip, tube, fixture, desk, attic"  # where a lamp hangs or what it is made of: enough in the garage (E9.3)
   status_light: "led, status, indicator, status light"

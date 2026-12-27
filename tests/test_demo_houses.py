@@ -29,6 +29,8 @@ NOT_SHOWN = {
     # A switch is a fan or heater only after a Klopt (E3.55), as a lamp: nothing to show.
     "switch.fan": "a switch counts as a fan only after a Klopt",
     "switch.heater": "a switch counts as a heater only after a Klopt",
+    # Which way a tap behind a switch is shut, only a person knows (E9.7).
+    "switch.water_tap": "a switch counts as the main water tap only after a Klopt",
     # One charge point switches phases with a select or a number, never both.
     "number.charger_phases": "the charge point shows the select instead",
 }

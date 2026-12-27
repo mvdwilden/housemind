@@ -40,9 +40,11 @@ def make(
     language: str = "nl",
     platform: str = "demo",
     floors: dict[str, str] | None = None,
+    phones: bool = False,
 ) -> FakeHomeAssistant:
     """``people``: per person where they are ("home", "not_home"); none: a house without
-    persons in Home Assistant. ``floors``: room id → floor id; else all on one floor."""
+    persons in Home Assistant. ``floors``: room id → floor id; else all on one floor.
+    ``phones``: everyone has the app of Home Assistant on their phone."""
     model, states, now = HouseModel(), {}, clock.now()
     for i, floor in enumerate(dict.fromkeys((floors or {}).values()) or ("ground",)):
         model.floors[floor] = Floor(floor, floor.title(), i)
@@ -72,7 +74,13 @@ def make(
         person, name, user = f"person.resident_{i}", f"Bewoner {i}", f"demo-user-{i}"
         users.append(HAUser(user, name, is_admin=i == 1))
         model.entities[person] = Entity(person, f"r-{person}", name, platform="person")
-        states[person] = State(person, where, {"friendly_name": name, "user_id": user}, now)
+        about: dict[str, Any] = {"friendly_name": name, "user_id": user}
+        if phones:
+            phone = f"device_tracker.phone_{i}"
+            model.entities[phone] = Entity(phone, f"r-{phone}", name, platform="mobile_app")
+            states[phone] = State(phone, where, {}, now)
+            about["device_trackers"] = [phone]
+        states[person] = State(person, where, about, now)
     model.entities["sun.sun"] = Entity("sun.sun", "r-sun", "Sun", platform="sun")
     ha = FakeHomeAssistant(
         clock,

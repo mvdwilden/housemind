@@ -163,13 +163,22 @@ PROTECTIVE_WORDS = frozenset(
         "daily_words.cooking",
         "daily_words.alarm_system",
         "daily_words.main_tap",
+        "daily_words.alarm_only",
+        "daily_words.cooking_place",
         "daily_words.fault_danger",
     }
 )
 # Words that switch an emergency off for a sensor (rain is no leak, a freezer is no frost), or
-# say that something is a lamp and no door: only the shipped language files decide these, in
-# every language.
-EXEMPTING_WORDS = frozenset({"daily_words.not_leak", "daily_words.fridge", "daily_words.lamp"})
+# say that something is a lamp and no door, or another alarm than the burglar alarm: only the
+# shipped language files decide these, in every language.
+EXEMPTING_WORDS = frozenset(
+    {
+        "daily_words.not_leak",
+        "daily_words.fridge",
+        "daily_words.lamp",
+        "daily_words.other_alarm",
+    }
+)
 
 
 def _words(text: str) -> list[str]:

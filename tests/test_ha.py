@@ -13,6 +13,7 @@ from housemind.ha.source import SourceTracker
 from housemind.ha.translate import build_model, parse_state
 from housemind.ha.websocket import HAConnectionError, WebSocketHomeAssistant
 from tests.ha_ws_server import TOKEN, FakeWsServer
+from tests.helpers import until
 
 T0 = datetime(2026, 10, 17, 18, 0, tzinfo=UTC)
 
@@ -129,7 +130,7 @@ async def test_websocket_client_end_to_end() -> None:
         client.on_state_change(listener)
         result = await client.call_action("light.turn_on", "light.kitchen")
         assert result.ok and result.context_id == "srv-1"
-        await asyncio.sleep(0.05)
+        await until(lambda: changes)
         assert changes and changes[0].new is not None and changes[0].new.state == "on"
         # The event arrived before the result: recognised via own user id + expectation.
         assert changes[0].source is Source.HOUSEMIND
@@ -205,6 +206,7 @@ async def test_after_a_restart_of_home_assistant_the_connection_comes_back() -> 
 
         client.on_state_change(listener)
         await server.drop()
+        await until(lambda: told)
         await asyncio.sleep(0.3)  # HA is away for a while: a few tries fail
         assert told == [False] and not client.connected
         assert not (await client.call_action("light.turn_on", "light.kitchen")).ok
@@ -215,7 +217,7 @@ async def test_after_a_restart_of_home_assistant_the_connection_comes_back() -> 
         assert len(server.subscriptions["state_changed"]) == 1  # listening again
         old = server.states["light.kitchen"]
         await server.push_state_changed("light.kitchen", old, {**old, "state": "on"})
-        await asyncio.sleep(0.1)
+        await until(lambda: changes)
         assert changes and changes[-1].new is not None and changes[-1].new.state == "on"
         await client.close()
 

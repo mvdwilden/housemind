@@ -25,6 +25,12 @@ export function topLayer(state: Layers): Layer | null {
   return null;
 }
 
+/** Whether the page with the emergency card cannot be seen: a window, a sheet or the tour lies
+ * over it, or another screen stands in its place (``bare``: the first set-up, the safe mode). */
+export function covered(state: Layers, bare: boolean): boolean {
+  return bare || state.vesta || state.sheet || state.introduction || state.tour;
+}
+
 /** Where the short messages go now: on the screen, at the foot of the open sheet, or waiting. */
 export function noticePlace(state: Layers): "screen" | "sheet" | "wait" {
   if (state.vesta || state.introduction || state.tour) return "wait";

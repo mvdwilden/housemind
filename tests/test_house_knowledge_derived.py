@@ -30,6 +30,7 @@ from housemind.runtime import HouseMind, Paths
 from housemind.safety.gate import ActionRequest, Decision, Layer, Outcome
 from housemind.server import views
 from housemind.server.web import create_app
+from tests.helpers import until
 from tests.knowledge_page import confirmed, derived, rejected, to_confirm
 from tests.test_ai import FakeAI, enable
 from tests.test_house_knowledge import PLUG, LaterAI, _page, _plug, _ws
@@ -508,8 +509,8 @@ async def test_reading_the_history_never_slows_the_light_in_the_hall(tmp_path: P
     await clock.advance((START + timedelta(hours=17, minutes=30) - clock.now()).total_seconds())
     await hm.tick()
     hm.read_house_soon(now=True)
-    await asyncio.wait_for(reading.wait(), 1)
-    await asyncio.sleep(0.05)
+    await asyncio.wait_for(reading.wait(), 20)
+    await until(lambda: "switches" in hm.ai_jobs.busy)
     assert "switches" in hm.ai_jobs.busy  # waits for what behaviour says, beside the core
     moments = _stopwatch(ha)
     started = timer.perf_counter()

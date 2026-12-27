@@ -63,6 +63,7 @@ KNOWN_FIELDS = {
     "lamp": "yes",
     "button": "yes",
     "rolled_up": "yes",
+    "works": "yes",
 }
 
 
@@ -160,12 +161,14 @@ def _fit_knowledge(hm: HouseMind, raw: Any, skipped: list[str]) -> list[dict[str
         no_lamp = field == "lamp" and subject not in hm.lamp_doubts()
         no_button = field == "button" and subject not in hm.button_doubts()
         no_screen = field == "rolled_up" and subject not in hm.screen_doubts()
-        no_kind = no_cover or no_alarm or no_lamp or no_button or no_screen
+        no_works = field == "works" and subject not in hm.works_doubts()
+        no_kind = no_cover or no_alarm or no_lamp or no_button or no_screen or no_works
         if no_door or no_sensor or no_kind:
             skipped.append(subject)
             continue
         out.append(one)
-    return out
+    # What it works goes first: once its role is known, that is no question any more (E9.3).
+    return sorted(out, key=lambda one: not str(one["about"]).endswith(":works"))
 
 
 async def _take_knowledge(hm: HouseMind, one: dict[str, Any]) -> bool:
@@ -179,6 +182,11 @@ async def _take_knowledge(hm: HouseMind, one: dict[str, Any]) -> bool:
     said = {part: value, "options": [value]} if field == "temperature" else {part: value}
     if field == "detector":
         said |= {"what": hm.detector_doubts().get(subject)}  # which kind its name says here
+    if field == "works":
+        what = hm.works_doubts().get(subject)
+        if what is None:
+            return False  # nothing here that asks for it any more
+        said |= {"what": what}
     now = hm.clock.now()
     await hm.knowledge.suggest(kind, subject, field, said, None, now, None, "rules", again=True)
     return await hm.answer_knowledge(about, bool(one.get("right")))

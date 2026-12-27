@@ -1,8 +1,14 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
-"0.6.7":
-  one: "Staan de Standen van een lamp aan, dan gaan ze altijd voor. En je kunt nu vrij met Vesta praten: de microfoon blijft open en ze antwoordt bijna meteen."
+"0.6.8":
+  one: "HouseMind let beter op bij een lek, een rookmelder en een noodmelding. De Standen van een lamp gaan altijd voor, en je kunt nu vrij met Vesta praten."
   list:
+    - "Een noodmelding ligt nu boven elk venster dat je open hebt, ook boven dat van Vesta. Tot nu toe zag je die pas als je het venster sloot."
+    - "Heet een klep ‘Hoofdkraan’, maar zegt Home Assistant er niet bij wat het is? Dan gaat hij bij een lek nu toch dicht. Zit de hoofdkraan achter een schakelaar, dan vraagt HouseMind eerst of het water dicht is als hij uit staat."
+    - "Lijkt iets een rookmelder, maar weet Home Assistant dat niet? Dan vraagt HouseMind het nu elke beheerder, op elk niveau, vóór alle andere vragen. Tot je ja zegt, telt die melder niet mee."
+    - "De bijna lege batterij van een rook-, koolmonoxide-, gas- of lekkagemelder wacht niet meer achter andere seintjes. Je krijgt het overdag meteen, als belangrijk bericht."
+    - "De belknop op je telefoon kent nu ruim 80 landen en gebieden, met bij brand de brandweer en bij inbraak de politie. Weet HouseMind het nummer niet zeker, dan is er geen knop."
+    - "Een schakelaar die alleen ‘Alarm’ heet, zet HouseMind niet meer uit, en ‘Kookeiland’ niet meer aan, ook niet als je het vraagt. Eerst zegt een beheerder bij Brein › Wat ik weet wat het is. Koos je bij een schakelaar ‘de stroomschakelaar van een kookapparaat’? Dan zet niemand hem nog aan via HouseMind. Uitzetten kan wel."
     - "Koos je bij Standen 2 minuten, dan is het 2 minuten, ook als HouseMind voor die ruimte 6 minuten leerde. Bij ‘Klaar voor autonomie?’ staat nu dezelfde tijd, en per lamp als ze verschillen."
     - "Een lamp gaat aan op de stand die jij instelde. Zet je hem zelf feller of zachter, dan geldt dat voor dat moment. Eerder begon HouseMind er na drie keer vanzelf op; dat doet het niet meer."
     - "Ook de lamp bij de voordeur of op de oprit houdt zich bij thuiskomen aan zijn eigen minuten. Staan de Standen uit, dan kiest HouseMind zelf, zoals het leerde."

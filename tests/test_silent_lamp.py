@@ -21,6 +21,7 @@ from housemind.ha.websocket import WebSocketHomeAssistant
 from housemind.runtime import HouseMind
 from housemind.safety import gate as gate_module
 from housemind.server.views import gate_checks
+from tests.helpers import until
 from tests.own_house import DIM, at, begin, make, run_until
 
 ROOMS = {"bath": "Badkamer", "kitchen": "Keuken", "toilet": "Toilet", "hal": "Hal"}
@@ -255,10 +256,10 @@ async def test_a_yes_on_a_phone_holds_up_nothing() -> None:
     state = {"entity_id": "binary_sensor.hal", "state": "on", "attributes": {}}
     data = {"entity_id": "binary_sensor.hal", "new_state": state, "old_state": None}
     await asyncio.wait_for(ha._handle_event({"id": 2, "event": {"data": data}}), 1)
-    await asyncio.sleep(0.05)
+    await until(lambda: "eerste begint" in order and "binary_sensor.hal" in order)
     assert order.count("binary_sensor.hal") == 1 and "eerste klaar" not in order
     go_on.set()
-    await asyncio.sleep(0.05)
+    await until(lambda: "tweede klaar" in order)
     assert [o for o in order if "." not in o] == [
         "eerste begint",
         "eerste klaar",

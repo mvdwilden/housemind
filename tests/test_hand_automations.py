@@ -8,7 +8,6 @@ never flips itself. Each test fails without it; what it checks is its docstring.
 
 from __future__ import annotations
 
-import asyncio
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -26,6 +25,7 @@ from housemind.runtime import HouseMind, Paths
 from housemind.safety.gate import ActionRequest, Layer, Outcome
 from housemind.server import views
 from tests.ha_ws_server import TOKEN, FakeWsServer
+from tests.helpers import until
 from tests.test_automations import EVENING, ROOT
 from tests.test_history import _evenings
 
@@ -430,7 +430,7 @@ async def test_the_websocket_follows_which_automation_acts() -> None:
         await server.push_state_changed(WALL, wall_old, wall_new)
         await run(WALL_SWITCH, "C2", "C1")
         await run("automation.sunset", "C3", None)
-        await asyncio.sleep(0.2)
+        await until(lambda: sum(c.entity_id == "light.kitchen" for c in changes) >= 2)
         lamp = [c.source for c in changes if c.entity_id == "light.kitchen"]
         assert lamp == [Source.PHYSICAL, Source.AUTOMATION]
         await client.close()

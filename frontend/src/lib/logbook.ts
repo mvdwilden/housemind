@@ -256,7 +256,8 @@ export function dayName(day: string, today: string, lang: string): "today" | "ye
 export type Attention = { kind: "proposal"; proposal: ProposalView } | { kind: "notice"; notice: Notice };
 
 /** What Huis shows at most (E11.28): three cards that ask for attention – an emergency first,
- * then a proposal, a question, an important notification. The rest is in Logboek. */
+ * then an important question, a proposal, another question, an important notification. The rest
+ * is in Logboek. */
 /** How many more wait for you besides the reason under Vesta's word (E10.4, B-297): what Huis
  * shows as cards, without that one and without what you put on Later or Niet meer tonen. */
 export function othersWaiting(proposals: ProposalView[] = [], notices: Notice[] = [], why?: Why | null): number {
@@ -273,8 +274,10 @@ export function attention(proposals: ProposalView[] = [], notices: Notice[] = []
   const asks = (n: Notice) => (n.proposal !== null && !shown.has(n.proposal)) || n.actions.includes("yes");
   const all: Attention[] = [
     ...notices.filter((n) => n.kind === "emergency").map((notice) => ({ kind: "notice" as const, notice })),
+    // An important question before a proposal: whether a smoke detector is one, or the hob is on.
+    ...notices.filter((n) => n.kind === "important" && asks(n)).map((notice) => ({ kind: "notice" as const, notice })),
     ...proposals.map((proposal) => ({ kind: "proposal" as const, proposal })),
-    ...notices.filter((n) => n.kind !== "emergency" && asks(n)).map((notice) => ({ kind: "notice" as const, notice })),
+    ...notices.filter((n) => n.kind !== "emergency" && n.kind !== "important" && asks(n)).map((notice) => ({ kind: "notice" as const, notice })),
     ...notices.filter((n) => n.kind === "important" && !asks(n)).map((notice) => ({ kind: "notice" as const, notice })),
   ];
   return { cards: all.slice(0, max), more: Math.max(0, all.length - max) };

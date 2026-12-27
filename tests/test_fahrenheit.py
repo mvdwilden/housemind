@@ -31,6 +31,7 @@ from housemind.safety.gate import ActionRequest, Layer
 from housemind.server import views
 from housemind.server.web import build_rule, create_app
 from tests.ha_ws_server import TOKEN, FakeWsServer
+from tests.helpers import until
 
 ROOT = Path(__file__).resolve().parents[1]
 EVENING = datetime(2026, 10, 19, 20, 0, tzinfo=ZoneInfo("Europe/Amsterdam"))
@@ -384,7 +385,7 @@ async def test_home_assistant_in_fahrenheit_and_inches() -> None:
         await client.call_action("number.set_value", "number.hot_water", {"value": 55})
         assert server.calls[0]["service_data"] == {"temperature": 69.0}
         assert server.calls[1]["service_data"] == {"value": 131.0}
-        await asyncio.sleep(0.05)
+        await until(lambda: changes)
         assert changes[0].new is not None and changes[0].new.attributes["temperature"] == 20
         await client.close()
 

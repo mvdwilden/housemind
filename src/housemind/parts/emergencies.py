@@ -327,8 +327,8 @@ class EmergenciesPart(Part):
             done = self._done_text(kind, decisions)
             if done != params["done"]:
                 params["done"] = done
-                valve = old.request.action.startswith("valve.")
-                await self.tell_done(topic, params, quiet=not valve)
+                tap = kind in (Emergency.GAS, Emergency.LEAK)  # nothing else is asked there
+                await self.tell_done(topic, params, quiet=not tap)
 
     async def tell_done(self, topic: str, params: dict[str, Any], quiet: bool = True) -> None:
         """A device answered after the message went out: the same message, now with what was
@@ -439,7 +439,8 @@ class EmergenciesPart(Part):
             key = "notify.done.gas_valve" if "valve" in done else "notify.todo.gas_valve"
             parts.append({"t": key})
         if emergency is Emergency.LEAK:
-            key = "notify.done.water_valve" if "valve" in done else "notify.todo.water_valve"
+            shut = done & {"valve", "switch"}  # the main tap, or the switch that works it
+            key = "notify.done.water_valve" if shut else "notify.todo.water_valve"
             parts.append({"t": key})
         if emergency is Emergency.FROST and "climate" in done:
             asked = [

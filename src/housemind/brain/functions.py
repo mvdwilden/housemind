@@ -114,6 +114,7 @@ SWITCH_ROLES = {
     "appliance_start": "appliance_start",
     "fan": "fan",  # a fan or extractor on a switch (E3.55)
     "heater": "room_climate",  # a heater on a switch (E3.55)
+    "water_tap": "other_control",  # the main water tap behind a switch (E9.7)
 }
 # What an administrator can say a switch drives in Wat ik weet (E3.19): the catalogue's roles,
 # or another device – then it is no lamp and no other role, an ordinary switch.

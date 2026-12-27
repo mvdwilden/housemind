@@ -40,10 +40,13 @@ notify.camera.{person,vehicle,doorbell,package,glass,baby,bark,car_alarm,horn,si
 notify.care.* notify.energy_rest.* notify.house.*
 notify.knowledge.{measures,opening_yes,opening_no,status_led}
 notify.knowledge.{covering_yes,covering_no,lamp_yes,lamp_no,button_yes,button_no}
-notify.knowledge.{rolled_up_yes,rolled_up_no} notify.sunscreen_out.{wind,wet}
+notify.knowledge.{rolled_up_yes,rolled_up_no}
+notify.knowledge.{works_alarm,works_cooking,works_water,works_valve,works_gas}
+notify.sunscreen_out.{wind,wet}
 notify.left_out.part_{energy,speech,water,scenes,link,daylight,history} notify.link.*
 notify.maintenance.{battery,battery_pct,offline,offline_safety,filter,lux_blind,problem}
-notify.maintenance.{problem_danger} notify.outside_* notify.tidy.found.* notify.tidy.update_*
+notify.maintenance.{problem_danger,battery_safety,battery_safety_pct}
+notify.outside_* notify.tidy.found.* notify.tidy.update_*
 notify.title.{emergency,important,learning} notify.voice_{key,free,budget_warn,budget_empty}
 notify.{emergency,heard}_* orb.clause.*_*
 orb.kind_name.* orb.kinds.* orb.never.* orb.when.*
@@ -87,6 +90,8 @@ ui.knowledge.why.{appliance,with_lamp,warms,damp,stuffy,sunset,opening_yes,openi
 ui.knowledge.why.{status_led_yes,status_led_no,one_door_yes,covering_yes,covering_no}
 ui.knowledge.why.{detector_yes,detector_no,lamp_yes,lamp_no,button_yes,button_no}
 ui.knowledge.why.{rolled_up_yes,rolled_up_no}
+ui.knowledge.why.{works_alarm,works_cooking,works_water,works_valve,works_gas}
+ui.knowledge.works.*
 ui.list.as.* ui.list.{available}
 ui.logbook.ai_purpose.* ui.logbook.alarm.mode.* ui.logbook.check_* ui.logbook.group.{room}
 ui.logbook.periods.* ui.logbook.said.* ui.logbook.via.*

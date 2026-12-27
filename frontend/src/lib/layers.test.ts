@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noticePlace, topLayer, tourMayStart, TOUR_QUIET_MS, type Layers } from "./layers";
+import { covered, noticePlace, topLayer, tourMayStart, TOUR_QUIET_MS, type Layers } from "./layers";
 
 const none: Layers = { emergency: false, vesta: false, sheet: false, introduction: false, tour: false, notices: 0 };
 
@@ -25,6 +25,12 @@ describe("one layer at a time (E11.3, B-107)", () => {
   it("shows a short message at the foot of an open sheet, and on the screen otherwise", () => {
     expect(noticePlace({ ...none, sheet: true, notices: 1 })).toBe("sheet");
     expect(noticePlace({ ...none, notices: 1 })).toBe("screen");
+  });
+
+  it("knows when the page with the emergency card cannot be seen", () => {
+    for (const over of ["vesta", "sheet", "introduction", "tour"] as const) expect(covered({ ...none, [over]: true }, false)).toBe(true);
+    expect(covered({ ...none, emergency: true, notices: 2 }, false)).toBe(false);
+    expect(covered(none, true)).toBe(true);
   });
 
   it("starts the tour only when nothing is open and it has been quiet for 10 seconds", () => {

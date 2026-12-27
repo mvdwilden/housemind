@@ -31,6 +31,8 @@ KINDS = ("area", "entity", "automation")  # automation also stands for a script
 # role and summary (B-343); measures: what a sensor measures, from behaviour (E3.13); where
 # the rules doubt (B-359): a room's temperature sensor, a real opening, a status light; and an
 # entity's function (E3.11, design 51).
+# what a switch or valve works that its name makes one think of, "Alarm", "Kookeiland",
+# "Hoofdkraan" (E9.3, E9.5, E9.7);
 # and whether a room is a small room with one door, where its door says who is in (E3.26);
 # and whether a cover without a kind is a curtain or a shutter (E3.2); and whether what Home
 # Assistant calls a lamp is one, and no door (E9.3); and whether a sunscreen is rolled up when
@@ -49,6 +51,7 @@ FIELDS = (
     "lamp",
     "button",
     "rolled_up",
+    "works",
 )
 DOUBTS = (
     "temperature",
@@ -60,6 +63,7 @@ DOUBTS = (
     "lamp",
     "button",
     "rolled_up",
+    "works",
 )
 SEEN_OUTSIDE = frozenset({"rolled_up"})  # only somebody who looks can say: never asked of an AI
 SOURCES = ("ai", "behaviour", "rules", "person")
@@ -98,6 +102,22 @@ class Finding:
     def derived(self) -> bool:
         """Still only derived from behaviour (E3.13): the same as from AI until a Klopt."""
         return self.source == "behaviour" and self.status == SUGGESTED
+
+
+def urgent(finding: Finding) -> bool:
+    """Until someone answers, HouseMind does less in an emergency than it could (E9.7): a smoke
+    detector that does not count, a main tap that stays open. Asked before anything else, of
+    every administrator."""
+    return finding.field == "detector" or (
+        finding.field == "works" and finding.value.get("what") in ("water", "gas")
+    )
+
+
+def works_text(finding: Finding) -> str:
+    """Which words go with the question what a switch or valve works: a valve is asked about
+    differently from a switch, because "closed" says more than "off"."""
+    what = str(finding.value.get("what"))
+    return "valve" if what == "water" and finding.subject.startswith("valve.") else what
 
 
 def split_key(key: str) -> tuple[str, str, str] | None:
@@ -170,6 +190,22 @@ class HouseKnowledge:
             for finding in self.of("entity", "detector")
             if yes.get(finding.subject)
         }
+
+    def works(self) -> dict[str, str | None]:
+        """What a person said a switch or valve works: "alarm", "cooking", "water" or "gas"; None:
+        not what its name made HouseMind think (E9.3, E9.5, E9.7). Also when they said it with
+        the switch's own question, "de stroomschakelaar van een kookapparaat" (E3.19)."""
+        out: dict[str, str | None] = {
+            f.subject: "cooking" if f.value.get("role") == "cooking_off" else None
+            for f in self.of("entity", "role")
+            if f.status == CONFIRMED
+        }
+        yes = self.decided("works")
+        for finding in self.of("entity", "works"):
+            if finding.subject in yes and out.get(finding.subject) is None:
+                what = finding.value.get("what")
+                out[finding.subject] = str(what) if yes[finding.subject] else None
+        return out
 
     def chosen_temperatures(self) -> dict[str, tuple[str, bool]]:
         """Per room the sensor a person chose or confirmed (True), or turned down (False)."""

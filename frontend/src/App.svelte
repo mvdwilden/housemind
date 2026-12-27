@@ -38,7 +38,8 @@
   import { tourDue, tourFor, toured, type TourStep } from "./lib/tour";
   import { tabFor, type BrainTab } from "./lib/braintabs";
   import { tidyTabFor, type TidyTab } from "./lib/tidytabs";
-  import { noticePlace, topLayer, tourMayStart, TOUR_QUIET_MS, type Layers } from "./lib/layers";
+  import { watchOpen } from "./lib/focus";
+  import { covered, noticePlace, topLayer, tourMayStart, TOUR_QUIET_MS, type Layers } from "./lib/layers";
   import { chartVars } from "./lib/chartcolours";
   import { pickScheme, rememberScheme, restoreScheme, schemeVars, startScheme, VARIABLES } from "./lib/schemes";
   import { device } from "./lib/device.svelte";
@@ -356,6 +357,18 @@
     watch.observe(header);
     return () => watch.disconnect();
   });
+  // An emergency of the house lies above whatever is open (E11.3; final audit, R3-P2-42), and is
+  // there too when the card on Huis is out of sight: on another page, or scrolled down. A wall
+  // tablet has a red screen of its own for smoke, carbon monoxide, gas and a break-in; what it
+  // says besides, such as a leak, comes here when something is open.
+  let windows = $state(0); // every window that is open, wherever it is drawn
+  $effect(() => watchOpen((count) => (windows = count)));
+  const cardShown = $derived(Boolean(snap?.tablet) || (headerSeen && (level === 1 || activeTab === "home")));
+  const dangers = $derived(
+    (covered(layers, Boolean(snap?.safeMode) || setupPending) || windows > 0 || !cardShown) && !snap?.tablet?.alarm
+      ? (snap?.notifications ?? []).filter((n) => n.kind === "emergency")
+      : [],
+  );
   const briefShown = $derived(conn.brief !== null && noticesAt !== "wait");
   $effect(() => {
     const brief = conn.brief;
@@ -793,7 +806,7 @@
   <p class="sr" role="status">{briefShown ? conn.brief?.text : ""}</p>
 </div>
 {/if}
-{#if snap}<Trouble lost={!conn.online && !snap.tablet} notices={problems} {t} onclose={(id) => conn.dismiss(id)} />{/if}
+{#if snap}<Trouble lost={!conn.online && !snap.tablet} notices={problems} {dangers} {t} onclose={(id) => conn.dismiss(id)} />{/if}
 {#snippet brief(floating = false)}
   {#if conn.brief}
     <Brief text={conn.brief.text} {floating} tappable={conn.timing.briefMs === null} onclose={() => (conn.brief = null)} />

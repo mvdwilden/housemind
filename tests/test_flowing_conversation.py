@@ -46,7 +46,7 @@ from housemind.ai.voice import VoiceConfig, VoiceUnavailable
 from housemind.parts import own_voice
 from housemind.runtime import HouseMind
 from housemind.server.web import create_app
-from tests.helpers import ticks
+from tests.helpers import ticks, until
 from tests.test_gemini_voice import KEY, SOUND, house, settled
 
 SPEECH = b"\x07\x00" * 1600  # a tenth of a second of what somebody says
@@ -792,8 +792,7 @@ async def test_after_stop_a_late_answer_is_only_read(tmp_path: Path) -> None:
         await screen.until(lambda: line.closed)
         go.set()
         await screen.answer("Doe het licht in de keuken aan")
-        await asyncio.sleep(0.05)
-        assert ha.calls  # it was asked, so it is done
+        await until(lambda: ha.calls)  # it was asked, so it is done
         assert screen.voice == [] and line.answers == []
 
 

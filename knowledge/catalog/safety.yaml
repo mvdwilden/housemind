@@ -44,6 +44,17 @@ kinds:
       - action: valve.close_valve
     skills: []  # safety/emergency.py closes it at gas
 
+  # The main water tap behind a switch, only once a person said that it is and that "off" is
+  # shut (E9.7, E9.30): like a valve it only ever closes.
+  - key: switch.water_tap
+    match: {domain: switch, role: water_tap}
+    safety_class: safe_direction
+    initiative: house
+    max_step: autonomous
+    actions:
+      - action: switch.turn_off
+    skills: []  # safety/emergency.py switches it off at a leak
+
   - key: siren.any
     match: {domain: siren}
     safety_class: never

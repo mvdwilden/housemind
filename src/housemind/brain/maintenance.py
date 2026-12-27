@@ -1,6 +1,7 @@
 """Maintenance and reminders (domain 16): a timely word, never an action.
 
-- a battery that is almost empty (not phones, the home battery or the car);
+- a battery that is almost empty (not phones, the home battery or the car); the one of a smoke,
+  CO, gas or leak detector goes before all other maintenance (E9.31);
 - a smoke, CO, gas or leak sensor that has not answered for a day, for everyone, because safety
   depends on it – only when its whole device is silent, not one function of a device that
   answers (a camera with its smoke detection switched off); other devices are in Home
@@ -20,7 +21,7 @@ HA's own updates are counted for the house report only; HA already shows them it
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -29,6 +30,7 @@ from housemind.core.model import HouseModel, State
 from housemind.knowledge.words import has_word as words_have
 
 BATTERY_LOW = 15.0
+BATTERY_BETTER = 20.0  # what was told goes away from here
 OFFLINE_AFTER = timedelta(hours=24)
 OFFLINE_FORGOTTEN = timedelta(days=14)  # gone this long: probably removed on purpose
 PER_DAY = 5  # new maintenance words a day, safety sensors not counted
@@ -54,7 +56,8 @@ PROBLEM_AFTER = timedelta(minutes=2)
 @dataclass(frozen=True, slots=True)
 class Finding:
     topic: str
-    kind: str  # "battery", "offline", "offline_safety", "filter", "waste", "boiler_cold"
+    # "battery", "battery_safety", "offline", "offline_safety", "filter", "waste", "boiler_cold"
+    kind: str
     device: str
     value: str = ""
     target: str = ""  # a boiler's own setting
@@ -80,33 +83,53 @@ def _energy_devices(model: HouseModel) -> set[str]:
     }
 
 
-def batteries(model: HouseModel, states: dict[str, State], skip: set[str]) -> list[Finding]:
-    phones = _phone_devices(model) | _energy_devices(model)
-    found = []
+BATTERIES = ("battery", "battery_safety")
+
+
+def batteries(
+    model: HouseModel,
+    states: dict[str, State],
+    skip: set[str],
+    safety: Collection[str] = (),
+    told: Collection[str] = (),
+) -> list[Finding]:
+    """The batteries that are almost empty, one per device; the ones of ``safety`` – the devices
+    that warn of smoke, CO, gas or water – first. What was ``told`` (their topics) holds until
+    the battery is clearly better, also while it gives no value: around the limit nobody hears it
+    again and again."""
+    phones = (_phone_devices(model) | _energy_devices(model)) - set(safety)
+    best: dict[str, tuple[tuple[bool, bool], Finding]] = {}
     for entity in model.entities.values():
         if entity.entity_id in skip or entity.device_class != "battery":
             continue
         if entity.device_id and entity.device_id in phones:
             continue  # a phone tells its owner itself
+        kind = BATTERIES[entity.device_id in safety]
+        topic = f"maintenance:{kind}:{entity.entity_id}"
+        known, value = topic in told, ""
         state = states.get(entity.entity_id)
         if state is None or not state.available:
-            continue
-        device = model.devices.get(entity.device_id or "")
-        name = device.name if device else entity.name
-        if entity.domain == "binary_sensor" and state.state == "on":
-            found.append(Finding(f"maintenance:battery:{entity.entity_id}", "battery", name))
+            if not known:
+                continue
+        elif entity.domain == "binary_sensor":
+            if state.state != "on":
+                continue
         elif entity.domain == "sensor":
             try:
                 level = float(state.state)
             except ValueError:
                 continue
-            if level < BATTERY_LOW:
-                found.append(
-                    Finding(
-                        f"maintenance:battery:{entity.entity_id}", "battery", name, f"{level:.0f}"
-                    )
-                )
-    return found
+            if level >= (BATTERY_BETTER if known else BATTERY_LOW):
+                continue
+            value = f"{level:.0f}"
+        else:
+            continue
+        device = model.devices.get(entity.device_id or "")
+        found = Finding(topic, kind, device.name if device else entity.name, value)
+        rank, key = (known, bool(value)), entity.device_id or entity.entity_id
+        if key not in best or rank > best[key][0]:
+            best[key] = (rank, found)
+    return sorted((f for _, f in best.values()), key=lambda f: f.kind != BATTERIES[1])
 
 
 def _device_answers(model: HouseModel, states: dict[str, State], entity_id: str) -> bool:

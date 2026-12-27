@@ -577,6 +577,14 @@ class SafetyGate:
             and (entity.domain != "light" or request.layer not in _SOMEONE_ASKED)
         ):
             return deny("2_allowed", "maybe_a_door")
+        # A switch called "Alarm" may be the alarm system, and one called "Kookeiland" the hob
+        # (E9.3, E9.5): only the safe way, for a person too, until an administrator says which.
+        if entity.entity_id in self.state.guarded.perhaps_alarm:
+            if not request.action.endswith(".turn_on"):
+                return deny("2_allowed", "maybe_the_alarm")
+        if entity.entity_id in self.state.guarded.perhaps_cooking:
+            if not request.action.endswith(".turn_off"):
+                return deny("2_allowed", "maybe_a_cooker")
         # A group answers for its lamps (E3.28): one switched by hand, watched by another system
         # or under a house rule holds the whole group back. Met rust laten (E3.29): what is
         # ticked is never addressed itself, and a group ticked holds all that is in it; a lamp
@@ -597,7 +605,9 @@ class SafetyGate:
             return deny("2_allowed", "excluded_by_user")
         if entity.entity_id in self.state.leave_alone and request.layer not in _A_PERSON:
             return deny("2_allowed", "device_setting")  # a setting or status (E3.17)
-        if entity.entity_id in self.state.hand_switches and request.layer not in _A_PERSON:
+        tap = role == "water_tap" and request.layer is Layer.EMERGENCY  # a leak goes first (E9.7)
+        by_hand = entity.entity_id in self.state.hand_switches and not tap
+        if by_hand and request.layer not in _A_PERSON:
             return deny("2_allowed", "hand_switch")  # the residents' own switch (E4.20)
         kind = recognise(self.catalog, entity, role).kind
         rule = kind.allowed(request.action) if kind is not None else None

@@ -93,6 +93,13 @@ LATER = {"1h": timedelta(hours=1), "4h": timedelta(hours=4), "8h": timedelta(hou
 MORNING = time(8, 0)  # "Morgen om 08:00"
 
 
+def by_day(local: datetime, sleeping: bool) -> bool:
+    """A good moment for what is about safety and can still wait for the morning, such as the
+    empty battery of a smoke detector (E9.31): from eight to nine in the evening, and not while
+    the house sleeps in – at eleven it comes all the same."""
+    return 8 <= local.hour < 21 and (not sleeping or local.hour >= 11)
+
+
 def part_key(part: dict[str, Any]) -> str:
     """One line of the camera message, as a person can switch it off: a kind at a place."""
     return f"camera:{part.get('area') or ''}:{part.get('kind')}"
@@ -1040,14 +1047,16 @@ class NotificationRouter:
             self._sent_today[(person.user_id, "q:" + today)] = used + 1
         return True
 
-    def _wants(self, person: Person, kind: Kind, safety: bool = False) -> bool:
+    def _wants(self, person: Person, kind: Kind, safety: bool = False, asks: bool = False) -> bool:
         said = person.consents.get("emergency_push")
         if kind is Kind.EMERGENCY:
             # Only an explicit "no" to messages in danger stops it (E10.38).
             return person.level >= 2 or said is not False
         if safety:
-            # Safety always comes (E10.37); on Carefree only after a "yes" to danger messages.
-            return person.level >= 2 or said is True
+            # Safety always comes (E10.37); on Carefree only after a "yes" to danger messages. A
+            # question that decides whether a smoke detector counts at all (``asks``) comes there
+            # too, unless they said no to messages about danger (E3.2).
+            return person.level >= 2 or said is True or (asks and said is None)
         if person.level == 1:
             return False  # Carefree: not disturbed (E10.34)
         enabled = person.preferences.get("kinds")
@@ -1106,15 +1115,19 @@ class NotificationRouter:
         designated = concerns.startswith("user:")
         safety = topic_type in SAFETY_TOPICS or notification_id in self._safety
         urgent = kind is Kind.EMERGENCY or safety or topic_type in SECURITY_TOPICS
+        # About safety, and it can wait for this person's morning: the battery of a smoke
+        # detector, or the question whether it is one (E3.2, E9.31).
+        waits = safety and topic_type in ("knowledge", "maintenance")
         self._decay(local)
         self._settle(now)
         for person in recipients:
-            if not designated and not self._wants(person, kind, safety):
+            if not designated and not self._wants(person, kind, safety, topic_type == "knowledge"):
                 continue
             if kind is not Kind.EMERGENCY and self.hidden(person.user_id, topic, params, now):
                 delivered[person.user_id] = "muted"  # put off or switched off (E10.40)
                 continue
-            if not urgent and not designated and (sleeping or in_quiet(person, local)):
+            quiet = in_quiet(person, local)
+            if not designated and ((waits and quiet) or (not urgent and (sleeping or quiet))):
                 # Quiet hours (E10.39): it comes when they end, if it still matters. A question
                 # never goes to a phone at night.
                 delivered[person.user_id] = "quiet"

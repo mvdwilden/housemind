@@ -1652,6 +1652,7 @@ ui:
       detector: "Détecteur d'urgence"
       button: "Bouton ou capteur"  # E4.20
       rolled_up: "Store extérieur"  # E6.5
+      works: "Alarme, plaque ou vanne"  # E9.3, E9.5, E9.7
       function: "Ce que c'est"
       one_door: "Petite pièce avec une porte"  # E3.26
     room_note: "Le type d'une pièce décide de ce que HouseMind y fait. C'est pourquoi il ne compte qu'après C'est juste."
@@ -1751,6 +1752,11 @@ ui:
       carbon_monoxide: "un détecteur de monoxyde de carbone"
       gas: "un détecteur de gaz"
       moisture: "un détecteur de fuite d'eau"
+    works:  # what a switch or valve may work (E9.3, E9.5, E9.7)
+      alarm: "l'interrupteur du système d'alarme"
+      cooking: "une plaque de cuisson ou un four"
+      water: "le robinet principal de l'eau"
+      gas: "le robinet de gaz de la maison"
     what:
       temperature: "{sensor} mesure cette pièce"
       measures: "mesure la lumière"
@@ -1785,6 +1791,11 @@ ui:
       lamp_no: "Cela ne fait que s'allumer et s'éteindre, et semble actionner une porte ou un portail. HouseMind ne l'actionne jamais de lui-même."
       detector_yes: "D'après son nom, il avertit d'un danger, mais Home Assistant ne dit pas de quel type il s'agit. Tant que tu n'as pas dit « C'est juste », HouseMind ne fait rien quand il se déclenche."
       detector_no: "Vous avez dit que ce n'est pas un détecteur de fumée, de gaz ou d'eau. HouseMind n'en fait rien."
+      works_alarm: "D'après son nom, c'est peut-être le système d'alarme. Tant que tu n'as pas répondu, HouseMind ne l'éteint pas, même si quelqu'un le demande."
+      works_cooking: "D'après son nom, c'est peut-être une plaque de cuisson, ou la lampe au-dessus. Tant que tu n'as pas répondu, HouseMind ne l'allume pas, même si quelqu'un le demande."
+      works_water: "D'après son nom, c'est le robinet principal. Ne dis « C'est juste » que si l'eau est coupée quand il est éteint. HouseMind l'éteint alors en cas de fuite. D'ici là, il reste ouvert."
+      works_valve: "D'après son nom, c'est peut-être le robinet principal de l'eau. Ne dis « C'est juste » que si l'eau est vraiment coupée quand il est fermé dans Home Assistant. HouseMind le ferme alors en cas de fuite. D'ici là, il reste ouvert."
+      works_gas: "D'après son nom, c'est peut-être le robinet de gaz de la maison. Si tu dis « C'est juste », HouseMind le ferme en cas de fuite de gaz. D'ici là, il reste ouvert."
       button_yes: "Home Assistant ne dit pas ce que c'est, et cela lance une automatisation comme le ferait un bouton au mur. Tant que tu n'as pas dit « C'est juste » ou « Pas juste », cette automatisation reste active et HouseMind ne touche pas à ces appareils."
       button_no: "Vous avez dit que ce n'est pas un bouton ni un interrupteur. HouseMind le traite comme un capteur ordinaire."
       rolled_up_yes: "Avec la plupart des moteurs, « fermé » veut dire enroulé ; avec certains, déroulé. Regarde dehors. Tant que tu n'as pas répondu, HouseMind ne touche pas à ce store. Ce n'est pas un store ? Choisis alors « Laisser tranquille » dans Appareils."  # E6.5
@@ -2663,6 +2674,8 @@ gate:
     device_setting: "C'est un réglage ou un état de l'appareil ; je n'y touche pas."
     hand_switch: "C'est avec cet interrupteur que vous commandez la lampe vous-mêmes. Je vous le laisse."
     maybe_a_door: "Cela peut aussi être une porte ou un portail. C'est pourquoi je n'y touche pas, tant qu'un administrateur n'a pas dit dans Cerveau ce que c'est."
+    maybe_the_alarm: "C'est peut-être le système d'alarme. C'est pourquoi je ne l'éteins pas, tant qu'un administrateur n'a pas dit dans Cerveau ce que c'est."
+    maybe_a_cooker: "C'est peut-être une plaque de cuisson. C'est pourquoi je ne l'allume pas, tant qu'un administrateur n'a pas dit dans Cerveau ce que c'est."
     house_rule: "Une règle de la maison l'interdit."
     daily_limit: "Cet appareil a déjà été modifié assez souvent aujourd'hui."
     battery_saving: "J'économise la batterie de cet appareil."
@@ -3077,6 +3090,11 @@ notify:
     lamp_yes: "{name} est-il une lampe ? Son nom ou sa place convient aussi à une porte ou à un portail. Tant que je n'en suis pas sûre, je n'y touche pas."
     lamp_no: "Je pense que {name} n'est pas une lampe, mais par exemple une porte ou un portail. C'est exact ?"
     detector: "{name} est-il {what} ? Home Assistant ne dit pas de quel type il s'agit. Tant que tu n'as pas dit oui, je ne fais rien quand il se déclenche."
+    works_alarm: "{name} est-il l'interrupteur du système d'alarme ? Tant que tu n'as pas répondu, je ne l'éteins pas."
+    works_cooking: "{name} commande-t-il une plaque de cuisson ou un four ? Tant que tu n'as pas répondu, je ne l'allume pas."
+    works_water: "{name} est-il le robinet principal de l'eau, et l'eau est-elle coupée quand il est éteint ? Si tu dis oui, je l'éteins en cas de fuite. D'ici là, je ne le fais pas."
+    works_valve: "{name} est-il le robinet principal de l'eau, et l'eau est-elle vraiment coupée quand il est fermé dans Home Assistant ? Si tu dis oui, je le ferme en cas de fuite. D'ici là, je ne le fais pas."
+    works_gas: "{name} est-il le robinet de gaz de la maison ? Si tu dis oui, je le ferme en cas de fuite de gaz. D'ici là, je ne le fais pas."
     button_yes: "{name} est-il un bouton ou un interrupteur sur lequel vous appuyez ? Il lance {names}. Si c'est un bouton, rien ne change et il marche toujours."  # E4.20
     button_no: "Je pense que {name} n'est pas un bouton ni un interrupteur sur lequel vous appuyez. C'est exact ? Il lance {names}."
     rolled_up_yes: "{name} est-il enroulé quand Home Assistant dit « fermé » ? Regarde dehors : avec certains moteurs, c'est l'inverse. Tant que tu n'as pas répondu, je n'y touche pas."  # E6.5
@@ -3148,6 +3166,8 @@ notify:
   maintenance:
     battery: "La pile de {device} est presque vide."
     battery_pct: "La pile de {device} est presque vide ({value} %)."
+    battery_safety: "La pile de {device} est presque vide. Change-la aujourd'hui : sans pile, il ne prévient plus."  # of a smoke, CO, gas or leak detector (E9.31)
+    battery_safety_pct: "La pile de {device} est presque vide ({value} %). Change-la aujourd'hui : sans pile, il ne prévient plus."
     offline: "{device} ne répond plus depuis un jour. Vérifie son alimentation ou sa connexion."
     offline_safety: "{device} ne répond plus. C'est un capteur de sécurité : regarde-le bientôt."
     filter: "Le filtre de {device} doit bientôt être remplacé."
@@ -4254,7 +4274,8 @@ daily_words:
   season: "noël, réveillon, nouvel an, pâques, carnaval, halloween, vacances, été, hiver"  # an automation for a season waits a year (Check-up, B-240)
   not_a_name: "haut, bas, arrière, avant, grand, grande, petit, petite, vieux, nouveau, est, ouest, nord, sud, premier, deuxième, troisième, grenier, cave, palier, placard, dressing, master, suite, studio, loisirs, jeu, travail, débarras, abri, véranda, allée, jardin, terrasse, balcon, musique, chambre, pièce, coin, étage, niveau, rez-de-chaussée, côté, aile, pièce"  # words in room names that are no name (QA 2, B-174)
   street_ends: "rue, avenue, boulevard, chemin, allée, place, impasse, route, quai"  # l'adresse dans une question à une IA (E15.4)
-  cooking: "four, plaque, plaques, cuisinière, induction, micro-ondes, micro ondes"
+  cooking: "four, plaque, plaques, cuisinière, induction, micro-ondes, micro ondes, gazinière, table de cuisson, plaque de cuisson"
+  cooking_place: "îlot de cuisson, coin cuisson, espace cuisson"  # the hob there, or the lamp: asked, and never on until then (E9.5)
   power_switch: "alimentation, marche/arrêt, prise, secteur, power"  # a switch that cuts power (E9.5, B-327)
   not_power_switch: "verrou, sécurité enfant, lumière, lampe, télécommande"  # never a child lock or a light
   child_lock: "sécurité enfant, sécurité enfants, verrouillage enfant"  # of an oven or a hob: it heats nothing, so it may go on (E9.5)
@@ -4301,8 +4322,12 @@ daily_words:
   side_south_west: "sud-ouest, sud ouest"
   side_west: "ouest, côté ouest"
   side_north_west: "nord-ouest, nord ouest"
-  alarm_system: "système d'alarme, alarme intrusion, alarme maison, centrale d'alarme"  # a switch that works the alarm system: never off (E9.3)
-  main_tap: "vanne d'eau, vanne de gaz, vanne principale, robinet principal, électrovanne"  # the main tap behind a switch: only ever closed (E9.2)
+  alarm_system: "système d'alarme, alarme intrusion, alarme maison, centrale d'alarme, panneau d'alarme"  # a switch that works the alarm system: never off (E9.3)
+  alarm_only: "alarme"  # perhaps the alarm system: asked, and never off until then (E9.3)
+  other_alarm: "réveil, minuteur, son, volume, mélodie, test, incendie, gel, température, pile, sonnette, caméra"  # … and what says that it is another alarm
+  main_tap: "vanne d'eau, vanne de gaz, vanne principale, robinet principal, électrovanne, vanne d'arrêt, robinet d'arrêt, vanne générale, robinet général, arrivée d'eau, coupure d'eau, robinet de gaz, arrivée de gaz"  # the main tap behind a switch: only ever closed (E9.2)
+  main_water_tap: "vanne principale, robinet principal, vanne générale, robinet général, vanne d'eau générale, arrivée d'eau, coupure d'eau, vanne d'eau principale"  # a valve called this shuts the water (E9.7)
+  gas_tap: "vanne de gaz, robinet de gaz, arrivée de gaz, vanne de gaz principale"
   lamp: "lampe, lumière, éclairage, luminaire, spot, spots, led, lustre, plafonnier, applique, néon, projecteur, ampoule, ampoules, réverbère, lanterne, guirlande, veilleuse, suspension, lampion"  # "Lamp bij de poort" is a lamp, no gate
   lamp_spot: "plafond, mur, établi, tube, bande, bureau, grenier"  # where a lamp hangs or what it is made of: enough in the garage (E9.3)
   status_light: "led, statut, voyant, indicateur"

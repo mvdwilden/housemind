@@ -78,8 +78,8 @@ from housemind.brain.learning import Learning, StepChange, Thresholds
 from housemind.brain.levels import OFF_SETTING, WAIT_SETTING, LightLevels
 from housemind.brain.levels import SETTING as LEVELS_SETTING
 from housemind.brain.library import Library, Piece, gist, good_name
-from housemind.brain.maintenance import PER_DAY as MAINTENANCE_PER_DAY
 from housemind.brain.maintenance import (
+    BATTERIES,
     BoilerWatch,
     WaterNight,
     batteries,
@@ -90,6 +90,7 @@ from housemind.brain.maintenance import (
     waste_from_sensors,
     water_meters,
 )
+from housemind.brain.maintenance import PER_DAY as MAINTENANCE_PER_DAY
 from housemind.brain.names import Names, PlainNames, load_lexicons, sentence_case
 from housemind.brain.notify import (
     QUIET_DEFAULT,
@@ -98,6 +99,7 @@ from housemind.brain.notify import (
     NotificationRouter,
     Person,
     Signer,
+    by_day,
     in_quiet,
     kind_key,
     notice_text,
@@ -209,6 +211,7 @@ from housemind.safety.gate import (
     SafetyGate,
     watched,
 )
+from housemind.safety.numbers import EmergencyNumbers, load_numbers
 from housemind.support import diagnostics
 from housemind.world.calendar import DayType, day_type, time_bucket, weekend
 from housemind.world.climate import Temperatures
@@ -217,6 +220,7 @@ from housemind.world.daylight_sense import seed as daylight_from_history
 from housemind.world.house_mode import HouseMode
 from housemind.world.shower import SETTING as SHOWER_SIGHT
 from housemind.world.shower import sight_from
+from housemind.world.taps import WATER_TAP
 from housemind.world.world import World, WorldState
 
 _LOGGER = logging.getLogger(__name__)
@@ -464,6 +468,9 @@ class HouseMind(
         self._coverings_said: set[str] = set()  # a curtain because a person said so (E3.2)
         self._opener_covers: set[str] = set()  # covers with the role of a garage door (E9.3)
         self._detectors_said: dict[str, str] = {}  # a smoke detector for that reason (E9.7)
+        self._taps_given: dict[str, str] = {}  # a main tap HouseMind gave its kind (E9.7)
+        self._any_tap: tuple[str, ...] = ()  # what a main tap may be called, in any language
+        self.numbers = EmergencyNumbers()  # to call from the phone, per country (E9.18)
         self._house_unread: set[str] = set()
         # Where what a decision rests on came from, for Waarom? (E12.2), and deriving from
         # behaviour beside the core, without AI too (E3.13).
@@ -672,6 +679,7 @@ class HouseMind(
             await self.db.set_setting("brain_name", None)
         self.library = Library.build(self.languages, self.paths.knowledge, self.vesta_name("nl"))
         self.news = news.load(self.paths.knowledge)
+        self.numbers = load_numbers([p / "security" for p in self.paths.knowledge])
         self.config = await self.ha.connect()
         self._use_config(self.config)
         self.model = await self.ha.load_model()
@@ -1877,6 +1885,30 @@ class HouseMind(
                     snapshot,
                 )
 
+    def _safety_devices(self) -> set[str]:
+        """The devices with a smoke, CO, gas or leak detector, also one of which nobody said yet
+        that it is (E3.2)."""
+        assert self.emergencies is not None
+        said = self.knowledge.decided("detector")
+        perhaps = {e for e in self.detector_doubts() if said.get(e) is not False}
+        return {
+            entity.device_id
+            for entity_id, entity in self.model.entities.items()
+            if entity.device_id
+            and (
+                entity_id in perhaps
+                or self.emergencies.emergency_for(entity_id) not in (None, Emergency.FROST)
+            )
+        }
+
+    async def _not_today(self, topic: str) -> bool:
+        """Nobody was told this in the last day."""
+        since = (self.clock.now() - timedelta(days=1)).isoformat()
+        row = await self.db.fetchone(
+            "SELECT id FROM notifications WHERE topic = ? AND at > ?", (topic, since)
+        )
+        return row is None
+
     async def _maintenance(self, snapshot: WorldState) -> None:
         """Batteries, devices that went silent, filters and the bins – a word, never an act."""
         assert self.world is not None
@@ -1889,8 +1921,10 @@ class HouseMind(
         silent = [
             f for f in offline(self.model, states, snapshot.now) if f.kind == "offline_safety"
         ]
+        safety = self._safety_devices()
+        told_of = self._tracked(*(f"maintenance:{kind}:" for kind in BATTERIES))
         found = (
-            batteries(self.model, states, skip)
+            batteries(self.model, states, skip, safety, told_of)
             + silent
             + filters(self.model, states, daily_words(self.languages, "filter"))
             + problems(
@@ -1901,21 +1935,31 @@ class HouseMind(
         day = snapshot.local.date().isoformat()
         counted = await self.db.get_setting("maintenance_today", {}) or {}
         told = int(counted.get(day, 0)) if isinstance(counted, dict) else 0
+        now_is_good = by_day(snapshot.local, snapshot.mode is HouseMode.SLEEP)
         for finding in found:
-            if finding.topic in self._raised:
+            if finding.topic in self._raised or self._still_closed(finding.topic):
+                continue  # what someone closed does not use up the day's five either
+            # The battery of a smoke, CO, gas or leak detector (E9.31; final audit, R3-P2-06):
+            # important, besides the day's five and before everything else – by day, for it holds
+            # until the morning, and at most once a day.
+            battery_safety = finding.kind == "battery_safety"
+            urgent = battery_safety or finding.kind in ("offline_safety", "problem_danger")
+            if battery_safety and not (now_is_good and await self._not_today(finding.topic)):
+                # Said before as an ordinary battery: that stays until this one comes.
+                current.add(finding.topic.replace(":battery_safety:", ":battery:"))
                 continue
-            urgent = finding.kind in ("offline_safety", "problem_danger")
             if not urgent:
                 if told >= MAINTENANCE_PER_DAY:
                     continue  # the rest tomorrow – a calm house, not a stream of notices
                 told += 1
-            key = finding.kind if finding.kind != "battery" or not finding.value else "battery_pct"
+            key = f"{finding.kind}_pct" if finding.kind in BATTERIES and finding.value else ""
             await self._raise(
                 Kind.IMPORTANT if urgent else Kind.INFO,
                 finding.topic,
-                f"notify.maintenance.{key}",
+                f"notify.maintenance.{key or finding.kind}",
                 {"device": finding.device, "value": finding.value},
                 snapshot,
+                safety=battery_safety,
             )
         await self.db.set_setting("maintenance_today", {day: told})
         # A boiler that has not heated for more than a day (E7.7, B-450): important, for
@@ -2432,13 +2476,16 @@ class HouseMind(
             return  # off (E4.3): no word about it, and no valve – the emergency reactions stay
         if not (self.water.meters or self.water.flows):
             return
+        assert self.gate is not None
+        roles = self.gate.state.roles
         valves = [
             e
             for e in self.model.entities.values()
-            if e.domain == "valve" and e.device_class == "water"
+            if (e.domain == "valve" and e.device_class == "water")
+            or roles.get(e.entity_id) == WATER_TAP  # the main tap behind a switch: off is shut
         ]
         if "water_valve_closed" in self._raised and any(
-            (s := self.world.states.get(v.entity_id)) is not None and s.state == "open"
+            (s := self.world.states.get(v.entity_id)) is not None and s.state in ("open", "on")
             for v in valves
         ):
             await self._resolve("water_valve_closed")  # someone opened it again
@@ -2461,14 +2508,15 @@ class HouseMind(
             )
         for entity in valves:
             state = self.world.states.get(entity.entity_id)
-            if state is None or state.state not in ("open", "opening"):
+            if state is None or state.state not in ("open", "opening", "on"):
                 continue
+            close = "valve.close_valve" if entity.domain == "valve" else "switch.turn_off"
             area = self.model.area_of(entity.entity_id)
             decision = await self.consider(
                 ActionRequest(
                     Layer.PLANNER,
                     entity.entity_id,
-                    "valve.close_valve",
+                    close,
                     {},
                     reason="skill:water_leak_flow",
                     skill="water_leak_flow",

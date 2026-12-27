@@ -8,7 +8,8 @@ HouseMind never, by itself:
   position, not even 0 (B-468); and also not when Home Assistant shows it as a lamp, a fan or
   whatever else ("Show as"),
 - opens a valve: a valve only ever closes (QA 2, B-168), also the main tap behind a switch,
-- switches a cooker, oven or microwave on – switching one off may, after a yes (E9.5),
+- switches a cooker, oven or microwave on – switching one off may, after a yes (E9.5); also the
+  switch a person called the power switch of one,
   each of these also when Home Assistant shows it as a lamp, when an integration calls it a
   setting, and through a group it is in,
 - makes, runs, changes or deletes automations, scripts, scenes, blueprints or helpers (E1.12).
@@ -80,11 +81,18 @@ class Guarded:
     # Of those, what is called a door itself. Being on for long proves nothing there: that may be
     # the door standing open.
     named: frozenset[str] = frozenset()
+    # A switch only called "Alarm": the alarm system, or the sound of something else. And one
+    # named after the place where people cook ("Kookeiland"): the hob, or the lamp above it.
+    # Until an administrator said which, the first never goes off and the second never on – for
+    # nobody (E9.3, E9.5).
+    perhaps_alarm: frozenset[str] = frozenset()
+    perhaps_cooking: frozenset[str] = frozenset()
 
     @property
     def every(self) -> frozenset[str]:
         """All of it: whatever Home Assistant shows it as, no room is lit by it."""
-        return self.openers | self.cookers | self.alarms | self.taps | self.unsure
+        sure = self.openers | self.cookers | self.alarms | self.taps
+        return sure | self.unsure | self.perhaps_alarm | self.perhaps_cooking
 
 
 @dataclass(slots=True)
@@ -114,6 +122,9 @@ class GuardWords:
     # the place alone gives the doubt, and never beside a word for a door.
     spots: list[str] = field(default_factory=list)
     awnings: list[str] = field(default_factory=list)  # a sunscreen outside (E6.5)
+    alarm_only: list[str] = field(default_factory=list)  # "Alarm" and nothing that says which
+    other_alarm: list[str] = field(default_factory=list)  # a wake-up alarm, a smoke alarm
+    cooking_place: list[str] = field(default_factory=list)  # "Kookeiland"
 
 
 def hard_limit_reason(
@@ -177,7 +188,10 @@ def hard_limit_reason(
 LISTS = (
     *("covers", "openers", "cooking", "alarm", "tap", "lamp", "unlike"),
     *("garages", "doors", "opens", "locks", "curtains", "awnings", "spots"),
+    *("alarm_only", "other_alarm", "cooking_place"),
 )
+# What takes protection away: only HouseMind's own folder, the first, has those.
+_ONLY_OURS = frozenset({"lamp", "unlike", "curtains", "spots", "other_alarm"})
 
 
 @forgiving
@@ -192,7 +206,7 @@ def load_guard_words(directories: Iterable[Path], languages: Mapping[str, list[s
             continue
         raw = read_yaml(path)
         for name in LISTS:
-            if name in ("lamp", "unlike", "curtains", "spots") and index > 0:
+            if name in _ONLY_OURS and index > 0:
                 continue
             for listed in (raw.get(name) or {}).values():
                 getattr(words, name).extend(
@@ -210,20 +224,25 @@ def find_guarded(
     sure: Collection[str] = (),
     doors: Collection[str] = (),
     curtains: Collection[str] = (),
+    works: Mapping[str, str | None] | None = None,
 ) -> Guarded:
     """Everything that may never go one way (E9.2, E9.3, E9.5), found in the house itself: by
     what it is called, whatever Home Assistant shows it as – a relay named "Oven" that is a lamp
     there goes on with every other lamp at smoke. A lamp that dims, or says it is a lamp ("Lamp
     boven de kookplaat"), is a lamp. A group answers for what is in it (QA 2, M-3). ``sure``: what
     a person or its own behaviour says it is; ``doors``: what a person said is no lamp;
-    ``curtains``: what a person said is a curtain or a shutter."""
-    states = states or {}
+    ``curtains``: what a person said is a curtain or a shutter; ``works``: what a person said a
+    switch works, "alarm", "cooking" or "water" – None: not what its name made one think."""
+    states, works = states or {}, works or {}
     openers = find_openers(model, garage_rooms, words, roles, states, doors, curtains)
     known = openers | set(sure) | set(curtains)
     unsure, named = _perhaps_doors(model, garage_rooms, words, roles, states, known)
-    cookers: set[str] = set()
-    alarms: set[str] = set()
-    taps: set[str] = set()
+    # The power switch of a cooking appliance is one by any name (E9.5).
+    cookers = {e for e, role in roles.items() if role == "cooking_off"}
+    cookers |= {e for e, what in works.items() if what == "cooking"}
+    alarms = {e for e, what in works.items() if what == "alarm"}
+    taps = {e for e, what in works.items() if what == "water"}
+    alarm_words, tap_words = [plain(w) for w in words.alarm], [plain(w) for w in words.tap]
     for entity in model.entities.values():
         shown = entity.platform == _SHOWN_AS
         if entity.entity_id in model.groups or not (shown or entity.domain in _COOKER_DOMAINS):
@@ -237,14 +256,54 @@ def find_guarded(
             and not heats_a_room(entity, states)
         ):
             cookers.add(entity.entity_id)
-        if (shown or entity.domain in _ON_OFF_DOMAINS) and _says(own, words.alarm):
+        # By its own name, or by its device's: Home Assistant often calls the switch of the
+        # device "Alarmsysteem" no more than "Switch".
+        called = plain(own if entity.entity_category else f"{own} {_device(model, entity)}")
+        if (shown or entity.domain in _ON_OFF_DOMAINS) and _says(called, alarm_words):
             alarms.add(entity.entity_id)
-        if (shown or entity.domain in _TAP_DOMAINS) and _says(own, words.tap):
+        if (shown or entity.domain in _TAP_DOMAINS) and _says(called, tap_words):
             taps.add(entity.entity_id)
-    for kind in (cookers, alarms, taps, unsure, named):
+    known |= {*cookers, *alarms, *taps, *works}
+    perhaps_alarm, perhaps_cooking = _perhaps_works(model, words, known)
+    for kind in (cookers, alarms, taps, unsure, named, perhaps_alarm, perhaps_cooking):
         kind |= {group for group, members in model.groups.items() if kind.intersection(members)}
-    found = (openers, cookers, alarms, taps, unsure, named)
+    found = (openers, cookers, alarms, taps, unsure, named, perhaps_alarm, perhaps_cooking)
     return Guarded(*(frozenset(kind) for kind in found))
+
+
+def _perhaps_works(
+    model: HouseModel, words: GuardWords, known: Collection[str]
+) -> tuple[set[str], set[str]]:
+    """The switches – also shown as something else – that by their own name or their device's may
+    be the alarm system, or may be a hob. Not one that says it is a lamp or another alarm, that
+    belongs to a camera, or of which somebody said what it is (``known``)."""
+    panels = {e.device_id for e in model.entities.values() if e.domain == "alarm_control_panel"}
+    cameras = _cameras(model) - panels
+    alarm: set[str] = set()
+    cooking: set[str] = set()
+    for entity in model.entities.values():
+        entity_id = entity.entity_id
+        if entity.domain != "switch" and entity.platform != _SHOWN_AS:
+            continue
+        if entity.entity_category is not None or entity.device_id in cameras:
+            continue
+        if entity_id in known or entity_id in model.groups:
+            continue
+        own, _, device, *_ = _names(model, entity, words.unlike)
+        names = [own, device]
+        if _lamp_name(own, words.lamp):
+            continue
+        if any(_called(n, words.alarm_only) for n in names):
+            if not any(words_have(n, words.other_alarm, whole=True) for n in names):
+                alarm.add(entity_id)
+        elif any(_called(n, words.cooking_place) for n in names):
+            cooking.add(entity_id)
+    return alarm, cooking
+
+
+def _device(model: HouseModel, entity: Entity) -> str:
+    device = model.devices.get(entity.device_id or "")
+    return device.name if device is not None else ""
 
 
 def heats_a_room(entity: Entity, states: Mapping[str, State]) -> bool:

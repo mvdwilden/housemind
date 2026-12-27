@@ -67,22 +67,25 @@ from housemind.brain.house_knowledge import (
     Finding,
     HouseKnowledge,
     split_key,
+    urgent,
+    works_text,
 )
 from housemind.brain.levels import LightLevels
 from housemind.brain.names import Names, PlainNames
-from housemind.brain.notify import Kind, Person
+from housemind.brain.notify import Kind, Person, by_day
 from housemind.brain.rhythm import daily_words
 from housemind.brain.skills import SkillEngine
 from housemind.core.clock import Clock
 from housemind.core.model import Entity, HouseModel
 from housemind.ha.adapter import HAScript, HAStep, HistoryChange, HomeAssistant
-from housemind.knowledge.area_roles import ROLE_ORDER
+from housemind.knowledge.area_roles import ROLE_ORDER, WHOLE, role_words
 from housemind.knowledge.catalog import Catalog
 from housemind.knowledge.labels import LabelHints, automation_hint, entity_hint
 from housemind.knowledge.matcher import MatchQuality, recognise
 from housemind.memory.database import Database
 from housemind.parts import Part
 from housemind.parts.labels import LAMP
+from housemind.safety.emergency import Emergency
 from housemind.safety.gate import SafetyGate
 from housemind.world.boxes import box_rooms
 from housemind.world.climate import Temperatures, temperature_doubts
@@ -90,6 +93,7 @@ from housemind.world.coverings import apply_coverings, covering_doubts
 from housemind.world.detectors import NOT_THE_ALARM, apply_detectors, detector_doubts
 from housemind.world.detectors import WORDS as DETECTOR_WORDS
 from housemind.world.openings import opening_doubts
+from housemind.world.taps import GAS, WATER, WATER_TAP, tap_doubts
 from housemind.world.world import World, WorldState
 
 _LOGGER = logging.getLogger(__name__)
@@ -265,6 +269,16 @@ class UnderstandingPart(Part):
             chosen = self.knowledge.get("area", area_id, "temperature")
             if use and chosen is not None:
                 said[f"area:{area_id}"] = chosen.source
+        # The switch of the main water tap (E9.7): it goes off at a leak, and never on.
+        for entity_id, what in self.knowledge.works().items():
+            if (
+                what == WATER
+                and entity_id.startswith("switch.")
+                and entity_id in self.model.entities
+            ):
+                roles[entity_id] = applied[entity_id] = WATER_TAP
+                from_ai.discard(entity_id)  # whatever was thought of it before
+                derived.discard(entity_id)
         # A switch called a door of which a person said it is a lamp (E9.3): one from now on.
         for entity_id, yes in self.knowledge.decided("lamp").items():
             if yes and entity_id.startswith("switch.") and entity_id in self.model.entities:
@@ -623,7 +637,7 @@ class UnderstandingPart(Part):
     def switch_roles(self) -> list[str]:
         """The roles the catalogue knows for a switch ("light", "cooking_off" …)."""
         found = {kind.match.role for kind in self.catalog.for_domain("switch") if kind.match.role}
-        return sorted(r for r in found if r is not None)
+        return sorted(r for r in found if r not in (None, WATER_TAP))  # that one is only asked
 
     async def unknown_switches(self) -> list[Entity]:
         """Switches HouseMind only watches because their purpose is unknown, for AI: what
@@ -1087,6 +1101,9 @@ class UnderstandingPart(Part):
         # A detector without a kind: it does not count until someone says it is one (E9.7).
         for entity_id, what in self.detector_doubts().items():
             found.append(("entity", entity_id, "detector", {"yes": True, "what": what}))
+        # What may be the alarm system, a hob or the main water tap (E9.3, E9.5, E9.7).
+        for entity_id, what in self.works_doubts().items():
+            found.append(("entity", entity_id, "works", {"yes": True, "what": what}))
         # An on/off sensor that starts an automation as a wall switch would (E4.20).
         for entity_id in self._hm.button_doubts():
             found.append(("entity", entity_id, "button", {"yes": True}))
@@ -1118,6 +1135,7 @@ class UnderstandingPart(Part):
             for f in self._to_confirm()
             if f.field in DOUBTS
             and f.field not in SEEN_OUTSIDE  # to be looked at, not to be guessed
+            and f.field != "works"  # only who lives there knows which way the tap is shut
             and (f.source == "rules" or (f.source == "ai" and not f.value.get("named")))
             and f.key not in unsure
         ][:PER_QUESTION]
@@ -1233,6 +1251,57 @@ class UnderstandingPart(Part):
             and not (entity.hidden or entity.disabled)
             and (entity.domain == "light" or not self.knowledge.known("entity", e, "role"))
         )
+
+    def works_doubts(self) -> dict[str, str]:
+        """What may work something that needs protecting, and what (E9.3, E9.5, E9.7)."""
+        return self.guard_doubts() | self.tap_doubts()
+
+    def guard_doubts(self) -> dict[str, str]:
+        """The switches that by their name may be the alarm system or a hob. One of which
+        something says already what it works has a question of its own (E3.13)."""
+        assert self.gate is not None
+        guarded = self.gate.state.guarded
+        perhaps = [(e, "alarm") for e in guarded.perhaps_alarm]
+        perhaps += [(e, "cooking") for e in guarded.perhaps_cooking]
+        found = {}
+        for entity_id, what in sorted(perhaps):
+            entity = self.model.entities.get(entity_id)
+            role = self.knowledge.get("entity", entity_id, "role")
+            if (
+                entity is not None
+                and not (entity.hidden or entity.disabled)
+                and entity_id not in self.gate.state.excluded
+                and entity_id not in self.model.groups
+                and (role is None or role.status == REJECTED)
+            ):
+                found[entity_id] = what
+        return found
+
+    def tap_doubts(self) -> dict[str, str]:
+        """What may be the main water or gas tap (E9.7, E9.30) – asked only in a house where
+        something would shut it: a leak detector or a water meter, or a gas detector."""
+        assert self.gate is not None
+        outside = {a for a, role in self.area_roles.items() if role == "outside"}
+        leave = self.gate.state.excluded | self.gate.state.openers | set(self.knowledge.works())
+        taps = self.gate.state.guarded.taps
+        words = self._hm.tap_words() | {
+            "any": list(self._hm._any_tap),
+            "elsewhere": [
+                *(w.removeprefix(WHOLE) for w in role_words(self.languages)["outside"]),
+                *daily_words(self.languages, "appliance"),
+            ],
+        }
+        found = tap_doubts(self.model, words, taps, leave, outside)
+        reactions = self._hm.emergencies
+        if not found or reactions is None:
+            return {}
+        warns = {reactions.emergency_for(e) for e in self.model.entities}
+        shuts = {WATER} if Emergency.LEAK in warns else set()
+        if self._hm.water.meters or self._hm.water.flows:
+            shuts.add(WATER)
+        if Emergency.GAS in warns:
+            shuts.add(GAS)
+        return {e: what for e, what in found.items() if what in shuts}
 
     def sure_lamps(self) -> tuple[set[str], set[str]]:
         """What is surely what it says, and what a person said is no lamp (E9.3): their own
@@ -1361,6 +1430,8 @@ class UnderstandingPart(Part):
             await self._hm._buttons_known()
         self._apply_knowledge()
         await self._resolve(f"{ASK}{key}")
+        if found is not None and urgent(found) and self.world is not None:
+            await self._ask_safety(self.world.snapshot(now))  # the next one, if there is one
         await self._notify()
         return True
 
@@ -1410,6 +1481,8 @@ class UnderstandingPart(Part):
         for topic in self._tracked(ASK):
             if topic[len(ASK) :] not in waiting:
                 await self._resolve(topic)
+        if await self._ask_safety(snapshot):
+            return
         informed = [p for p in self._people if p.is_admin and p.level == 2]
         if not waiting or any(t.startswith(ASK) for t in self._raised):
             return
@@ -1436,6 +1509,29 @@ class UnderstandingPart(Part):
         )
         if raised is not None:
             await self.db.set_setting("knowledge_asked", today)
+
+    async def _ask_safety(self, snapshot: WorldState) -> bool:
+        """What protects people goes before every other question, to every administrator on
+        whatever level, one at a time and by day (E3.2, E9.7; final audit, R3-P2-05): is this a
+        smoke detector, is this the main water tap? What may be the alarm or a hob is safe until
+        someone answers, and waits its turn. Whether one is open now."""
+        mine = [f for f in self._to_confirm() if urgent(f)]
+        now_open = [t for f in mine if (t := f"{ASK}{f.key}") in self._raised]
+        if any(self._raised[topic][0] is Kind.IMPORTANT for topic in now_open):
+            return True
+        if not mine or not by_day(snapshot.local, snapshot.mode.value == "sleep"):
+            return bool(now_open)
+        for topic in now_open:  # asked before 0.6.8, only of who is on Geïnformeerd
+            await self._resolve(topic)
+        for finding in sorted(mine, key=lambda f: f.key):
+            text_key, params = self._question(finding)
+            topic = f"{ASK}{finding.key}"
+            await self._raise(
+                Kind.IMPORTANT, topic, text_key, params, snapshot, "admins", KLOPT, safety=True
+            )
+            if topic in self._raised:  # one somebody closed stays closed for a week (E10.32)
+                return True
+        return False
 
     def _question(self, finding: Finding) -> tuple[str, dict[str, Any]]:
         """Her question, in words that Klopt and Klopt niet answer. A switch in her own words
@@ -1465,6 +1561,8 @@ class UnderstandingPart(Part):
         if finding.field == "detector":
             what = {"t": f"ui.knowledge.detector.{finding.value.get('what')}"}
             return "notify.knowledge.detector", {"name": name, "what": what}
+        if finding.field == "works":
+            return f"notify.knowledge.works_{works_text(finding)}", {"name": name}
         if finding.field == "function":
             what = {"t": f"ui.function.{finding.value.get('function')}"}
             return "notify.knowledge.function", {"name": name, "what": what}
@@ -1526,6 +1624,10 @@ class UnderstandingPart(Part):
             )
         if finding.kind == "entity" and finding.field == "lamp":
             return finding.subject in self.lamp_doubts()  # its use may have said it by now
+        if finding.kind == "entity" and finding.field == "works":
+            return finding.subject in self.works_doubts()
+        if finding.kind == "entity" and finding.field == "detector":
+            return finding.subject in self.detector_doubts()  # it may have its kind by now
         if finding.kind == "entity" and finding.field == "rolled_up":
             return finding.subject in self._hm.screen_doubts()
         if finding.kind == "entity" and finding.field == "button":

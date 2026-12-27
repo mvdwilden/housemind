@@ -44,9 +44,6 @@ FLASH = 8  # Home Assistant's LightEntityFeature.FLASH: the lamp flashes by itse
 # gate or door, never one in a garage or a group with one (as at the alarm, B-170).
 FIRE_CLASSES = frozenset({"shutter", "blind", "shade", "curtain"})
 SIGNAL_ROLES = frozenset({"hall", "living"})  # where signal lamps are suggested
-# The emergency number for the button on the phone (E9.18); 112 works in Europe and on most
-# mobile networks elsewhere.
-CALL = {"US": "911", "CA": "911", "MX": "911", "PR": "911", "AU": "000", "NZ": "111", "GB": "999"}
 FIRE = ("smoke", "carbon_monoxide")
 # A sensor that says where a break-in is: what went "on" in the minute before the alarm.
 WHERE_CLASSES = frozenset(
@@ -71,23 +68,28 @@ class Going:
     repeat: bool = True  # gas: nothing that starts a device, so no voice again
 
 
-def number(hm: HouseMind) -> str:
-    country = (hm.config.country if hm.config else None) or ""
-    return CALL.get(country.upper(), "112")
+def number(hm: HouseMind, kind: str) -> str | None:
+    """Whom to call for this (E9.18): the fire brigade, or at a break-in the police. None in a
+    country HouseMind has no number for: a wrong one costs time (final audit, R3-P2-08)."""
+    if hm.config is None:
+        return None
+    return hm.numbers.of(hm.config.country, hm.config.time_zone, fire=kind != "burglary")
 
 
 def links(
     hm: HouseMind, kind: str, camera: str | None = None, alarm: str | None = None
 ) -> dict[str, str]:
     """The buttons on the phone (E9.18), as ``link:<n>`` = "text key|where it goes": at a
-    break-in the camera and the alarm in Home Assistant; always the emergency number."""
+    break-in the camera and the alarm in Home Assistant; and the emergency number, where
+    HouseMind knows it."""
     out: dict[str, str] = {}
     if kind == "burglary":
         if camera:
             out["link:1"] = f"notify.link.camera|entityId:{camera}"
         if alarm:
             out["link:2"] = f"notify.link.alarm|entityId:{alarm}"
-    out["link:3"] = f"notify.link.call|tel:{number(hm)}"
+    if call := number(hm, kind):
+        out["link:3"] = f"notify.link.call|tel:{call}"
     return out
 
 

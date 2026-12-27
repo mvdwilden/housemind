@@ -45,6 +45,7 @@ from housemind.brain.house_knowledge import (
     SEEN_OUTSIDE,
     SUGGESTED,
     Finding,
+    works_text,
 )
 from housemind.brain.levels import COLOURS, WAIT_MAX
 from housemind.brain.names import sentence_case
@@ -935,11 +936,14 @@ def _knowledge_row(hm: HouseMind, lang: str, finding: Finding) -> dict[str, Any]
         note = t(lang, "ui.knowledge.function_note")
     elif field == "detector" and value.get("yes"):  # which kind of detector (E9.7)
         what, note = t(lang, f"ui.knowledge.detector.{value.get('what')}"), ""
+    elif field == "works":  # the alarm, a hob, the main tap (E9.3)
+        what, note = t(lang, f"ui.knowledge.works.{value.get('what')}"), ""
     else:  # opening, status_led, one_door (E3.26), covering (E3.2), lamp (E9.3): yes or no
         yes = "yes" if value.get("yes") else "no"
         what, note = t(lang, f"ui.knowledge.what.{field}_{yes}"), ""
     if field in DOUBTS:  # a sunscreen: nothing at all until somebody looked (E6.5)
-        note = "" if field in SEEN_OUTSIDE else t(lang, "ui.knowledge.doubt_note")
+        quiet = field in SEEN_OUTSIDE or field == "works"  # its why says what holds until then
+        note = "" if quiet else t(lang, "ui.knowledge.doubt_note")
     out: dict[str, Any] = {
         "id": finding.key,
         "kind": finding.kind,
@@ -996,6 +1000,8 @@ def _knowledge_why(hm: HouseMind, lang: str, finding: Finding) -> str | None:
     if finding.source == "rules" and finding.field == "temperature":
         sensor = hm.model.entities.get(str(value.get("sensor")))
         return t(lang, "ui.knowledge.why.temperature", sensor=sensor.name if sensor else "")
+    if finding.field == "works":
+        return t(lang, f"ui.knowledge.why.works_{works_text(finding)}")
     if finding.source == "rules" and finding.field in DOUBTS:
         yes = "yes" if value.get("yes") else "no"
         return t(lang, f"ui.knowledge.why.{finding.field}_{yes}")

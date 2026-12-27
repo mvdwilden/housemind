@@ -6,6 +6,19 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 const open: HTMLElement[] = [];
+const watching = new Set<(count: number) => void>();
+
+/** Hears how many windows are open, wherever they are drawn: an emergency lies above all of them
+ * (E11.3). Returns what stops it. */
+export function watchOpen(tell: (count: number) => void): () => void {
+  watching.add(tell);
+  tell(open.length);
+  return () => void watching.delete(tell);
+}
+
+function changed(): void {
+  for (const tell of watching) tell(open.length);
+}
 
 function inside(node: HTMLElement): HTMLElement[] {
   return [...node.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
@@ -57,10 +70,12 @@ export function trap(node: HTMLElement): { destroy: () => void } {
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   if (!open.length) document.addEventListener("keydown", onkey, true);
   open.push(node);
+  changed();
   if (!node.contains(document.activeElement)) node.focus();
   return {
     destroy() {
       open.splice(open.indexOf(node), 1);
+      changed();
       if (!open.length) document.removeEventListener("keydown", onkey, true);
       // Back to the button that opened it, if it is still there; else to the window below.
       if (opener?.isConnected && opener !== document.body) opener.focus();

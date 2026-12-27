@@ -1,8 +1,14 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
-"0.6.7":
-  one: "Sind die Stufen einer Lampe an, gehen sie immer vor. Und du kannst jetzt frei mit Vesta sprechen: Das Mikrofon bleibt offen und sie antwortet fast sofort."
+"0.6.8":
+  one: "HouseMind passt besser auf bei einem Leck, einem Rauchmelder und einer Notfallmeldung. Die Stufen einer Lampe gehen immer vor, und du kannst jetzt frei mit Vesta sprechen."
   list:
+    - "Eine Notfallmeldung liegt jetzt über jedem Fenster, das du offen hast, auch über dem von Vesta. Bisher hast du sie erst gesehen, wenn du das Fenster geschlossen hast."
+    - "Heißt ein Ventil ‚Haupthahn‘, aber Home Assistant sagt nicht, was es ist? Bei einem Leck schließt es jetzt trotzdem. Sitzt der Haupthahn hinter einem Schalter, fragt HouseMind zuerst, ob das Wasser zu ist, wenn er aus ist."
+    - "Sieht etwas nach einem Rauchmelder aus, aber Home Assistant weiß es nicht? Dann fragt HouseMind jetzt jeden Administrator, auf jeder Stufe, vor allen anderen Fragen. Bis du Ja sagst, zählt dieser Melder nicht."
+    - "Die fast leere Batterie eines Rauch-, Kohlenmonoxid-, Gas- oder Leckmelders wartet nicht mehr hinter anderen Hinweisen. Du bekommst sie tagsüber sofort, als wichtige Nachricht."
+    - "Der Anrufknopf auf deinem Telefon kennt jetzt über 80 Länder und Gebiete, bei einem Brand mit der Feuerwehr und bei einem Einbruch mit der Polizei. Ist HouseMind sich bei der Nummer nicht sicher, gibt es keinen Knopf."
+    - "Einen Schalter, der nur ‚Alarm‘ heißt, schaltet HouseMind nicht mehr aus, und ‚Kochinsel‘ nicht mehr ein, auch nicht, wenn du darum bittest. Zuerst sagt ein Administrator unter Gehirn › Was ich weiß, was es ist. Hast du bei einem Schalter ‚den Stromschalter eines Kochgeräts‘ gewählt? Dann schaltet ihn niemand mehr über HouseMind ein. Ausschalten geht weiterhin."
     - "Hast du bei Stufen 2 Minuten gewählt, sind es 2 Minuten, auch wenn HouseMind für diesen Raum 6 Minuten gelernt hat. Bei ‚Bereit für Selbstständigkeit?‘ steht jetzt dieselbe Zeit, und pro Lampe, wenn sie sich unterscheiden."
     - "Eine Lampe geht auf der Stufe an, die du eingestellt hast. Machst du sie selbst heller oder dunkler, gilt das für diesen Moment. Früher begann HouseMind nach dreimal von selbst dort; das tut es nicht mehr."
     - "Auch die Lampe an der Haustür oder an der Einfahrt hält sich beim Heimkommen an ihre eigenen Minuten. Sind die Stufen aus, wählt HouseMind selbst, wie es gelernt hat."

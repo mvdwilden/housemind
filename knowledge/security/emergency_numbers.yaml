@@ -1,0 +1,79 @@
+# The emergency number behind the call button on the phone (E9.18), per country as Home Assistant
+# knows it. ``fire``: smoke, carbon monoxide and gas. ``police``: a break-in. One number for both
+# is written once. A country that is not here gets no button: a wrong number costs time.
+#
+# Checked on 27-12-2026. The countries of the European Union: the European Commission, "You can
+# call 112 … to contact any emergency service". The others: only a number that the British
+# government's travel advice gives for that service and that Wikipedia's list has as well. Where
+# the two differ, that service or that country is left out. A folder of your own can add a
+# country or put another number in its place.
+schema: 1
+checked: "2026-12-27"
+numbers:
+  # The European Union, with the parts of France and Finland that have a code of their own
+  "112": "AT, BE, BG, HR, CY, CZ, DK, EE, FI, FR, DE, GR, HU, IE, IT, LV, LT, LU, MT, NL, PL, PT, RO, SK, SI, ES, SE, AX, GF, GP, MF, MQ, RE, YT, IS, ME, MD, TR, GE, IN, KW"
+  "911": "US, PR, CA, MX, CR, UY, PH, JO, SA"
+  "999": "GB, HK, QA, BH"
+  "000": "AU"
+  "111": "NZ"
+  "9999": "OM"
+apart:
+  "NO": {fire: "110", police: "112"}
+  CH: {fire: "118", police: "117"}
+  LI: {fire: "118", police: "117"}
+  BA: {fire: "123", police: "122"}
+  RS: {fire: "193", police: "192"}
+  XK: {fire: "193", police: "192"}
+  AL: {fire: "128"}
+  MK: {police: "192"}
+  BR: {fire: "193", police: "190"}
+  AR: {fire: "100", police: "101"}
+  CL: {fire: "132", police: "133"}
+  PE: {fire: "116", police: "105"}
+  CO: {fire: "119"}
+  JP: {fire: "119", police: "110"}
+  KR: {fire: "119", police: "112"}
+  CN: {fire: "119", police: "110"}
+  TW: {fire: "119", police: "110"}
+  SG: {fire: "995", police: "999"}
+  TH: {fire: "199", police: "191"}
+  VN: {fire: "114", police: "113"}
+  MY: {police: "999"}
+  ID: {police: "110"}
+  IL: {fire: "102", police: "100"}
+  AE: {fire: "997", police: "999"}
+  EG: {fire: "180", police: "122"}
+  TN: {fire: "198", police: "197"}
+  ZA: {fire: "10177", police: "10111"}
+# Was the country never filled in in Home Assistant, then the time zone says it – only where a
+# whole time zone is one country of the European Union.
+time_zones:
+  Europe/Amsterdam: NL
+  Europe/Athens: GR
+  Europe/Berlin: DE
+  Europe/Bratislava: SK
+  Europe/Brussels: BE
+  Europe/Bucharest: RO
+  Europe/Budapest: HU
+  Europe/Copenhagen: DK
+  Europe/Dublin: IE
+  Europe/Helsinki: FI
+  Europe/Lisbon: PT
+  Europe/Ljubljana: SI
+  Europe/Luxembourg: LU
+  Europe/Madrid: ES
+  Europe/Malta: MT
+  Europe/Paris: FR
+  Europe/Prague: CZ
+  Europe/Riga: LV
+  Europe/Rome: IT
+  Europe/Sofia: BG
+  Europe/Stockholm: SE
+  Europe/Tallinn: EE
+  Europe/Vienna: AT
+  Europe/Vilnius: LT
+  Europe/Warsaw: PL
+  Europe/Zagreb: HR
+  Atlantic/Azores: PT
+  Atlantic/Canary: ES
+  Atlantic/Madeira: PT

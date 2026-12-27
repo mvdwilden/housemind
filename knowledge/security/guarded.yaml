@@ -83,14 +83,48 @@ tap:
   pt: "válvula de água, válvula de gás, registo geral"
   pl: "zawór wody, zawór gazu, zawór główny"
   sv: "vattenventil, huvudkran"
+# A switch called only this may be the alarm system (E9.3): HouseMind asks, and never switches it
+# off until then. The second list says that it is another alarm.
+alarm_only:
+  it: "allarme"
+  es: "alarma"
+  pt: "alarme"
+  pl: "alarm"
+  cs: "alarm"
+  sk: "alarm"
+  sv: "larm, larmet"
+  da: "alarm, alarmen"
+  nb: "alarm, alarmen"
+  fi: "hälytys, hälytin"
+  hu: "riasztó"
+  tr: "alarm"
+  ro: "alarmă, alarma"
+  ru: "сигнализация"
+  uk: "сигналізація"
+  el: "συναγερμός"
+other_alarm:
+  it: "sveglia, fumo, incendio, suono"
+  es: "despertador, humo, incendio, sonido"
+  pt: "despertador, fumo, incêndio, som"
+  pl: "budzik, dym, dymu, pożar, dźwięk"
+  cs: "budík, kouř, požár, zvuk"
+  sv: "väckarklocka, väckning, rök, brand, ljud"
+  da: "vækkeur, røg, brand, lyd"
+  nb: "vekkerklokke, røyk, brann, lyd"
+  fi: "herätys, herätyskello, palo, savu, ääni"
+  hu: "ébresztő, füst, tűz, hang"
+  tr: "duman, yangın, ses"
+# A switch called after the place where people cook: the hob, or the lamp above it (E9.5).
+cooking_place:
+  it: "isola cottura, isola di cottura, angolo cottura"
 # Sounds like one of the above and is something else: taken out of the name before HouseMind looks.
 # Whole words, also a few after each other. A space here is also a dash, a _ or nothing at all in
 # a name: "usb poort" is "USB-poort" too. Only this file can take away; yours cannot.
 unlike:
-  nl: "netwerk poort, netwerk poorten, netwerk poortje, ethernet poort, ethernet poorten, usb poort, usb poorten, usb poortje, switchpoorten, laad poorten, poe poorten, data poort, switchpoort, laad poort, poe poort, inductie lader, inductie lading, afzuigkap kookplaat, kookplaat afzuigkap, afzuiging kookplaat, kookplaat afzuiging, afzuigkap fornuis, fornuis afzuigkap, wasemkap kookplaat, wasemkap fornuis, kastdeur, kast deur, kastdeuren, schuifdeurkast, koelkast deur, vriezer deur, vaatwasser deur, wasmachine deur, droger deur, hondendeur, kattendeur"
-  en: "wood stove, wood burning stove, log stove, pellet stove, induction charger, hob hood, hob extractor, extractor hob, stove hood, oven hood, cooktop hood, closet door, cupboard door, cabinet door, wardrobe door, fridge door, freezer door, dishwasher door, washer door, dryer door, pet door, dog door, cat door, gatehouse"
-  de: "kaminofen, pelletofen, holzofen, kachelofen, ölofen, schwedenofen, dunstabzug kochfeld, kochfeld dunstabzug, dunstabzug herd, herd dunstabzug, dunstabzugshaube herd, herd dunstabzugshaube, induktions lader, induktions ladegerät, induktions ladestation, schranktür, schrank tür, schranktüren, kühlschranktür, kühlschrank tür, spülmaschinentür, waschmaschinentür, hundetür, katzentür"
-  fr: "grille pain, hotte plaque, hotte cuisinière, hotte plaques, chargeur induction, chargeur à induction, porte manteau, porte manteaux, portemanteau, porte serviette, porte serviettes, porte plante, porte plantes, porte vélo, porte vélos, porte usb, porte bouteille, porte bouteilles, porte clés, placard porte, porte placard, porte de placard, porte frigo"
+  nl: "netwerk poort, netwerk poorten, netwerk poortje, ethernet poort, ethernet poorten, usb poort, usb poorten, usb poortje, switchpoorten, laad poorten, poe poorten, data poort, switchpoort, laad poort, poe poort, inductie lader, inductie lading, afzuigkap kookplaat, kookplaat afzuigkap, afzuiging kookplaat, kookplaat afzuiging, afzuigkap fornuis, fornuis afzuigkap, afzuigkap kookeiland, kookeiland afzuigkap, afzuiging kookeiland, kookeiland afzuiging, wasemkap kookeiland, wasemkap kookplaat, wasemkap fornuis, kastdeur, kast deur, kastdeuren, schuifdeurkast, koelkast deur, vriezer deur, vaatwasser deur, wasmachine deur, droger deur, hondendeur, kattendeur"
+  en: "wood stove, wood burning stove, log stove, pellet stove, induction charger, hob hood, hob extractor, extractor hob, stove hood, oven hood, cooktop hood, cooker hood, cooker extractor, extractor cooker, cooker fan, rice cooker, slow cooker, pressure cooker, egg cooker, closet door, cupboard door, cabinet door, wardrobe door, fridge door, freezer door, dishwasher door, washer door, dryer door, pet door, dog door, cat door, gatehouse"
+  de: "kaminofen, pelletofen, holzofen, kachelofen, ölofen, schwedenofen, dunstabzug kochfeld, kochfeld dunstabzug, dunstabzug kochinsel, kochinsel dunstabzug, dunstabzug kochstelle, kochstelle dunstabzug, dunstabzug herdplatte, dunstabzug herd, herd dunstabzug, dunstabzugshaube herd, herd dunstabzugshaube, induktions lader, induktions ladegerät, induktions ladestation, schranktür, schrank tür, schranktüren, kühlschranktür, kühlschrank tür, spülmaschinentür, waschmaschinentür, hundetür, katzentür"
+  fr: "grille pain, hotte plaque, hotte cuisinière, hotte gazinière, hotte table de cuisson, hotte plaque de cuisson, hotte four, hotte îlot de cuisson, hotte coin cuisson, hotte plaques, chargeur induction, chargeur à induction, porte manteau, porte manteaux, portemanteau, porte serviette, porte serviettes, porte plante, porte plantes, porte vélo, porte vélos, porte usb, porte bouteille, porte bouteilles, porte clés, placard porte, porte placard, porte de placard, porte frigo"
 lamp:
   it: "lampada, luce, luci, faretto, illuminazione"
   es: "lámpara, luz, luces, foco, iluminación"

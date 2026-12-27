@@ -68,6 +68,7 @@ KINDS = {
     "alarm_control_panel.any": "Alarm system",
     "valve.water": "Main water valve",
     "valve.gas": "Gas valve",
+    "switch.water_tap": "Main water tap behind a switch (only off, after an administrator's yes)",
     "switch.cooking_off": "Power switch of a hob or oven (only off, after a person's yes)",
     "valve.generic": "Any other valve (garden tap, sprinkler …)",
     "siren.any": "Siren",

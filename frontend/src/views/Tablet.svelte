@@ -120,7 +120,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="tablet" class:asleep={!awake} class:night={tablet.night} class:asks class:framed class:upright class:low={!upright && high <= 900} class:lower={!upright && high <= 680}
+<div class="tablet" class:alarming={alarm !== null} class:asleep={!awake} class:night={tablet.night} class:asks class:framed class:upright class:low={!upright && high <= 900} class:lower={!upright && high <= 680}
   bind:clientHeight={high} bind:clientWidth={across} style:--u="{unit}px" style:--w="{across / 100}px" style:--h="{high / 100}px"
   style:--words={scene.words} style:--veil={scene.veil} style:--ground={scene.ground} onpointerdown={touch} onkeydown={touch}>
   {#if !black}
@@ -283,6 +283,8 @@
   .night:not(.asleep) .room strong { color: #b4bccf; }
   .night:not(.asleep) .exit { background: #0b0e16; }
   .night:not(.asleep) :is(.chip, .pill) { background: none; border-color: #5d6884; color: #b4bccf; }
+  /* An alarm or a fire: the whole tablet above Vesta's window and the pause sheet (E11.3). */
+  .tablet.alarming { z-index: 45; }
   .alarm { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; background: #B3261E; color: #fff; text-align: center; }
   .alarm h2 { margin: 0; font-size: calc(34px * var(--text-scale)); }
   .alarm .where { margin: 0; font-size: calc(22px * var(--text-scale)); }

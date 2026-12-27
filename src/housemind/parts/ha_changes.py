@@ -46,7 +46,9 @@ from housemind.safety.hard_limits import find_guarded, load_guard_words
 from housemind.world.boxes import BOX_ROLES
 from housemind.world.climate import Temperatures, sort_temperatures
 from housemind.world.coverings import AWNING_CLASS, apply_awnings
+from housemind.world.detectors import WORDS as DETECTOR_WORDS
 from housemind.world.openings import house_openings
+from housemind.world.taps import GAS_WORDS, apply_taps, tap_kinds
 from housemind.world.world import World, WorldState
 from housemind.world.zones import open_spaces, sort_zones
 
@@ -109,6 +111,9 @@ class HAChangesPart(Part):
         def curtain_words(self) -> list[str]: ...
 
         _opener_covers: set[str]
+        _taps_given: dict[str, str]
+        _any_tap: tuple[str, ...]
+        _knowledge_roles: dict[str, str]
 
         def sure_lamps(self) -> tuple[set[str], set[str]]: ...
         def _cooking_roles(self) -> None: ...
@@ -493,16 +498,29 @@ class HAChangesPart(Part):
                     *daily_words(self.languages, "sunscreen"),
                 ],
                 "awnings": daily_words(self.languages, "awning"),
+                "alarm_only": daily_words(self.languages, "alarm_only"),
+                "other_alarm": [
+                    word
+                    for key in ("other_alarm", *DETECTOR_WORDS.values())
+                    for word in daily_words(self.languages, key)
+                ],
+                "cooking_place": daily_words(self.languages, "cooking_place"),
             },
         )
         states = self.world.states if self.world is not None else {}
         state = self.gate.state
         guessed = state.from_ai | state.derived  # nobody said so yet
-        roles = {e: r for e, r in state.roles.items() if e not in guessed}
+        # What a person said comes from their answer itself (``works``), so that another answer
+        # counts at once.
+        said = {e for e, r in self._knowledge_roles.items() if r == "cooking_off"}
+        roles = {e: r for e, r in state.roles.items() if e not in guessed | said}
         sure, doors = self.sure_lamps()
         curtains = {e for e, yes in self.knowledge.decided("covering").items() if yes}
+        works = self.knowledge.works()
+        self._any_tap = tuple(words.tap)
+        self._taps_known(works)
         state.guarded = find_guarded(
-            self.model, garage_rooms, words, roles, states, sure, doors, curtains
+            self.model, garage_rooms, words, roles, states, sure, doors, curtains, works
         )
         # A sunscreen outside without a kind is one, and no curtain: its own rule (E6.5).
         broad = [*words.awnings, *daily_words(self.languages, "sunscreen")]
@@ -520,6 +538,24 @@ class HAChangesPart(Part):
             # No room is lit by a door, an oven or a tap.
             self.skills.not_lamps = self.skills.not_lamps | self.gate.state.guarded.every
         self._steer()  # a group with any of these in it steers nothing
+
+    def _taps_known(self, works: dict[str, str | None]) -> None:
+        """A valve without a kind that is the main water or gas tap – by its name, or because a
+        person said so – is one everywhere in HouseMind (E9.7, E9.30)."""
+        kinds = tap_kinds(self.model, self.tap_words(), self._taps_given)
+        for entity_id, what in works.items():
+            if entity_id.startswith("valve."):
+                kinds.pop(entity_id, None)
+                if what is not None:
+                    kinds[entity_id] = what
+        self._taps_given = apply_taps(self.model, kinds, self._taps_given)
+
+    def tap_words(self) -> dict[str, list[str]]:
+        """What the main tap is called, in every language: for sure, and what is about gas."""
+        return {
+            "main": daily_words(self.languages, "main_water_tap"),
+            "gas": [*daily_words(self.languages, "gas_tap"), *GAS_WORDS],
+        }
 
     def _words_here(self, key: str) -> list[str]:
         """The words of this house's language and English in full; of the other languages only

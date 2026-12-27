@@ -15,6 +15,7 @@ import pytest
 from housemind.core.clock import SimulatedClock
 from housemind.demo.houses import load_demo_house
 from housemind.runtime import HouseMind, Paths
+from tests.helpers import until
 
 ROOT = Path(__file__).resolve().parents[1]
 NOON = datetime(2026, 10, 25, 11, 0, tzinfo=UTC)
@@ -57,7 +58,7 @@ async def test_a_slow_home_assistant_does_not_hold_up_the_round(tmp_path: Path, 
     hm, clock, ha = await _start(tmp_path)
     answer, asked = _hang(ha, read)
     await _quarter(hm, clock, 11)  # 10 minutes after the start: a look is due (B-238)
-    await asyncio.sleep(0.05)
+    await until(lambda: asked)
     assert asked, f"the look did not ask Home Assistant for {read}"
     assert hm.tidy_checked is None
     answer.set()
@@ -73,7 +74,7 @@ async def test_one_look_at_a_time(tmp_path: Path) -> None:
     hm, clock, ha = await _start(tmp_path)
     answer, asked = _hang(ha, "history")
     await _quarter(hm, clock, 11)
-    await asyncio.sleep(0.05)
+    await until(lambda: asked)
     hm._tidy_fresh = True  # a look would be due again
     await _quarter(hm, clock, 15)
     await asyncio.sleep(0.05)

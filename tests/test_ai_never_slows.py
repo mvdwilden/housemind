@@ -17,6 +17,7 @@ from housemind.core.clock import SimulatedClock
 from housemind.demo.houses import load_demo_house
 from housemind.knowledge.catalog import Step
 from housemind.runtime import HouseMind, Paths
+from tests.helpers import until
 from tests.test_ai import FakeAI, enable
 from tests.test_speed import START, _stopwatch
 
@@ -54,7 +55,7 @@ async def test_a_hanging_ai_does_not_slow_the_light_in_the_hall(tmp_path: Path) 
     await hm.tick()
     assert hm.ai_jobs.submit("roles", lambda: hm.ai.suggest_roles(["hall"]))
     asking = asyncio.create_task(hm.ask("Waarom is het licht aan?", "nl", "demo-user-1"))
-    await asyncio.sleep(0.05)  # both are now waiting on the AI
+    await until(lambda: "roles" in hm.ai_jobs.busy and len(hm.ai.provider.sent) >= 2)  # both wait
     assert "roles" in hm.ai_jobs.busy and not asking.done()
     moments = _stopwatch(ha)
     started = timer.perf_counter()
@@ -102,7 +103,7 @@ async def test_an_answer_being_written_does_not_slow_the_light_in_the_hall(
     talking = asyncio.create_task(
         hm.talk("Hoe voelt het huis vandaag aan?", "nl", 3, "demo-user-1", "", on_partial=window)
     )
-    await asyncio.sleep(0.1)  # her answer is being written
+    await until(lambda: shown or talking.done())  # her answer is being written
     assert shown and not talking.done()
     moments = _stopwatch(ha)
     started = timer.perf_counter()

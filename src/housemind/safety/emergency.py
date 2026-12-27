@@ -260,6 +260,9 @@ class EmergencyReactions:
             emergency is Emergency.LEAK and kind.key == "valve.water"
         ):
             return [(entity_id, "valve.close_valve", {})]
+        if emergency is Emergency.LEAK and kind.key == "switch.water_tap":
+            # The main tap behind a switch, of which a person said that off is shut (E9.7).
+            return [(entity_id, "switch.turn_off", {})]
         return []
 
     def _lamp_unit(self, entity_id: str) -> str | None:

@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import asyncio
 import sqlite3
-from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -25,6 +24,7 @@ from housemind.memory.database import Database
 from housemind.runtime import HouseMind, Paths
 from housemind.safety.emergency import Emergency
 from tests.ha_ws_server import TOKEN, FakeWsServer
+from tests.helpers import until
 
 ROOT = Path(__file__).resolve().parents[1]
 EVENING = datetime(2026, 12, 21, 19, 0, tzinfo=UTC)
@@ -241,15 +241,6 @@ async def on_the_line(fake: FakeWsServer) -> tuple[WebSocketHomeAssistant, TestS
     return ha, server
 
 
-async def until(so: Callable[[], bool]) -> None:
-    """Wait for it, two seconds at most."""
-    for _ in range(200):
-        if so():
-            return
-        await asyncio.sleep(0.01)
-    raise AssertionError("it did not happen")
-
-
 @pytest.mark.parametrize(
     "refused",
     [
@@ -335,7 +326,7 @@ async def test_a_line_that_keeps_dropping_is_found_again_once() -> None:
         assert ha.connected and most == 1 and back == [False, True]
         old = fake.states["light.kitchen"]
         await fake.push_state_changed("light.kitchen", old, {**old, "state": "on"})
-        await asyncio.sleep(0.2)
+        await until(lambda: seen)
         assert seen == ["light.kitchen"]
     finally:
         await ha.close()

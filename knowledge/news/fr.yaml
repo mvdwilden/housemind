@@ -1,8 +1,14 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
-"0.6.7":
-  one: "Quand les niveaux d'une lampe sont activés, ils passent toujours d'abord. Et tu peux maintenant parler librement avec Vesta : le micro reste ouvert et elle répond presque tout de suite."
+"0.6.8":
+  one: "HouseMind veille mieux en cas de fuite, sur un détecteur de fumée et sur un message d'urgence. Les niveaux d'une lampe passent toujours en premier, et tu peux maintenant parler librement avec Vesta."
   list:
+    - "Un message d'urgence s'affiche maintenant par-dessus toute fenêtre ouverte, aussi celle de Vesta. Jusqu'ici, tu ne le voyais qu'en fermant la fenêtre."
+    - "Une vanne s'appelle « Robinet principal », mais Home Assistant ne dit pas ce que c'est ? En cas de fuite, elle se ferme désormais quand même. Si le robinet principal se trouve derrière un interrupteur, HouseMind demande d'abord si l'eau est coupée quand il est éteint."
+    - "Quelque chose ressemble à un détecteur de fumée, mais Home Assistant ne le sait pas ? HouseMind le demande maintenant à chaque administrateur, à tous les niveaux, avant toute autre question. Tant que tu n'as pas dit oui, ce détecteur ne compte pas."
+    - "La pile presque vide d'un détecteur de fumée, de monoxyde de carbone, de gaz ou de fuite n'attend plus derrière d'autres rappels. Tu le reçois aussitôt, en journée, comme message important."
+    - "Le bouton d'appel sur ton téléphone connaît maintenant plus de 80 pays et territoires, avec les pompiers en cas d'incendie et la police en cas d'effraction. Si HouseMind n'est pas sûr du numéro, il n'y a pas de bouton."
+    - "HouseMind n'éteint plus un interrupteur qui s'appelle simplement « Alarme » et n'allume plus « Îlot de cuisson », même si tu le demandes. D'abord, un administrateur dit dans Cerveau › Ce que je sais ce que c'est. Tu as choisi « l'interrupteur d'un appareil de cuisson » pour un interrupteur ? Alors plus personne ne l'allume via HouseMind. L'éteindre reste possible."
     - "Si tu as choisi 2 minutes dans Niveaux, ce sont 2 minutes, même si HouseMind a appris 6 minutes pour cette pièce. « Prêt pour l'autonomie ? » dit maintenant le même temps, et par lampe quand ils diffèrent."
     - "Une lampe s'allume au niveau que tu as réglé. Si tu la rends toi-même plus forte ou plus douce, cela vaut pour ce moment. Avant, HouseMind commençait là de lui-même après trois fois ; il ne le fait plus."
     - "La lampe de la porte d'entrée ou de l'allée respecte aussi ses propres minutes quand tu rentres. Niveaux désactivés, HouseMind choisit lui-même, comme il l'a appris."

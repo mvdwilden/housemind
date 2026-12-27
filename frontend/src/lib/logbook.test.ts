@@ -174,6 +174,9 @@ describe("Huis asks for attention with three cards at most (E11.28)", () => {
   });
 
   it("a proposal once, also when it is a notification too; info and learning stay in Logboek", () => {
+    // An important question, such as whether a smoke detector is one, goes before a proposal.
+    const asked = attention([proposal(1), proposal(2), proposal(3)], [notice(7, "important", { actions: ["yes", "no"] })]).cards[0];
+    expect(asked.kind === "notice" && asked.notice.id).toBe(7);
     const { cards, more } = attention([proposal(4)], [notice(5, "learning", { proposal: 4, actions: ["do", "not_now"] }), notice(6, "info")]);
     expect(cards).toHaveLength(1);
     expect(more).toBe(0);

@@ -25,6 +25,7 @@ from housemind.ha.fake import FakeHomeAssistant
 from housemind.runtime import HouseMind, Paths
 from housemind.safety.emergency import Emergency
 from housemind.safety.gate import ActionRequest, Layer
+from tests.helpers import until
 
 ROOT = Path(__file__).resolve().parents[1]
 EVENING = datetime(2026, 12, 21, 19, 0, tzinfo=UTC)
@@ -148,7 +149,7 @@ async def test_a_full_or_stuck_disk_stops_no_emergency(tmp_path: Path, disk: str
     began = time.monotonic()
     change = asyncio.create_task(ha.simulate(SMOKE, "on"))
     assert await first_message(ha, f"emergency:{SMOKE}", began) < 3.5
-    await asyncio.sleep(0.1)
+    await until(lambda: len(told(ha, f"emergency:{SMOKE}")) >= 4)
     phones = [n[0] for n in told(ha, f"emergency:{SMOKE}")]
     assert len(phones) == 4 and len(set(phones)) == 4  # every phone, once
     assert all(ha.states[e].state == "on" for e in lamps(ha))
@@ -192,7 +193,7 @@ async def test_an_emergency_does_not_wait_for_its_turn(tmp_path: Path) -> None:
 
     ha._state_listeners.insert(0, ordinary)
     change = asyncio.create_task(ha.simulate(SMOKE, "on"))
-    await asyncio.sleep(0.5)
+    await until(lambda: told(ha, f"emergency:{SMOKE}"), 5)
     assert told(ha, f"emergency:{SMOKE}") and hm.status.emergency is Emergency.SMOKE
     before = len(ha.notifications)
     ha._state_listeners.remove(ordinary)

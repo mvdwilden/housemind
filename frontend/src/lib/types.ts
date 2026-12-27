@@ -660,7 +660,7 @@ export interface SceneScriptView {
 export interface KnowledgeRow {
   id: string; // "area:hobby:role"
   kind: "area" | "entity";
-  field: "role" | "measures" | "temperature" | "opening" | "status_led" | "function" | "one_door" | "covering" | "detector" | "lamp" | "button" | "rolled_up";
+  field: "role" | "measures" | "temperature" | "opening" | "status_led" | "function" | "one_door" | "covering" | "detector" | "lamp" | "button" | "rolled_up" | "works";
   label: string; // what it is about: "Ruimte", "Schakelaar", "Deur of raam" …
   name: string;
   what: string; // what HouseMind thinks: "Werkkamer", "een lamp", "meet licht"

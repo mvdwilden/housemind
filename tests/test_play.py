@@ -23,6 +23,7 @@ from housemind.runtime import HouseMind, Paths
 from housemind.server import views
 from housemind.server.web import create_app
 from housemind.world.house_mode import HouseMode
+from tests.helpers import until
 
 ROOT = Path(__file__).resolve().parents[1]
 TZ = "Europe/Amsterdam"
@@ -478,8 +479,7 @@ async def test_while_it_plays_you_play_along_and_stories_wait(tmp_path: Path) ->
         await asyncio.sleep(0.1)
         assert demo.clock.now() == stood  # Stop: the time stands still
         await demo.play.control({"do": "play"})
-        await asyncio.sleep(0.1)
-        assert demo.clock.now() > stood
+        await until(lambda: demo.clock.now() > stood)
 
 
 async def test_stop_halts_a_jump_where_it_got_to(tmp_path: Path) -> None:
@@ -488,8 +488,7 @@ async def test_stop_halts_a_jump_where_it_got_to(tmp_path: Path) -> None:
     async with _demo("simple", tmp_path, rhythm=True) as demo:
         start = demo.clock.now()
         await demo.play.control({"do": "jump", "to": "week"})
-        await asyncio.sleep(0.3)
-        assert demo.play.busy is not None
+        await until(lambda: demo.play.busy is not None and demo.clock.now() > start)
         await demo.play.control({"do": "stop"})
         assert demo.play.busy is None and not demo.clock.running
         reached = demo.clock.now()

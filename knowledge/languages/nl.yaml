@@ -1651,6 +1651,7 @@ ui:
       detector: "Melder voor nood"
       button: "Knop of sensor"  # E4.20
       rolled_up: "Zonnescherm"  # E6.5
+      works: "Alarm, kookplaat of kraan"  # E9.3, E9.5, E9.7
       function: "Wat het is"
       one_door: "Kleine ruimte met één deur"  # E3.26
     room_note: "De soort van een ruimte bepaalt wat HouseMind daar doet. Daarom telt die pas na Klopt."
@@ -1750,6 +1751,11 @@ ui:
       carbon_monoxide: "een koolmonoxidemelder"
       gas: "een gasmelder"
       moisture: "een waterlekmelder"
+    works:  # what a switch or valve may work (E9.3, E9.5, E9.7)
+      alarm: "de schakelaar van het alarmsysteem"
+      cooking: "een kookplaat of oven"
+      water: "de hoofdkraan van het water"
+      gas: "de gaskraan van het huis"
     what:
       temperature: "{sensor} meet deze ruimte"
       measures: "meet licht"
@@ -1784,6 +1790,11 @@ ui:
       lamp_no: "Dit gaat alleen aan en uit, en het lijkt een deur of poort te bedienen. HouseMind schakelt het nooit zelf."
       detector_yes: "Aan de naam te zien waarschuwt dit voor gevaar, maar Home Assistant zegt niet wat voor soort het is. Tot je ‘Klopt’ zegt, doet HouseMind niets als hij afgaat."
       detector_no: "Jullie zeiden dat dit geen melder voor rook, gas of water is. HouseMind doet er niets mee."
+      works_alarm: "Aan de naam te zien kan dit het alarmsysteem zijn. Tot je antwoordt, zet HouseMind het niet uit, ook niet als iemand erom vraagt."
+      works_cooking: "Aan de naam te zien kan dit een kookplaat zijn, of de lamp erboven. Tot je antwoordt, zet HouseMind het niet aan, ook niet als iemand erom vraagt."
+      works_water: "Aan de naam te zien is dit de hoofdkraan. Zeg alleen ‘Klopt’ als het water dicht is wanneer hij uit staat. Dan zet HouseMind hem bij een lek uit. Tot dan blijft hij open."
+      works_valve: "Aan de naam te zien kan dit de hoofdkraan van het water zijn. Zeg alleen ‘Klopt’ als het water echt dicht gaat wanneer hij in Home Assistant dicht is. Dan draait HouseMind hem bij een lek dicht. Tot dan blijft hij open."
+      works_gas: "Aan de naam te zien kan dit de gaskraan van het huis zijn. Zeg je ‘Klopt’, dan draait HouseMind hem bij een gaslek dicht. Tot dan blijft hij open."
       button_yes: "Home Assistant zegt niet wat dit is, en het start een automatisering zoals een knop aan de muur dat doet. Tot je ‘Klopt’ of ‘Klopt niet’ zegt, blijft die automatisering aan en blijft HouseMind van die apparaten af."
       button_no: "Jullie zeiden dat dit geen knop of schakelaar is. HouseMind behandelt het als een gewone sensor."
       rolled_up_yes: "Bij de meeste motoren is ‘gesloten’ opgerold, bij sommige juist uitgerold. Kijk even naar buiten. Tot je antwoordt, blijft HouseMind van dit scherm af. Is het geen zonnescherm? Kies dan ‘Met rust laten’ bij Apparaten."  # E6.5
@@ -2662,6 +2673,8 @@ gate:
     device_setting: "Dit is een instelling of status van het apparaat; daar kom ik niet aan."
     hand_switch: "Met deze schakelaar bedienen jullie zelf de lamp. Die laat ik voor jullie."
     maybe_a_door: "Dit kan ook een deur of poort zijn. Daarom blijf ik eraf, tot een beheerder in Brein zegt wat het is."
+    maybe_the_alarm: "Dit kan het alarmsysteem zijn. Daarom zet ik het niet uit, tot een beheerder in Brein zegt wat het is."
+    maybe_a_cooker: "Dit kan een kookplaat zijn. Daarom zet ik het niet aan, tot een beheerder in Brein zegt wat het is."
     house_rule: Een huisregel zegt dat het niet mag.
     daily_limit: Dit apparaat is vandaag al vaak genoeg veranderd.
     battery_saving: Ik spaar de batterij van dit apparaat.
@@ -3073,6 +3086,11 @@ notify:
     lamp_yes: "Is {name} een lamp? De naam of de plek past ook bij een deur of poort. Tot ik het zeker weet, blijf ik eraf."
     lamp_no: "Ik denk dat {name} geen lamp is, maar bijvoorbeeld een deur of poort. Klopt dat?"
     detector: "Is {name} {what}? Home Assistant zegt niet wat voor soort het is. Tot je ja zegt, doe ik niets als hij afgaat."
+    works_alarm: "Is {name} de schakelaar van het alarmsysteem? Tot je antwoordt, zet ik hem niet uit."
+    works_cooking: "Bedient {name} een kookplaat of oven? Tot je antwoordt, zet ik hem niet aan."
+    works_water: "Is {name} de hoofdkraan van het water, en is het water dicht als hij uit staat? Zeg je ja, dan zet ik hem bij een lek uit. Tot dan doe ik dat niet."
+    works_valve: "Is {name} de hoofdkraan van het water, en gaat het water echt dicht als hij in Home Assistant dicht is? Zeg je ja, dan draai ik hem bij een lek dicht. Tot dan doe ik dat niet."
+    works_gas: "Is {name} de gaskraan van het huis? Zeg je ja, dan draai ik hem bij een gaslek dicht. Tot dan doe ik dat niet."
     button_yes: "Is {name} een knop of schakelaar die jullie indrukken? Hij start {names}. Is het een knop, dan blijft dat zo en werkt hij altijd."  # E4.20
     button_no: "Ik denk dat {name} geen knop of schakelaar is die jullie indrukken. Klopt dat? Hij start {names}."
     rolled_up_yes: "Is {name} opgerold als Home Assistant ‘gesloten’ zegt? Kijk even naar buiten: bij sommige motoren is het andersom. Tot je antwoordt, blijf ik eraf."  # E6.5
@@ -3144,6 +3162,8 @@ notify:
   maintenance:
     battery: "De batterij van {device} is bijna leeg."
     battery_pct: "De batterij van {device} is bijna leeg ({value}%)."
+    battery_safety: "De batterij van {device} is bijna leeg. Vervang de batterij vandaag: zonder waarschuwt hij niet meer."  # of a smoke, CO, gas or leak detector (E9.31)
+    battery_safety_pct: "De batterij van {device} is bijna leeg ({value}%). Vervang de batterij vandaag: zonder waarschuwt hij niet meer."
     offline: "{device} reageert al een dag niet. Kijk of hij stroom of verbinding heeft."
     offline_safety: "{device} reageert niet meer. Dit is een veiligheidssensor: kijk er zo snel mogelijk naar."
     filter: "Het filter van {device} moet bijna vervangen worden."
@@ -4250,7 +4270,8 @@ daily_words:
   season: "kerst, sinterklaas, oud en nieuw, oudejaar, nieuwjaar, pasen, carnaval, halloween, vakantie, zomer, winter"  # an automation for a season waits a year (Check-up, B-240)
   not_a_name: "boven, beneden, achter, voor, groot, grote, klein, kleine, oud, oude, nieuw, nieuwe, oost, west, noord, zuid, eerste, tweede, derde, zolder, kelder, overloop, inloopkast, kast, walk, closet, master, suite, studio, hobby, speel, werk, berging, schuur, serre, veranda, oprit, tuin, terras, balkon, meterkast, muziek, gang, hal, overig, mobiel, kamer, ruimte, hoek, plek, etage, verdieping, vloer, begane, grond, zij, nis"  # words in room names that are no name (QA 2, B-174)
   street_ends: "straat, laan, weg, plein, gracht, kade, dijk, singel, steeg, hof, pad"  # het adres in een vraag aan AI (E15.4)
-  cooking: "oven, kookplaat, *kookplaat, fornuis, inductie, magnetron, *magnetron, kookfornuis, gasfornuis, stoomoven, combioven, bakoven, inbouwoven, heteluchtoven, wandoven, minioven, broodoven, pizzaoven"  # never "*oven": "boven" ends that way
+  cooking: "oven, kookplaat, *kookplaat, fornuis, inductie, magnetron, *magnetron, kookfornuis, gasfornuis, stoomoven, combioven, bakoven, inbouwoven, heteluchtoven, wandoven, minioven, broodoven, pizzaoven, kookgroep, inductieplaat, keramische plaat, kookplaten, kooktoestel, kookstel, kookveld, gasstel"  # never "*oven": "boven" ends that way
+  cooking_place: "kookeiland, kookhoek, kookplek, kookgedeelte"  # the hob there, or the lamp: asked, and never on until then (E9.5)
   power_switch: "stroom, aan/uit, aan-uit, stekker, stopcontact, wandcontactdoos, voeding, power"  # a switch that cuts power (E9.5, B-327)
   not_power_switch: "slot, kinderslot, vergrendeling, verlichting, lamp, licht, afstandsbediening"  # never a child lock or a light
   child_lock: "kinderslot, kinderbeveiliging, kindervergrendeling"  # of an oven or a hob: it heats nothing, so it may go on (E9.5)
@@ -4297,8 +4318,12 @@ daily_words:
   side_south_west: "zuidwest, zuidwestzijde, zuidwestkant"
   side_west: "west, westzijde, westkant, westgevel"
   side_north_west: "noordwest, noordwestzijde, noordwestkant"
-  alarm_system: "alarminstallatie, alarmsysteem, inbraakalarm, inbraakbeveiliging, huisalarm"  # a switch that works the alarm system: never off (E9.3)
-  main_tap: "hoofdkraan, waterkraan, gaskraan, watertoevoer, gastoevoer, hoofdafsluiter"  # the main tap behind a switch: only ever closed (E9.2)
+  alarm_system: "alarminstallatie, alarmsysteem, inbraakalarm, inbraakbeveiliging, huisalarm, alarmcentrale, alarmpaneel"  # a switch that works the alarm system: never off (E9.3)
+  alarm_only: "alarm, alarmschakelaar, alarmknop"  # perhaps the alarm system: asked, and never off until then (E9.3)
+  other_alarm: "wekker, wekkeralarm, kookwekker, timer, geluid, volume, melodie, toon, test, brand, vorst, temperatuur, batterij, deurbel, camera"  # … and what says that it is another alarm
+  main_tap: "hoofdkraan, waterkraan, gaskraan, watertoevoer, gastoevoer, hoofdafsluiter, hoofdwaterkraan, waterhoofdkraan, waterafsluiter, hoofdwaterafsluiter, hoofdklep, hoofdwaterklep, waterhoofdklep, waterklep, gasklep, gasafsluiter, gashoofdkraan"  # the main tap behind a switch: only ever closed (E9.2)
+  main_water_tap: "hoofdkraan, hoofdwaterkraan, waterhoofdkraan, hoofdafsluiter, waterafsluiter, hoofdwaterafsluiter, watertoevoer, hoofdklep, hoofdwaterklep, waterhoofdklep"  # a valve called this shuts the water (E9.7)
+  gas_tap: "gaskraan, gastoevoer, gasklep, gasafsluiter, gashoofdkraan"
   lamp: "lamp, *lamp, lampje, licht, verlichting, spots, spot, *spot, led, ledstrip, kroonluchter, armatuur, plafonnière, lantaarn, *lantaarn, schijnwerper, *schijnwerper, tl, tl balk, tl buis, neon, kerstster, lampion, lichtslang, lichtbak"  # "Lamp bij de poort" is a lamp, no gate
   lamp_spot: "plafond, wand, muur, werkbank, bureau, strip, balk, buis, nok, vliering"  # where a lamp hangs or what it is made of: enough in the garage (E9.3)
   status_light: "led, status, statuslampje, indicator"

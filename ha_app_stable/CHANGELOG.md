@@ -13,10 +13,16 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
-## 0.6.7 – 27-12-2026
+## 0.6.8 – 27-12-2026
 
-When a lamp's levels are on, they always go first. And you can now talk freely with Vesta: the microphone stays open and she answers almost at once.
+HouseMind takes better care at a leak, with a smoke detector and with an emergency message. The levels of a lamp always go first, and you can now talk freely with Vesta.
 
+- An emergency message now lies on top of every window you have open, also Vesta's. Until now you only saw it when you closed the window.
+- Is a valve called ‘Main valve’, but does Home Assistant not say what it is? It now closes at a leak all the same. If the main tap is behind a switch, HouseMind first asks whether the water is shut when it is off.
+- Does something look like a smoke detector, but does Home Assistant not know? HouseMind now asks every administrator, on every level, before all other questions. Until you say yes, that detector does not count.
+- The almost empty battery of a smoke, carbon monoxide, gas or leak detector no longer waits behind other notices. You get it at once, by day, as an important message.
+- The call button on your phone now knows more than 80 countries and territories, with the fire brigade at a fire and the police at a break-in. If HouseMind is not sure of the number, there is no button.
+- HouseMind no longer switches off a switch that is only called ‘Alarm’, and no longer switches on ‘Cooking island’, not even when you ask. First an administrator says in Brain › What I know what it is. Did you choose ‘the power switch of a cooking appliance’ for a switch? Then nobody switches it on through HouseMind any more. Switching it off still works.
 - If you chose 2 minutes at Levels, it is 2 minutes, also if HouseMind learned 6 minutes for that room. ‘Ready for autonomy?’ now says the same time, and per lamp when they differ.
 - A lamp goes on at the level you set. If you make it brighter or softer yourself, that counts for that moment. Before, HouseMind started there by itself after three times; it no longer does.
 - The lamp at the front door or on the driveway also keeps to its own minutes when you come home. With the levels off, HouseMind chooses by itself, as it learned.

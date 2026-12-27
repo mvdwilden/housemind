@@ -28,6 +28,7 @@ from housemind.brain.briefing import (
     weather_line,
 )
 from housemind.brain.explain import Explainer
+from housemind.brain.house_knowledge import HouseKnowledge, split_key, urgent
 from housemind.brain.names import Names, PlainNames, sentence_case, tidy
 from housemind.brain.notify import (
     SAFETY_TOPICS,
@@ -123,6 +124,7 @@ class VestaPart(Part):
 
     if TYPE_CHECKING:  # what this part uses of HouseMind (it is mixed into HouseMind)
         _arrivals: dict[str, tuple[datetime, str | None]]
+        knowledge: HouseKnowledge
         _asked: dict[tuple[str | None, str], datetime]
         _briefing_data: tuple[datetime, list[dict[str, Any]], list[dict[str, Any]]] | None
         _briefing_weather: str | None
@@ -717,11 +719,13 @@ class VestaPart(Part):
     ) -> list[dict[str, Any]]:
         """The questions that wait for this person's answer, most important first (E10.28):
         tasks (important messages), then proposals and, for administrators, automations.
-        Not on level 1 (no messages there), never an emergency (that has its own way), and
+        Not on level 1 (no messages there) but for what decides whether a smoke detector counts
+        (E3.2), which goes first everywhere; never an emergency (that has its own way), and
         not what this person was asked in the last hour. A wall tablet: only the house's."""
-        if level < 2:
+        if level < 2 and not admin:
             return []
         now = self.clock.now()
+        first: list[dict[str, Any]] = []
         tasks: list[dict[str, Any]] = []
         decisions: list[dict[str, Any]] = []
         for row in await self.notifications():
@@ -746,7 +750,13 @@ class VestaPart(Part):
                 "text_key": str(row["text_key"]),
                 "params": json.loads(str(row["params"] or "{}")),
             }
-            if topic.startswith("proposal:"):
+            finding = self.knowledge.findings.get(split_key(topic[10:]) or ("", "", ""))
+            if topic.startswith("knowledge:") and finding is not None and urgent(finding):
+                if admin:  # outside the question budget (final audit, R3-P2-05)
+                    first.append({**ask, "kind": "knowledge", "actions": ["yes", "no"]})
+            elif level < 2:
+                continue
+            elif topic.startswith("proposal:"):
                 proposal = await self.proposals.get(int(topic.split(":", 1)[1]))
                 if proposal is None:
                     continue
@@ -803,7 +813,7 @@ class VestaPart(Part):
                 # administrator, as it is for the whole house (E10.42).
                 answers = ["seen", "snooze", *(["mute"] if admin else [])]
                 tasks.append({**ask, "kind": "task", "actions": answers})
-        return tasks + decisions
+        return first + tasks + decisions
 
     async def vesta_ask_open(self, user_id: str | None, ask: dict[str, Any]) -> bool:
         """Whether a question she offered this person still waits for an answer (E10.30). It

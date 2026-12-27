@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Callable
 from typing import Any
 
 from housemind.core.clock import SimulatedClock
@@ -28,3 +30,12 @@ async def wait_seconds(hm: HouseMind, clock: SimulatedClock, seconds: int) -> No
     for _ in range(max(1, seconds // 10)):
         await clock.advance(10)
         await hm.tick()
+
+
+async def until(check: Callable[[], object], seconds: float = 20) -> None:
+    """Wait for something that takes a moment: until it is so, and only a slow computer waits
+    longer. Never a fixed ``sleep`` before an assert that something happened – on a GitHub
+    computer half as fast as usual three releases in one day failed on those (27-12-2026)."""
+    async with asyncio.timeout(seconds):
+        while not check():  # noqa: ASYNC110 - for anything, also what sets no event
+            await asyncio.sleep(0.01)
