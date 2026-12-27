@@ -793,6 +793,7 @@ class VestaPart(Part):
             elif (
                 topic in ("vacation_suggestion", "care_consent")
                 or (topic in ("calendar_consent", "battery_remote", "battery_calibrate") and admin)
+                or (topic == own_voice.TALK_TOPIC and admin)  # E15.12
                 or (topic.startswith("alarm_arm:") and not str(row["text_key"]).endswith("_code"))
                 or (topic.startswith("alarm_self_offer:") and admin)  # E9.11
             ):

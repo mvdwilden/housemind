@@ -84,10 +84,14 @@
         <button onclick={() => (confirmRestart = true)}>{t("ui.integration.restart")}</button>
       {/if}
     {/if}
-    {#if kept.enabled && kept.hasKey && !kept.consent}
+    {#if kept.enabled && kept.hasKey && (!kept.consent || (kept.talk && !kept.talkConsent))}
+      <!-- What goes to Google: her words, and in a conversation someone's own voice (E15.12). -->
       <div class="consent">
-        <p>{t("ui.settings.gemini.consent", { name })}</p>
-        {#if kept.example}<p class="muted">{t("ui.settings.gemini.example", kept.example)}</p>{/if}
+        {#if !kept.consent}
+          <p>{t("ui.settings.gemini.consent", { name })}</p>
+          {#if kept.example}<p class="muted">{t("ui.settings.gemini.example", kept.example)}</p>{/if}
+        {/if}
+        {#if kept.talk && !kept.talkConsent}<p>{t("ui.settings.gemini.talk_consent", { name })}</p>{/if}
         <p class="muted">{t("ui.settings.gemini.terms")}</p>
         <button class="primary" onclick={agree}>{t("ui.settings.ai_agree")}</button>
       </div>
@@ -118,6 +122,8 @@
       {:else if !usable}
         <p class="muted">{t("ui.settings.gemini.no_voices")}</p>
       {/if}
+      <label class="check"><input type="checkbox" bind:checked={form.talk} onchange={edited} /> {t("ui.settings.gemini.talk", { name })}</label>
+      <p class="muted">{t("ui.settings.gemini.talk_hint", { name })}</p>
       <label class="field">{t("ui.settings.gemini.budget")} ({settings.currency})<input type="number" min="0" max={kept.maxBudget} step="0.5" bind:value={form.monthlyBudget} onchange={edited} /></label>
       <p class="muted">{t("ui.settings.gemini.spent", { spent: money(kept.spent, t), budget: money(kept.budget, t) })}</p>
       <p class="muted">{t("ui.settings.gemini.fallback", { name })}</p>

@@ -820,10 +820,10 @@
 {/snippet}
 {#if conn.vesta.open && snap}
   <VestaWindow vesta={conn.vesta} {orb} level={snap.level} name={snap.vesta?.name ?? "Vesta"} speaking={conn.speaking} {t}
-    onclose={() => conn.closeVesta()} onfinish={() => conn.finishListening()} oncancel={() => conn.cancelListening()}
+    onclose={() => conn.closeVesta()} onfinish={() => conn.finishListening()} oncancel={() => conn.stopTalking()}
     onretry={() => conn.retryMic()} ontype={talk} ontyping={(at) => conn.typingToVesta(at)} onanswer={(yes, word) => conn.answerVesta(yes, word)} onask={(action, word) => conn.answerAsk(action, word)}
     onopen={() => conn.openSetting()} ondecline={(word) => conn.declineOffer(word)}
-    onmore={(more) => conn.readMore(more)} aloud={voiceOn} onaloud={(on) => { setAloud(on); voiceOn = on; }}
+    onmore={(more) => conn.readMore(more)} aloud={voiceOn} onaloud={(on) => { setAloud(on); voiceOn = on; if (!on) conn.silenced(); }}
     houseMode={snap.houseMode} onmode={(mode) => conn.send({ type: "house_mode", mode })}
     listenMs={conn.timing.listenMs} onmoretime={() => conn.moreTime()}
     onchoice={(choice) => conn.choose(choice)} ai={snap.features?.ai === "on"}

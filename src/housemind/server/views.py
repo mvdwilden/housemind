@@ -294,6 +294,7 @@ async def snapshot(hm: HouseMind, viewer: Viewer) -> dict[str, Any]:
             "name": hm.vesta_name(lang),
             # Only where the language has a polite form (je/u, du/Sie, tu/vous).
             "formal": hm.vesta_phrases.has_formal(lang),
+            "talks": hm.gemini.talks,  # you can talk freely with her here (E10.52)
         },
         # The colour schemes that passed the check (E11.23, E11.24); each device chooses one.
         "themes": [s.view(lang) for s in hm.schemes.ordered()],
@@ -501,6 +502,7 @@ def preferences(viewer: Viewer) -> dict[str, Any]:
         "quietUntil": str(p.get("quiet_until") or ""),
         "briefing": {k: bool(briefing.get(k, True)) for k in PARTS},
         "bedtimeCheck": bool(p.get("bedtime_check", True)),
+        "fluent": p.get("fluent") is not False,  # talking freely with her (E10.52)
         "reportDay": int(p.get("report_day", 6)),
         "spokenPerDay": int(p.get("spoken_per_day", 6)),
         "address": p.get("address", "je"),
@@ -1103,7 +1105,12 @@ def notice_item(
         if not admin:
             return None  # only an administrator chooses which alarm it is (B-67, E9.10)
         actions, labels = security.choice_buttons(hm)
-    elif topic in ("calendar_consent", "battery_remote", "battery_calibrate"):
+    elif topic in (
+        "calendar_consent",
+        "battery_remote",
+        "battery_calibrate",
+        own_voice.TALK_TOPIC,
+    ):
         if not admin:
             return None
         # One yes for the calendar (20.19), for a battery's remote control (E-338) or for
@@ -2320,6 +2327,8 @@ async def gemini_view(hm: HouseMind, lang: str) -> dict[str, Any]:
         "maxBudget": 1000 * hm.ai.euro,
         "hasKey": gemini.has_key,
         "consent": config.consent_at is not None,
+        "talk": config.talk,  # a flowing conversation too, with a yes of its own (E10.52)
+        "talkConsent": config.talk_at is not None,
         "status": await own_voice.status(hm),
         "spent": round(spent, 2),
         "budget": budget,

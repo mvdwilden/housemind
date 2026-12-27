@@ -44,6 +44,7 @@ from housemind.parts import own_voice
 from housemind.runtime import DOMAINS, HouseMind
 from housemind.safety.gate import Decision, Layer
 from housemind.server import bridge, manual, views
+from housemind.server.calling import Calling
 from housemind.server.logbook import logbook, period_of
 from housemind.server.naming_view import naming_view
 from housemind.server.others import by_others
@@ -65,6 +66,23 @@ logging.getLogger("aiohttp.access").addFilter(_QuietBridge())
 
 INGRESS_PROXY_IP = "172.30.32.2"
 LOCAL_USER = "local-user"
+# What answers her or asks her something: one at a time, also with what is said over a line.
+TALKING = frozenset(
+    {
+        "orb_tap",
+        "talk",
+        "choice",
+        "ask_why",
+        "ask_shown",
+        "answer",
+        "notification",
+        "confirm_rule",
+        "undo",
+        "why",
+        "listen_end",
+        "house_mode",
+    }
+)
 ANSWER_ALOUD = ("proposal", "task", "unusual")  # her own questions she listens after by herself
 QUESTIONS = ("confirm", "ask", "choices", "offer")  # what makes her words a question
 CSP = (
@@ -227,6 +245,8 @@ class Session:
         self.talking = Conversation()  # her open question and the last sentences (E10.18)
         self.heard_now: str | None = None  # what was just said aloud, for her reply
         self.missed = 0  # times in a row she did not catch what was said
+        self.calling = Calling(self)  # a flowing conversation over Google's line (E10.52)
+        self.turn = asyncio.Lock()  # what is said there, never beside a tap or something typed
         self.pending_rules: dict[str, dict[str, Any]] = {}
         self.pending_do: dict[str, bool] = {}  # a big command that waits for a yes (E10.44)
         # A step to set, or the automation that steers it, waiting for yes or no (E4.25).
@@ -519,16 +539,19 @@ class Session:
                 await self._chosen(asked, found[0], found[1], heard, spoken)
                 return
             viewer = self.viewer or await self.refresh()
+            before = self.talking.topic
             sure = await self.hm.talk_sure(
-                text, self.lang, viewer.level, self.user_id, self._channel(), here=self.tablet
+                text,
+                self.lang,
+                viewer.level,
+                self.user_id,
+                self._channel(),
+                here=self.tablet,
+                conversation=self.talking,
             )
             if sure is not None:
                 self.missed = 0
-                self.talking.said("vesta", sure["text"], now)
-                extra = {"voice": self.hm.vesta_name(self.lang), "heard": text} if spoken else {}
-                await self.say(sure["text"], **extra, **self._keep(asked))
-                if spoken:
-                    await self._voice(sure["text"])
+                await self._replied(text, sure, spoken, before)
                 return
             if not self._ai_on():
                 await self._not_a_choice(asked, heard, spoken)
@@ -660,6 +683,7 @@ class Session:
 
     async def on_vesta_closed(self, data: dict[str, Any]) -> None:
         """Her window closed: the conversation is over (E10.18)."""
+        await self.calling.hang_up()
         self.talking.end()
 
     def _intro_answer(self, step: str, heard: str) -> int | bool | None:
@@ -755,7 +779,9 @@ class Session:
     async def say(self, text: str, **extra: Any) -> None:
         self._answered = True
         kept = extra.pop("kept", False)  # an answer, with her open question still under it
-        if "voice" in extra and self.mic and not kept and any(extra.get(k) for k in QUESTIONS):
+        if self.calling.active:
+            extra["listen"] = False  # the microphone is open already
+        elif "voice" in extra and self.mic and not kept and any(extra.get(k) for k in QUESTIONS):
             # She asks something out loud: then she listens for the answer, without another tap
             # on her (E10.30, B-614). Not a third time when she did not understand you twice.
             extra.setdefault("listen", self.missed < 2)
@@ -804,7 +830,11 @@ class Session:
         handler = getattr(self, f"on_{kind}", None)
         if handler is None or kind == "audio":  # sound comes as bytes, never as a command
             return await self._refuse("ui.not_done")  # a screen of another version: said
-        done = await handler(data)
+        if kind in TALKING:
+            async with self.turn:
+                done = await handler(data)
+        else:
+            done = await handler(data)
         if kind in OWN_CHANGES:
             await self.push()  # other changes reach every screen through the brain's update
         # Everything that saves or does something in the background confirms it – unless it
@@ -936,8 +966,12 @@ class Session:
         """Vesta says in a sentence or two what matters now (E10.16), in her own words. Without
         an AI she ends with her choices, as buttons, never an open question (E10.18, B-229); a
         question of hers has its buttons here too (B-228, E10.30). This is the moment she listens:
-        after a tap (E10.30)."""
+        after a tap (E10.30). ``live``: this screen can talk over Google's line; that opens
+        meanwhile, and what she says goes over it (E10.52)."""
         viewer = self.viewer or await self.refresh()
+        await self.calling.hang_up()  # a tap: a new conversation
+        live = data.get("live") is True and self.calling.allowed()
+        line_open = asyncio.create_task(self.calling.pick_up()) if live else None
         choices = not self._ai_on()
         line = await self.hm.vesta_line(
             self.user_id,
@@ -986,15 +1020,62 @@ class Session:
             extra["choices"] = self._choices(asked)
         else:
             self.talking.said("vesta", line.text, now)
+        # Then she listens for a few seconds (E10.16), also for her choices (E10.18).
+        listens = self.mic and (line.listens or bool(extra))
         await self.say(
             line.text,
             voice=self.hm.vesta_name(self.lang),
-            # then she listens for a few seconds (E10.16), also for her choices (E10.18)
-            listen=self.mic and (line.listens or bool(extra)),
+            listen=line_open is None and listens,
             **extra,
         )
         self.missed = 0
+        if line_open is not None and not await line_open:
+            await self._in_steps(listens)
         await self._voice(line.text)
+
+    async def _in_steps(self, listens: bool = True, now: bool = False) -> None:
+        """No line to Google now: she listens through Home Assistant, as without it (E10.53) –
+        at once, or when she has said what she had to say."""
+        over = {"type": "live", "state": "over", "reason": "steps"}
+        await self.send({**over, "listen": listens, "now": now})
+
+    # -- a flowing conversation (E10.52, chapter 170) ----------------------------------------
+
+    async def on_live_start(self, data: dict[str, Any]) -> None:
+        """A tap on her in her open window: you talk on, and her open question stays."""
+        if self.calling.active:
+            return
+        if not self.calling.allowed() or not await self.calling.pick_up():
+            await self._in_steps(now=True)
+
+    async def on_live_end(self, data: dict[str, Any]) -> None:
+        """Stop, silence, or typing instead of talking."""
+        await self.calling.hang_up()
+
+    async def on_live_quiet(self, data: dict[str, Any]) -> None:
+        self.calling.quiet()  # nobody speaks: nothing goes to Google until someone does
+
+    async def on_live_hush(self, data: dict[str, Any]) -> None:
+        await self.calling.hush()
+
+    def answers_it(self, words: str, asked: Asked) -> bool:
+        return self._answer_in(words, asked) is not None
+
+    async def ask_again(self, asked: Asked, words: str) -> None:
+        """Her open question once more, with its buttons."""
+        self.talking.said("you", words, self.hm.clock.now())
+        name = self.hm.vesta_name(self.lang)
+        await self.say(asked.text, voice=name, heard=words, **self._keep(asked))
+        await self._voice(asked.text)
+
+    async def answered(self, words: str) -> None:
+        """What was said over the line: the same way as everything said or typed to her. A
+        mistake in HouseMind is said, as for any other message (audit P2-43)."""
+        try:
+            await self._heard(words, True)
+        except Exception:
+            _LOGGER.exception("A question in a conversation failed")
+            await self._refuse("ui.went_wrong")
 
     async def _ask_how_long(self, notification_id: int) -> None:
         """Later on a notice she mentioned: until when, as on the card (E10.40, B-280)."""
@@ -1043,7 +1124,14 @@ class Session:
     async def _voice(self, text: str, asks: bool = False) -> None:
         """Her voice follows her words, on this device only (B-82). Without a sound the screen
         hears that too: it waits for her to finish before it listens (B-613). ``asks``: she came
-        with a question herself, so where she says it aloud she listens after it (B-614)."""
+        with a question herself, so where she says it aloud she listens after it (B-614). In a
+        conversation her words go over that line (E10.52)."""
+        if self.calling.active or self.calling.answers:
+            await self.calling.tell(text)  # hung up meanwhile: then it is only read
+            return
+        await self.voice_of_answer(text, asks)
+
+    async def voice_of_answer(self, text: str, asks: bool = False) -> None:
         audio = await self.hm.vesta_audio(text, self.lang)
         await self.send({"type": "voice", "audio": audio, "listen": asks and self.mic})
 
@@ -1067,8 +1155,11 @@ class Session:
             self.mic = True  # switched on after her tips: try again
 
     def on_audio(self, chunk: bytes) -> None:
-        """Sound from the microphone while Vesta listens: at most 8 seconds."""
-        if self.listening and len(self.audio) + len(chunk) <= MAX_AUDIO:
+        """Sound from the microphone while Vesta listens: at most 8 seconds; in a conversation
+        it goes on to the line."""
+        if self.calling.active:
+            self.calling.hear(chunk)
+        elif self.listening and len(self.audio) + len(chunk) <= MAX_AUDIO:
             self.audio.extend(chunk)
 
     async def on_listen_end(self, data: dict[str, Any]) -> None:
@@ -1110,6 +1201,8 @@ class Session:
         text = data.get("text")
         if not isinstance(text, str) or not text.strip() or len(text) > 500:
             return
+        if data.get("heard") is not True:
+            await self.calling.hang_up()  # typing instead of talking (E10.15)
         await self._heard(text, data.get("heard") is True)
 
     async def _talk(self, text: str, spoken: bool) -> None:
@@ -1129,6 +1222,13 @@ class Session:
             on_partial=self._partial,
             here=self.tablet,  # a wall tablet: "doe het licht uit" is its own room (E10.44)
         )
+        await self._replied(text, reply, spoken, before)
+
+    async def _replied(self, text: str, reply: dict[str, Any], spoken: bool, before: Any) -> None:
+        """Her answer to what was said or typed, on the screen and aloud. When the answer asks
+        something itself – a big command, a house rule, a step, which room – that is her open
+        question from now on, with its own buttons; else the one that was open stays."""
+        viewer = self.viewer or await self.refresh()
         now = self.hm.clock.now()
         asked = self.talking.current(now)
         if asked is not None and reply.get("away"):
@@ -1147,6 +1247,25 @@ class Session:
                 ai_text=str(reply["text"]),
             )
             return
+        step = reply.get("confirm_step")
+        if isinstance(step, dict):
+            # Setting a step is for an administrator, on the level where the screen offers it
+            # (20.10): a whole part from Betrokken, a room or a skill in a room on Expert.
+            no = (
+                "talk.step.admin_only"
+                if not viewer.is_admin
+                else "talk.step.level"
+                if viewer.level < (4 if step["detailed"] else 3)
+                else None
+            )
+            if no is not None:
+                said = self.hm.languages.text(self.lang, no)
+                reply, step = {**reply, "text": said, "confirm_step": None}, None
+        rule = reply.get("confirm_rule")
+        if rule is not None and not await self._may_make_rules():
+            # A wall tablet does not know who speaks: no house rule there (B-171, E4.31).
+            said = self.hm.languages.text(self.lang, "talk.rule_where")
+            reply, rule = {**reply, "text": said, "confirm_rule": None}, None
         self.talking.said("vesta", reply["text"], now)
         extra: dict[str, Any] = (
             {"voice": self.hm.vesta_name(self.lang), "heard": text} if spoken else {}
@@ -1159,11 +1278,16 @@ class Session:
         if reply.get("via_ai"):
             extra["ai"] = True  # a small "via AI" under her words (E10.27)
         offer = reply.get("open")
-        self.pending_open = offer if isinstance(offer, dict) else None
-        if self.pending_open is not None:
-            extra["offer"] = self.pending_open  # the yes and no buttons in her window
-            self.talking.ask(Asked("offer", "offer", ("yes", "no"), reply["text"]), now)
         choices = [str(c) for c in reply.get("choices") or []]
+        todo = reply.get("confirm_do")
+        # Something that waits for an answer itself: that is her question now.
+        waits = bool(isinstance(offer, dict) or choices or reply.get("proposals"))
+        waits = waits or isinstance(todo, str) or step is not None or rule is not None
+        if waits or asked is None or asked.kind != "offer":
+            self.pending_open = offer if isinstance(offer, dict) else None
+        if isinstance(offer, dict):
+            extra["offer"] = offer  # the yes and no buttons in her window
+            self.talking.ask(Asked("offer", "offer", ("yes", "no"), reply["text"]), now)
         if choices:
             # The AI asks back (B-232): its choices as buttons; a choice goes back to it.
             asked_ai = Asked("ai_choice", "ai", tuple(choices), reply["text"])
@@ -1172,24 +1296,15 @@ class Session:
             if asked is not None and asked.notification:
                 # The notice's own answers stay too (E12.17); this is the AI's question.
                 extra.update(self._keep(asked), kept=False)
-        elif asked is not None and self.pending_open is None and not reply.get("proposals"):
+        elif asked is not None and not waits:
             extra.update(self._keep(asked))  # her question stays open, with its buttons
-        step = reply.get("confirm_step")
-        if isinstance(step, dict):
-            # Setting a step is for an administrator, on the level where the screen offers it
-            # (20.10): a whole part from Betrokken, a room or a skill in a room on Expert.
-            if not viewer.is_admin:
-                reply = {**reply, "text": self.hm.languages.text(self.lang, "talk.step.admin_only")}
-            elif viewer.level < (4 if step["detailed"] else 3):
-                reply = {**reply, "text": self.hm.languages.text(self.lang, "talk.step.level")}
-            else:
-                token = secrets.token_urlsafe(8)
-                self.pending_steps = {token: step}
-                await self._say_confirm(reply["text"], token, **extra)
-                if spoken:
-                    await self._voice(reply["text"])
-                return
-        todo = reply.get("confirm_do")
+        if step is not None:
+            token = secrets.token_urlsafe(8)
+            self.pending_steps = {token: step}
+            await self._say_confirm(reply["text"], token, **extra)
+            if spoken:
+                await self._voice(reply["text"])
+            return
         if isinstance(todo, str):
             # A big command waits for a yes (E10.44): her yes and no buttons.
             self.pending_do[todo] = True
@@ -1197,14 +1312,9 @@ class Session:
             if spoken:
                 await self._voice(reply["text"])
             return
-        confirm = reply.get("confirm_rule")
-        if confirm is not None and not await self._may_make_rules():
-            # A wall tablet does not know who speaks: no house rule there (B-171, E4.31).
-            reply = {**reply, "text": self.hm.languages.text(self.lang, "talk.rule_where")}
-            confirm = None
-        if confirm is not None:
+        if rule is not None:
             token = secrets.token_urlsafe(8)
-            self.pending_rules[token] = confirm
+            self.pending_rules[token] = rule
             await self._say_confirm(reply["text"], token, **extra)
         else:
             await self.say(reply["text"], **extra)
@@ -1591,6 +1701,11 @@ class Session:
                 return await self._refuse("ui.admin_only")
             await self.hm.answer_calendar(action == "yes")  # one yes for the house (20.19)
             return True
+        if topic == own_voice.TALK_TOPIC and action in ("yes", "no"):
+            if not await self._admin():
+                return await self._refuse("ui.admin_only")
+            await own_voice.answer_talk(self.hm, self.user_id, action == "yes")  # E15.12
+            return True
         if topic == "care_consent" and action in ("yes", "no"):
             return await self.hm.answer_care(self.user_id, action == "yes")  # their own (M-8)
         if topic == "vacation_suggestion" and action in ("yes", "no"):
@@ -1809,6 +1924,8 @@ class Session:
             prefs["tour"] = sorted({int(v) for v in value if isinstance(v, int) and 1 <= v <= 4})
         elif key == "briefing" and isinstance(value, dict) and viewer.level >= 2:
             prefs["briefing"] = {k: bool(value.get(k, True)) for k in PARTS}
+        elif key == "fluent" and isinstance(value, bool):
+            prefs["fluent"] = value  # talking freely, over Google's line, or in steps (E10.52)
         elif key == "bedtime_check" and isinstance(value, bool) and viewer.level >= 2:
             prefs["bedtime_check"] = value
         elif (
@@ -2058,8 +2175,11 @@ class Session:
             enabled=bool(raw.get("enabled")),
             voice=(str(raw.get("voice") or "")[:80] or None),
             monthly_budget=budget,
+            talk=raw.get("talk") is True if "talk" in raw else gemini.config.talk,
         )
         await gemini.configure(config, key or None, forget=data.get("forget") is True)
+        if "talk" in raw:
+            await own_voice.talk_asked(self.hm)  # chosen here: no question about it any more
         await own_voice.look(self.hm)
         return True
 
@@ -2894,6 +3014,7 @@ async def websocket(request: web.Request) -> web.WebSocketResponse:
                     break  # the screen went away before its answer
     finally:
         request.app[SESSIONS_KEY].discard(session)
+        await session.calling.hang_up()  # a screen that went away talks no more
         if session._pushing is not None:
             session._pushing.cancel()
         for lamp in list(session.holding):  # a screen that went away lets go (E5.17)
@@ -3088,6 +3209,12 @@ def create_app(
             except (ConnectionError, RuntimeError):
                 app[SESSIONS_KEY].discard(session)
 
+    def warning(text: str) -> bool:
+        """Smoke, a leak or a burglar: heard at once, never after an answer in a conversation
+        and never over the internet (E10.53)."""
+        urgent = hm.status.emergency is not None or bool(hm.security.going)
+        return urgent or hm.gemini.is_urgent(text)
+
     async def vesta(area_id: str, text: str, audio: str | None, name: str) -> None:
         """Vesta speaks in a room by herself: a wall tablet there is its speaker (E10.10)."""
         if forwarding():
@@ -3097,7 +3224,9 @@ def create_app(
                 continue
             try:
                 await session.send({"type": "say", "text": text, "voice": name})
-                if audio:
+                if session.calling.active and not warning(text):
+                    await session.calling.tell(text)  # in the conversation, after her answer
+                elif audio:
                     await session.send({"type": "voice", "audio": audio})
             except (ConnectionError, RuntimeError):
                 app[SESSIONS_KEY].discard(session)
@@ -3112,7 +3241,9 @@ def create_app(
                 continue
             try:
                 await session.send({"type": "say", "text": text, "voice": name})
-                if audio:
+                if session.calling.active and not warning(text):
+                    await session.calling.tell(text)
+                elif audio:
                     await session.send({"type": "voice", "audio": audio, "byItself": True})
             except (ConnectionError, RuntimeError):
                 app[SESSIONS_KEY].discard(session)

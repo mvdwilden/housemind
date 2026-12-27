@@ -255,6 +255,14 @@ other:
     - "For your information: {text}"
     - "This is good to know: {text}"
 
+goodbye:
+  je:
+    - "You're welcome, talk to you soon."
+    - "Good, you know where to find me."
+    - "Fine, just tap again when you want something."
+    - "All right, until later."
+    - "You're welcome, I'm here when you need me."
+
 not_heard:
   je:
     - "I didn't quite catch that, would you say it again?"

@@ -31,6 +31,7 @@ import aiohttp
 from housemind import __version__
 from housemind.ai.jobs import AIJobs
 from housemind.ai.keystore import KeyStore
+from housemind.ai.live import GeminiLine
 from housemind.ai.lookups import HouseLookups
 from housemind.ai.privacy import (
     Labels,
@@ -445,6 +446,7 @@ class HouseMind(
             people=lambda: [p.name for p in self._people],
             word=lambda lang, key: self.languages.text(lang, key),
             euro=lambda: self.ai.euro,
+            make_line=GeminiLine,  # a conversation (E10.52)
         )
         self._labels_built = False  # before, nothing goes to Google: no name is known yet
         self.own_engine: str | None = None  # its entity in Home Assistant, also a former one
@@ -3270,6 +3272,7 @@ class HouseMind(
         ai = self.ai.config
         ai.consent_by = None if ai.consent_by == user_id else ai.consent_by
         ai.images_by = None if ai.images_by == user_id else ai.images_by
+        await self.gemini.forget(user_id)
         if self.router is not None:
             tz = ZoneInfo(self.config.time_zone if self.config else "UTC")
             await self.router.forget(user_id, self.clock.now().astimezone(tz))
@@ -3451,6 +3454,8 @@ class HouseMind(
             await self.answer_vacation(code == "yes", None)
         elif topic == "calendar_consent" and code in ("yes", "no"):
             await self.answer_calendar(code == "yes")
+        elif topic == own_voice.TALK_TOPIC and code in ("yes", "no"):
+            await own_voice.answer_talk(self, None, code == "yes")
         elif topic == "care_consent" and code in ("yes", "no"):
             row = await self.db.fetchone(
                 "SELECT concerns FROM notifications WHERE id = ?", (int(notification_id),)
@@ -4170,12 +4175,13 @@ class HouseMind(
         user_id: str | None,
         channel: str = "app",
         here: str | None = None,
+        conversation: Conversation | None = None,
     ) -> dict[str, Any] | None:
         """Only what she understands for sure, without an AI (E10.18, B-230) – or None: while
         her question is open, the rest is no answer without an AI."""
         lang = self.languages.resolve(language)
         reply = await self.orb.answer(
-            text, lang, level, user_id, channel, None, None, sure=True, here=here
+            text, lang, level, user_id, channel, conversation, None, sure=True, here=here
         )
         if reply is not None:
             await self._keep_talk(text, str(reply.get("text", "")), user_id, channel, here)

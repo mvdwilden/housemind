@@ -88,7 +88,7 @@
   const dark = $derived((snap.themes ?? []).find((s) => s.id === "diep"));
   const light = $derived((snap.themes ?? []).find((s) => s.id === "licht"));
   const groups: SettingsGroup[] = $derived([
-    { key: "about_me", title: t("ui.prefs.group.about_me"), hint: t("ui.prefs.group.about_me_hint"), sections: ["level", "address", "timing", "language", "notifications", "daily", "my_data"] },
+    { key: "about_me", title: t("ui.prefs.group.about_me"), hint: t("ui.prefs.group.about_me_hint"), sections: ["level", "address", "timing", "fluent", "language", "notifications", "daily", "my_data"] },
     { key: "device", title: t("ui.prefs.group.device"), hint: t("ui.prefs.group.device_hint"), sections: ["scheme", "display", "voice", "tablet"] },
   ]);
 </script>
@@ -119,6 +119,15 @@
           {/each}
         </div>
       </section>
+
+      {#if snap.vesta?.talks}
+        <!-- Talking freely with her, or in turns (E10.52): each for themselves, on every device. -->
+        <section data-section="fluent">
+          <h3>{t("ui.prefs.fluent", { name: snap.vesta.name })}</h3>
+          <label class="check"><input type="checkbox" checked={p.fluent !== false} onchange={(e) => { const on = e.currentTarget.checked; set("fluent", on, { fluent: on }); }} /> {t("ui.prefs.fluent", { name: snap.vesta.name })}</label>
+          <p class="muted">{t("ui.prefs.fluent_hint", { name: snap.vesta.name })}</p>
+        </section>
+      {/if}
       {#if snap.vesta?.formal}
         <section data-section="address">
           <h3>{t("ui.prefs.address", { name: snap.vesta.name })}</h3>

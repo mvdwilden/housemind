@@ -32,6 +32,8 @@ SPOKEN = {"en": "en-US", "nl": "nl-NL", "de": "de-DE", "fr": "fr-FR"}
 TO_HA = 40  # voices of a language Home Assistant shows
 LOCKS_TOGETHER = 3  # up to this many locks, every combination of locked doors is recorded
 TROUBLES = ("key", "free")
+# The one question about talking freely, to a house that had the voice before it could (E15.12).
+TALK_TOPIC, TALK_SETTING = "voice_talk", "gemini_talk_asked"
 
 
 # -- which voice -----------------------------------------------------------------------------
@@ -174,6 +176,34 @@ async def turned_on(hm: HouseMind, user_id: str | None) -> None:
     await look(hm)
 
 
+async def answer_talk(hm: HouseMind, user_id: str | None, yes: bool) -> None:
+    """The administrator's yes or no: may someone's voice go to Google in a conversation."""
+    await talk_asked(hm)
+    if hm.gemini.on:
+        await hm.gemini.allow_talk(user_id, yes)
+
+
+async def talk_asked(hm: HouseMind) -> None:
+    """Answered, or chosen in Huisinstellingen: it is not asked again."""
+    await hm.db.set_setting(TALK_SETTING, True)
+    await hm._resolve(TALK_TOPIC)
+
+
+async def _ask_talk(hm: HouseMind, snapshot: WorldState) -> None:
+    """The yes to reading aloud says nothing about someone's own voice: that is asked once."""
+    if hm.gemini.config.talk or TALK_TOPIC in hm._raised or await hm.db.get_setting(TALK_SETTING):
+        return
+    await hm._raise(
+        Kind.IMPORTANT,
+        TALK_TOPIC,
+        "notify.voice_talk",
+        {},
+        snapshot,
+        concerns="admins",
+        actions=(("yes", "notify.answer.yes"), ("no", "notify.answer.no")),
+    )
+
+
 async def look(hm: HouseMind) -> None:
     """Every quarter of an hour, and when something was chosen: the voices Google has (once a
     week), and the warnings for an emergency recorded as the house is now."""
@@ -205,7 +235,10 @@ async def notices(hm: HouseMind, snapshot: WorldState) -> None:
         elif trouble != reason and topic in hm._raised:
             await hm._resolve(topic)
     if not hm.gemini.on:
+        if TALK_TOPIC in hm._raised:
+            await hm._resolve(TALK_TOPIC)
         return
+    await _ask_talk(hm, snapshot)
     state, _, _ = await hm.gemini.budget_state()
     topic = f"voice_budget_{state}:{snapshot.local:%Y-%m}"
     if state in ("warn", "empty") and topic not in hm._raised:

@@ -432,6 +432,20 @@ other:
     - "Pour votre information : {text}"
     - "C'est bon à savoir : {text}"
 
+goodbye:
+  je:
+    - "Avec plaisir, à tout à l'heure."
+    - "Très bien, tu sais où me trouver."
+    - "Parfait, appuie de nouveau quand tu veux quelque chose."
+    - "D'accord, à plus tard."
+    - "Avec plaisir, je suis là si tu as besoin de moi."
+  u:
+    - "Avec plaisir, à tout à l'heure."
+    - "Très bien, vous savez où me trouver."
+    - "Parfait, appuyez de nouveau quand vous voulez quelque chose."
+    - "D'accord, à plus tard."
+    - "Avec plaisir, je suis là si vous avez besoin de moi."
+
 not_heard:
   je:
     - "Je n'ai pas bien compris, tu peux le redire ?"

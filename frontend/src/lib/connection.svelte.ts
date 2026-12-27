@@ -6,10 +6,11 @@ import { fromPerson, Outbox, type Answered } from "./outbox";
 import { afterListening, canListen, listen, type Listening } from "./listen";
 import { timing, type Timing } from "./timing";
 import { detectBrowser, micPermission, micProblem, type MicProblem } from "./michelp";
-import { playVoice, unlockVoice } from "./voice";
+import { LiveTalk } from "./livetalk";
+import { aloud, hushVoice, liveVoice, playVoice, talkContext, unlockVoice } from "./voice";
 import { tabletArea } from "./tablet";
 import type { Snapshot, Toast } from "./types";
-import { askedTo, CLOSED, closeDelay, mayAsk, partialTo, saidTo, typedTo, type VestaAsk, type VestaChoice, type VestaMore, type VestaOffer, type VestaWindow } from "./vesta";
+import { askedTo, CLOSED, closeDelay, livePhase, mayAsk, partialTo, saidTo, typedTo, type VestaAsk, type VestaChoice, type VestaMore, type VestaOffer, type VestaWindow } from "./vesta";
 
 export type { VestaWindow };
 
@@ -25,6 +26,7 @@ const LANGUAGE_CHECK_MS = 5000;
 const FOLLOWS = new Set(["logbook", "play", "test"]); // asked again with every picture anyway
 const NO_WORD_MS = 8000; // the server never said whether there is a sound
 const SILENT_MS = 1500; // without her voice: a moment to read, then she listens
+const TALK_SILENCE_MS = 2000; // on top of your time to talk: then a conversation is over (E10.52)
 const READ_MS = 2500; // her words after your answer, before her next question (E10.30)
 
 /** The page around HouseMind: Home Assistant itself, when HouseMind is in its Ingress frame. */
@@ -108,6 +110,9 @@ export class Connection {
   private listenTimer: ReturnType<typeof setTimeout> | null = null;
   private closeTimer: ReturnType<typeof setTimeout> | null = null;
   private current: Listening | null = null;
+  private talk: LiveTalk | null = null; // a flowing conversation (E10.52)
+  private talkThinks = false;
+  private opening = false; // the line to talk over opens: no other microphone meanwhile
   private waitTimer: ReturnType<typeof setTimeout> | null = null;
   data = $state<Record<string, unknown>>({});
   private ws: WebSocket | null = null;
@@ -126,6 +131,7 @@ export class Connection {
     const url = new URL("api/ws", window.location.href);
     url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
     const ws = new WebSocket(url);
+    ws.binaryType = "arraybuffer"; // her voice in a conversation (E10.52)
     this.ws = ws;
     // A try that hangs – Home Assistant is starting, a network that swallows it – would also
     // keep the next one waiting: after ten seconds it is over, and the usual wait follows (E16.7).
@@ -138,11 +144,15 @@ export class Connection {
       this.askAgain();
       this.followLanguage();
     };
-    ws.onmessage = (event) => this.receive(JSON.parse(event.data as string));
+    ws.onmessage = (event) => {
+      if (event.data instanceof ArrayBuffer) this.talk?.play(event.data);
+      else this.receive(JSON.parse(event.data as string));
+    };
     ws.onclose = () => {
       clearTimeout(giveUp);
       if (this.ws !== ws) return; // an older try, already followed by a new one
-      this.online = false;
+      this.online = this.opening = false;
+      this.endTalk(false);
       this.stopWaiting(); // no answer comes any more: Vesta does not think on
       if (this.vesta.phase === "thinking" || this.vesta.phase === "hearing") this.vesta = { ...this.vesta, phase: "idle" };
       if (this.outbox.lost(Date.now())) this.problem("ui.not_sure");
@@ -164,7 +174,10 @@ export class Connection {
   private listenForReturn(): void {
     if (this.returning || typeof window === "undefined") return;
     this.returning = true;
-    document.addEventListener("visibilitychange", () => this.reconnectNow());
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) this.endTalk(true); // nobody sees that she listens (E10.52)
+      this.reconnectNow();
+    });
     window.addEventListener("online", () => this.reconnectNow());
     window.addEventListener("pageshow", () => this.reconnectNow());
     window.addEventListener("focus", () => this.reconnectNow());
@@ -227,6 +240,7 @@ export class Connection {
             message.more as VestaMore | undefined, message.ai === true, ask, choices,
             { area: message.area as string | null | undefined, undo: message.undo as number[] | undefined },
           );
+          this.showTalk();
           this.closeLater();
           this.askAfter(voice ? 6000 : READ_MS); // a waiting question after her answer (E10.28)
         } else {
@@ -236,7 +250,7 @@ export class Connection {
           // She asked something: listen once she has finished speaking (B-613). The server says
           // right after this whether there is a sound; only if that never comes, by the clock.
           this.listenNext = true;
-          this.unasked = false;
+          this.unasked = this.opening = false;
           if (this.listenTimer) clearTimeout(this.listenTimer);
           this.listenTimer = setTimeout(() => this.startListening(), NO_WORD_MS);
         }
@@ -281,7 +295,11 @@ export class Connection {
           this.closeLater();
         }
         break;
+      case "live":
+        this.live(message);
+        break;
       case "voice":
+        if (message.audio) this.endTalk(true); // an emergency, or the line to Google is gone
         if (this.listenTimer) clearTimeout(this.listenTimer);
         if (this.listening && message.audio) this.cancelListening(); // never both at once (B-613)
         this.saying = true;
@@ -358,8 +376,12 @@ export class Connection {
       answered?.(false);
       return false;
     }
-    this.ws.send(JSON.stringify({ ...message, n: this.outbox.add(Date.now(), person, answered) }));
+    const free = message.type === "orb_tap" && this.free && talkContext() !== null; // inside the tap
+    if (message.type === "orb_tap") this.opening = free;
+    if (free) hushVoice(); // what she was still saying: a new conversation begins
+    this.ws.send(JSON.stringify({ ...message, ...(free ? { live: true } : {}), n: this.outbox.add(Date.now(), person, answered) }));
     if (message.type === "orb_tap") {
+      this.endTalk(false); // a tap is a new conversation; HouseMind ends the former one itself
       // A tap opens the Vesta window: a new conversation (E10.16).
       if (this.closeTimer) clearTimeout(this.closeTimer);
       // Without a secure connection she cannot listen here: the first time she says why and
@@ -372,7 +394,8 @@ export class Connection {
       this.vesta = { ...this.vesta, open: true, phase: "thinking", turns: [], micHelp, noMic: insecure, confirm: null, typed: false, area: null, undo: null };
     }
     if (message.type === "talk") {
-      if (this.listening || this.listenNext) this.cancelListening(); // typing instead of talking
+      this.endTalk(false); // typing instead of talking; HouseMind ends its side itself
+      if (this.listening || this.listenNext) this.cancelListening();
       // Typed to her – in the talk bar or in her window – is the same conversation as spoken,
       // in the same window, on every level (E10.15).
       if (this.closeTimer) clearTimeout(this.closeTimer);
@@ -388,7 +411,7 @@ export class Connection {
   }
 
   private async startListening(): Promise<void> {
-    if (!this.listenNext || this.listening || this.speaking || this.saying) return;
+    if (!this.listenNext || this.listening || this.speaking || this.saying || this.opening) return;
     this.listenNext = false;
     if (this.listenTimer) clearTimeout(this.listenTimer);
     if (this.closeTimer) clearTimeout(this.closeTimer);
@@ -403,13 +426,7 @@ export class Connection {
         this.timing.listenMs,
       );
     } catch (error) {
-      // No permission, or this frame may not use the microphone: from now on she does not
-      // invite on this device, and the window says why and how to switch it on (E10.17).
-      this.micOk = false;
-      this.send({ type: "mic", ok: false });
-      const problem = micProblem(error, window.isSecureContext, await micPermission());
-      const micHelp = { problem, browser: detectBrowser(navigator.userAgent) };
-      if (this.vesta.open) this.vesta = { ...this.vesta, phase: "idle", noMic: true, micHelp };
+      await this.withoutMic(error);
       return; // the window stays open until it is closed: there is something to read
     }
     this.listening = true;
@@ -430,9 +447,130 @@ export class Connection {
     }
   }
 
+  /** No permission, or this frame may not use the microphone: from now on she does not invite on
+   * this device, and the window says why and how to switch it on (E10.17). */
+  private async withoutMic(error: unknown): Promise<void> {
+    this.micOk = false;
+    this.send({ type: "mic", ok: false });
+    const problem = micProblem(error, window.isSecureContext, await micPermission());
+    const micHelp = { problem, browser: detectBrowser(navigator.userAgent) };
+    if (this.vesta.open) this.vesta = { ...this.vesta, phase: "idle", noMic: true, micHelp };
+  }
+
+  /** Whether you talk freely with her here (E10.52): chosen for the house and by you, and on a
+   * device where she speaks aloud and can hear you. */
+  private get free(): boolean {
+    return this.micOk && aloud() && this.snapshot?.vesta?.talks === true && this.snapshot.prefs?.fluent !== false;
+  }
+
+  /** The conversation over Google's line: it opened, what she does, or it is over. */
+  private live(message: Record<string, unknown>): void {
+    const state = message.state as string;
+    if (state === "open" || state === "over") this.opening = false;
+    if (state === "open") this.beginTalk();
+    else if (state === "hush") this.talk?.hush();
+    else if (state === "over") {
+      this.endTalk(false, true);
+      if (message.listen === true) {
+        // Not over that line now: she listens the way she does without it (E10.53).
+        this.listenNext = true;
+        this.unasked = false;
+        if (message.now === true) void this.startListening();
+      }
+    } else {
+      this.talkThinks = state === "thinking";
+      this.talk?.thinking(this.talkThinks);
+      this.showTalk();
+    }
+  }
+
+  private beginTalk(): void {
+    const context = talkContext();
+    this.endTalk(false);
+    // While the line opened, something else was chosen: her window closed, typing, her voice
+    // off, another page in front – or she warns for something. Then no microphone opens.
+    const meanwhile = !this.vesta.open || this.vesta.typed || this.atField || this.saying || document.hidden;
+    if (!context || meanwhile || !this.free) {
+      this.send({ type: "live_end" });
+      if (this.vesta.phase === "listening") this.vesta = { ...this.vesta, phase: "idle" };
+      return;
+    }
+    const talk = new LiveTalk(
+      context,
+      {
+        send: (pcm) => this.ws?.readyState === WebSocket.OPEN && this.ws.send(pcm),
+        quiet: () => this.send({ type: "live_quiet" }),
+        level: (level) => (this.vesta.level = level),
+        speaking: (on) => {
+          this.speaking = on;
+          this.showTalk();
+          if (!on) this.askAfter(800);
+        },
+        silence: () => this.endTalk(true),
+      },
+      this.timing.listenMs + TALK_SILENCE_MS,
+    );
+    this.talk = talk;
+    this.talkThinks = false;
+    this.listening = true;
+    liveVoice(() => talk.voice());
+    this.showTalk();
+    talk.listen().catch(async (error: unknown) => {
+      if (this.talk !== talk) return;
+      this.endTalk(true);
+      await this.withoutMic(error);
+    });
+  }
+
+  /** Her window follows the conversation. */
+  private showTalk(): void {
+    if (!this.talk || !this.vesta.open) return;
+    this.vesta = { ...this.vesta, live: true, phase: livePhase(this.talk.speaking, this.talkThinks) };
+  }
+
+  /** Over: Stop, silence, typing, another screen. ``tell``: HouseMind does not know it yet;
+   * ``finish``: she still says what she was saying. */
+  private endTalk(tell: boolean, finish = false): void {
+    const talk = this.talk;
+    if (!talk) return;
+    this.talk = null;
+    this.listening = false;
+    if (tell) this.send({ type: "live_end" });
+    const quiet = () => {
+      if (this.talk) return; // another conversation began meanwhile
+      liveVoice(null);
+      this.speaking = false;
+      if (this.vesta.open && this.vesta.phase !== "thinking") this.vesta = { ...this.vesta, phase: "idle", level: 0 };
+      this.closeLater();
+    };
+    if (this.vesta.open) this.vesta = { ...this.vesta, live: false, phase: this.vesta.phase === "listening" ? "idle" : this.vesta.phase };
+    void talk.close(finish).then(quiet);
+  }
+
+  /** Stop in her window: the conversation, or listening once. */
+  stopTalking(): void {
+    if (this.talk) {
+      if (this.vesta.phase === "thinking") this.vesta = { ...this.vesta, phase: "idle" };
+      this.endTalk(true);
+    } else this.cancelListening();
+  }
+
+  /** Her voice was switched off on this device: then there is no talking with her either. */
+  silenced(): void {
+    this.endTalk(true);
+  }
+
   /** A tap on Vesta in her open window (E10.30): she listens now, or once she finished speaking,
-   * and the conversation and her open question stay; a tap while she listens: done. */
+   * and the conversation and her open question stay; a tap while she listens: done. In a flowing
+   * conversation a tap while she talks makes her stop, and otherwise ends it (E10.52). */
   talkAgain(): void {
+    if (this.talk) {
+      if (this.talk.speaking) {
+        this.talk.hush();
+        this.send({ type: "live_hush" });
+      } else this.stopTalking();
+      return;
+    }
     if (this.listening) {
       this.finishListening();
       return;
@@ -441,6 +579,13 @@ export class Connection {
     unlockVoice();
     this.atField = this.unasked = false;
     this.vesta = { ...this.vesta, typed: false };
+    if (this.free && talkContext() !== null) {
+      hushVoice();
+      this.opening = true;
+      this.vesta = { ...this.vesta, phase: "thinking" };
+      this.send({ type: "live_start" });
+      return;
+    }
     this.listenNext = true;
     void this.startListening();
   }
@@ -624,12 +769,14 @@ export class Connection {
    * talking – and the window stays open a minute after the last key, instead of a few seconds. */
   typingToVesta(at: boolean): void {
     this.atField = at;
+    if (at) this.endTalk(true);
     if (at && (this.listening || this.listenNext)) this.cancelListening();
     this.closeLater();
   }
 
   closeVesta(): void {
     this.atField = false;
+    this.endTalk(true);
     if (this.vesta.ask) this.send({ type: "ask_closed", key: this.vesta.ask.key }); // stays in Notifications
     if (this.vesta.offer) this.send({ type: "offer_closed" });
     if (this.vesta.open) this.send({ type: "vesta_closed" }); // the conversation is over (E10.18)

@@ -102,6 +102,11 @@ class VoiceConfig:
     monthly_budget: float = BUDGET
     consent_at: str | None = None
     consent_by: str | None = None
+    # A flowing conversation too (E10.52): then what someone says goes to Google, which asks a yes
+    # of its own (E15.12).
+    talk: bool = False
+    talk_at: str | None = None
+    talk_by: str | None = None
 
     @classmethod
     def from_dict(cls, raw: Any) -> VoiceConfig:
@@ -411,7 +416,9 @@ class GeminiVoice:
     word: Callable[[str, str], str] = field(default=lambda lang, key: "")  # HouseMind's texts
     euro: Callable[[], float] = field(default=lambda: 1.0)  # the house's currency for a euro
     wait: Callable[[float], Awaitable[None]] = asyncio.sleep
+    make_line: Callable[[str], Any] | None = None  # a conversation: ai/live.py, or a stand-in
     speakers: dict[str, list[Speaker]] = field(default_factory=dict)  # locale → its voices
+    epoch: int = 0  # another key, or another choice: a conversation that is going on ends
     has_key: bool = False  # read once, not with every sentence: the file has to be opened
     trouble: str | None = None  # "key" or "free": Google refuses this key
     trouble_at: datetime | None = None
@@ -448,7 +455,11 @@ class GeminiVoice:
             await self.new_key()
         if key or forget or not config.enabled or not self.config.enabled:
             config.consent_at = config.consent_by = None
+            config.talk_at = config.talk_by = None
+        if not (config.talk and self.config.talk):
+            config.talk_at = config.talk_by = None
         self.config = config
+        self.epoch += 1
         await self.db.set_setting(SETTING, asdict(config))
         if not self.on:
             await self.quiet()
@@ -457,6 +468,7 @@ class GeminiVoice:
         """The key changed, here or with the ordinary AI: what was wrong with the old one is
         no longer so."""
         self.has_key = self.keys.has(KEY)
+        self.epoch += 1
         if self._talker is not None:
             await self._talker.close()
         self._talker = None
@@ -464,13 +476,39 @@ class GeminiVoice:
         await self._in_trouble(None)
 
     async def consent(self, user_id: str | None, yes: bool) -> None:
+        """The yes to what was asked: reading aloud, and the conversation when that was chosen
+        along with it. A no turns all of it off."""
         self.config.consent_at = self.clock.now().isoformat() if yes else None
         self.config.consent_by = user_id if yes else None
         if not yes:
             self.config.enabled = False
+        self._talk(user_id, yes and self.config.talk)
         await self.db.set_setting(SETTING, asdict(self.config))
         if not yes:
             await self.quiet()
+
+    async def allow_talk(self, user_id: str | None, yes: bool) -> None:
+        """The yes or no to a conversation, in a house that has the voice already (E15.12)."""
+        self._talk(user_id, yes)
+        await self.db.set_setting(SETTING, asdict(self.config))
+
+    def _talk(self, user_id: str | None, yes: bool) -> None:
+        self.config.talk = yes
+        self.config.talk_at = self.clock.now().isoformat() if yes else None
+        self.config.talk_by = user_id if yes else None
+
+    async def forget(self, user_id: str) -> None:
+        """“Vergeet mij”: who said yes is not kept, that somebody did is (E15.6)."""
+        config = self.config
+        if user_id in (config.consent_by, config.talk_by):
+            config.consent_by = None if config.consent_by == user_id else config.consent_by
+            config.talk_by = None if config.talk_by == user_id else config.talk_by
+            await self.db.set_setting(SETTING, asdict(config))
+
+    @property
+    def talks(self) -> bool:
+        """May someone's voice go to Google in a conversation: chosen, and with its own yes."""
+        return self.on and self.config.talk and self.config.talk_at is not None
 
     @property
     def on(self) -> bool:
@@ -510,12 +548,15 @@ class GeminiVoice:
         kept = {"reason": reason, "at": self.clock.now().isoformat()} if reason else None
         await self.db.set_setting(TROUBLE_SETTING, kept)
 
+    def _key(self) -> str:
+        key = self.keys.get(KEY)
+        if not key or not key_like(key):
+            raise VoiceUnavailable("no_key" if not key else "key")
+        return key
+
     def _speaks(self) -> Talker:
         if self._talker is None:
-            key = self.keys.get(KEY)
-            if not key or not key_like(key):
-                raise VoiceUnavailable("no_key" if not key else "key")
-            self._talker = self.make(key)
+            self._talker = self.make(self._key())
         return self._talker
 
     # -- which voices there are ------------------------------------------------------------
@@ -580,7 +621,14 @@ class GeminiVoice:
 
     async def _used(self, model: str, size: int, tokens: int | None) -> None:
         seconds = size / SECOND
-        cost = self._cost(model, tokens or round(seconds * TOKENS_A_SECOND))
+        await self._spent(seconds, self._cost(model, tokens or round(seconds * TOKENS_A_SECOND)))
+
+    async def talked(self, seconds: float, dollars: float) -> bool:
+        """One turn of a conversation, by Google's counters; whether there may be another."""
+        await self._spent(seconds, dollars * self.euro())
+        return (await self.budget_state())[0] != "empty"
+
+    async def _spent(self, seconds: float, cost: float) -> None:
         await self.db.execute(
             "INSERT INTO voice_use(day, sentences, seconds, cost) VALUES(?,1,?,?) "
             "ON CONFLICT(day) DO UPDATE SET sentences = sentences + 1, "
@@ -600,6 +648,18 @@ class GeminiVoice:
         if spent >= budget:
             return "empty", spent, budget
         return ("warn" if spent >= WARN_AT * budget else "ok"), spent, budget
+
+    # -- a conversation (E10.52): the line itself is ai/live.py ------------------------------
+
+    async def line(self, language: str) -> tuple[Any, Speaker]:
+        """A line to talk over, not open yet, and who speaks; else ``VoiceUnavailable``."""
+        if not self.talks or self.make_line is None:
+            raise VoiceUnavailable("off")
+        await self._may()
+        speaker = self._speaker_for(language, None)
+        if speaker is None:
+            raise VoiceUnavailable("no_voice")
+        return self.make_line(self._key()), speaker
 
     # -- reading aloud (E10.51) ------------------------------------------------------------
 
@@ -753,6 +813,10 @@ class GeminiVoice:
         """This is said in an emergency: unless its core is known already, all of it is."""
         if self.on and self._urgent_core(text) is None:
             self.urgent(text)
+
+    def is_urgent(self, text: str) -> bool:
+        """Is this a warning that goes out now: heard at once, whatever else is being said."""
+        return self._urgent_core(text) is not None
 
     def _urgent_core(self, text: str) -> tuple[str, ...] | None:
         now = self.clock.now()

@@ -1,5 +1,14 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.6.6":
+  one: "Du kannst jetzt frei mit Vesta sprechen: Das Mikrofon bleibt offen, sie antwortet fast sofort, und du darfst sie unterbrechen."
+  list:
+    - "Das geht, wenn Vesta eine Stimme von Google Gemini hat, auf einem Bildschirm mit Mikrofon und auf dem Wandtablet, wo sie laut spricht. Tippe einmal auf sie und sprich einfach."
+    - "Zuerst fragt HouseMind einen Administrator eigens nach einem Ja, denn in so einem Gespräch geht auch deine Stimme an Google. Ohne Ja bleibt das Sprechen, wie es war."
+    - "Das Gespräch endet von selbst, wenn du kurz nichts sagst. Du kannst auch ‚das war's‘ sagen, schreiben oder auf ‚Gespräch beenden‘ tippen."
+    - "HouseMind versteht und entscheidet, wie immer. Google gibt nur deine Worte weiter und sagt die Antwort. Weiß HouseMind nicht sicher, was du gesagt hast, tut es nichts, und Vesta fragt noch einmal."
+    - "Jeder kann es unter Meine Einstellungen › Frei sprechen für sich ausschalten. Eine Frage kostet etwa einen halben Cent und zählt zum Monatsbetrag für die Stimme."
+    - "Auch behoben: War noch eine Frage von Vesta offen und gabst du dann einen großen Auftrag, etwa ‚mach überall das Licht aus‘, wirkte dein ‚Ja‘ nicht. Jetzt hat dieser Auftrag sein eigenes Ja und Nein, auch über ein Sprachgerät."
 "0.6.5":
   one: "Vesta bedient nur, was du nennst, und sagt erst, dass etwas an ist, wenn es wirklich an ist."
   list:

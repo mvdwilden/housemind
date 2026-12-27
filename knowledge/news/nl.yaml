@@ -1,5 +1,14 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.6.6":
+  one: "Je kunt nu vrij met Vesta praten: de microfoon blijft open, ze antwoordt bijna meteen, en je mag haar onderbreken."
+  list:
+    - "Dit kan als Vesta een stem van Google Gemini heeft, op een scherm met microfoon en op de wandtablet, waar ze hardop praat. Tik één keer op haar en praat gewoon."
+    - "Eerst vraagt HouseMind een beheerder apart om een ja, want in zo'n gesprek gaat ook je stem naar Google. Zonder ja blijft praten zoals het was."
+    - "Het gesprek stopt vanzelf als je even niets zegt. Je kunt ook ‘dat was het’ zeggen, typen, of op ‘Stop het gesprek’ tikken."
+    - "HouseMind begrijpt en beslist, zoals altijd. Google geeft alleen je woorden door en zegt het antwoord. Weet HouseMind niet zeker wat je zei, dan doet het niets en vraagt Vesta het nog eens."
+    - "Ieder kan het voor zichzelf uitzetten bij Mijn voorkeuren › Vrij praten. Een vraag kost ongeveer een halve cent en telt mee in het maandbedrag voor de stem."
+    - "Ook hersteld: stond er nog een vraag van Vesta open en gaf je dan een grote opdracht, zoals ‘doe overal het licht uit’, dan werkte je ‘ja’ niet. Nu heeft die opdracht zijn eigen Ja en Nee, ook via een spraakapparaat."
 "0.6.5":
   one: "Vesta bedient alleen wat je noemt, en zegt pas dat iets aan is als het echt aan is."
   list:

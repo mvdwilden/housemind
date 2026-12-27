@@ -315,3 +315,76 @@ async def test_through_assist_yes_answers_the_question_she_asked_there(tmp_path:
     assert ha.states["light.kitchen"].state == "on"
     assert await _status(hm, newer) == "open"
     await hm.stop()
+
+
+async def test_a_big_command_while_she_asks_something_has_its_own_yes(tmp_path: Path) -> None:
+    """While her question about the reading lamp is open, somebody says "Doe overal het licht
+    uit". She asked "Zal ik …?", without Yes and No – and a "ja" switched off the reading lamp
+    only, for it answered the older question. Now it is her open question, also through Assist,
+    and the older one still waits in the Logboek (found on 27-12-2026)."""
+    lamps = ["light.kitchen", "light.hall", "light.bedroom", "light.living_ceiling"]
+    hm, ha, _clock = await _house(tmp_path / "screen", level=3)
+    proposal = await _reading(hm)
+    for lamp in lamps:
+        await ha.simulate(lamp, "on")
+    async with TestClient(TestServer(create_app(hm, tmp_path, ingress_only=False))) as client:
+        ws, _said = await _tap(client, mic=False)
+        reply = await _answer(ws, ha, "Doe overal het licht uit", spoken=False)
+        assert reply.get("confirm") and not reply.get("ask")
+        assert all(ha.states[lamp].state == "on" for lamp in lamps)
+        await _answer(ws, ha, "Ja", spoken=False)
+        assert all(ha.states[lamp].state == "off" for lamp in lamps)
+        assert await _status(hm, proposal) == "open"
+        await ws.close()
+    await hm.stop()
+
+    hm, ha, _clock = await _house(tmp_path / "assist", level=3)
+    hm.activated, hm.gate.state.inactive = True, False
+    fake = FakeAI(
+        [
+            {
+                "answer": "Dat kan ik voorstellen.",
+                "suggestions": [{"device": "", "action": "light.turn_on"}],
+            },
+            "{}",
+        ]
+    )
+    await enable(hm, fake)
+    fake.replies[0]["suggestions"][0]["device"] = hm.ai.labels.to_label["light.kitchen"]
+    await ha.simulate("light.kitchen", "off")
+    first = await hm.assist(
+        "Het is wat schemerig in de keuken, wat vind jij?", "nl", "c1", "demo-user-1"
+    )
+    assert first["continue"] is True
+    for lamp in lamps[1:]:
+        await ha.simulate(lamp, "on")
+    big = await hm.assist("Doe overal het licht uit", "nl", "c1", "demo-user-1")
+    assert big["continue"] is True and ha.states["light.hall"].state == "on"
+    await hm.assist("Ja", "nl", "c1", "demo-user-1")
+    assert all(ha.states[lamp].state == "off" for lamp in lamps)
+    await hm.stop()
+
+
+async def test_her_offer_and_her_buttons_stay_after_something_else(tmp_path: Path) -> None:
+    """She offers to open a screen, somebody first says "doe het licht in de keuken aan": the
+    offer is still there, and "ja" opens it. A step that only an administrator sets is refused,
+    and the question that was open keeps its buttons."""
+    hm, ha, _clock = await _house(tmp_path, level=3)
+    async with TestClient(TestServer(create_app(hm, tmp_path, ingress_only=False))) as client:
+        ws = await client.ws_connect("/api/ws", headers=USER)
+        await ws.send_json({"type": "hello", "browserLanguage": "nl"})
+        await ws.send_json({"type": "talk", "text": "Waar zet ik je stem uit?"})
+        offered = await _next(ws, "say")
+        assert offered["offer"]
+        lamp = await _answer(ws, ha, "Doe het licht in de keuken aan", spoken=False)
+        assert lamp["offer"] == offered["offer"] and not lamp.get("ask")
+        await ws.send_json({"type": "talk", "text": "Ja"})
+        opened = await _next(ws, "open")
+        assert opened["section"] == offered["offer"]["section"]
+        await ws.close()
+        await _reading(hm)
+        ws, said = await _tap(client, mic=False)
+        refused = await _answer(ws, ha, "Zet het licht in de keuken op Autonoom", spoken=False)
+        assert refused["ask"]["actions"] == said["ask"]["actions"], refused
+        await ws.close()
+    await hm.stop()

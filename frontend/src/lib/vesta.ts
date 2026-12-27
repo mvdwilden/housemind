@@ -33,6 +33,7 @@ export interface VestaWindow {
   choices: VestaChoice[] | null; // her choices after a tap without an AI, or the AI's own (E10.18)
   area: string | null; // the room it is about: her window shows it; null: the house (E10.56)
   undo: number[] | null; // what happened after your yes, for Ongedaan maken (E10.56)
+  live: boolean; // you talk freely with her: the microphone stays open (E10.52)
 }
 
 /** One of her choices: after a tap without an AI ("tap"), or the AI asking back ("ai"). */
@@ -73,7 +74,7 @@ export interface VestaAsk {
 
 export const CLOSED: VestaWindow = {
   open: false, phase: "idle", turns: [], level: 0, listenStart: 0, noMic: false, micHelp: null, confirm: null, typed: false, ask: null, offer: null, choices: null,
-  area: null, undo: null,
+  area: null, undo: null, live: false,
 };
 export const CLOSE_MS = 15000; // the window closes this long after her last word (E10.30)
 export const TYPED_CLOSE_MS = 60000; // after a typed answer: time to read and type again
@@ -160,6 +161,12 @@ const SIGN_OF: Record<string, string> = {
 export function signOf(action: string, softer = ""): string {
   if (action === "softer") return softer === "softer_light" ? SIGNS.softer : SIGNS.half; // dim it, or half
   return SIGNS[action.startsWith("later_") ? "later" : (SIGN_OF[action] ?? "yes")];
+}
+
+/** What the window shows in a flowing conversation (E10.52): she talks, she looks something up, or
+ * it is your turn. */
+export function livePhase(speaking: boolean, thinking: boolean): VestaPhase {
+  return speaking ? "speaking" : thinking ? "thinking" : "listening";
 }
 
 /** What Vesta does now, in words next to her name (E10.4): ``ui.vesta.now.<word>``. */

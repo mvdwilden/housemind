@@ -175,7 +175,13 @@
             {/each}
           </div>
         {/if}
-        {#if listening}
+        {#if vesta.live}
+          <!-- You talk freely with her (E10.52): no seconds that run down, one way to stop, and
+               where your voice goes as long as it lasts (E15.12). -->
+          <p class="hint">{t("ui.vesta.live")}</p>
+          <div class="ends"><button onclick={oncancel}>{t("ui.vesta.hang_up")}</button></div>
+          <p class="hint google">{t("ui.vesta.live_google")}</p>
+        {:else if listening}
           <div class="time" role="progressbar" aria-valuemin="0" aria-valuemax={listenMs / 1000} aria-valuenow={seconds} aria-label={t("ui.vesta.seconds", { n: seconds })}>
             <span style:transform="scaleX({left})"></span>
           </div>
@@ -363,6 +369,7 @@
   .turns strong { display: block; font-size: calc(12px * var(--text-scale)); color: var(--muted); font-style: normal; }
   .hint { margin: 0; color: var(--muted); font-size: calc(14px * var(--text-scale)); }
   .her .hint { color: var(--text); }
+  .her .google { color: var(--muted); font-size: calc(13px * var(--text-scale)); }
   .mic { padding: 14px 16px; border-radius: 16px; background: var(--raised); display: flex; flex-direction: column; gap: 6px; }
   .mic p { margin: 0; font-size: calc(15px * var(--text-scale)); line-height: 1.45; }
   .mic .micTitle { font-weight: 600; font-size: calc(16px * var(--text-scale)); }

@@ -399,7 +399,7 @@ class IntegrationLink:
         talking = self._assist_talks.setdefault(key, Conversation())
         hers = talking.current(now)
         if hers is not None:
-            mine = await self._assist_answer(talking, hers, text, lang, user_id)
+            mine = await self._assist_answer(key, talking, hers, text, lang, user_id, channel, here)
             if mine is not None:
                 return mine
         # A short answer to her question – also on a shared speaker, where "no" always counts
@@ -431,12 +431,21 @@ class IntegrationLink:
         result = await self.talk(
             text, lang, level, user_id, channel=channel, conversation=talking, here=here
         )
+        if (asks := await self._assist_asks(key, result, lang, user_id, level)) is not None:
+            talking.said("vesta", asks["text"], now)
+            return asks
+        follow = await self._assist_follow(talking, result, lang, user_id)
+        return follow or {"text": result["text"], "continue": False}
+
+    async def _assist_asks(
+        self, key: str, result: dict[str, Any], lang: str, user_id: str | None, level: int
+    ) -> dict[str, Any] | None:
+        """An answer that waits for a yes itself: a big command, a step, a house rule. What is
+        said next is the yes or no to it."""
+        t, now = self.languages.text, self.clock.now()
         if isinstance(result.get("confirm_do"), str):
             self._assist_pending[key] = (now, {"kind": "do", "token": result["confirm_do"]}, lang)
             return {"text": result["text"], "continue": True}
-        follow = await self._assist_follow(talking, result, lang, user_id)
-        if follow is not None:
-            return follow
         wish = result.get("confirm_step")
         if wish is not None:
             users = {u.id: u for u in await self.ha.users()} if user_id else {}
@@ -454,7 +463,7 @@ class IntegrationLink:
                 return {"text": t(lang, refused), "continue": False}
             self._assist_pending[key] = (now, result["confirm_rule"], lang)
             return {"text": result["text"], "continue": True}
-        return {"text": result["text"], "continue": False}
+        return None
 
     def _assist_choices(self, asked: Asked, lang: str) -> dict[str, str]:
         t = self.languages.text
@@ -476,7 +485,15 @@ class IntegrationLink:
         return self._hm.vesta_fact(lang, "ask_choices", user_id, choices=joined)
 
     async def _assist_answer(
-        self, talking: Conversation, asked: Asked, text: str, lang: str, user_id: str | None
+        self,
+        key: str,
+        talking: Conversation,
+        asked: Asked,
+        text: str,
+        lang: str,
+        user_id: str | None,
+        channel: str,
+        here: str | None,
     ) -> dict[str, Any] | None:
         """An answer to the question she asked in this Assist conversation (E10.18, B-234):
         one of her choices, said; else what she knows for sure, with her question still open;
@@ -511,7 +528,16 @@ class IntegrationLink:
             return {"text": reply, "continue": False}
         row = await self.db.fetchone("SELECT level FROM people WHERE user_id = ?", (user_id,))
         level = int(row["level"]) if row else 2
-        sure = await hm.talk_sure(text, lang, level, user_id, channel="assist")
+        sure = await hm.talk_sure(
+            text, lang, level, user_id, channel=channel, here=here, conversation=talking
+        )
+        if (
+            sure is not None
+            and (asks := await self._assist_asks(key, sure, lang, user_id, level)) is not None
+        ):
+            if asks["continue"]:
+                talking.answered()  # this is her question now
+            return asks
         if sure is not None:
             talking.said("vesta", sure["text"], now)
             return {"text": sure["text"], "continue": True}  # her question stays open

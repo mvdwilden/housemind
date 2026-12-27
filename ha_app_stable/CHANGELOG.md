@@ -13,6 +13,17 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.6.6 – 27-12-2026
+
+You can now talk freely with Vesta: the microphone stays open, she answers almost at once, and you may interrupt her.
+
+- This works when Vesta has a voice from Google Gemini, on a screen with a microphone and on the wall tablet, where she speaks aloud. Tap her once and just talk.
+- First HouseMind asks an administrator for a separate yes, because in such a conversation your voice goes to Google too. Without a yes, talking stays as it was.
+- The conversation stops by itself when you say nothing for a moment. You can also say ‘that's it’, type, or tap ‘Stop the conversation’.
+- HouseMind understands and decides, as always. Google only passes on your words and says the answer. If HouseMind is not sure what you said, it does nothing and Vesta asks again.
+- Everyone can switch it off for themselves in My preferences › Talk freely. A question costs about half a cent and counts in the monthly amount for the voice.
+- Also repaired: when a question of Vesta was still open and you gave a big command, such as ‘switch off the lights everywhere’, your ‘yes’ did not work. Now that command has its own Yes and No, also through a voice device.
+
 ## 0.6.5 – 27-12-2026
 
 Vesta only does what you name, and only says that something is on when it really is.

@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 
+from housemind.ai.voice import VoiceConfig
+from housemind.parts import own_voice
 from housemind.runtime import HouseMind
 from tests.test_gemini_voice import KEY, FakeTalker
 from tests.test_ui_one_save import HOUSE, _open, _page, _save, served  # noqa: F401
@@ -48,7 +50,7 @@ async def test_a_key_one_yes_and_a_voice_to_hear(
         part = sheet.locator('[data-section="gemini"]')
         await playwright.expect(part.locator("input[type=password]")).to_have_count(0)
         await shot("uit")
-        await part.get_by_role("checkbox").click()
+        await part.get_by_label("Vesta spreekt met een stem van Google Gemini").click()
         await part.get_by_label("Sleutel van Google").fill("mijn wachtwoord")
         await part.get_by_label("Bedrag per maand voor de stem").fill("12")
         await _save(sheet).click()
@@ -60,6 +62,8 @@ async def test_a_key_one_yes_and_a_voice_to_hear(
         agree = part.get_by_role("button", name="Ik ga akkoord")
         await playwright.expect(agree).to_be_visible()
         await playwright.expect(part).to_contain_text("Mag wat Vesta hardop zegt naar Google")
+        # Talking freely comes along, with what goes to Google then (E10.52): one yes for both.
+        await playwright.expect(part).to_contain_text("ook jullie stem naar Google?")
         await shot("ja")
         assert google.keys == [] and not hm.gemini.on
         await agree.click()
@@ -78,6 +82,7 @@ async def test_a_key_one_yes_and_a_voice_to_hear(
         await _save(sheet).click()
         await playwright.expect(sheet.locator(".head")).to_contain_text("Bewaard.")
         assert hm.gemini.config.voice == "nl-nl-assistant-10" and hm.gemini.on
+        assert hm.gemini.talks
         assert hm.gemini.config.monthly_budget == 12
         await shot("aan")
         assert KEY not in await page.content()
@@ -88,4 +93,37 @@ async def test_a_key_one_yes_and_a_voice_to_hear(
             "data-status", "no_key"
         )
         assert not hm.gemini.on and not hm.gemini.keys.has("ai:gemini")
+        await browser.close()
+
+
+async def test_talking_freely_has_a_yes_of_its_own(
+    served: tuple[Served, HouseMind],  # noqa: F811
+) -> None:
+    """A house that reads aloud with this voice already: the tick is off. Ticked and kept, only
+    the question about your own voice shows; until the yes nothing but her words goes out."""
+    server, hm = served
+    hm.gemini.make = FakeTalker()
+    await hm.gemini.configure(VoiceConfig(enabled=True), KEY)
+    await own_voice.turned_on(hm, None)
+    async with playwright.async_playwright() as p:
+        browser = await p.chromium.launch()
+        page = await _page(browser, server, 1280)
+        sheet = await _open(page, HOUSE, "Vesta")
+        part = sheet.locator('[data-section="gemini"]')
+        tick = part.get_by_label("Ook een vloeiend gesprek: je praat vrij met Vesta")
+        await playwright.expect(tick).not_to_be_checked()
+        await tick.click()
+        await _save(sheet).click()
+        agree = part.get_by_role("button", name="Ik ga akkoord")
+        await playwright.expect(agree).to_be_visible()
+        await playwright.expect(part).to_contain_text("ook jullie stem naar Google?")
+        await playwright.expect(part).not_to_contain_text("Mag wat Vesta hardop zegt naar Google")
+        assert hm.gemini.on and not hm.gemini.talks
+        await agree.click()
+        await playwright.expect(agree).to_have_count(0)
+        assert hm.gemini.talks
+        await tick.click()
+        await _save(sheet).click()
+        await playwright.expect(sheet.locator(".head")).to_contain_text("Bewaard.")
+        assert hm.gemini.on and not hm.gemini.talks
         await browser.close()

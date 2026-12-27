@@ -296,6 +296,7 @@ export interface Prefs {
   quietUntil: string;
   briefing: Record<"weather" | "agenda" | "energy", boolean>;
   bedtimeCheck: boolean;
+  fluent?: boolean; // talking freely with Vesta, over Google's line (E10.52)
   reportDay: number;
   spokenPerDay: number;
   address: "je" | "u";
@@ -435,7 +436,7 @@ export interface MindItem extends IconLook {
 export interface Snapshot {
   orb: string;
   secured?: boolean; // the alarm is on (E10.3)
-  vesta?: { name: string; formal: boolean };
+  vesta?: { name: string; formal: boolean; talks?: boolean }; // talks: freely (E10.52)
   themes?: SchemeView[]; // the colour schemes that passed the check (E11.23, E11.24)
   manual?: { available: boolean; links: Record<string, string> }; // the manual in the app (E18.8)
   line: string;
@@ -818,6 +819,8 @@ export interface HouseSettings {
     maxBudget: number;
     hasKey: boolean;
     consent: boolean;
+    talk?: boolean; // a flowing conversation too (E10.52)
+    talkConsent?: boolean; // … with a yes of its own (E15.12)
     status: string; // why she speaks as she does now
     spent: number;
     budget: number;

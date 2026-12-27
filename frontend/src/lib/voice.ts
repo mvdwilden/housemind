@@ -79,9 +79,29 @@ export function unlockVoice(): void {
   }
 }
 
+let talk: AudioContext | null = null;
+let live: (() => number) | null = null; // how loud she is in a conversation (E10.52)
+
+/** Where her voice in a conversation plays (E10.52). Called inside the tap that begins it: only
+ * then a browser lets it sound. Null where that is not possible. */
+export function talkContext(): AudioContext | null {
+  try {
+    talk ??= new AudioContext();
+    talk.resume().catch(() => undefined);
+    return talk;
+  } catch {
+    return null;
+  }
+}
+
+export function liveVoice(level: (() => number) | null): void {
+  live = level;
+}
+
 /** How loud her voice is now, 0 – 1, for the Orb to move with. Measured when the sound
  * comes through the analyser; otherwise a calm, voice-like wave while she speaks. */
 export function voiceLevel(at: number): number {
+  if (live) return live();
   if (!talking) return 0;
   if (current !== null && current === routed && analyser && samples) {
     analyser.getByteTimeDomainData(samples);
@@ -152,6 +172,12 @@ export function playVoice(
   element.play().catch(done);
 }
 
+/** Stop the line she is saying now. */
+export function hushVoice(): void {
+  player?.pause();
+  routed?.pause();
+}
+
 /** Whether her voice is on for this device. */
 export function aloud(): boolean {
   return allowed();
@@ -161,8 +187,5 @@ export function aloud(): boolean {
  * stops what she is saying now. The same setting as in My preferences. */
 export function setAloud(on: boolean): void {
   setVoiceWanted(store(), on);
-  if (!on) {
-    player?.pause();
-    routed?.pause();
-  }
+  if (!on) hushVoice();
 }

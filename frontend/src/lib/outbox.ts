@@ -6,7 +6,7 @@
  * is about comes again by itself after connecting. */
 const OWN = new Set([
   "hello", "get", "mic", "listen_start", "listen_end", "listen_cancel", "vesta_read", "vesta_closed",
-  "offer_closed", "ask_shown", "ask_closed",
+  "offer_closed", "ask_shown", "ask_closed", "live_start", "live_end", "live_quiet", "live_hush",
 ]);
 const OWN_CHOICES = new Set(["tour", "seen_version", "brain_tab", "tidy_tab"]); // which tab was open
 const HOLDING = new Set(["hold", "release"]); // a window that opens or closes (E5.17)

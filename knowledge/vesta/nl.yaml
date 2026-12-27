@@ -432,6 +432,20 @@ other:
     - "Ter informatie: {text}"
     - "Dit is goed om te weten: {text}"
 
+goodbye:
+  je:
+    - "Graag gedaan, tot straks."
+    - "Goed, je weet me te vinden."
+    - "Prima, tik gerust weer als je iets wilt."
+    - "Is goed, tot later."
+    - "Graag gedaan, ik ben er als je me nodig hebt."
+  u:
+    - "Graag gedaan, tot straks."
+    - "Goed, u weet me te vinden."
+    - "Prima, tikt u gerust weer als u iets wilt."
+    - "Is goed, tot later."
+    - "Graag gedaan, ik ben er als u me nodig hebt."
+
 not_heard:
   je:
     - "Dat verstond ik niet goed, wil je het nog eens zeggen?"
