@@ -37,6 +37,7 @@ from housemind.brain.notify import (
     in_quiet,
 )
 from housemind.brain.proposals import Proposal, Proposals
+from housemind.brain.softer import softer
 from housemind.brain.speech import ASKED, Speech, tts_engine
 from housemind.brain.voice import EMERGENCY as EMERGENCY_WEIGHT
 from housemind.brain.voice import (
@@ -67,6 +68,7 @@ from housemind.world.world import World, WorldState
 
 if TYPE_CHECKING:
     from housemind.brain.household import Household
+    from housemind.brain.levels import LightLevels
     from housemind.runtime import Status, VestaOut
 
 _LOGGER = logging.getLogger(__name__)
@@ -175,6 +177,7 @@ class VestaPart(Part):
         household: Household | None
         ha: HomeAssistant
         languages: Languages
+        light_levels: LightLevels
         model: HouseModel
         names: Names
 
@@ -754,12 +757,8 @@ class VestaPart(Part):
                     # Within the person's question budget; shown counts (E10.28, E10.31).
                     if not self.router.may_ask(person, topic, local, count=not every):
                         continue
-                rule = bool(proposal.skill and proposal.area_id)
-                ask.update(
-                    kind="proposal",
-                    proposal=proposal.id,
-                    actions=["do", "not_now", *(["from_now", "never"] if rule else [])],
-                )
+                answers = self._proposal_answers(proposal)[0]
+                ask.update(kind="proposal", proposal=proposal.id, actions=answers)
                 decisions.append(ask)
             elif topic.startswith(("automation:", "restore:")):
                 if admin:
@@ -861,8 +860,52 @@ class VestaPart(Part):
         proposal = await self.proposals.get(proposal_id)
         if proposal is None or proposal.status != "open":
             return None
+        return [*self._proposal_answers(proposal)[0], "why"]
+
+    def _proposal_answers(self, proposal: Proposal) -> tuple[list[str], str]:
+        """The answers to a question of hers, and the word of the milder one: dimmed or half,
+        only where the device can (E10.56, B-617)."""
         rule = bool(proposal.skill and proposal.area_id)
-        return ["do", "not_now", *(["from_now", "never"] if rule else []), "why"]
+        way = softer(proposal, self.model, self.light_levels)
+        later = not proposal.facts.get("planned_for")  # "wake me tomorrow?" is for now
+        return [
+            "do",
+            *(["softer"] if way else []),
+            "not_now",
+            *(["hour"] if later else []),
+            *(["from_now", "never"] if rule else []),
+        ], way.word if way else ""
+
+    async def ask_about(
+        self, proposal_id: int | None, notification_id: int | None
+    ) -> dict[str, Any]:
+        """What her window shows with a question (E10.56): the room it is about, and the word of
+        the milder answer."""
+        proposal = await self.proposals.get(proposal_id) if proposal_id else None
+        if proposal is not None:
+            device = self.model.area_of(proposal.entity_id)
+            area = proposal.area_id or (device.id if device is not None else None)
+            return {"area": area, "softer": self._proposal_answers(proposal)[1]}
+        return {"area": await self._notice_place(notification_id), "softer": ""}
+
+    async def _notice_place(self, notification_id: int | None) -> str | None:
+        """The room of a message, else that of the device it is about."""
+        row = (
+            await self.db.fetchone(
+                "SELECT topic, concerns FROM notifications WHERE id = ?", (notification_id,)
+            )
+            if notification_id
+            else None
+        )
+        if row is None:
+            return None
+        concerns, about = str(row["concerns"] or ""), str(row["topic"]).split(":", 1)[-1]
+        if concerns.startswith("area:"):
+            return concerns[5:]
+        if about in self.model.areas:
+            return about
+        found = self.model.area_of(about) if about in self.model.entities else None
+        return found.id if found is not None else None
 
     async def vesta_why_asked(self, user_id: str | None, language: str, proposal_id: int) -> str:
         """Waarom? under her question (E10.18, B-228): why she asks it and what she saw, then

@@ -23,6 +23,8 @@ export type { Notice };
 const TRY_MS = 10000;
 const LANGUAGE_CHECK_MS = 5000;
 const FOLLOWS = new Set(["logbook", "play", "test"]); // asked again with every picture anyway
+const NO_WORD_MS = 8000; // the server never said whether there is a sound
+const SILENT_MS = 1500; // without her voice: a moment to read, then she listens
 const READ_MS = 2500; // her words after your answer, before her next question (E10.30)
 
 /** The page around HouseMind: Home Assistant itself, when HouseMind is in its Ingress frame. */
@@ -88,6 +90,8 @@ export class Connection {
   online = $state(false);
   waiting = $state(false); // a question or Orb tap is on its way: the Orb thinks (E10.19)
   speaking = $state(false); // Vesta's voice is playing on this device
+  private unasked = false; // she listens after her own question: only an answer to it counts (B-614)
+  private saying = false; // her voice is on its way, or playing: the microphone waits (B-613)
   listening = $state(false); // the microphone is open: Vesta listens (E10.16)
   vesta = $state<VestaWindow>({ ...CLOSED });
   private insecureShown = false;
@@ -221,6 +225,7 @@ export class Connection {
           this.vesta = saidTo(
             this.vesta, message.text as string, heard, confirm, (message.offer as VestaOffer | undefined) ?? null,
             message.more as VestaMore | undefined, message.ai === true, ask, choices,
+            { area: message.area as string | null | undefined, undo: message.undo as number[] | undefined },
           );
           this.closeLater();
           this.askAfter(voice ? 6000 : READ_MS); // a waiting question after her answer (E10.28)
@@ -228,10 +233,12 @@ export class Connection {
           this.notify({ kind: "said", text: message.text as string, confirm, voice, heard, ms: confirm ? null : this.timing.noticeMs });
         }
         if (message.listen === true) {
-          // She asked "Yes?": listen once she has finished speaking, or soon without sound.
+          // She asked something: listen once she has finished speaking (B-613). The server says
+          // right after this whether there is a sound; only if that never comes, by the clock.
           this.listenNext = true;
+          this.unasked = false;
           if (this.listenTimer) clearTimeout(this.listenTimer);
-          this.listenTimer = setTimeout(() => this.startListening(), 2500);
+          this.listenTimer = setTimeout(() => this.startListening(), NO_WORD_MS);
         }
         break;
       }
@@ -262,6 +269,10 @@ export class Connection {
           heard: (message.heard as string | null) ?? null,
         };
         break;
+      case "listen_over":
+        // What she heard was no answer to her question: it stays, and she is quiet (B-614).
+        if (this.vesta.open && this.vesta.phase === "hearing") this.vesta = { ...this.vesta, phase: "idle" };
+        break;
       case "vesta_ask_gone":
         // Answered somewhere else (the notification list, another phone).
         if (this.pendingAsk?.key === message.key) this.pendingAsk = null;
@@ -272,20 +283,27 @@ export class Connection {
         break;
       case "voice":
         if (this.listenTimer) clearTimeout(this.listenTimer);
+        if (this.listening && message.audio) this.cancelListening(); // never both at once (B-613)
+        this.saying = true;
         playVoice(
-          message.audio as string,
+          (message.audio as string | null) ?? null,
           (on) => {
             this.speaking = on;
             if (this.vesta.open && this.vesta.phase !== "listening") {
               this.vesta = { ...this.vesta, phase: on ? "speaking" : "idle" };
               if (!on) this.closeLater();
             }
-            if (!on && this.listenNext) this.listenTimer = setTimeout(() => this.startListening(), 200);
             if (!on) this.askAfter(800); // the next question after she finished speaking
           },
           message.byItself === true,
+          (heard) => {
+            this.saying = false;
+            // Her own question, said aloud here: you can answer it aloud too (B-614). Read only,
+            // the microphone stays shut until you tap on her.
+            if (heard && message.listen === true && this.vesta.ask) this.listenNext = this.unasked = true;
+            if (this.listenNext) this.listenTimer = setTimeout(() => this.startListening(), heard ? 250 : SILENT_MS);
+          },
         );
-        this.listenTimer = setTimeout(() => !this.speaking && this.startListening(), 4000);
         break;
       case "toast":
         this.toast = { id: message.id as number, text: message.text as string, undo: Boolean(message.undo) };
@@ -351,7 +369,7 @@ export class Connection {
       if (insecure) this.insecureShown = true;
       const micHelp = first ? { problem: "insecure" as MicProblem, browser: detectBrowser(navigator.userAgent) } : null;
       this.atField = false;
-      this.vesta = { ...this.vesta, open: true, phase: "thinking", turns: [], micHelp, noMic: insecure, confirm: null, typed: false };
+      this.vesta = { ...this.vesta, open: true, phase: "thinking", turns: [], micHelp, noMic: insecure, confirm: null, typed: false, area: null, undo: null };
     }
     if (message.type === "talk") {
       if (this.listening || this.listenNext) this.cancelListening(); // typing instead of talking
@@ -370,7 +388,7 @@ export class Connection {
   }
 
   private async startListening(): Promise<void> {
-    if (!this.listenNext || this.listening || this.speaking) return;
+    if (!this.listenNext || this.listening || this.speaking || this.saying) return;
     this.listenNext = false;
     if (this.listenTimer) clearTimeout(this.listenTimer);
     if (this.closeTimer) clearTimeout(this.closeTimer);
@@ -395,7 +413,8 @@ export class Connection {
       return; // the window stays open until it is closed: there is something to read
     }
     this.listening = true;
-    this.send({ type: "listen_start" });
+    this.send({ type: "listen_start", ...(this.unasked ? { asked: true } : {}) });
+    this.unasked = false;
     if (this.vesta.open) this.vesta = { ...this.vesta, phase: "listening", listenStart: performance.now(), level: 0 };
     const heard = await this.current.done;
     this.current = null;
@@ -420,7 +439,7 @@ export class Connection {
     }
     if (this.vesta.phase === "thinking" || this.vesta.phase === "hearing") return;
     unlockVoice();
-    this.atField = false;
+    this.atField = this.unasked = false;
     this.vesta = { ...this.vesta, typed: false };
     this.listenNext = true;
     void this.startListening();
@@ -590,6 +609,15 @@ export class Connection {
     this.vesta = { ...this.vesta, ask: null, phase: "thinking", turns: [...this.vesta.turns, { who: "you", text: word }] };
     if (ask.kind === "proposal") this.send({ type: "answer", proposal: ask.proposal, answer: action, via: "vesta" });
     else this.send({ type: "notification", id: ask.notification, action, via: "vesta" });
+  }
+
+  /** Ongedaan maken under her words (E10.56): all of that answer is put back. */
+  undoAnswer(word: string): void {
+    const ids = this.vesta.undo;
+    if (!ids) return;
+    this.cancelListening();
+    this.vesta = { ...this.vesta, undo: null, phase: "thinking", turns: [...this.vesta.turns, { who: "you", text: word }] };
+    this.send({ type: "undo", ids });
   }
 
   /** In the typing field of her window (E10.15): she stops listening – typing instead of

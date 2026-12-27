@@ -259,12 +259,12 @@ async def test_vestas_buttons_stay_in_her_window_on_a_phone(
         await page.locator("button.orb").first.click()
         await page.wait_for_selector(".window[role=dialog]")
         stop = page.locator(
-            ".window .buttons button", has_text=hm.languages.text("nl", "ui.vesta.stop")
+            ".window .ends button", has_text=hm.languages.text("nl", "ui.vesta.stop")
         )
         await stop.wait_for(timeout=5000)
         out = await page.evaluate(
             """() => { const w = document.querySelector('.window').getBoundingClientRect();
-            return [...document.querySelectorAll('.window .buttons button')]
+            return [...document.querySelectorAll('.window .ends button, .window .type, .window .talk')]
               .map(b => b.getBoundingClientRect())
               .filter(r => r.left < w.left - 0.5 || r.right > w.right + 0.5).length; }"""
         )

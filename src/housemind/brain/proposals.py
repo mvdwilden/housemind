@@ -43,6 +43,9 @@ class Answer(StrEnum):
     # E4.9: from now on HouseMind does it itself; and someone did it by hand, the question open.
     FROM_NOW = "from_now"
     BY_HAND = "by_hand"
+    # E10.56: the milder way (dim, half), and the question again in an hour – that is no answer.
+    SOFTER = "softer"
+    HOUR = "hour"
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,6 +191,16 @@ class Proposals:
             (proposal.skill, proposal.area_id, proposal.id),
         )
         return [self._from_row(r) for r in rows]
+
+    async def put_off(self, proposal_id: int, until: datetime) -> bool:
+        """Asked again at ``until`` (E10.56): it stays open that long and then as long as any."""
+        ends = (until + PROPOSAL_LIFETIME).astimezone(UTC).isoformat()
+        return bool(
+            await self.db.execute(
+                "UPDATE proposals SET until = ? WHERE id = ? AND status = 'open'",
+                (ends, proposal_id),
+            )
+        )
 
     async def expire(self, proposal_id: int) -> None:
         """No answer needed any more: its part went off (E4.3)."""

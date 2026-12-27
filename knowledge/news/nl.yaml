@@ -1,5 +1,14 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.6.3":
+  one: "Vesta heeft een nieuw venster: je ziet de kamer waar het over gaat, met meer knoppen. En ze luistert nu echt na haar vraag."
+  list:
+    - "Links staat Vesta, rechts de kamer zoals die nu is, met haar vraag en de knoppen eronder. Na je antwoord zie je daar wat er verandert. Op een telefoon staat alles onder elkaar."
+    - "Er zijn twee antwoorden bij: ‘Over een uur’ vraagt het later nog eens, en ‘Dimmen’ of ‘Half dicht’ is iets ertussenin, als het apparaat het kan."
+    - "Deed HouseMind iets na je ja? Dan staat ‘Ongedaan maken’ meteen onder haar antwoord."
+    - "Stelt Vesta hardop een vraag, dan luistert ze zodra ze is uitgepraat. Eerst ging de microfoon soms te vroeg open, en luisterde ze naar zichzelf. Na een gewoon antwoord luistert ze niet, zoals eerst."
+    - "De knop ‘Luister’ bij de stemmen van Google geeft weer geluid."
+    - "Op een wandtablet hapert haar venster minder: de waas erachter is weg, en haar stem begint pas als er genoeg geluid klaarstaat."
 "0.6.2":
   one: "HouseMind houdt je huis koel: gordijnen dicht tegen de zon, en een zonnescherm dat bij wind en regen altijd ingaat."
   list:

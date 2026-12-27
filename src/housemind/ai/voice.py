@@ -60,6 +60,7 @@ PRICES: dict[str, tuple[tuple[date, float], ...]] = {
 BUDGET = 10.0  # a month, about ten dollars (E12.22)
 WARN_AT = 0.8
 START_S = 2.5  # the first sound within this, else her ordinary voice says it
+FILL_S = 0.5  # … and then at most this long until a second of it is ready (B-615)
 STALL_S = 5.0  # it had started, and nothing came any more
 WHOLE_S = 60.0  # a sentence that takes longer than this is given up
 LONGEST = 1500  # characters
@@ -373,6 +374,18 @@ class Take:
         if not await self._next(0, within):
             raise VoiceUnavailable("refused")  # it said nothing at all
 
+    async def filled(self, enough: int, within: float) -> None:
+        """A little ahead before it begins, so a slow stretch is not heard as a stutter (B-615).
+        A sentence that is whole already, or not ready in time, begins with what there is. One
+        that broke off before anybody heard it is no sentence: the ordinary voice says it."""
+        until = time.monotonic() + within
+        while not self.done and self.size < enough and (left := until - time.monotonic()) > 0:
+            self._more.clear()
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(self._more.wait(), left)
+        if self.done and self.reason is not None:
+            raise VoiceUnavailable(self.reason)
+
     @property
     def length(self) -> int | None:
         """How many bytes, once all of it is there."""
@@ -635,6 +648,7 @@ class GeminiVoice:
         self._takes.move_to_end(name)
         self._trim()
         await take.started(START_S)
+        await take.filled(SECOND, FILL_S)
         return take
 
     async def sample(self, text: str, voice: str) -> bytes:

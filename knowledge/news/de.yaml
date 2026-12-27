@@ -1,5 +1,14 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.6.3":
+  one: "Vesta hat ein neues Fenster: Du siehst den Raum, um den es geht, mit mehr Schaltflächen. Und sie hört nach ihrer Frage jetzt wirklich zu."
+  list:
+    - "Links ist Vesta, rechts der Raum, so wie er jetzt ist, mit ihrer Frage und den Schaltflächen darunter. Nach deiner Antwort siehst du dort, was sich ändert. Auf dem Telefon steht alles untereinander."
+    - "Es gibt zwei Antworten mehr: ‚In einer Stunde‘ fragt später noch einmal, und ‚Dimmen‘ oder ‚Halb zu‘ ist etwas dazwischen, wenn das Gerät es kann."
+    - "Hat HouseMind nach deinem Ja etwas getan? Dann steht ‚Rückgängig‘ direkt unter ihrer Antwort."
+    - "Fragt Vesta etwas laut, hört sie zu, sobald sie fertig gesprochen hat. Vorher ging das Mikrofon manchmal zu früh an, und sie hörte sich selbst zu. Nach einer normalen Antwort hört sie nicht zu, wie bisher."
+    - "Die Schaltfläche ‚Anhören‘ bei den Stimmen von Google gibt wieder Ton."
+    - "Auf einem Wandtablet stockt ihr Fenster weniger: Der Schleier dahinter ist weg, und ihre Stimme beginnt erst, wenn genug Ton bereitsteht."
 "0.6.2":
   one: "HouseMind hält dein Zuhause kühl: Vorhänge zu gegen die Sonne, und eine Markise, die bei Wind und Regen immer einfährt."
   list:

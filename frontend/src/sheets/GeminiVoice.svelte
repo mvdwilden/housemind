@@ -4,6 +4,7 @@
   // of an example; only after it the key is used, and a voice can be chosen and heard.
   import { askSample, type GeminiConfig, geminiConfig } from "../lib/gemini";
   import { money } from "../lib/numbers";
+  import { SILENT } from "../lib/voice";
   import type { HouseSettings } from "../lib/types";
   import type { T } from "../lib/ui";
   import { untrack } from "svelte";
@@ -34,6 +35,11 @@
     const voice = form.voice || voices[0]?.id;
     if (!voice || busy) return;
     [busy, error] = [true, ""];
+    if (sound) {
+      // Inside the tap itself, so an iPhone lets the sample play when it arrives.
+      sound.src = SILENT;
+      sound.play().catch(() => undefined);
+    }
     const answer = await askSample(voice);
     busy = false;
     if (typeof answer === "string") {
@@ -44,7 +50,9 @@
     playing = URL.createObjectURL(answer);
     if (sound) {
       sound.src = playing;
-      await sound.play().catch(() => undefined);
+      await sound.play().catch((why: unknown) => {
+        if ((why as Error)?.name !== "AbortError") error = "silent"; // it came, and cannot be heard here
+      });
     }
   }
   $effect(() => () => URL.revokeObjectURL(playing));

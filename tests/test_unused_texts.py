@@ -33,7 +33,8 @@ days.said.* days.words.* device_kinds.* emergency.* energy.step.*_* energy.tip.*
 energy.ui.after.{boiler,heat_pump,appliance,export} energy.why.* energy_words.* explain.days.*
 explain.known.* explain.when.* gate.reason.* help.*.* house_outdoors.* later.how.*
 later.moment.* later.unknown.* levels.* living_house.sun.* mind.saw.mode_* mind.short.*
-naming.group.* notify.ai_budget_* notify.alarm.arm_* notify.alarm.self_* notify.answer.{always}
+naming.group.* notify.ai_budget_* notify.alarm.arm_* notify.alarm.self_*
+notify.answer.{always,hour,softer_light,softer_close,softer_open}
 notify.automation_* notify.camera.line.* notify.camera.mute.{person,vehicle,doorbell}
 notify.camera.{person,vehicle,doorbell,package,glass,baby,bark,car_alarm,horn,siren}
 notify.care.* notify.energy_rest.* notify.house.*

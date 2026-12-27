@@ -47,6 +47,8 @@ class Asked:
     proposal: int | None = None
     notification: int | None = None
     token: str | None = None  # a house rule or step that waits for yes or no
+    area: str | None = None  # the room it is about: her window shows it (E10.56)
+    softer: str = ""  # the word of the milder answer: softer_light, softer_close, softer_open
 
 
 @dataclass(slots=True)

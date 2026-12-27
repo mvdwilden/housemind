@@ -6,7 +6,7 @@ import { canListen } from "./listen";
 
 const KEY = "housemind.voice";
 // A very short silent sound, played during the first tap so later lines may play.
-const SILENT =
+export const SILENT =
   "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
 
 let player: HTMLAudioElement | null = null;
@@ -18,6 +18,9 @@ let analyser: AnalyserNode | null = null;
 let samples: Uint8Array<ArrayBuffer> | null = null;
 let current: HTMLAudioElement | null = null;
 let talking = false;
+let finished: (() => void) | null = null; // ends the line she is saying now
+const BEGIN_MS = 12000; // no sound within this: she is not going to speak
+const HALFWAY_MS = 6000; // it stopped halfway this long: the rest does not come
 
 /** Whether someone switched Vesta's voice on for this device (her words always show as
  * text). Off until someone chose it (E10.49). */
@@ -105,26 +108,48 @@ function sameOrigin(url: string): boolean {
 }
 
 /** Play one line; ``speaking`` follows it, for the Orb. Without a tap first, or with the voice
- * off on this device, nothing plays – the words are on the screen anyway. */
-export function playVoice(url: string, speaking: (on: boolean) => void, byItself = false): void {
-  if (!player || !allowed()) return;
+ * off on this device, nothing plays – the words are on the screen anyway. ``over`` comes exactly
+ * once, when she is done: whether she could be heard. Only then may the microphone open
+ * (B-613): her voice may take seconds to begin, and she must not listen to herself. */
+export function playVoice(
+  url: string | null, speaking: (on: boolean) => void, byItself = false, over: (heard: boolean) => void = () => undefined,
+): void {
   // By herself she only speaks on a phone where HouseMind is open and in view (E10.10).
-  if (byItself && typeof document !== "undefined" && document.visibilityState !== "visible") return;
+  const away = byItself && typeof document !== "undefined" && document.visibilityState !== "visible";
+  if (!url || !player || !allowed() || away) return over(false);
+  finished?.(); // a line she was still saying ends here
   const element = routed && sameOrigin(url) ? routed : player;
+  let heard = false;
+  let silence: ReturnType<typeof setTimeout> | undefined;
+  const done = () => {
+    if (finished !== done) return;
+    finished = null;
+    clearTimeout(silence);
+    talking = false;
+    speaking(false);
+    over(heard);
+  };
+  // No sound at all, or it stopped halfway and nothing came any more: she is done.
+  const waitFor = (ms: number) => {
+    clearTimeout(silence);
+    silence = setTimeout(() => {
+      element.pause();
+      done();
+    }, ms);
+  };
+  finished = done;
   current = element;
   element.onplaying = () => {
-    talking = true;
+    if (finished !== done) return;
+    clearTimeout(silence);
+    heard = talking = true;
     speaking(true);
   };
-  element.onended = element.onerror = element.onpause = () => {
-    talking = false;
-    speaking(false);
-  };
+  element.onwaiting = () => finished === done && heard && waitFor(HALFWAY_MS);
+  element.onended = element.onerror = element.onpause = done;
   element.src = url;
-  element.play().catch(() => {
-    talking = false;
-    speaking(false);
-  });
+  waitFor(BEGIN_MS);
+  element.play().catch(done);
 }
 
 /** Whether her voice is on for this device. */

@@ -65,9 +65,11 @@ logging.getLogger("aiohttp.access").addFilter(_QuietBridge())
 
 INGRESS_PROXY_IP = "172.30.32.2"
 LOCAL_USER = "local-user"
+ANSWER_ALOUD = ("proposal", "task", "unusual")  # her own questions she listens after by herself
+QUESTIONS = ("confirm", "ask", "choices", "offer")  # what makes her words a question
 CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-    "font-src 'self'; img-src 'self' data:; media-src 'self' data:; connect-src 'self'; "
+    "font-src 'self'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; "
     "frame-ancestors 'self'; base-uri 'self'; form-action 'none'"
 )
 
@@ -220,6 +222,7 @@ class Session:
         self.tablet: str | None = None  # this screen is a wall tablet in that area (E11.6)
         self.mic = False  # this screen may listen (a microphone, a safe connection: B-83)
         self.listening = False
+        self.only_answer = False  # she listens after her own question (B-614)
         self.audio = bytearray()  # what was said, only until HA heard it – never kept
         self.talking = Conversation()  # her open question and the last sentences (E10.18)
         self.heard_now: str | None = None  # what was just said aloud, for her reply
@@ -366,7 +369,13 @@ class Session:
         if follow:
             text = f"{self.hm.vesta_says(self.lang, 'next_question', self.user_id)} {text}"
         actions = [*ask["actions"], *(["why"] if ask["kind"] == "proposal" else [])]
-        self.ask = {**ask, "text": text, "actions": actions}  # Waarom? as a button (E10.18)
+        about = await self.hm.ask_about(ask.get("proposal"), ask.get("notification"))
+        self.ask = {
+            **ask,
+            **about,
+            "text": text,
+            "actions": actions,
+        }  # Waarom? as a button (E10.18)
         await self.send(
             {
                 "type": "vesta_ask",
@@ -391,6 +400,8 @@ class Session:
             str(ask["text"]),
             proposal=ask.get("proposal"),
             notification=ask.get("notification"),
+            area=ask.get("area"),
+            softer=str(ask.get("softer") or ""),
         )
 
     def _ask_message(self, asked: Asked) -> dict[str, Any]:
@@ -400,6 +411,9 @@ class Session:
             "kind": asked.kind,
             "text": asked.text,
             "actions": list(asked.actions),
+            "words": {"softer": self._labels(asked)["softer"]} if asked.softer else {},
+            "softer": asked.softer,
+            "area": asked.area,
             "proposal": asked.proposal,
             "notification": asked.notification or 0,
         }
@@ -428,6 +442,8 @@ class Session:
                 key = "ui.vesta.why_ask"
             elif action.startswith("later_"):
                 key = f"ui.notice.later.{action[6:]}"  # how long, as on the card (E10.40)
+            elif action == "softer":
+                key = f"notify.answer.{asked.softer}"  # Dimmen, Half dicht, Half open (E10.56)
             elif asked.kind == "proposal":
                 key = f"notify.answer.{action}"
             elif asked.kind == "task":
@@ -452,14 +468,30 @@ class Session:
         ]
 
     def _keep(self, asked: Asked) -> dict[str, Any]:
-        """Her buttons stay while her question is open (B-228): what goes along with a say."""
+        """Her buttons stay while her question is open (B-228): what goes along with a say.
+        ``kept``: these words are an answer, not that question again (B-614)."""
         if asked.kind == "confirm":
-            return {"confirm": asked.token}
+            return {"confirm": asked.token, "kept": True}
         if asked.kind == "offer" and self.pending_open is not None:
-            return {"offer": self.pending_open}
+            return {"offer": self.pending_open, "kept": True}
         if asked.kind in ("choices", "ai_choice"):
-            return {"choices": self._choices(asked)}
-        return {"ask": self._ask_message(asked)}
+            return {"choices": self._choices(asked), "kept": True}
+        return {"ask": self._ask_message(asked), "kept": True}
+
+    def _answer_in(self, text: str, asked: Asked) -> tuple[str, bool] | None:
+        """Which of her answers these words are, and whether it was a plain "no"; else None."""
+        yes, no = self._yes_no()
+        found = choice_of(text, asked, self._labels(asked), yes, no)
+        if found is not None:
+            return found
+        if asked.kind == "proposal":
+            # "later", "straks": in an hour (E10.56) – a later moment, so no "no".
+            later = self._notice_word(text, ())
+            soon = later is not None and later[0] == "snooze" and "hour" in asked.actions
+            return ("hour", False) if soon else None
+        if asked.notification:
+            return self._notice_word(text, tuple(asked.actions))  # "negeer maar" (E10.41, B-280)
+        return None
 
     def _yes_no(self) -> tuple[list[str], list[str]]:
         t = self.hm.languages.text
@@ -481,11 +513,7 @@ class Session:
         self.talking.said("you", text, now)
         heard = text if spoken else None
         if asked is not None:
-            yes, no = self._yes_no()
-            found = choice_of(text, asked, self._labels(asked), yes, no)
-            if found is None and asked.notification:
-                # "negeer maar", "later" (E10.41, B-280)
-                found = self._notice_word(text, tuple(asked.actions))
+            found = self._answer_in(text, asked)
             if found is not None:
                 self.missed = 0
                 await self._chosen(asked, found[0], found[1], heard, spoken)
@@ -684,7 +712,9 @@ class Session:
         self.ask["shown"] = True
         self.hm.asked(self.user_id, self.ask["key"])
         self.talking.ask(self._asked_from(self.ask), self.hm.clock.now())
-        await self._voice(str(self.ask["text"]))
+        # What stays that way – the alarm, vacation, an automation, a house rule – waits for a tap
+        # on her: a television must not say yes to it (B-614).
+        await self._voice(str(self.ask["text"]), asks=self.ask["kind"] in ANSWER_ALOUD)
 
     async def on_ask_closed(self, data: dict[str, Any]) -> None:
         """Her window was closed without an answer: it stays under Notifications, and she
@@ -694,15 +724,20 @@ class Session:
             self.talking.answered(str(data.get("key")))
             self.asks_quiet_until = self.hm.clock.now() + ASK_QUIET
 
-    async def _answered_ask(self, key: str, topic: str, text: str | None = None) -> None:
+    async def _answered_ask(
+        self, key: str, topic: str, text: str | None = None, done: list[int] | None = None
+    ) -> None:
         """An answer in her window: she says so in her own words – or ``text``, when it went
-        otherwise –, then the next question."""
+        otherwise –, then the next question. ``done``: what happened after your yes, for
+        Ongedaan maken under her words (E10.56)."""
         self.ask = None
         self.talking.answered(key)
         self.answered_at = self.hm.clock.now()
         text = text or self.hm.vesta_says(self.lang, topic, self.user_id)
         if text:
-            heard = {"heard": self.heard_now} if self.heard_now else {}
+            heard: dict[str, Any] = {"heard": self.heard_now} if self.heard_now else {}
+            if done:
+                heard["undo"] = done
             await self.say(text, voice=self.hm.vesta_name(self.lang), **heard)
             await self._voice(text)
 
@@ -719,6 +754,11 @@ class Session:
 
     async def say(self, text: str, **extra: Any) -> None:
         self._answered = True
+        kept = extra.pop("kept", False)  # an answer, with her open question still under it
+        if "voice" in extra and self.mic and not kept and any(extra.get(k) for k in QUESTIONS):
+            # She asks something out loud: then she listens for the answer, without another tap
+            # on her (E10.30, B-614). Not a third time when she did not understand you twice.
+            extra.setdefault("listen", self.missed < 2)
         await self.send({"type": "say", "text": text, **extra})
 
     async def toast(self, decision_id: int, decision: Decision) -> None:
@@ -917,14 +957,26 @@ class Session:
         notice = await self._notice_said(line.said)
         if line.question is not None and actions:
             asked = Asked(
-                "proposal", f"p{line.question}", tuple(actions), line.text, proposal=line.question
+                "proposal",
+                f"p{line.question}",
+                tuple(actions),
+                line.text,
+                proposal=line.question,
+                **await self.hm.ask_about(line.question, None),
             )
             self.talking.ask(asked, now)
             extra["ask"] = self._ask_message(asked)
         elif notice is not None:
             # A notice she mentions is her question, with its own answers (E10.41, B-280).
             notice_id, kind, answers = notice
-            asked = Asked(kind, f"tap-n{notice_id}", answers, line.text, notification=notice_id)
+            asked = Asked(
+                kind,
+                f"tap-n{notice_id}",
+                answers,
+                line.text,
+                notification=notice_id,
+                **await self.hm.ask_about(None, notice_id),
+            )
             self.talking.ask(asked, now)
             self.tap_notice = asked.key
             extra["ask"] = self._ask_message(asked)
@@ -988,14 +1040,18 @@ class Session:
                     return notice, str(ask["kind"]), tuple(ask["actions"])
         return None
 
-    async def _voice(self, text: str) -> None:
-        """Her voice follows her words, on this device only (B-82)."""
+    async def _voice(self, text: str, asks: bool = False) -> None:
+        """Her voice follows her words, on this device only (B-82). Without a sound the screen
+        hears that too: it waits for her to finish before it listens (B-613). ``asks``: she came
+        with a question herself, so where she says it aloud she listens after it (B-614)."""
         audio = await self.hm.vesta_audio(text, self.lang)
-        if audio:
-            await self.send({"type": "voice", "audio": audio})
+        await self.send({"type": "voice", "audio": audio, "listen": asks and self.mic})
 
     async def on_listen_start(self, data: dict[str, Any]) -> None:
+        """``asked``: nobody tapped on her, she listens after a question she came with herself:
+        then only an answer to that question counts (B-614)."""
         self.audio.clear()
+        self.only_answer = data.get("asked") is True
         self.listening = self.mic
 
     async def on_listen_cancel(self, data: dict[str, Any]) -> None:
@@ -1022,6 +1078,13 @@ class Session:
         self.listening = False
         sound, self.audio = bytes(self.audio), bytearray()  # nothing is kept
         heard = await self.hm.hear(sound, self.lang) if len(sound) >= MIN_AUDIO else None
+        if self.only_answer:
+            self.only_answer = False
+            asked = self.talking.current(self.hm.clock.now())
+            if not heard or asked is None or self._answer_in(heard, asked) is None:
+                # The television, or people talking: no reply, and nothing goes to an AI.
+                await self.send({"type": "listen_over"})
+                return
         step = data.get("intro")
         if step in INTRO_STEPS:
             # An answer said aloud in the introduction (E10.20): a level, or yes or no.
@@ -1054,6 +1117,7 @@ class Session:
         asked by voice, so she answers by voice (E10.10)."""
         viewer = self.viewer or await self.refresh()
         line = await views.status_line(self.hm, self.lang)
+        before = self.talking.topic
         reply = await self.hm.talk(
             text,
             self.lang,
@@ -1087,6 +1151,9 @@ class Session:
         extra: dict[str, Any] = (
             {"voice": self.hm.vesta_name(self.lang), "heard": text} if spoken else {}
         )
+        topic = self.talking.topic
+        # Her window shows the room it is about now, or the house (E10.56).
+        extra["area"] = topic.area_id if topic is not None and topic is not before else None
         if isinstance(reply.get("more"), dict):
             extra["more"] = reply["more"]  # Lees meer: the part of the manual or Help (E10.26)
         if reply.get("via_ai"):
@@ -1103,7 +1170,8 @@ class Session:
             self.talking.ask(asked_ai, now)
             extra["choices"] = self._choices(asked_ai)
             if asked is not None and asked.notification:
-                extra.update(self._keep(asked))  # the notice's own answers stay too (E12.17)
+                # The notice's own answers stay too (E12.17); this is the AI's question.
+                extra.update(self._keep(asked), kept=False)
         elif asked is not None and self.pending_open is None and not reply.get("proposals"):
             extra.update(self._keep(asked))  # her question stays open, with its buttons
         step = reply.get("confirm_step")
@@ -1160,7 +1228,12 @@ class Session:
             ask = {"kind": "proposal", "proposal": int(proposal_id), "key": f"p{proposal_id}"}
             said = await self.hm.vesta_ask_text(self.user_id, self.lang, ask)
             asked = Asked(
-                "proposal", f"p{proposal_id}", tuple(actions), said, proposal=int(proposal_id)
+                "proposal",
+                f"p{proposal_id}",
+                tuple(actions),
+                said,
+                proposal=int(proposal_id),
+                **await self.hm.ask_about(int(proposal_id), None),
             )
             self.talking.ask(asked, self.hm.clock.now())
             await self.say(
@@ -1331,8 +1404,9 @@ class Session:
         if held_back or result.get("partly"):
             await self._held_back(result, key if via_vesta else None)
         elif key is not None and via_vesta and not result.get("suggest_rule"):
-            yes = answer in (Answer.DO, Answer.ALWAYS, Answer.FROM_NOW)
-            await self._answered_ask(key, "answer_yes" if yes else "answer_no")
+            yes = answer in (Answer.DO, Answer.ALWAYS, Answer.FROM_NOW, Answer.SOFTER)
+            says = "ask_later" if result.get("later") else "answer_yes" if yes else "answer_no"
+            await self._answered_ask(key, says, done=result.get("done"))
         # 'Altijd zo' / 'Nooit zo' becomes a house rule only from level 3 and not on a wall
         # tablet; below that it was a strong lesson, and that is all (E4.13, B-171).
         if result.get("suggest_rule") and proposal is not None and await self._may_make_rules():
@@ -1373,10 +1447,13 @@ class Session:
             await self._problem(text)
 
     async def on_undo(self, data: dict[str, Any]) -> bool:
-        if not isinstance(data.get("id"), int):
+        """Ongedaan maken: one thing it did, or – in her window – all of one answer (E10.56)."""
+        given = data.get("ids") if isinstance(data.get("ids"), list) else [data.get("id")]
+        ids = [n for n in given or [] if isinstance(n, int)][:50]
+        if not ids:
             return False
-        result = await self.hm.undo(int(data["id"]), self.user_id)
-        key = "talk.undone" if result["ok"] else "talk.cannot_undo"
+        results = [await self.hm.undo(n, self.user_id) for n in ids]
+        key = "talk.undone" if all(r["ok"] for r in results) else "talk.cannot_undo"
         await self.say(self.hm.languages.text(self.lang, key))
         return True
 

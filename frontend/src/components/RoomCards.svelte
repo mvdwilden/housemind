@@ -4,6 +4,7 @@
   // that is on with how bright – or "aan" for one that cannot dim (18-12-2026) (E11.14), and one line that says the same in words. Someone there
   // gives the card a bright edge. The floor plan said this too; it is gone (139).
   import type { Floor, Room } from "../lib/types";
+  import { lookOf } from "../lib/roomlook";
   import type { T } from "../lib/ui";
   import DeviceIcon from "./DeviceIcon.svelte";
   import RoomDrawing from "./RoomDrawing.svelte";
@@ -39,7 +40,7 @@
           <li>
             <button class="room" class:occupied={room.occupied} onclick={() => onopen(room)}>
               <span class="picture">
-                <RoomDrawing kind={room.drawing ?? room.role} look={{ light: room.lightsOn > 0, someone: room.occupied, closed: room.closed === true, day, screen: on.some((a) => a.icon === "tv"), music: on.some((a) => a.icon === "speaker" || a.icon === "radio") }} />
+                <RoomDrawing kind={room.drawing ?? room.role} look={lookOf(room, day)} />
               </span>
               <span class="words">
                 <span class="top">

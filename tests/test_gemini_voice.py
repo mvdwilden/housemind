@@ -10,6 +10,7 @@ import base64
 import json
 import re
 import sqlite3
+import time
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -72,6 +73,7 @@ class FakeTalker:
     keys: list[str] = field(default_factory=list)
     refuse: dict[str, str] = field(default_factory=dict)  # model → reason
     breaks: bool = False  # halfway
+    pause: float = 0.0  # between the first sound and the rest
     hold: asyncio.Event | None = None  # nothing comes until this is set
     locales: tuple[str, ...] = ("nl-NL", "en-US", "en-GB", "de-DE", "fr-FR")
 
@@ -86,6 +88,7 @@ class FakeTalker:
         if self.hold is not None:
             await self.hold.wait()
         yield SOUND
+        await asyncio.sleep(self.pause)
         if self.breaks:
             raise VoiceUnavailable("unreachable")
         yield SOUND
@@ -348,6 +351,43 @@ async def test_too_slow_is_no_silence_and_the_sound_is_there_the_next_time(
     await hm.stop()
 
 
+async def test_a_little_ahead_before_it_begins(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The first sound comes at once and the rest slowly: it begins with a second of it, or what
+    there is after half a second. A short sentence does not wait, and one that broke off before
+    anybody heard it is for the ordinary voice (B-615)."""
+    second = module.SECOND
+
+    async def pieces(take: module.Take, *sizes: int, every: float = 0.0) -> None:
+        for size in sizes:
+            take.add(b"1" * size)
+            await asyncio.sleep(every)
+
+    quick = module.Take()
+    work = asyncio.create_task(pieces(quick, *[second // 4] * 8, every=0.01))
+    await quick.filled(second, 5.0)
+    assert second <= quick.size < second * 2
+    await work
+
+    slow = module.Take()
+    slow.add(b"1" * 100)
+    before = time.monotonic()
+    await slow.filled(second, 0.05)
+    assert time.monotonic() - before < 1.0 and slow.size == 100
+
+    short = module.Take()
+    short.add(b"1" * 100)
+    short.finish()
+    before = time.monotonic()
+    await short.filled(second, 5.0)
+    assert time.monotonic() - before < 0.5
+
+    broken = module.Take()
+    broken.add(b"1" * 100)
+    broken.finish("busy")
+    with pytest.raises(module.VoiceUnavailable):
+        await broken.filled(second, 5.0)
+
+
 async def test_the_months_amount_holds_and_the_administrator_hears_it_once(tmp_path: Path) -> None:
     """At 80% and at 100% one message; used up means nothing more goes to Google (E12.22)."""
     hm, clock, _, google = await house(tmp_path)
@@ -553,13 +593,17 @@ async def test_home_assistant_gets_the_sound_or_a_reason_at_once(tmp_path: Path)
         sound = await answer.read()
         assert sound[:4] == b"RIFF" and sound[44:] == SOUND * 2
         assert google.said[-1][1] == "nl-nl-concierge-2"  # another of its voices, chosen in HA
-        google.breaks = True
+        google.breaks = True  # before anybody heard it: a reason, and the ordinary voice (B-615)
+        answer = await client.post("/integration/speak", json={"text": "Kort."}, headers=secret)
+        assert answer.status == 409
+        google.pause = module.FILL_S * 2  # and when it had begun
         with pytest.raises(Exception):  # noqa: B017 - cut off: whole it would be kept
             answer = await client.post(
                 "/integration/speak", json={"text": "Iets anders."}, headers=secret
             )
             await answer.read()
-        google.breaks, google.refuse = False, dict.fromkeys(MODELS, "unreachable")
+        google.breaks, google.pause = False, 0.0
+        google.refuse = dict.fromkeys(MODELS, "unreachable")
         answer = await client.post(
             "/integration/speak", json={"text": "Weer iets."}, headers=secret
         )

@@ -387,6 +387,7 @@ ui:
       guests: "Gasten"
     more_time: "Nog even"
     why_ask: "Waarom?" # a button under her question: why she asks (E10.18)
+    answer_hint: "Tik op mij en zeg je antwoord"  # beside her own question (E10.56)
     choices: "Keuzes" # the group of her choices, for a screen reader (E10.18)
     choice: # the choices after a tap without an AI (E10.18)
       status: "Hoe is het in huis?"
@@ -2421,6 +2422,7 @@ ui:
         free: "Dit is een gratis sleutel. Zet bij Google de betaling aan."
         limit: "Te vaak achter elkaar. Probeer het over een minuut nog eens."
         other: "Google antwoordt nu niet. Probeer het straks nog eens."
+        silent: "Dit apparaat speelt het geluid niet af. Kijk of het geluid aanstaat en probeer het nog eens."
       budget: "Bedrag per maand voor de stem"
     remove: HouseMind verwijderen
     remove_text: "Voordat je HouseMind verwijdert, geeft het alles terug. Automatiseringen die het uitzette, gaan weer aan. Alle onderdelen gaan terug naar Observeren, zodat HouseMind zelf niets meer doet. Ook de koppeling in Home Assistant gaat weg: het apparaat, de Assist-agent en de eigen Assist-pijplijn."
@@ -3356,6 +3358,10 @@ notify:
     plan_no: "Nee, dank je"
     do: Doe het
     not_now: Nu niet
+    hour: "Over een uur"  # the question again then (E10.56)
+    softer_light: "Dimmen"  # instead of off, where the lamp can
+    softer_close: "Half dicht"
+    softer_open: "Half open"
     always: Altijd zo
     never: Nooit zo
     "yes": "Ja" # a plain yes or no; the automation question has turn_off and keep_on

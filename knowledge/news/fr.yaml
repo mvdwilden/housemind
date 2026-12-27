@@ -1,5 +1,14 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.6.3":
+  one: "Vesta a une nouvelle fenêtre : tu vois la pièce concernée, avec plus de boutons. Et elle écoute maintenant vraiment après sa question."
+  list:
+    - "Vesta est à gauche ; à droite, la pièce telle qu'elle est maintenant, avec sa question et les boutons en dessous. Après ta réponse, tu y vois ce qui change. Sur un téléphone, tout est l'un sous l'autre."
+    - "Il y a deux réponses de plus : ‘Dans une heure’ redemande plus tard, et ‘Tamiser’ ou ‘À moitié fermé’ est un entre-deux, si l'appareil le permet."
+    - "HouseMind a fait quelque chose après ton oui ? Alors ‘Annuler’ est juste sous sa réponse."
+    - "Quand Vesta pose une question à voix haute, elle écoute dès qu'elle a fini de parler. Avant, le micro s'ouvrait parfois trop tôt, et elle s'écoutait elle-même. Après une réponse ordinaire, elle n'écoute pas, comme avant."
+    - "Le bouton ‘Écouter’ des voix de Google donne de nouveau du son."
+    - "Sur une tablette murale, sa fenêtre saccade moins : le flou derrière a disparu, et sa voix ne commence que lorsqu'assez de son est prêt."
 "0.6.2":
   one: "HouseMind garde ta maison fraîche : les rideaux se ferment contre le soleil, et un store banne qui rentre toujours par vent et pluie."
   list:

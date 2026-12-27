@@ -72,6 +72,9 @@ async def test_a_key_one_yes_and_a_voice_to_hear(
         await part.get_by_role("button", name="Luister").click()
         await page.wait_for_function("() => document.querySelector('audio')?.src.length > 5")
         assert google.said[-1][1] == "nl-nl-assistant-10"
+        # Really heard, not only there: the page once refused the sound without a word (B-612).
+        await page.wait_for_function("() => document.querySelector('audio')?.currentTime > 0")
+        await playwright.expect(part.get_by_role("alert")).to_have_count(0)
         await _save(sheet).click()
         await playwright.expect(sheet.locator(".head")).to_contain_text("Bewaard.")
         assert hm.gemini.config.voice == "nl-nl-assistant-10" and hm.gemini.on

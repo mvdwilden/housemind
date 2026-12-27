@@ -388,6 +388,7 @@ ui:
       guests: "Gäste"
     more_time: "Noch kurz"
     why_ask: "Warum?" # a button under her question: why she asks (E10.18)
+    answer_hint: "Tipp mich an und sag deine Antwort"  # beside her own question (E10.56)
     choices: "Auswahl" # the group of her choices, for a screen reader (E10.18)
     choice: # the choices after a tap without an AI (E10.18)
       status: "Wie steht es im Haus?"
@@ -2422,6 +2423,7 @@ ui:
         free: "Das ist ein kostenloser Schlüssel. Schalte bei Google die Bezahlung ein."
         limit: "Zu oft hintereinander. Versuch es in einer Minute noch einmal."
         other: "Google antwortet gerade nicht. Versuch es später noch einmal."
+        silent: "Dieses Gerät spielt den Ton nicht ab. Prüfe, ob der Ton an ist, und versuch es noch einmal."
       budget: "Betrag pro Monat für die Stimme"
     remove: "HouseMind entfernen"
     remove_text: "Bevor du HouseMind entfernst, gibt es alles zurück. Automatisierungen, die es ausgeschaltet hat, gehen wieder an. Alles geht zurück auf Beobachten, sodass HouseMind selbst nichts mehr tut. Auch die Verbindung in Home Assistant geht weg: das Gerät, der Assist-Agent und die eigene Assist-Pipeline."
@@ -3361,6 +3363,10 @@ notify:
     plan_no: "Nein, danke"
     do: "Mach es"
     not_now: "Jetzt nicht"
+    hour: "In einer Stunde"  # the question again then (E10.56)
+    softer_light: "Dimmen"  # instead of off, where the lamp can
+    softer_close: "Halb zu"
+    softer_open: "Halb auf"
     always: Immer
     never: Nie
     "yes": "Ja" # a plain yes or no; the automation question has turn_off and keep_on

@@ -31,6 +31,8 @@ export interface VestaWindow {
   ask: VestaAsk | null; // a question that waits for an answer, with its own buttons (E10.28)
   offer: VestaOffer | null; // "Zal ik het voor je openen?": a part of a screen (E10.25)
   choices: VestaChoice[] | null; // her choices after a tap without an AI, or the AI's own (E10.18)
+  area: string | null; // the room it is about: her window shows it; null: the house (E10.56)
+  undo: number[] | null; // what happened after your yes, for Ongedaan maken (E10.56)
 }
 
 /** One of her choices: after a tap without an AI ("tap"), or the AI asking back ("ai"). */
@@ -61,6 +63,9 @@ export interface VestaAsk {
     | "rule_suggest"; // a house rule the AI suggests: Ja / Nee (E12.16)
   text: string;
   actions: string[];
+  words?: Record<string, string>; // the word on a button that depends on the device (E10.56)
+  softer?: string; // the milder answer: softer_light, softer_close or softer_open
+  area?: string | null; // the room it is about
   proposal: number | null;
   notification: number;
   follow: boolean; // the next one after an answer: it may come in the open window (E10.30)
@@ -68,6 +73,7 @@ export interface VestaAsk {
 
 export const CLOSED: VestaWindow = {
   open: false, phase: "idle", turns: [], level: 0, listenStart: 0, noMic: false, micHelp: null, confirm: null, typed: false, ask: null, offer: null, choices: null,
+  area: null, undo: null,
 };
 export const CLOSE_MS = 15000; // the window closes this long after her last word (E10.30)
 export const TYPED_CLOSE_MS = 60000; // after a typed answer: time to read and type again
@@ -87,6 +93,7 @@ export function typedTo(window: VestaWindow, text: string): VestaWindow {
 export function saidTo(
   window: VestaWindow, text: string, heard?: string, confirm?: string, offer?: VestaOffer | null,
   more?: VestaMore, ai?: boolean, ask?: VestaAsk | null, choices?: VestaChoice[] | null,
+  about: { area?: string | null; undo?: number[] | null } = {},
 ): VestaWindow {
   const turns = window.turns.filter((turn) => !turn.partial); // her answer replaces it (E10.19)
   if (heard) turns.push({ who: "you", text: heard });
@@ -94,6 +101,9 @@ export function saidTo(
   return {
     ...window, turns, phase: "idle", confirm: confirm ?? null, offer: offer ?? null, ask: ask ?? null,
     choices: choices && choices.length ? choices : null,
+    // Without a word about it the room stays, so you see there what your answer did (E10.56).
+    area: ask?.area ?? (about.area === undefined ? window.area : about.area),
+    undo: about.undo?.length ? about.undo : null,
   };
 }
 
@@ -124,10 +134,33 @@ export function mayAsk(state: { visible: boolean; busy: boolean; typing: boolean
 export function askedTo(window: VestaWindow, ask: VestaAsk): VestaWindow {
   const turn = { who: "vesta" as const, text: ask.text };
   return window.open
-    ? { ...window, phase: "idle", turns: [...window.turns, turn], ask, choices: null }
-    : { ...CLOSED, open: true, phase: "idle", turns: [turn], ask };
+    ? { ...window, phase: "idle", turns: [...window.turns, turn], ask, choices: null, area: ask.area ?? null, undo: null }
+    : { ...CLOSED, open: true, phase: "idle", turns: [turn], ask, area: ask.area ?? null };
 }
 
+
+/** The sign on a button of hers, beside its word (E10.56): paths of 24 by 24, one line. */
+export const SIGNS: Record<string, string> = {
+  yes: "M5 12.5l4.5 4.5L19 7.5",
+  no: "M7 7l10 10M17 7 7 17",
+  softer: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 3v1.6 M12 19.4V21 M3 12h1.6 M19.4 12H21 M5.6 5.6l1.1 1.1 M17.3 17.3l1.1 1.1 M18.4 5.6l-1.1 1.1 M6.7 17.3l-1.1 1.1",
+  half: "M5 4h14 M6 4v16h12V4 M6 12h12",
+  later: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z M12 7.5V12l3 2",
+  always: "M17 3l3 3-3 3 M20 6H8a4 4 0 0 0-4 4v1 M7 21l-3-3 3-3 M4 18h12a4 4 0 0 0 4-4v-1",
+  never: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z M6 6l12 12",
+  why: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z M9.7 9.6a2.4 2.4 0 1 1 3.4 2.2c-.7.3-1.1.8-1.1 1.6 M12 16.4h.01",
+  seen: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
+  mute: "M6 16V11a6 6 0 0 1 9.5-4.9 M18 11v5l2 2H8 M10 21h4 M4 4l16 16",
+  undo: "M9 7H15a4.5 4.5 0 0 1 0 9H7 M9 3.5 5.5 7 9 10.5",
+};
+const SIGN_OF: Record<string, string> = {
+  do: "yes", yes: "yes", not_now: "no", no: "no", hour: "later", later: "later", snooze: "later", from_now: "always",
+  always: "always", never: "never", why: "why", seen: "seen", dismiss: "mute", mute: "mute", undo: "undo",
+};
+export function signOf(action: string, softer = ""): string {
+  if (action === "softer") return softer === "softer_light" ? SIGNS.softer : SIGNS.half; // dim it, or half
+  return SIGNS[action.startsWith("later_") ? "later" : (SIGN_OF[action] ?? "yes")];
+}
 
 /** What Vesta does now, in words next to her name (E10.4): ``ui.vesta.now.<word>``. */
 export const DOING = [

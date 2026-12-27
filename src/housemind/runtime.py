@@ -128,6 +128,7 @@ from housemind.brain.scenes import (
     to_json,
 )
 from housemind.brain.skills import SkillEngine, load_skill_params, quiet_copy
+from housemind.brain.softer import softer
 from housemind.brain.speech import Speech, speakers, tts_engine
 from housemind.brain.talk import (
     charge_wish,
@@ -3533,13 +3534,17 @@ class HouseMind(
         counts towards a step back like Never; "Not now" only brings it back later (20.9)."""
         assert self.gate is not None and self.learning is not None
         now = self.clock.now()
+        if answer is Answer.HOUR:
+            return await self._ask_in_an_hour(proposal_id, user_id, now)
         proposal = await self.proposals.answer(proposal_id, answer, user_id, now)
         if proposal is None:
             return {"ok": False, "reason": "already_answered"}
         if self.router is not None:
             await self.router.acknowledged_topic("proposal:", user_id)
         approved = answer in (Answer.DO, Answer.ALWAYS, Answer.FROM_NOW)
-        not_now = answer is Answer.NOT_NOW and not said_no
+        # Dimmed or half instead (E10.56): that is no yes to this and no "no" either.
+        milder = answer is Answer.SOFTER
+        not_now = milder or (answer is Answer.NOT_NOW and not said_no)
         if proposal.skill and proposal.area_id and not_now:
             # "Not now" is no "no" (QA 2, B-178): it only brings the question back later.
             self.learning.drop_pending(proposal.skill, proposal.area_id)
@@ -3566,11 +3571,12 @@ class HouseMind(
             self.rhythm.grant(WAKE_SKILLS, day)
             await self.db.set_setting("rhythm", self.rhythm.to_json())
             result["planned"] = True
-        elif approved:
-            asked = proposal.request(Layer.PERSON_ANSWER, now, user_id)
+        elif approved or milder:
+            asked = self._as_answered(proposal, milder, now, user_id)
             previous = self.world.states.get(asked.entity_id) if self.world else None
             decision = await self.gate.submit(asked)
             result["decision"] = await self._record(decision, previous)  # "zet dat terug"
+            result["done"] = [result["decision"]] if decision.executed else []
             result["executed"] = decision.executed
             result["reason"] = decision.reason
         # The same answer for the rest of the question: the other lamps of this skill in this
@@ -3579,16 +3585,50 @@ class HouseMind(
             if await self.proposals.answer(other.id, answer, user_id, now) is None:
                 continue
             await self._resolve(f"proposal:{other.id}")
-            if approved and not other.facts.get("planned_for"):
+            if (approved or milder) and not other.facts.get("planned_for"):
                 before = self.world.states.get(other.entity_id) if self.world else None
-                also = await self.gate.submit(other.request(Layer.PERSON_ANSWER, now, user_id))
-                await self._record(also, before)
-                if not also.executed:
+                also = await self.gate.submit(self._as_answered(other, milder, now, user_id))
+                recorded = await self._record(also, before)
+                if also.executed:
+                    result.setdefault("done", []).append(recorded)
+                else:
                     result["partly"] = True  # never "Gedaan." for what did not happen (P2-42)
         if answer in (Answer.ALWAYS, Answer.NEVER):
             result["suggest_rule"] = True  # becomes a house rule after confirmation (E4.30)
         await self._notify()
         return result
+
+    def _as_answered(
+        self, proposal: Proposal, milder: bool, now: datetime, user_id: str | None
+    ) -> ActionRequest:
+        """What a yes does; ``milder``: its softer way (E10.56). A lamp of the same question that
+        cannot dim does what was asked, as it goes out in a dimmed room."""
+        request = proposal.request(Layer.PERSON_ANSWER, now, user_id)
+        way = softer(proposal, self.model, self.light_levels) if milder else None
+        return replace(request, action=way.action, data=way.data) if way else request
+
+    async def _ask_in_an_hour(
+        self, proposal_id: int, user_id: str | None, now: datetime
+    ) -> dict[str, Any]:
+        """Over een uur (E10.56): nothing happens and nothing is learnt; the question comes back
+        then, if it still makes sense."""
+        until = now + timedelta(hours=1)
+        proposal = await self.proposals.get(proposal_id)
+        if proposal is None or not await self.proposals.put_off(proposal_id, until):
+            return {"ok": False, "reason": "already_answered"}
+        others = [p.id for p in await self.proposals.same_question(proposal)]
+        for other in others:
+            await self.proposals.put_off(other, until)
+        if self.router is not None:
+            await self.router.acknowledged_topic("proposal:", user_id)
+            for asked in (proposal_id, *others):
+                for row in await self.db.fetchall(
+                    "SELECT id FROM notifications WHERE topic = ? AND resolved_at IS NULL",
+                    (f"proposal:{asked}",),
+                ):
+                    await self.router.snooze(int(row["id"]), until)
+        await self._notify()
+        return {"ok": True, "later": True}
 
     async def undo(self, decision_id: int, user_id: str | None) -> dict[str, Any]:
         """Put a device back as it was (E4.22). Counts as a correction for learning."""

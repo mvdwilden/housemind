@@ -18,6 +18,7 @@ from housemind.server.web import create_app
 from housemind.world.house_mode import HouseMode
 from tests.test_ai import FakeAI, enable
 from tests.test_vesta import PHRASES, _ask, _house, _next, rendered
+from tests.test_vesta_asks import LAMP_ANSWERS
 
 USER = {"X-Remote-User-Id": "demo-user-1"}
 SAY_CHOICES = [line.split("{choices}")[0] for line in PHRASES.variants("nl", "ask_choices", False)]
@@ -68,7 +69,7 @@ async def test_after_a_tap_her_question_has_buttons_and_a_typed_yes_answers_it(
     proposal = await _reading(hm)
     async with TestClient(TestServer(create_app(hm, tmp_path, ingress_only=False))) as client:
         ws, said = await _tap(client, mic=False)
-        assert said["ask"]["actions"] == ["do", "not_now", "from_now", "never", "why"]
+        assert said["ask"]["actions"] == [*LAMP_ANSWERS]
         assert said["ask"]["proposal"] == proposal
         reply = await _answer(ws, ha, "Ja", spoken=False)
         assert reply["text"] in PHRASES.variants("nl", "answer_yes", False)
@@ -224,7 +225,7 @@ async def test_with_an_ai_your_own_words_go_with_her_question_to_the_stronger_mo
         assert model == "claude-sonnet-5-5"
         sent = json.loads(user.split("\n")[1])  # <data> … </data>
         talk = sent["conversation"]
-        assert talk["asked"]["choices"] == ["do", "not_now", "from_now", "never", "why"]
+        assert talk["asked"]["choices"] == [*LAMP_ANSWERS]
         said = json.dumps(talk, ensure_ascii=False).lower()
         assert "woonkamer" not in said and "living_" in said, said  # labels only (E15.4)
         await ws.close()

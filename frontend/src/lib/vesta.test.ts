@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askedTo, CLOSED, CLOSE_MS, closeDelay, doing, mayAsk, partialTo, saidTo, TYPED_CLOSE_MS, typedTo, type VestaAsk, type VestaChoice } from "./vesta";
+import { askedTo, CLOSED, CLOSE_MS, closeDelay, doing, mayAsk, partialTo, saidTo, signOf, SIGNS, TYPED_CLOSE_MS, typedTo, type VestaAsk, type VestaChoice } from "./vesta";
 
 describe("the Vesta window, the same on every level (E10.15)", () => {
   it("opens for a typed question, with your words first", () => {
@@ -152,5 +152,25 @@ describe("next to her name, in words, what Vesta does now (E10.4)", () => {
 
   it("says calm for a state it does not know", () => {
     expect(doing("something-new", "idle", false)).toBe("calm");
+  });
+});
+
+describe("the room it is about, and the signs on her buttons (E10.56)", () => {
+  const ask = { key: "p1", kind: "proposal", text: "Shall I turn it off?", actions: ["do", "softer"], area: "kitchen", proposal: 1, notification: 0, follow: false } as VestaAsk;
+
+  it("shows the room of her question, and keeps it for her answer", () => {
+    const asked = askedTo(CLOSED, ask);
+    expect(asked.area).toBe("kitchen");
+    const done = saidTo({ ...asked, ask: null }, "Done.", undefined, undefined, null, undefined, false, null, null, { undo: [7] });
+    expect(done).toMatchObject({ area: "kitchen", undo: [7] });
+    // About something else now: the house, and nothing to put back any more.
+    expect(saidTo(done, "It rains.", undefined, undefined, null, undefined, false, null, null, { area: null })).toMatchObject({ area: null, undo: null });
+  });
+
+  it("has a sign for every answer, and one of its own for dim and for half", () => {
+    for (const action of ["do", "not_now", "hour", "from_now", "never", "why", "later_4h", "seen", "snooze", "mute"])
+      expect(signOf(action), action).toBeTruthy();
+    expect(signOf("softer", "softer_light")).toBe(SIGNS.softer);
+    expect(signOf("softer", "softer_close")).toBe(SIGNS.half);
   });
 });

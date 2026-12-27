@@ -23,6 +23,7 @@ from tests.test_vesta_asks import _proposal, _until
 from tests.test_vesta_listens import _answer, _reading
 
 USER = {"X-Remote-User-Id": "demo-user-1"}
+QUESTION_BACK = {"answer": "Daar weet ik iets van.", "choices": ["Deze", "Die"]}
 
 
 async def _two_tasks(hm: Any) -> None:
@@ -241,17 +242,19 @@ async def test_her_question_still_counts_after_a_long_wait(tmp_path: Path) -> No
     await hm.stop()
 
 
-async def test_with_an_ai_she_does_not_listen_by_herself_either(tmp_path: Path) -> None:
-    """With an AI the same: its answer, its question back and what it suggests all come with
-    buttons, and the microphone stays shut until you tap on her."""
+async def test_with_an_ai_she_listens_only_after_its_question(tmp_path: Path) -> None:
+    """With an AI: its answer ends your turn, as without one. When it asks back you can answer
+    aloud, without another tap on her (26-12-2026): she listens once she has said it (B-614)."""
     hm, ha, _clock = await _house(tmp_path, level=3)
-    await enable(hm, FakeAI([{"answer": "Daar weet ik iets van.", "choices": ["Deze", "Die"]}]))
+    await enable(hm, FakeAI([QUESTION_BACK, {"answer": "Dat doen ze."}]))
     async with TestClient(TestServer(create_app(hm, tmp_path, ingress_only=False))) as client:
         ws = await _screen(client, mic=True)
         await ws.send_json({"type": "orb_tap"})
         await _next(ws, "say")
         reply = await _answer(ws, ha, "Wat is de beste plek voor een plant in huis?", spoken=True)
         assert [c["id"] for c in reply["choices"]] == ["Deze", "Die"]
-        assert "listen" not in reply
+        assert reply["listen"] is True
+        plain = await _answer(ws, ha, "Waarom groeien planten naar het licht?", spoken=True)
+        assert "listen" not in plain and "kept" not in plain  # an answer: her question waits
         await ws.close()
     await hm.stop()

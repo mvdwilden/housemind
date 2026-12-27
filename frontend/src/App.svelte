@@ -827,7 +827,9 @@
     houseMode={snap.houseMode} onmode={(mode) => conn.send({ type: "house_mode", mode })}
     listenMs={conn.timing.listenMs} onmoretime={() => conn.moreTime()}
     onchoice={(choice) => conn.choose(choice)} ai={snap.features?.ai === "on"}
-    ontalk={() => conn.talkAgain()} canlisten={conn.canListenNow} />
+    ontalk={() => conn.talkAgain()} canlisten={conn.canListenNow}
+    room={snap.rooms?.find((r) => r.id === conn.vesta.area) ?? null} scene={house ? scene : null} day={(house?.sun?.height ?? 10) > -2}
+    onundo={(word) => conn.undoAnswer(word)} />
 {/if}
 {#if touring && snap}
   <Tour steps={touring} {t} onread={readAloud} onend={endTour} />

@@ -40,10 +40,12 @@ from playwright.async_api import Browser, Page, async_playwright  # noqa: E402
 
 from housemind import __version__  # noqa: E402
 from housemind.brain import start_over  # noqa: E402
+from housemind.brain.proposals import Answer  # noqa: E402
 from housemind.core.clock import SimulatedClock  # noqa: E402
 from housemind.demo.energy_sim import EnergySim  # noqa: E402
 from housemind.demo.houses import load_demo_house  # noqa: E402
 from housemind.runtime import HouseMind, Paths  # noqa: E402
+from housemind.safety.gate import ActionRequest, Decision, Layer, Outcome  # noqa: E402
 from housemind.server.web import create_app  # noqa: E402
 
 DIST = ROOT / "frontend" / "dist"
@@ -115,6 +117,49 @@ async def ruimte(page: Page) -> bytes:
     await page.locator("button").filter(has_text=name).first.click()
     await page.wait_for_timeout(700)
     return await _clip(page, '[role="dialog"]', 535, above=0)
+
+
+async def _window(page: Page) -> bytes:
+    """Her window, with a little of the page around it."""
+    window = page.locator(".window")
+    await window.locator(".picture svg").first.wait_for(timeout=15000)
+    await page.wait_for_timeout(900)
+    box = await window.bounding_box()
+    assert box is not None
+    top = max(0.0, box["y"] - 10)
+    clip = {"x": 0, "y": top, "width": WIDTH, "height": round(box["height"] + 20)}
+    return await page.screenshot(clip=clip)
+
+
+async def vesta_venster(page: Page) -> bytes:
+    """After a tap on her, without an AI: her words and her choices (E10.18)."""
+    await page.locator("button.orb:visible").first.click()
+    await page.locator(".window .mode").first.wait_for(timeout=15000)
+    return await _window(page)
+
+
+async def vesta_vraag(page: Page) -> bytes:
+    """She asks something herself: the kitchen as it is now, and her answers (E10.56)."""
+    hm = _HOUSE["hm"]
+    await _live("light.kitchen", "on", {"brightness": 204})
+    asked = ActionRequest(
+        Layer.REFLEX,
+        "light.kitchen",
+        "light.turn_off",
+        {},
+        skill="light_off_leave",
+        area_id="kitchen",
+        created_at=hm.clock.now(),
+    )
+    decision = Decision(asked, Outcome.PROPOSED, None, None, (), hm.clock.now())
+    proposal = await hm.proposals.add(decision)
+    assert proposal is not None
+    await hm.db.set_setting("vesta_window", True)
+    await hm._ask(proposal, decision)
+    picture = await _window(page)
+    await hm.answer(proposal, Answer.NOT_NOW, None)
+    await hm.db.set_setting("vesta_window", False)
+    return picture
 
 
 async def voorkeuren(page: Page) -> bytes:
@@ -200,6 +245,8 @@ SHOTS: dict[str, Shot] = {
     "checkup-stuk": Shot(checkup_stuk, 4),
     "ruimte": Shot(ruimte),
     "voorkeuren": Shot(voorkeuren),
+    "vesta-venster": Shot(vesta_venster),
+    "vesta-let-op": Shot(vesta_vraag),
     "huis-expert": Shot(huis_expert, 4, "light"),
     "huis-betrokken": Shot(huis_betrokken, 3, "light", "family_home", EVENING),
     "ruimtes": Shot(ruimtes, 3, "light"),  # after huis-expert: it turns lamps on

@@ -18,6 +18,9 @@ from housemind.safety.gate import ActionRequest, Decision, Layer, Outcome
 from housemind.server.web import create_app
 from tests.test_vesta import PHRASES, _house, _raise
 
+# What she offers for a lamp that can dim (E10.18, E10.56).
+LAMP_ANSWERS = ("do", "softer", "not_now", "hour", "from_now", "never", "why")
+
 
 async def _proposal(hm: Any, skill: str, entity: str, area: str, action: str) -> int:
     request = ActionRequest(
@@ -53,7 +56,7 @@ async def test_a_proposal_is_asked_by_vesta_in_her_window(tmp_path: Path) -> Non
         ws = await client.ws_connect("/api/ws", headers={"X-Remote-User-Id": "demo-user-1"})
         await ws.send_json({"type": "hello", "browserLanguage": "nl"})
         ask = (await _until(ws, "vesta_ask"))["vesta_ask"]
-        actions = ["do", "not_now", "from_now", "never", "why"]  # Waarom? too (E10.18)
+        actions = [*LAMP_ANSWERS]  # Waarom? too (E10.18)
         assert ask["kind"] == "proposal" and ask["actions"] == actions
         assert "?" in ask["text"] and "Woonkamer" not in ask["text"]  # her words, plain names
         assert ask["follow"] is False

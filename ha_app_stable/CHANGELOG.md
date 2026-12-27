@@ -13,6 +13,17 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.6.3 – 27-12-2026
+
+Vesta has a new window: you see the room it is about, with more buttons. And she now really listens after her question.
+
+- Vesta is on the left, and on the right is the room as it is now, with her question and the buttons below it. After your answer you see there what changes. On a phone everything is below each other.
+- There are two more answers: ‘In an hour’ asks it again later, and ‘Dim’ or ‘Half shut’ is something in between, if the device can do it.
+- Did HouseMind do something after your yes? Then ‘Undo’ is right under her answer.
+- If Vesta asks something out loud, she listens as soon as she has finished speaking. The microphone sometimes opened too early, and she listened to herself. After an ordinary answer she does not listen, as before.
+- The ‘Listen’ button with the voices from Google makes sound again.
+- On a wall tablet her window stutters less: the blur behind it is gone, and her voice only begins when enough of the sound is ready.
+
 ## 0.6.2 – 26-12-2026
 
 HouseMind keeps your home cool: curtains shut against the sun, and an awning that always goes in at wind and rain.

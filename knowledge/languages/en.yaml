@@ -388,6 +388,7 @@ ui:
       guests: "Guests"
     more_time: "A moment more"
     why_ask: "Why?" # a button under her question: why she asks (E10.18)
+    answer_hint: "Tap me and say your answer"  # beside her own question (E10.56)
     choices: "Choices" # the group of her choices, for a screen reader (E10.18)
     choice: # the choices after a tap without an AI (E10.18)
       status: "How is the house?"
@@ -2422,6 +2423,7 @@ ui:
         free: "This is a free key. Turn on billing at Google."
         limit: "Too often in a row. Try again in a minute."
         other: "Google does not answer now. Try again later."
+        silent: "This device does not play the sound. Check that the sound is on and try again."
       budget: "Amount per month for the voice"
     remove: Removing HouseMind
     remove_text: "Before you remove HouseMind, it gives everything back. Automations it turned off go back on, and all parts go back to Observe, so HouseMind no longer does anything itself. The link in Home Assistant goes too: the device, the Assist agent and its own Assist pipeline."
@@ -3360,6 +3362,10 @@ notify:
     plan_no: "No, thanks"
     do: Do it
     not_now: Not now
+    hour: "In an hour"  # the question again then (E10.56)
+    softer_light: "Dim"  # instead of off, where the lamp can
+    softer_close: "Half shut"
+    softer_open: "Half open"
     always: Always
     never: Never
     "yes": "Yes" # a plain yes or no; the automation question has turn_off and keep_on
