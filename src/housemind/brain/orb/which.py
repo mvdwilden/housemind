@@ -51,12 +51,55 @@ class Which:
     def any_words(self, lang: str) -> list[str]:
         return self.understanding.words(lang, "orb.words.any")
 
+    def _tail(self, word: str, lang: str) -> str:
+        """The word for a whole kind that this word ends with: "leeslamp" ends with "lamp"."""
+        ends = (w for w in self.any_words(lang) if len(word) >= len(w) + 3 and word.endswith(w))
+        return next(ends, "")
+
     def _stem(self, word: str, lang: str) -> str:
         """ "Leeslamp" and "leeslicht" are both "lees": what kind of lamp it is."""
-        for tail in self.any_words(lang):
-            if len(word) >= len(tail) + 3 and word.endswith(tail):
-                return word[: -len(tail)].rstrip("-'’")
-        return word
+        tail = self._tail(word, lang)
+        return word[: -len(tail)].rstrip("-'’") if tail else word
+
+    def _kinds_said(self, words: str, lang: str) -> set[str]:
+        """The kinds of device these words name: "bedverwarming" is heating, "bed" is none."""
+        ends = {tail for w in _TOKENS.findall(words) if (tail := self._tail(w, lang))}
+        return {
+            kind
+            for kind in KIND_DOMAINS
+            for w in self.understanding.words(lang, f"orb.kinds.{kind}")
+            if w in ends or re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", words)
+        }
+
+    def _another_kind(self, entity: Entity, kinds: set[str], lang: str) -> bool:
+        """Whether this is plainly something else than what was said, by what it is or by what it
+        is called: "de bedlampjes" are never the "bedverwarming" (E10.43). A plug that is just
+        called "Kerstboom" may be the "kerstboomverlichting"."""
+        if not kinds or any(self._is(entity, kind) for kind in kinds):
+            return False
+        if any(self._is(entity, kind) for kind in KIND_DOMAINS):
+            return True
+        named = self._kinds_said(normalise(entity.name or ""), lang)
+        return bool(named) and not named & kinds
+
+    def _plug_for(self, entity: Entity, kind: str, lang: str) -> bool:
+        """Whether this plug may be what a word for this kind means: for a lamp when nothing says
+        it is something else, for another kind only when it is called that. A sunscreen says
+        which lamp is meant: ``Hands.beside_a_screen`` (E6.5)."""
+        if kind == "lamp" and self.hm.a_screen(entity.entity_id):
+            return True
+        if self._another_kind(entity, {kind}, lang):
+            return False
+        return kind == "lamp" or kind in self._kinds_said(normalise(entity.name or ""), lang)
+
+    def _means(self, word: str, entity: Entity, names: set[str], lang: str) -> bool:
+        """Whether this word of the sentence is what this device is called."""
+        if word in names:
+            return True
+        if not any(self._alike(word, name, lang) for name in names):
+            return False
+        tail = self._tail(word, lang)
+        return not (tail and self._another_kind(entity, self._kinds_said(tail, lang), lang))
 
     def _alike(self, said: str, name: str, lang: str) -> bool:
         said, name = re.sub(r"['’]s$", "", said), re.sub(r"['’]s$", "", name)
@@ -97,7 +140,7 @@ class Which:
     def _whole(self, entity: Entity, said: list[str], lang: str) -> bool:
         """Whether one of its names is said completely: "Kerstboom" for that plug."""
         return any(
-            all(any(self._alike(w, n, lang) for w in said) for n in names)
+            all(any(self._means(w, entity, {n}, lang) for w in said) for n in names)
             for names in self._names(entity, lang)
         )
 
@@ -129,9 +172,10 @@ class Which:
         self, said: list[str], called: dict[str, set[str]], lang: str
     ) -> tuple[list[list[str]], list[int]]:
         """Per thing that was named the devices called so, and the words nobody is called by."""
+        known = self.hm.model.entities
         fits = {
             entity_id: frozenset(
-                i for i, word in enumerate(said) if any(self._alike(word, n, lang) for n in names)
+                i for i, word in enumerate(said) if self._means(word, known[entity_id], names, lang)
             )
             for entity_id, names in called.items()
         }
@@ -169,10 +213,13 @@ class Which:
                 said.append(word)
         if not said:
             return Named()
-        if intent.kinds == ["lamp"]:
-            # "Kerstboomverlichting", and the plug behind it is just called Kerstboom.
+        if len(intent.kinds) == 1:
+            # "Kerstboomverlichting", and the plug behind it is just called Kerstboom; "the bed
+            # heating", and that is a plug called so.
             for entity in self._pool([]):
-                if entity.entity_id not in called and self._whole(entity, said, lang):
+                if entity.entity_id in called or not self._whole(entity, said, lang):
+                    continue
+                if self._plug_for(entity, intent.kinds[0], lang):
                     called[entity.entity_id] = self.called(entity, lang)
         if not intent.kinds:
             # Nothing says what it is: then its whole name, or "nachtlampje" for a lamp.
@@ -186,7 +233,8 @@ class Which:
                     or (
                         e in lamp
                         and any(
-                            self._stem(w, lang) != w and any(self._alike(w, n, lang) for n in names)
+                            self._tail(w, lang)
+                            and self._means(w, self.hm.model.entities[e], names, lang)
                             for w in said
                         )
                     )

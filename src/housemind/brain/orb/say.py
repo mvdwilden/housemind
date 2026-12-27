@@ -1,9 +1,10 @@
 """What Vesta says back (E10.46, B-535): the answer first, short, in plain names.
 
-A command is answered with what Home Assistant reported: "Klaar, het licht in de keuken is uit."
-What was already so, failed or is never done is said too, in her own words – with variants in
-the je- and u-form, never the same twice in a row (``knowledge/vesta``). Names come from the
-house's plain names (E10.7): "de lampen in de keuken", never an id, a brand or a status light.
+A command is answered with what the devices show: "Klaar, het licht in de keuken is uit." What
+does not react is never told as done (E10.46). What was already so, failed or is never done is
+said too, in her own words – with variants in the je- and u-form, never the same twice in a row
+(``knowledge/vesta``). Names come from the house's plain names (E10.7): "de lampen in de keuken",
+never an id, a brand or a status light.
 """
 
 from __future__ import annotations
@@ -83,7 +84,7 @@ class Words:
         return tidy(lang, text)
 
     def result(self, result: Result, lang: str, user_id: str | None) -> str:
-        """What happened, as Home Assistant reported it."""
+        """What happened, as the devices themselves show it."""
         sentences: list[str] = []
         if result.done:
             what = self.clause(result.done, lang)
@@ -95,6 +96,9 @@ class Words:
         elif result.failed:
             failed, _, _ = self.names([s.entity_id for s in result.failed], lang)
             sentences.append(self.fact(lang, "orb_failed", user_id, failed=failed))
+        if result.waiting:
+            thing, _, _ = self.names([s.entity_id for s in result.waiting], lang)
+            sentences.append(self.fact(lang, "orb_waiting", user_id, thing=thing))
         if result.already and not result.done:
             what = self.clause(result.already, lang, already=True)
             sentences.append(self.fact(lang, "orb_already", user_id, done=what))

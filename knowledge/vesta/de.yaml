@@ -1114,6 +1114,19 @@ orb_failed:
     - "Leider reagiert {failed} gerade nicht."
     - "Es ging nicht, {failed} reagiert nicht."
     - "Ich bekam keine Antwort, {failed} reagiert gerade nicht."
+orb_waiting:
+  je:
+    - "Ich warte noch auf eine Reaktion: {thing}."
+    - "Hier sehe ich noch keine Reaktion: {thing}."
+    - "Gefragt habe ich, aber noch tut sich nichts: {thing}."
+    - "Da ist noch nichts passiert: {thing}."
+    - "Ich sehe noch keine Antwort: {thing}."
+  u:
+    - "Ich warte noch auf eine Reaktion: {thing}."
+    - "Hier sehe ich noch keine Reaktion: {thing}."
+    - "Gefragt habe ich, aber noch tut sich nichts: {thing}."
+    - "Da ist noch nichts passiert: {thing}."
+    - "Ich sehe noch keine Antwort: {thing}."
 orb_never:
   je:
     - "Das mache ich nicht: {why}."

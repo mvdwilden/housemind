@@ -1,5 +1,11 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.6.5":
+  one: "Vesta bedient alleen wat je noemt, en zegt pas dat iets aan is als het echt aan is."
+  list:
+    - "Zei je ‘zet de bedlampjes aan’, dan kreeg ook de bedverwarming een opdracht. Dat gebeurt niet meer, en andersom ook niet. Het geldt voor lampen, verwarming, ventilatie, muziek en raambekleding."
+    - "Reageert een lamp of stekker niet? Dan zegt Vesta dat ze nog wacht, en niet meer dat het gelukt is."
+    - "Een stekker met ‘verwarming’ in zijn naam kun je nu altijd zo noemen. Eerst begreep ze dat niet altijd."
 "0.6.4":
   one: "Geef je Vesta een andere naam? Dan blijven je spraakapparaten bij haar."
   list:

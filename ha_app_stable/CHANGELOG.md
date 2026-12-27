@@ -13,6 +13,14 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.6.5 – 27-12-2026
+
+Vesta only does what you name, and only says that something is on when it really is.
+
+- If you said ‘turn on the bed lamps’, the bed heating could get a command too. That no longer happens, nor the other way round. It goes for lamps, heating, ventilation, music and window coverings.
+- Does a lamp or plug not react? Then Vesta says that she is still waiting, and no longer that it worked.
+- You can now always call a plug with ‘heating’ in its name just that. She did not always understand it before.
+
 ## 0.6.4 – 27-12-2026
 
 Do you give Vesta another name? Then your voice devices stay with her.

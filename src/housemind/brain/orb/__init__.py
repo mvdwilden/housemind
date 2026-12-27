@@ -658,7 +658,8 @@ class Orb:
         result: Result = await self.hands.run(steps, user_id, channel)
         if memory is not None and result.decisions:
             memory.done, memory.done_at = list(result.decisions), self.hm.clock.now()
-        return {"text": self.words.result(result, lang, user_id), "done": len(result.done)}
+        asked = len(result.done) + len(result.waiting)
+        return {"text": self.words.result(result, lang, user_id), "done": asked}
 
     def _doing(self, steps: list[Step], lang: str) -> str:
         """What she will do, as in a question: "de lampen in het hele huis uitdoen"."""

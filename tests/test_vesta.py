@@ -102,6 +102,7 @@ ALLOWED = {
     "orb_already": {"done"},
     "orb_partly": {"done", "failed"},
     "orb_failed": {"failed"},
+    "orb_waiting": {"thing"},
     "orb_never": {"why"},
     "orb_cannot": {"thing"},
     "orb_not_exposed": {"thing"},

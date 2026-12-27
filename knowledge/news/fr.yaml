@@ -1,5 +1,11 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.6.5":
+  one: "Vesta ne commande que ce que tu nommes, et ne dit qu'une chose est allumée que si elle l'est vraiment."
+  list:
+    - "Si tu disais « allume les lampes du lit », le chauffage du lit pouvait aussi recevoir un ordre. Cela n'arrive plus, ni dans l'autre sens. Cela vaut pour les lampes, le chauffage, la ventilation, la musique et les rideaux."
+    - "Une lampe ou une prise ne réagit pas ? Vesta dit alors qu'elle attend encore, et plus que c'est fait."
+    - "Tu peux maintenant toujours appeler par ce nom une prise avec « chauffage » dans son nom. Avant, elle ne le comprenait pas toujours."
 "0.6.4":
   one: "Tu donnes un autre nom à Vesta ? Tes appareils vocaux restent avec elle."
   list:

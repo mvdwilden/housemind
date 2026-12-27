@@ -701,6 +701,13 @@ orb_failed:
     - "Sorry, {failed} is not joining in right now."
     - "It did not go through, {failed} is not responding."
     - "I got no answer from {failed}, so it did not work."
+orb_waiting:
+  je:
+    - "I am still waiting for {thing} to react."
+    - "I see no reaction from {thing} yet."
+    - "I asked, but nothing has changed yet at {thing}."
+    - "Nothing has happened yet with {thing}."
+    - "There is no answer yet from {thing}."
 orb_never:
   je:
     - "I will not do that: {why}."

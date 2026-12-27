@@ -1114,6 +1114,19 @@ orb_failed:
     - "Helaas, {failed} doet nu niet mee."
     - "Het ging niet, {failed} reageert niet."
     - "Ik kreeg geen antwoord van {failed}, dus het lukte niet."
+orb_waiting:
+  je:
+    - "Ik wacht nog op een reactie van {thing}."
+    - "Van {thing} zie ik nog geen reactie."
+    - "Ik heb het gevraagd, maar bij {thing} zie ik nog niets veranderen."
+    - "Bij {thing} is er nog niets gebeurd."
+    - "Ik zie nog geen antwoord van {thing}."
+  u:
+    - "Ik wacht nog op een reactie van {thing}."
+    - "Van {thing} zie ik nog geen reactie."
+    - "Ik heb het gevraagd, maar bij {thing} zie ik nog niets veranderen."
+    - "Bij {thing} is er nog niets gebeurd."
+    - "Ik zie nog geen antwoord van {thing}."
 orb_never:
   je:
     - "Dat doe ik niet: {why}."

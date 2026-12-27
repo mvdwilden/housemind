@@ -1,5 +1,11 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.6.5":
+  one: "Vesta bedient nur, was du nennst, und sagt erst, dass etwas an ist, wenn es wirklich an ist."
+  list:
+    - "Hast du ‚schalte die Bettlampen ein‘ gesagt, dann bekam auch die Bettheizung einen Befehl. Das passiert nicht mehr, und umgekehrt auch nicht. Es gilt für Lampen, Heizung, Lüftung, Musik und Fensterbehang."
+    - "Reagiert eine Lampe oder Steckdose nicht? Dann sagt Vesta, dass sie noch wartet, und nicht mehr, dass es geklappt hat."
+    - "Eine Steckdose mit ‚Heizung‘ im Namen kannst du jetzt immer so nennen. Vorher verstand sie das nicht immer."
 "0.6.4":
   one: "Gibst du Vesta einen anderen Namen? Dann bleiben deine Sprachgeräte bei ihr."
   list:

@@ -14,6 +14,7 @@ from it and keeps off it for a while.
 
 from __future__ import annotations
 
+import asyncio
 import re
 import secrets
 from dataclasses import dataclass, field
@@ -60,6 +61,10 @@ DEGREES = 2.0  # more than this different: first a yes
 STEP_C = 1.0  # warmer, colder
 STEP_PCT = 25  # lighter, darker
 UNAVAILABLE = ("unavailable", "unknown")
+# What shows at once that it did it. A motor, a television or a radiator takes its time.
+AT_ONCE = frozenset({"light", "switch", "fan", "humidifier", "input_boolean"})
+SEEN_S = 2.0  # she waits at most this long for it before she answers
+LOOK_S = 0.05
 SET_POSITION = 4  # cover feature: a position
 COLOR_MODES_DIM = frozenset(
     {"brightness", "color_temp", "hs", "xy", "rgb", "rgbw", "rgbww", "white"}
@@ -85,6 +90,7 @@ class Result:
     failed: list[Step] = field(default_factory=list)
     refused: list[tuple[Step, str]] = field(default_factory=list)  # with the gate's reason
     decisions: list[int] = field(default_factory=list)
+    waiting: list[Step] = field(default_factory=list)  # asked, and nothing changed yet
 
 
 class Hands:
@@ -485,6 +491,7 @@ class Hands:
         result = Result()
         batch = secrets.token_hex(4)
         tracker = getattr(hm.ha, "tracker", None)
+        asked: list[tuple[Step, Decision]] = []
         for one in steps:
             if one.already:
                 result.already.append(one)
@@ -510,14 +517,40 @@ class Hands:
             decision_id = await hm._record(decision, previous)
             if decision.outcome is Outcome.EXECUTED:
                 result.done.append(one)
+                asked.append((one, decision))
                 if decision_id:
                     result.decisions.append(decision_id)
             elif decision.outcome is Outcome.FAILED:
                 result.failed.append(one)
             else:
                 result.refused.append((one, decision.reason or ""))
+        await self._seen(asked, result)
         await hm._notify()
         return result
+
+    async def _seen(self, asked: list[tuple[Step, Decision]], result: Result) -> None:
+        """What a lamp or plug really did: Home Assistant's yes only says that the order was
+        valid (E1.8). What does not show within a moment is not told as done (E10.46)."""
+        hm = self.hm
+
+        def silent(decision: Decision) -> bool:
+            still = hm.waiting_for.get(decision.request.entity_id)
+            return still is not None and still.decision is decision
+
+        asked = [(s, d) for s, d in asked if s.entity_id.split(".", 1)[0] in AT_ONCE]
+        for _ in range(round(SEEN_S / LOOK_S)):  # the real time: someone waits for her answer
+            if not any(silent(d) for _, d in asked):
+                break
+            await asyncio.sleep(LOOK_S)
+        for one, decision in asked:
+            failed = hm.last_not_done.get(one.entity_id)
+            if failed is not None and failed.request is decision.request:
+                result.failed.append(one)
+            elif silent(decision):
+                result.waiting.append(one)
+            else:
+                continue
+            result.done.remove(one)
 
 
 def _anywhere(intent: Intent) -> Intent:
