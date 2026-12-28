@@ -414,7 +414,9 @@ export interface EnergyView {
     measuring: boolean;
     daysLeft: number;
     total: number;
-    totalText: string;
+    kwh: number;
+    miss: number | null; // how far the comparison may be off by itself (E1.9)
+    sure: boolean;
     compared: number;
     days: { day: string; label: string; cost: number; expected: number; saving: number }[];
   };
@@ -676,7 +678,7 @@ export interface SceneScriptView {
 export interface KnowledgeRow {
   id: string; // "area:hobby:role"
   kind: "area" | "entity";
-  field: "role" | "measures" | "temperature" | "opening" | "status_led" | "function" | "one_door" | "covering" | "detector" | "lamp" | "button" | "rolled_up" | "works";
+  field: "role" | "measures" | "temperature" | "opening" | "status_led" | "function" | "one_door" | "covering" | "detector" | "lamp" | "button" | "rolled_up" | "works" | "senses" | "leads_out";
   label: string; // what it is about: "Ruimte", "Schakelaar", "Deur of raam" …
   name: string;
   what: string; // what HouseMind thinks: "Werkkamer", "een lamp", "meet licht"
@@ -726,7 +728,7 @@ export interface VestaSettings {
   languages: Record<string, string>; // each language in its own words
   chosen: VestaVoice | null;
   recommended: VestaVoice | null;
-  engines: { id: string; name: string; voices: { id: string; name: string }[] }[];
+  engines: { id: string; name: string; voices: { id: string; name: string }[]; cloud?: boolean; names?: boolean; speaks?: boolean }[];
 }
 
 /** A colour scheme from a file (E11.23, E11.24): the colours by their design-system role. */

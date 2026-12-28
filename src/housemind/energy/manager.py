@@ -26,7 +26,7 @@ from housemind.energy.heat import (
 )
 from housemind.energy.integrations import Integrations
 from housemind.energy.ledger import Block, Ledger
-from housemind.energy.meter import Meter, Quarter, prices_for
+from housemind.energy.meter import MOST_KW, Counted, Meter, Quarter, prices_for
 from housemind.energy.model import EnergySettings, Slot
 from housemind.energy.own import Ownership
 from housemind.energy.plan import (
@@ -51,7 +51,7 @@ from housemind.energy.prices import (
     quarter_floor,
 )
 from housemind.energy.profile import Profiles
-from housemind.energy.savings import base_load_w, expected_for, fit
+from housemind.energy.savings import base_load_w, expected_for, fit, uncertainty
 from housemind.energy.setup import EnergySetup, detect
 from housemind.energy.solar import watts_at
 from housemind.energy.solar_margin import SolarMargin
@@ -140,6 +140,10 @@ class EnergyManager:
     # The device meters at the start of the day, for what each used today (E8.17, B-255).
     _day_start: dict[str, Any] = field(default_factory=dict)
     signs: Signs = field(default_factory=Signs)
+    # Whether people are usually up and at home then (the rhythm), set by the runtime (E8.10).
+    lived_in: Callable[[datetime], bool] | None = None
+    idle: bool = False  # Energy is off or paused: it plans, and does nothing (E4.3, E4.33)
+    _meter_seen: dict[str, float] = field(default_factory=dict)  # each device meter, just before
     weather_source: str | None = None  # the one the house goes by (world/weather.py)
 
     async def start(
@@ -415,7 +419,7 @@ class EnergyManager:
         current = quarter_floor(now)
         if self.quarter_start is None:
             self.quarter_start = current
-            self.meter.counters = self.meter._counters(self.setup, states)
+            self.meter.counted = Counted(self.meter._counters(self.setup, states))
             self.meter.counted_at = now
             self.meter.samples = []
             return None
@@ -638,11 +642,17 @@ class EnergyManager:
         compared = [d for d in days if d["planning"] and d["baseline_cost"] is not None]
         total = sum(float(d["baseline_cost"]) - float(d["cost"]) for d in compared)
         kwh = sum(float(d["baseline_kwh"] or 0) - float(d["import_kwh"]) for d in compared)
+        # How far that comparison may be off by itself: less than that is no saving, and no loss.
+        first = self.since.astimezone(self._tz).date().isoformat() if self.since else None
+        model = fit([d for d in days if d["day"] != first], self.country_code)
+        miss = uncertainty(model, compared, self.country_code) if model is not None else None
         return {
             "measuring": not self.planning(now),
             "daysLeft": self.baseline_days_left(now),
             "total": round(total, 2),
             "kwh": round(kwh, 1),
+            "miss": round(miss, 2) if miss is not None else None,
+            "sure": miss is not None and abs(total) > miss,
             "compared": len(compared),
             "days": [
                 {
@@ -784,7 +794,13 @@ class EnergyManager:
         changed = not same_day
         for entity_id in self.setup.device_meters:
             value = _float(states.get(entity_id))
-            if entity_id not in values and value is not None:
+            if value is None:
+                continue
+            before, self._meter_seen[entity_id] = self._meter_seen.get(entity_id), value
+            unit = str((states[entity_id].attributes or {}).get("unit_of_measurement") or "")
+            most = MOST_KW / 4 * (1000 if unit.lower() == "wh" else 1)
+            slip = before is not None and value - before > most  # it said 0 for a moment
+            if entity_id not in values or slip:
                 values[entity_id] = value
                 changed = True
         if changed:
@@ -1040,6 +1056,7 @@ class EnergyManager:
             cooling=cooling,
             running=self._running(now, cooling),
             busy_until=tuple(self._started.values()),
+            lived=tuple(self.lived_in(s.start) for s in slots or []) if self.lived_in else (),
         )
         if peak_limit(start, self.settings)[0] is None:
             return start
@@ -1133,7 +1150,7 @@ class EnergyManager:
     def heat_offset(self, entity_id: str) -> float:
         """Comfort-band shift for a heat pump while the plan preheats, or – below zero – while
         it precools (E8.10)."""
-        if entity_id not in self.setup.heat_pumps or self.plan is None:
+        if entity_id not in self.setup.heat_pumps or self.plan is None or self.idle:
             return 0.0
         now = self.clock.now()
         if not self.planning(now):
@@ -1143,6 +1160,59 @@ class EnergyManager:
             return 0.0
         band = float(step.value or 0.0)
         return -band if step.action == "precool" else band
+
+    def has_set(self, entity_id: str) -> bool:
+        """This device is set by the energy plan now, and goes back by it (E8.16)."""
+        return self.own is not None and self.own.owns(entity_id)
+
+    def store_request(
+        self, entity_id: str, wanted: float, now: datetime, area_of: Any
+    ) -> ActionRequest | None:
+        """The heat pump a little warmer – or colder – before the peak: a step of the energy plan
+        like the boiler's, with its own step in Klaar voor autonomie? (E8.10, E8.8)."""
+        step = self.plan.now(now).get("heat_pump") if self.plan is not None else None
+        if step is None:
+            return None
+        data = {"temperature": wanted}
+        return self._request(
+            entity_id, "climate.set_temperature", data, "energy_heat_pump", step, "", now, area_of
+        )
+
+    def _request(
+        self,
+        entity: str,
+        action: str,
+        data: dict[str, Any],
+        skill: str,
+        step: Step | None,
+        why: str,
+        now: datetime,
+        area_of: Any,
+        **facts: Any,
+    ) -> ActionRequest:
+        area = _whole_house(area_of)(entity)
+        facts.setdefault("block", self._block(skill, step))
+        params = {
+            k: v.astimezone(self._tz).strftime("%H:%M") if isinstance(v, datetime) else v
+            for k, v in (step.params if step is not None else {}).items()
+        }
+        return ActionRequest(
+            Layer.PLANNER,
+            entity,
+            action,
+            data,
+            reason="energy",
+            skill=skill,
+            area_id=area.id if area else None,
+            created_at=now,
+            facts={
+                "why": step.why if step is not None else why,
+                "params": params,
+                "currency": money.sign(self.country.currency),
+                "context": f"energy|{now.astimezone(self._tz).strftime('%H:%M')}",
+                **facts,
+            },
+        )
 
     def _block(self, skill: str, step: Step | None) -> str:
         """What one question and one situation of learning is about (E8.8): one step of the
@@ -1172,15 +1242,7 @@ class EnergyManager:
             return []
         s = self.setup
         steps = self.plan.now(now)
-        local = now.astimezone(self._tz)
         out: list[ActionRequest] = []
-        sign = money.sign(self.country.currency)
-
-        def fmt(params: dict[str, Any]) -> dict[str, Any]:
-            return {
-                k: v.astimezone(self._tz).strftime("%H:%M") if isinstance(v, datetime) else v
-                for k, v in params.items()
-            }
 
         def request(
             entity: str,
@@ -1191,27 +1253,7 @@ class EnergyManager:
             why: str,
             **facts: Any,
         ) -> None:
-            area = area_of(entity)
-            facts.setdefault("block", self._block(skill, step))
-            out.append(
-                ActionRequest(
-                    Layer.PLANNER,
-                    entity,
-                    action,
-                    data,
-                    reason="energy",
-                    skill=skill,
-                    area_id=area.id if area else None,
-                    created_at=now,
-                    facts={
-                        "why": step.why if step is not None else why,
-                        "params": fmt(step.params) if step is not None else {},
-                        "currency": sign,
-                        "context": f"energy|{local.strftime('%H:%M')}",
-                        **facts,
-                    },
-                )
-            )
+            out.append(self._request(entity, action, data, skill, step, why, now, area_of, **facts))
 
         def give_back(entity: str | None, why: str) -> None:
             if entity and self.own is not None and self.own.owns(entity):
@@ -1234,6 +1276,12 @@ class EnergyManager:
                     )
             else:
                 give_back(boiler, "boiler_back")
+
+        # The heat pump that stored warmth for the peak goes back once it is there (E8.16); it is
+        # set by the room's own rule, which knows whether they are up (brain/skills.py).
+        if "heat_pump" not in steps:
+            for heat_pump in s.heat_pumps:
+                give_back(heat_pump, "heat_pump_back")
 
         # Appliances that allow a remote start (E3.4).
         for appliance in s.appliances:

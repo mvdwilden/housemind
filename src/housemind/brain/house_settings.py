@@ -34,6 +34,7 @@ class Setting:
 TABLE: dict[str, Setting] = {
     # Travels in the settings file, in this order (E13.21).
     "admin_max_step": Setting({}, in_file=True),
+    "parts": Setting({}, in_file=True),  # which parts are on, and how far (E4.3)
     "admin_step": Setting({}, in_file=True),
     "thresholds": Setting({}, in_file=True),
     "excluded": Setting([], screen=True, in_file=True, example=[]),
@@ -51,20 +52,28 @@ TABLE: dict[str, Setting] = {
     "tidy_choices": Setting({}, in_file=True),
     "tidy_marks": Setting({}, in_file=True),
     "naming_style": Setting(None, in_file=True),  # the room in the names: keep, short (E14.3)
+    # What was set per lamp and per room: the standen, the wait, and the temperatures (E5.11,
+    # E5.4, E7.2). Without them somebody who starts again sets every lamp anew (R3-P2-41).
+    "lamp_stands": Setting({}, in_file=True),
+    "lamp_off_wait": Setting({}, in_file=True),
+    "lamp_stands_off": Setting([], in_file=True),
+    "room_temperatures": Setting({}, in_file=True),
     # Only on the screen: a yes given in this house is asked again (QA 2, M-2).
     "consent_learning": Setting(False, screen=True, example=True),
     "history_learning": Setting(True, screen=True, example=False),
     "care": Setting(None, screen=True),
+    "cloud_names": Setting(None, screen=True, example={"tts.cloud": True}),
     "vesta_window": Setting(True, screen=True, plain="bool", example=False),
     "private_names": Setting([], screen=True, example=["Sam"]),
     "calendar": Setting(None, screen=True, example=True),
     # Huisinstellingen › Beveiliging (16.6): which alarm, the sounds, what opens.
-    "alarm_entity": Setting(None, screen=True, part="security"),
-    "camera_sounds": Setting([], screen=True, part="security", example=[]),
-    "alarm_open_covers": Setting([], screen=True, part="security", example=[]),
+    # They travel too, but for "the alarm goes on by itself": that yes is given in this house.
+    "alarm_entity": Setting(None, screen=True, in_file=True, part="security"),
+    "camera_sounds": Setting([], screen=True, in_file=True, part="security", example=[]),
+    "alarm_open_covers": Setting([], screen=True, in_file=True, part="security", example=[]),
     "alarm_self": Setting({}, screen=True, part="security", example={}),
-    "alarm_signal_lamps": Setting([], screen=True, part="security", example=[]),
-    "fire_open_covers": Setting([], screen=True, part="security", example=[]),
+    "alarm_signal_lamps": Setting([], screen=True, in_file=True, part="security", example=[]),
+    "fire_open_covers": Setting([], screen=True, in_file=True, part="security", example=[]),
 }
 
 SCREEN_KEYS = frozenset(key for key, s in TABLE.items() if s.screen)

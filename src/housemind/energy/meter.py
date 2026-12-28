@@ -70,6 +70,58 @@ def _signed(states: dict[str, State], part: str) -> float | None:
 
 RATE_WINDOW = timedelta(minutes=10)  # a counter's last minutes, for a power without a sensor
 RATE_SPAN = timedelta(minutes=2)  # at least this long, or it says nothing yet
+# No house takes, gives or makes more than this: a counter that jumps further made a mistake.
+MOST_KW = 250.0
+SMALL_STEP = 1.0  # kWh: more than this at once, back to the old value, is no use of the house
+
+
+@dataclass(slots=True)
+class Counted:
+    """What a kWh counter is believed to show (R3-P2-35). A counter only goes up. One that shows
+    less may have begun again – or its plug fell away for a moment and it said 0. Only when it
+    stays low the next time it is read, it began again; when it is back where it was, nothing
+    happened. One that jumps further than any house can use was wrong before, or is now."""
+
+    last: dict[str, float] = field(default_factory=dict)  # what each really showed last
+    low: dict[str, float] = field(default_factory=dict)  # less than that, seen once
+    before: dict[str, float] = field(default_factory=dict)  # what it showed before it began again
+    late: set[str] = field(default_factory=set)  # what it counted now covers more than this time
+
+    def read(self, now: dict[str, float], hours: float) -> dict[str, float]:
+        """How much each counted since the last time, for those that say it for sure. What says
+        nothing now keeps its last value: the next time covers both."""
+        found: dict[str, float] = {}
+        self.late = set()
+        for entity_id, value in now.items():
+            last = self.last.get(entity_id)
+            if last is None:
+                self.last[entity_id] = value
+                continue
+            if value < last:
+                began = self.low.get(entity_id)
+                if began is None or value < began:
+                    self.low[entity_id] = value
+                    continue
+                self.before[entity_id] = last
+                last = began  # still low: it began again
+            elif self.low.pop(entity_id, None) is not None:
+                self.late.add(entity_id)  # it was a slip
+            self.low.pop(entity_id, None)
+            old = self.before.get(entity_id)
+            if old is not None and value >= old:
+                # Back above what it showed before in one step: it had said 0 for a while. A meter
+                # that really began again comes there little by little.
+                del self.before[entity_id]
+                if value - last > (value - old) + SMALL_STEP:
+                    last = old
+                    self.late.add(entity_id)
+            self.last[entity_id] = value
+            if value - last <= MOST_KW * max(hours, 0.25):
+                found[entity_id] = value - last
+        for entity_id in [e for e in self.last if e not in now]:
+            del self.last[entity_id]  # away: nothing is known until it was read twice again
+            self.low.pop(entity_id, None)
+        return found
 
 
 @dataclass(slots=True)
@@ -78,6 +130,7 @@ class Rates:
     power sensor – roughly, and the screen says so (E8.22)."""
 
     seen: dict[str, list[tuple[datetime, float]]] = field(default_factory=dict)
+    low: dict[str, tuple[datetime, float]] = field(default_factory=dict)  # less, seen once
 
     def note(self, now: datetime, states: dict[str, State], entity_ids: Iterable[str]) -> None:
         for entity_id in entity_ids:
@@ -85,11 +138,19 @@ class Rates:
             if value is None:
                 continue
             rows = self.seen.setdefault(entity_id, [])
-            if rows and (now <= rows[-1][0] or value < rows[-1][1]):
-                if value < rows[-1][1]:
-                    rows.clear()  # a counter that started again
-                else:
+            if rows and now <= rows[-1][0]:
+                continue
+            if rows and value < rows[-1][1]:
+                began = self.low.get(entity_id)
+                if began is None or value < began[1]:
+                    self.low[entity_id] = (now, value)  # a slip, or it began again: see next time
                     continue
+                rows[:] = [began]  # still low: it began again
+            self.low.pop(entity_id, None)
+            if rows and value - rows[-1][1] > MOST_KW * max(
+                (now - rows[-1][0]).total_seconds() / 3600, 0.25
+            ):
+                rows.clear()  # wrong then, or wrong now
             rows.append((now, value))
             while len(rows) > 2 and now - rows[1][0] >= RATE_WINDOW:
                 rows.pop(0)
@@ -142,10 +203,10 @@ class Quarter:
 class Meter:
     db: Database
     samples: list[dict[str, float]] = field(default_factory=list)
-    counters: dict[str, float] = field(default_factory=dict)
+    counted: Counted = field(default_factory=Counted)
     quarter_start: datetime | None = None
     rates: Rates = field(default_factory=Rates)
-    counted_at: datetime | None = None  # when ``counters`` were read
+    counted_at: datetime | None = None  # when the counters were read
 
     def sample(
         self,
@@ -210,10 +271,10 @@ class Meter:
         from housemind.energy.flows import FLOOR_QUARTER_KWH, balance, solar_total
 
         quarter = Quarter(start, price=price, export_price=export_price)
-        now_counters = self._counters(setup, states)
         hours = 0.25
         if now is not None and self.counted_at is not None and now > self.counted_at:
             hours = min(1.0, (now - self.counted_at).total_seconds() / 3600)
+        went_up = self.counted.read(self._counters(setup, states), hours)
 
         def mean(key: str) -> float | None:
             values = [s[key] for s in self.samples if key in s]
@@ -224,21 +285,26 @@ class Meter:
             no value at either end."""
             if not entity_ids:
                 return None
-            if any(e not in now_counters or e not in self.counters for e in entity_ids):
+            if any(e not in went_up for e in entity_ids):
                 return None
-            return sum(max(0.0, now_counters[e] - self.counters[e]) for e in entity_ids)
+            return sum(went_up[e] for e in entity_ids)
 
         def kwh(watts: float | None, sign: float = 1.0) -> float:
             return max(0.0, sign * watts) * hours / 1000 if watts is not None else 0.0
 
         grid = mean("grid")
         imported, exported = delta(setup.grid_import), delta(setup.grid_export)
+        # After a slip the counter covers the quarter before it as well, which the power already
+        # filled in; and no two quarters together are a peak.
+        late = bool(self.counted.late.intersection(setup.grid_import + setup.grid_export))
+        if late and grid is not None:
+            imported = exported = None
         quarter.import_kwh = imported if imported is not None else kwh(grid)
         quarter.export_kwh = exported if exported is not None else kwh(grid, -1.0)
         if 0.2 <= hours < 1.0:  # a whole quarter: a kettle in five minutes is no peak
             # A counter that kept counting is what the grid company reads; one that counts once
             # an hour says nothing about a quarter: then the power itself.
-            counts = len({s["taken"] for s in self.samples if "taken" in s}) >= 3
+            counts = not late and len({s["taken"] for s in self.samples if "taken" in s}) >= 3
             power = mean("measured")
             if imported is not None and counts:
                 quarter.peak_kw = imported / hours
@@ -301,7 +367,6 @@ class Meter:
         quarter.house_w = found.house * 1000 / hours
         quarter.hours = hours
         quarter.gap_kwh = found.gap
-        self.counters = now_counters
         self.counted_at = now
         self.samples = []
         return quarter

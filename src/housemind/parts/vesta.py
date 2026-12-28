@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 
 from housemind.ai.service import AIService
 from housemind.ai.voice import GeminiVoice
-from housemind.brain.air import AirWatch, ppm_text
+from housemind.brain.air import AirWatch
 from housemind.brain.briefing import (
     PARTS,
     agenda_line,
@@ -58,6 +58,7 @@ from housemind.core.model import HouseModel, Source, StateChange
 from housemind.energy.manager import EnergyManager
 from housemind.ha.adapter import HAConfig, HomeAssistant, Voice
 from housemind.i18n.catalog import Languages
+from housemind.kept import REPLACED_TOPIC
 from housemind.knowledge.area_roles import SLEEPING_ROLES
 from housemind.knowledge.catalog import Step
 from housemind.memory.database import Database
@@ -75,6 +76,10 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 # The usual form of a language for a voice, when the house's country has none (B-124).
+# Questions with yes and no for an administrator: what may go to a voice, and a replaced device.
+ASKS_ADMINS = frozenset(
+    {own_voice.TALK_TOPIC, own_voice.NAMES_TOPIC, own_voice.CLOUD_TOPIC, REPLACED_TOPIC}
+)
 VOICE_LOCALES = {"en": "en-US", "nl": "nl-NL", "de": "de-DE", "fr": "fr-FR"}
 
 ARRIVAL_WINDOW = timedelta(minutes=5)  # a greeting comes this soon after coming home
@@ -349,7 +354,14 @@ class VestaPart(Part):
         if worst is not None:  # stale air last night (E7.6)
             area = self.model.areas.get(worst[0])
             where = self.names.where(worst[0], lang) or (area.name if area else "")
-            lines.append(t(lang, "briefing.air_night", where=where, value=ppm_text(worst[1], lang)))
+            lines.append(
+                t(
+                    lang,
+                    "briefing.air_night",
+                    where=where,
+                    value=self.languages.whole(lang, worst[1]),
+                )
+            )
         if not lines:
             return None
         return " ".join([t(lang, "briefing.greeting"), *lines])
@@ -809,7 +821,7 @@ class VestaPart(Part):
             elif (
                 topic in ("vacation_suggestion", "care_consent")
                 or (topic in ("calendar_consent", "battery_remote", "battery_calibrate") and admin)
-                or (topic in (own_voice.TALK_TOPIC, own_voice.NAMES_TOPIC) and admin)  # E15.12
+                or (topic in ASKS_ADMINS and admin)  # E15.12, E10.12, E3.7
                 or (topic.startswith("alarm_arm:") and not str(row["text_key"]).endswith("_code"))
                 or (topic.startswith("alarm_self_offer:") and admin)  # E9.11
             ):
@@ -998,7 +1010,9 @@ class VestaPart(Part):
             if self.speech.own_ready() and (url := await self.ha.tts_url(text, voice)):
                 return url
             voice = await self.ordinary_voice(language)
-        return await self.ha.tts_url(text, voice) if voice is not None else None
+        if voice is None or not (said := own_voice.aloud(self._hm, text, language, [voice.engine])):
+            return None
+        return await self.ha.tts_url(said, voice)
 
     async def _vesta_ai(self, chosen: list[Message], listener: Any, moment: Moment) -> str | None:
         """Her line from the AI, when one is on (E10.8, B-79): only the chosen messages go

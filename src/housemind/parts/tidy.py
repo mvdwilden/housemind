@@ -45,7 +45,7 @@ from housemind.brain.notify import Kind
 from housemind.brain.rhythm import daily_words
 from housemind.knowledge import release_notes as public_notes
 from housemind.parts import Part
-from housemind.safety.gate import ActionRequest, Decision, Layer
+from housemind.safety.gate import ActionRequest, Layer
 from housemind.world.house_mode import HouseMode
 from housemind.world.sun import elevation
 
@@ -54,6 +54,7 @@ if TYPE_CHECKING:
 
     from housemind.ai.service import AIService
     from housemind.brain.automations import Automations
+    from housemind.brain.sending import Sending
     from housemind.core.clock import Clock
     from housemind.core.model import HouseModel, State, StateChange
     from housemind.energy.manager import EnergyManager
@@ -111,7 +112,9 @@ class TidyPart(Part):
         def _followed(self) -> set[str]: ...
         def _language(self) -> str: ...
         def _beside(self, work: Coroutine[Any, Any, Any], name: str) -> asyncio.Task[Any]: ...
-        async def _record(self, decision: Decision, previous: Any = None) -> int: ...
+
+        sending: Sending
+
         async def _raise(
             self,
             kind: Kind,
@@ -388,7 +391,7 @@ class TidyPart(Part):
     async def _tidy_tell(self, now: datetime) -> None:
         """Only administrators; important at once, the rest one line a day in the bundle."""
         assert self.world is not None
-        snapshot = self.world.snapshot(now)
+        snapshot = self.world.look(now)
         current: set[str] = set()
         system = self.tidy_system or {}
         backup = system.get("backup") or {}
@@ -441,7 +444,7 @@ class TidyPart(Part):
     ) -> None:
         if topic in self._raised or self.world is None:
             return  # once; it goes by itself when it is solved
-        snapshot = self.world.snapshot(self.clock.now())
+        snapshot = self.world.look(self.clock.now())
         await self._raise(kind, topic, text_key, params, snapshot, "admins", VIEW)
 
     def _tidy_attention(self) -> dict[str, tuple[tuple[int, ...], str, dict[str, Any]]]:
@@ -554,7 +557,7 @@ class TidyPart(Part):
         except (ConnectionError, TimeoutError):
             validation = {}
         assert self.world is not None
-        mode = self.world.snapshot(now).mode
+        mode = self.world.look(now).mode
         found = tidy.meters_still(
             meters,
             self.model,
@@ -855,7 +858,7 @@ class TidyPart(Part):
             else len(record.get("lost") or []) + len(record.get("lost_entries") or []),
         }
         more = "_more" if len(keys) > 1 else ""
-        snapshot = self.world.snapshot(now)
+        snapshot = self.world.look(now)
         topic = f"update_done:{record.get('since') or record.get('at')}"
         await self._raise(
             Kind.INFO, topic, f"notify.tidy.update_{line}{more}", params, snapshot, "admins", VIEW
@@ -1137,7 +1140,7 @@ class TidyPart(Part):
             user_id,
             reason if not enable else "undo",
         )
-        await self._record(decision)
+        await self.sending.record(decision)
         if not decision.executed:
             return False
         entity = self.model.entities.get(target)
@@ -1170,7 +1173,7 @@ class TidyPart(Part):
                 user_id=user_id,
             )
         )
-        await self._record(decision)
+        await self.sending.record(decision)
         if not decision.executed:
             return False
         if not enable:

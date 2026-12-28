@@ -1864,6 +1864,7 @@
       <div class="sub" id="vesta-haar-stem">
         <h3>Ihre Stimme</h3>
         <p>Vesta spricht nur laut auf einem Gerät mit Lautsprecher und Mikrofon, auf dem du ihr antworten kannst: auf einem Sprachgerät und auf deinem Handy oder Tablet, wenn du in <span class="ui">Meine Einstellungen</span> <span class="ui">Vesta laut auf diesem Gerät</span> einschaltest. Sonst steht alles nur als Text auf dem Bildschirm. Einen Lautsprecher ohne Mikrofon nutzt sie nur für die Warnung im Notfall. Welche Stimme das ist, wählt ein Administrator unter <a href="#beheer-vesta">Hauseinstellungen › Vesta</a>. Auch eine <a href="#beheer-stem-van-google">Stimme von Google Gemini</a> ist möglich. Sie spricht immer die Sprache ihres Satzes; kann die gewählte Stimme das nicht, nimmt sie eine Stimme, die es kann.</p>
+        <p>Arbeitet ihre Stimme nicht im Haus, sondern in der Cloud, dann lässt sie Namen von Menschen weg und sagt beim Kalender nur ‚ein Termin‘. HouseMind fragt einen Administrator einmal, ob Vornamen und Termine mitgehen dürfen; danach steht das Häkchen bei ihrer Stimme. Nachnamen von denen, die dort wohnen, gehen nie mit. Im Notfall nennt sie das Zimmer immer mit ganzem Namen.</p>
         <p class="zacht">Ein Browser spielt Ton erst nach einem ersten Tippen ab. Dein erstes Tippen auf Vesta schaltet den Ton also ein.</p>
       </div>
 
@@ -3267,6 +3268,7 @@
           <li><strong>Dazu.</strong> Ein neues Gerät in einem Raum bekommt sofort seine Regeln bei <a href="#leren-klaar-voor-autonomie">Bereit für Selbstständigkeit?</a>, mit <span class="ui">Noch nicht gesehen</span>. Eine Regel für Feuchtigkeit oder CO₂ kommt erst mit diesem Sensor dazu.</li>
           <li><strong>Ein unbekannter Raum.</strong> Erkennt HouseMind einen Raum nicht, etwa ein Musikzimmer? Dann fragt es einen Administrator (Beteiligt oder Experte) einmal, was es ist; siehe <a href="#beheer-wat-housemind-weet">Gehirn › Was ich weiß</a>. Bis dahin gelten die Regeln, die überall passen.</li>
           <li><strong>Ein Gerät ohne Art.</strong> Sagt Home Assistant nicht, was ein Gerät ist, sieht es aber nach einem Vorhang, einem Rauchmelder oder einem Wassersensor aus? Dann fragt HouseMind einmal. Bis du <span class="ui">Stimmt</span> sagst, zählt es nicht mit, auch nicht bei Rauch oder einem Leck.</li>
+          <li><strong>Ersetzt.</strong> Gibst du einem neuen Gerät in Home Assistant denselben Raum und denselben Namen wie dem alten und entfernst das alte dort? Dann fragt HouseMind einen Administrator einmal, ob es der Ersatz ist. Nach einem Ja bekommt das neue die Einstellungen des alten und was HouseMind dafür gelernt hat.</li>
           <li><strong>Weg.</strong> Entfernst du ein Gerät aus Home Assistant oder schaltest du es dort aus, verschwindet seine Regel. Was HouseMind dafür gelernt hat, bewahrt es 30 Tage auf, falls wieder so ein Gerät kommt. Kurz nicht verfügbar zählt nicht als weg.</li>
         </ul>
       </div>
@@ -3757,7 +3759,7 @@
           <li><strong>Versionshinweise.</strong> <span class="ui">Vor einem Update die Versionshinweise von Home Assistant lesen</span>: Dann sagt der Check-up vorher, was ein Update in eurem Haus ändert. Über euer Haus geht nichts mit. Neues Wissen über Geräte, Länder und Sprachen kommt mit einer neuen Version von HouseMind. Standardmäßig an.</li>
           <li><strong>Den Kalender</strong> liest HouseMind erst nach einem Ja; ausschalten kannst du es bei <span class="ui">HouseMind darf den Kalender lesen</span>.</li>
           <li><strong>Diagnosepaket</strong> (ab Beteiligt). Versionen, Zahlen und die letzten Warnungen, mit neutralen Bezeichnungen statt Namen. Du entscheidest, ob du es teilst.</li>
-          <li><strong>Einstellungen speichern und einlesen</strong> (Experte). Eine lesbare Datei mit Hauseinstellungen, Hausregeln, Momenten, Rollen von Räumen, Grenzen, Schritten und Schwellen. Keine Gespräche, kein Logbuch, keine Personen, keine Schlüssel und keine Einwilligungen. Beim Einlesen siehst du zuerst, was sich ändert; erst nach deinem Ja passiert es. Eine Datei macht die Sicherheit nie lockerer.</li>
+          <li><strong>Einstellungen speichern und einlesen</strong> (Experte). Eine lesbare Datei mit Hauseinstellungen, Teilen, Hausregeln, Momenten, Rollen von Räumen, Stufen und Wartezeiten von Lampen, Temperaturen, Grenzen, Schritten und Schwellen. Keine Gespräche, kein Logbuch, keine Personen, keine Schlüssel und keine Einwilligungen. Beim Einlesen siehst du zuerst, was sich ändert; erst nach deinem Ja passiert es. Klappt es nicht, bleibt alles, wie es war. Eine Datei macht die Sicherheit nie lockerer.</li>
         </ul>
       </div>
 

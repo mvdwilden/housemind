@@ -41,6 +41,8 @@ notify.care.* notify.energy_rest.* notify.house.*
 notify.knowledge.{measures,opening_yes,opening_no,status_led}
 notify.knowledge.{covering_yes,covering_no,lamp_yes,lamp_no,button_yes,button_no}
 notify.knowledge.{rolled_up_yes,rolled_up_no}
+notify.knowledge.{senses_motion,senses_occupancy,leads_out_yes}
+energy.ui.{saved_kwh_less,saved_kwh_more} notify.left_out.of_language.{vesta,names,manual,news}
 notify.knowledge.{works_alarm,works_cooking,works_water,works_valve,works_gas}
 notify.sunscreen_out.{wind,wet}
 notify.left_out.part_{energy,speech,water,scenes,link,daylight,history} notify.link.*
@@ -50,7 +52,7 @@ notify.outside_* notify.tidy.found.* notify.tidy.update_*
 notify.title.{emergency,important,learning} notify.voice_{key,free,budget_warn,budget_empty}
 notify.{emergency,heard}_* orb.clause.*_*
 orb.kind_name.* orb.kinds.* orb.never.* orb.when.*
-orb.words.{on,off,open,close,stop,warmer,colder,brighter,dimmer} play.condition.*
+orb.words.{on,off,open,close,stop,warmer,colder,brighter,dimmer,pause,play} play.condition.*
 play.emergency.* play.jump.* play.panels.* play.price.* play.speed.slower* play.speed.x*
 play.story.*.expect play.story.*.title play.story.*.what
 privacy.{stored_title,stored,out_title,out,see_title,see,rights_title,rights} reason.*
@@ -91,6 +93,8 @@ ui.knowledge.why.{appliance,with_lamp,warms,damp,stuffy,sunset,opening_yes,openi
 ui.knowledge.why.{status_led_yes,status_led_no,one_door_yes,covering_yes,covering_no}
 ui.knowledge.why.{detector_yes,detector_no,lamp_yes,lamp_no,button_yes,button_no}
 ui.knowledge.why.{rolled_up_yes,rolled_up_no}
+ui.knowledge.why.{senses,senses_yes,senses_no,leads_out_yes,leads_out_no}
+ui.knowledge.senses.{motion,occupancy}
 ui.knowledge.why.{works_alarm,works_cooking,works_water,works_valve,works_gas}
 ui.knowledge.works.*
 ui.list.as.* ui.list.{available}
@@ -109,7 +113,7 @@ ui.prefs.timing_* ui.ready.count.* ui.ready.counter.* ui.ready.flag.* ui.ready.n
 ui.ready.own.{goes,asks} ui.ready.proof.no_sensor* ui.ready.steer.own.*
 ui.ready.steer.{left_on,kept_off,not_done}
 ui.ready.{again_observe,again_propose} ui.rules.category.* ui.settings.ai_place.*
-ui.settings.ai_task.* ui.settings.file.refused.{newer} ui.settings.gemini.status.*
+ui.settings.ai_task.* ui.settings.file.refused.{newer,damaged,failed} ui.settings.gemini.status.*
 ui.settings.gemini.error.* ui.settings.gemini.{female,male,high,medium,low} ui.settings.provider.*
 ui.settings.security.self_* ui.settings.themes.problem.* ui.settings.themes.role.*
 ui.setup.steps.* ui.sheet.{orb,preferences,settings,about,room,readiness,tidy} ui.stands.can.*

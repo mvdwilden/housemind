@@ -24,15 +24,37 @@ export function fromPerson(message: Record<string, unknown>): boolean {
 export type Answered = (ok: boolean, left?: number[]) => void;
 
 const RECENT_MS = 60_000; // later nobody knows any more what they tapped
+/** HouseMind says at once that it read something. Without that word for so long, nothing comes
+ * through: the line is open, and dead – a phone that went from the wifi to its own network. */
+export const HEARD_MS = 10_000;
 
 export class Outbox {
   private n = 0;
-  private waiting = new Map<number, { at: number; answered?: Answered; told: boolean }>();
+  private waiting = new Map<number, { at: number; answered?: Answered; told: boolean; read?: boolean }>();
 
   /** The number that goes along with this message. */
   add(at: number, told: boolean, answered?: Answered): number {
     this.waiting.set(++this.n, { at, answered, told });
     return this.n;
+  }
+
+  /** The server read it, and is at work on it. */
+  got(n: number): void {
+    const found = this.waiting.get(n);
+    if (found) found.read = true;
+  }
+
+  /** Something a person did, that nobody says to have read. */
+  unread(): boolean {
+    return [...this.waiting.values()].some((one) => one.told && !one.read);
+  }
+
+  /** What a person did was sent, and not read for so long that nothing comes through any more.
+   * While the server is still at work on something it read, it reads nothing else. */
+  stuck(now: number): boolean {
+    const all = [...this.waiting.values()];
+    const busy = all.some((one) => one.read && now - one.at <= RECENT_MS);
+    return !busy && all.some((one) => one.told && !one.read && now - one.at >= HEARD_MS);
   }
 
   /** The server did, kept or refused it. */

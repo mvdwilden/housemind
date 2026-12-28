@@ -13,8 +13,6 @@ import json
 import logging
 import time as timer
 from collections.abc import Awaitable, Callable, Coroutine, Iterator
-from contextvars import ContextVar
-from dataclasses import dataclass, replace
 from datetime import datetime, time, timedelta
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
@@ -25,11 +23,10 @@ from housemind.brain.automations import Automations
 from housemind.brain.briefing import (
     findings,
 )
-from housemind.brain.carried_out import STILL_MOVING, carried_out, on_its_way, patience
+from housemind.brain.carried_out import STILL_MOVING
 from housemind.brain.days import DayNotes
 from housemind.brain.learning import Learning, StepChange
 from housemind.brain.notify import (
-    SAFETY_SKILLS,
     Kind,
     NotificationRouter,
     Person,
@@ -37,9 +34,9 @@ from housemind.brain.notify import (
 from housemind.brain.proposals import Answer, Proposals
 from housemind.brain.rhythm import Rhythm
 from housemind.brain.rules import RuleBook
+from housemind.brain.sending import TRIGGER, Recent, Sending
 from housemind.brain.skills import SkillEngine
 from housemind.brain.speech import Speech
-from housemind.brain.undo import kept_before
 from housemind.core.clock import Clock
 from housemind.core.model import Entity, HouseModel, Source, State, StateChange
 from housemind.energy.manager import LEGACY_SKILLS, EnergyManager
@@ -53,14 +50,11 @@ from housemind.memory.database import Database
 from housemind.parts import Part, appliances
 from housemind.safety.emergency import ALARMS, Emergency, EmergencyReactions
 from housemind.safety.gate import (
-    KEPT_AS_SET,
     ActionRequest,
-    Check,
     Decision,
     Layer,
     Outcome,
     SafetyGate,
-    not_done,
 )
 from housemind.world.climate import Temperatures
 from housemind.world.house_mode import HouseMode
@@ -69,6 +63,7 @@ from housemind.world.weather import WET, weather_now
 from housemind.world.world import World, WorldState
 
 if TYPE_CHECKING:
+    from housemind.kept import Kept
     from housemind.runtime import ActionListener, Paths, Status
 
 _LOGGER = logging.getLogger(__name__)
@@ -76,30 +71,11 @@ _LOGGER = logging.getLogger(__name__)
 # How long the Orb shows what the brain just did (E10.2, B-23): violet a few seconds after it
 # acted, proposed or answered; amber a while after it learned something.
 LEARN_SHOW = timedelta(minutes=10)
+COVER_MOVED = 5  # percent: less is a motor that settles, not somebody's button (E4.17)
 # Registry changes come in bursts (an integration adds twenty entities): wait until quiet.
 MODEL_SETTLE = timedelta(seconds=30)
 REPEAT_AFTER = timedelta(minutes=5)
 REVIEW_EVERY = timedelta(minutes=15)
-
-
-@dataclass(slots=True)
-class Recent:
-    """A recorded decision, with what the device looked like before (for undo, E4.22)."""
-
-    id: int
-    decision: Decision
-    previous: State | None
-    undone: bool = False
-    ms: float | None = None  # from what HouseMind saw to the request (E17.9)
-
-
-@dataclass(slots=True)
-class Asked:
-    """Something asked of a device that did not show yet that it is done (E1.8)."""
-
-    decision: Decision
-    until: datetime  # not so by then: it did not happen
-    decision_id: int | None = None
 
 
 # A new or changed colour scheme file comes in by itself, without a restart (E11.24). Files change
@@ -122,12 +98,8 @@ SKILL_SENSOR_CLASSES = {
 TICK_SECONDS = 30
 # Waking up (E3.46): one "yes" the evening before holds for both skills that morning.
 WAKE_SKILLS = ("wake_light", "wake_warmth")
-WATCH_AGAIN = timedelta(minutes=15)  # the same thing only watched: one thought this often
 SIGNAL_THINK_AGAIN = timedelta(minutes=2)  # a signal this short: look at once when it is over
 ZWAVE_ON_OFF = frozenset({"light.turn_on", "light.turn_off", "switch.turn_on", "switch.turn_off"})
-# The change being handled now (L8): when HA saw it and when HouseMind started on it, so an
-# action it causes is timed from trigger to done. Per task, so a tick never borrows it.
-_TRIGGER: ContextVar[tuple[float, float] | None] = ContextVar("trigger", default=None)
 
 
 def _untimed() -> contextvars.Context:
@@ -135,7 +107,7 @@ def _untimed() -> contextvars.Context:
     planned ahead: it is no reaction to the change that started it, so it is not timed from
     that change (Over HouseMind said "hooguit 158365 ms", the minutes before a lamp went off)."""
     context = contextvars.copy_context()
-    context.run(_TRIGGER.set, None)
+    context.run(TRIGGER.set, None)
     return context
 
 
@@ -237,6 +209,7 @@ class ThinkingPart(Part):
         async def _maintenance(self, snapshot: WorldState) -> None: ...
         async def _tidy_beside(self, snapshot: WorldState) -> None: ...
 
+        _cover_sent: dict[str, datetime]
         _measurements_changed: Any
         _energy_blocks: dict[str, str]
         _energy_asked: dict[str, str]
@@ -272,11 +245,6 @@ class ThinkingPart(Part):
         _refresh_orb: Any
 
         async def _refresh_people(self) -> None: ...
-        async def _remember_house_mode(self, snapshot: WorldState) -> None: ...
-        async def _remember_hands(self) -> None: ...
-        async def _remember_lamps(self) -> None: ...
-        async def _remember_who_left(self) -> None: ...
-        async def _remember_shower_sight(self) -> None: ...
         async def _resolve(self, topic: str) -> None: ...
 
         _review_automations: Any
@@ -311,8 +279,6 @@ class ThinkingPart(Part):
 
         async def _wake_question(self, snapshot: WorldState) -> None: ...
 
-        _watched: dict[tuple[str, str, str], datetime]
-
         async def _water(self, snapshot: WorldState) -> None: ...
         async def _weekly_report(self, snapshot: WorldState) -> None: ...
 
@@ -330,9 +296,8 @@ class ThinkingPart(Part):
         gate: SafetyGate | None
         ha: HomeAssistant
         languages: Languages
-        last_not_done: dict[str, Decision]
-        waiting_for: dict[str, Asked]
-        refused: dict[int, tuple[Decision, ActionResult]]
+        sending: Sending
+        kept: Kept
         learning: Learning | None
         learning_allowed: Any
 
@@ -414,7 +379,7 @@ class ThinkingPart(Part):
         steps: list[tuple[str, Callable[[], Awaitable[Any]]]] = [
             ("emergencies_lost", lambda: self._emergencies_lost(snapshot)),
             ("device_dangers", lambda: self._device_dangers(snapshot)),  # E9.29
-            ("looked_back", lambda: self._look_back(now)),  # done, or only asked (E1.8)
+            ("looked_back", lambda: self.sending.look_back(now)),  # done, or only asked (E1.8)
             ("link", lambda: self._finish_link(now)),
             ("bedtime", lambda: self._close_bedtime(snapshot)),
             ("rhythm", lambda: self._follow_rhythm(snapshot)),
@@ -428,12 +393,15 @@ class ThinkingPart(Part):
             ("air", lambda: self._stale_air(snapshot)),  # E7.6
             ("household", lambda: self._household(snapshot)),
             ("learning", lambda: self._expire_learning(now)),
-            ("house_mode", lambda: self._remember_house_mode(snapshot)),
-            ("hands", self._remember_hands),
-            ("lamps", self._remember_lamps),
+            ("house_mode", lambda: self.kept.remember_house_mode(snapshot)),
+            ("hands", self.kept.remember_hands),
+            ("lamps", self.kept.remember_lamps),
+            ("fans", self.kept.remember_fans),  # E7.4
+            ("modes", self.kept.remember_modes),  # E10.44
+            ("replaced", self.kept.ask_replaced),  # E3.7
             ("shade", lambda: self._hm._shade_round(snapshot)),  # E6.5
-            ("who_left", self._remember_who_left),
-            ("showers", self._remember_shower_sight),  # E3.37
+            ("who_left", self.kept.remember_who_left),
+            ("showers", self.kept.remember_shower_sight),  # E3.37
             ("security_checks", lambda: self._security_checks(snapshot)),
             ("security", lambda: security.tick(self._hm, snapshot)),
             ("energy", lambda: self._energy_tick(now)),
@@ -495,6 +463,7 @@ class ThinkingPart(Part):
             everything = True  # off (E4.3): it gives back what it set itself, and plans nothing
         else:
             await self._energy_rest(now)
+        self.energy.idle = everything
         requests: list[ActionRequest] = []
         if everything or domains:
             # A pause gives back what HouseMind set itself (E8.8).
@@ -552,12 +521,12 @@ class ThinkingPart(Part):
         await energy.wipe_legacy()
 
     async def _energy_do(self, request: ActionRequest, now: datetime) -> None:
-        """Carry out one energy request; ``_record`` keeps the register (B-203)."""
+        """Carry out one energy request; ``sending.record`` keeps the register (B-203)."""
         assert self.world is not None and self.gate is not None and self.energy is not None
         self.gate.state.owned = self.energy.owned()
         if request.layer in (Layer.RESTORE, Layer.PERSON_ANSWER):
             before = self.world.states.get(request.entity_id)
-            await self._record(await self.gate.submit(request), before)
+            await self.sending.record(await self.gate.submit(request), before)
         else:
             await self.consider(request)
         self.gate.state.owned = self.energy.owned()
@@ -668,17 +637,17 @@ class ThinkingPart(Part):
         lag = 0.0
         if change.new is not None:
             lag = (self.clock.now() - change.new.last_changed).total_seconds() * 1000
-        token = _TRIGGER.set((timer.perf_counter(), lag if 0 <= lag < 10_000 else 0.0))
+        token = TRIGGER.set((timer.perf_counter(), lag if 0 <= lag < 10_000 else 0.0))
         try:
             await self._handle_change(change)
         finally:
-            _TRIGGER.reset(token)
+            TRIGGER.reset(token)
 
     async def _handle_change(self, change: StateChange) -> None:
         assert self.gate is not None and self.emergencies is not None
         assert self.world is not None and self.learning is not None
         now = self.clock.now()
-        self._answered(change)
+        self.sending.answered(change)
         if self.appliances is not None and self.appliances.changed(change, now):
             # An oven says "ready" for seconds only: not at the next round, but now (E10.58).
             self._beside(appliances.tell(self._hm, self.world.snapshot(now)), "appliances")
@@ -692,10 +661,13 @@ class ThinkingPart(Part):
                 await security.on_change(self._hm, change)  # a camera's counter (16.1)
             await self._on_measurement(change, now)
             return
+        self._hm._sense_saw(change, now)  # a motion sensor without a kind shows what it is (E3.2)
         turned = False
         if change.entity_id.startswith("climate."):
             await self._heat_cool_change(change, now)  # before: a setpoint is only a detail
             turned = await self._thermostat_turned(change, now)
+        elif change.entity_id.startswith("cover."):
+            turned = self._cover_set(change, now)
         self._daylight_saw(change, now)  # before: a dimmer on the wall is only a detail (E5.9)
         if (
             change.source is Source.PHYSICAL
@@ -727,7 +699,8 @@ class ThinkingPart(Part):
         self._test_touched(change)  # a hand on a device in a test: it stays so (E17.5)
         # Not while "Nog niet actief" (E13.4), nor on vacation (E3.40), nor a device in a test
         # (E17.10). Nor from a thermostat that changed at the wall: it stays as it is, but a valve
-        # that feels an open window and a week program look the same as a hand (E7.2).
+        # that feels an open window and a week program look the same as a hand (E7.2). Nor from a
+        # curtain someone put halfway: open it was, and open it is.
         if self._learns_now() and not turned and not self.in_test(change.entity_id, now):
             left = self._left_room(change, snapshot)
             occupancy = snapshot.occupancy.get(area.id) if left and area else None
@@ -1143,84 +1116,8 @@ class ThinkingPart(Part):
                 self.gate.state.come_in.add(entity_id)
 
     async def consider(self, request: ActionRequest) -> Decision | None:
-        """Pass one skill request through the gate, learning and proposals."""
-        assert self.gate is not None and self.learning is not None
-        now = self.clock.now()
-        if self.part_off(request) is not None and not self.gate.brings_back(request):
-            return None  # its part is off: asleep, no thought, nothing learned (E4.3)
-        if self._skips(request):
-            return None  # lived-in owns this lamp tonight (E9.13), or asked a moment ago
-        key = (request.action, json.dumps(request.data, sort_keys=True), now, request.skill)
-        self._last_request[request.entity_id] = key
-        previous = self.world.states.get(request.entity_id) if self.world else None
-        decision = await self.gate.submit(request)
-        if decision.outcome is Outcome.DENIED and decision.reason in KEPT_AS_SET:
-            return decision  # Altijd aan or Altijd uit (E5.31): as it is set, so no news
-        if decision.outcome is Outcome.DENIED and decision.reason == "burglary":
-            # The Logboek says that the alarm went off, not what every lamp did not do meanwhile
-            # (E9.12); "Waarom niet?" knows it.
-            self.last_not_done[request.entity_id] = decision
-            return decision
-        trial = False
-        planned = bool(request.facts.get("planned"))
-        # "Dim first, as a warning" (E5.3) is only a courtesy before HouseMind itself turns a
-        # light off. It is never a question of its own, and not what people would do.
-        # Putting the light back after that warning is the same courtesy: no question, and
-        # nothing to learn from – it is no "not like that".
-        warning = bool(request.facts.get("warning") or request.facts.get("restored"))
-        if (
-            decision.outcome is Outcome.PROPOSED
-            and self._asks_nobody(request, planned)
-            and (not planned or request.facts.get("source") == "alarm")
-            and self._may_try(request, now)
-        ):
-            # Only Carefree concerned, or nobody who could see a question now: a careful,
-            # reversible try instead (E2.6, E4.12). Waking someone up only happens as a try
-            # when their phone's alarm is set.
-            trial_decision = await self.gate.submit(replace(request, layer=Layer.TRIAL))
-            if trial_decision.outcome is Outcome.EXECUTED:
-                decision, trial = trial_decision, True
-        # Only watching: no dim warning (it only exists before HouseMind's own "off"), and the
-        # same thought not every minute again (QA 2, B-181).
-        if not (warning and decision.outcome is Outcome.OBSERVED) and not self._watched_lately(
-            decision, now
-        ):
-            self.status.thoughts.append(decision)
-            del self.status.thoughts[:-100]
-        first_of_block = self._first_of_block(request)
-        # A testkwartier counts for nothing (E17.10): no prediction to be right or corrected.
-        tested = bool(decision.request.facts.get("test"))
-        if self._learns_now() and not warning and first_of_block and not tested:
-            self.learning.predicted(request, decision, now, trial=trial)
-        if decision.outcome is not Outcome.EXECUTED:
-            self.last_not_done[request.entity_id] = decision
-        else:
-            self.last_not_done.pop(request.entity_id, None)
-            self._daylight_lit(request, now)  # on the day's rhythm from here (E5.21)
-        if decision.outcome is Outcome.PROPOSED and warning:
-            return decision  # the question comes with the light off itself, a minute later
-        asked = False
-        sleeping = self.world is not None and self.world.modes.mode is HouseMode.SLEEP
-        if request.skill in SAFETY_SKILLS:
-            sleeping = False  # a question about safety also comes at night (E10.37)
-        if decision.outcome is Outcome.PROPOSED and not self._ask_in_block(request):
-            return decision  # E8.8: one question per charge or step of the energy plan
-        if decision.outcome is Outcome.PROPOSED and not planned:
-            # A planned action (waking up) is asked the evening before, never at the moment.
-            # A question that comes back never comes back while the house sleeps (E10.31);
-            # a new one waits for the end of the quiet hours (the router, E10.39).
-            proposal_id = await self.proposals.add(decision, sleeping=sleeping)
-            proposal = await self.proposals.get(proposal_id) if proposal_id else None
-            asked = proposal is not None
-            # One question per skill and room: the other lamps join the open question.
-            if proposal is not None and not await self.proposals.same_question(proposal):
-                await self._ask(proposal.id, decision)
-        if decision.outcome is Outcome.PROPOSED and not asked and not planned:
-            # Only a real new question goes in the log, not one that is already open.
-            return decision
-        if decision.outcome is not Outcome.OBSERVED:
-            await self._record(decision, previous)
-        return decision
+        """A wish of HouseMind's own: through the gate, then done, asked or only thought."""
+        return await self.sending.consider(request)
 
     async def _count_corrections(self, now: datetime) -> None:
         """HouseMind counts itself how often someone undoes what it did (E1.7)."""
@@ -1257,6 +1154,25 @@ class ThinkingPart(Part):
             ago = (now - datetime.fromisoformat(str(row["at"]))).days // days
             out.setdefault(domain, [0] * weeks)[weeks - 1 - min(ago, weeks - 1)] += 1
         return out
+
+    def _cover_set(self, change: StateChange, now: datetime) -> bool:
+        """Someone put a curtain at another height with its own button (E4.17): it was open and
+        is open, so only its position says so. Not a motor still arriving where HouseMind, an
+        automation or a person sent it, and not one that comes back online or settles a little."""
+        if change.source is not Source.PHYSICAL:
+            self._cover_sent[change.entity_id] = now
+            return False
+        old, new = change.old, change.new
+        if old is None or new is None or old.state != "open" or new.state != "open":
+            return False
+        before, after = (s.attributes.get("current_position") for s in (old, new))
+        if not isinstance(before, int | float) or not isinstance(after, int | float):
+            return False
+        sent = self._cover_sent.get(change.entity_id)
+        under_way = change.entity_id in self.sending.waiting_for or (
+            sent is not None and now - sent < STILL_MOVING
+        )
+        return abs(after - before) >= COVER_MOVED and not under_way
 
     def _people_win(self, change: StateChange, snapshot: WorldState | None = None) -> None:
         """A person or wall switch operated a device: HouseMind keeps off it (E4.17, B-15). A
@@ -1301,237 +1217,7 @@ class ThinkingPart(Part):
         ):
             self.gate.state.come_in.add(change.entity_id)
 
-    def _expect_followups(self, entity_id: str) -> None:
-        """What HouseMind just asked of it reports back a little later: still HouseMind's."""
-        tracker = getattr(self.ha, "tracker", None)
-        if tracker is None:
-            return
-        if entity_id in self.model.groups:
-            tracker.expect_followups(list(self.model.groups[entity_id]), 30)
-        elif entity_id.startswith("cover."):
-            tracker.expect_followups([entity_id], 120)  # the motor arrives later
-
-    async def _record(self, decision: Decision, previous: State | None = None) -> int:
-        if (
-            decision.executed
-            and self.energy is not None
-            and (decision.request.skill or "").startswith("energy_")
-        ):
-            # Whatever way an energy step was carried out – by itself, after a "Do it" on a
-            # proposal or as a try – it goes into the register of what HouseMind set (B-203).
-            self.energy.done(decision.request, previous, decision.at)
-            skill = str(decision.request.skill)
-            if decision.request.layer in (Layer.PERSON_ANSWER, Layer.TRIAL) and self.gate:
-                # E8.8: the yes holds for this step – no question per adjustment.
-                until = self.energy.block_end(skill, decision.at)
-                if until is not None:
-                    self.gate.state.leases[skill] = until
-        trigger = _TRIGGER.get()
-        ms = None
-        if trigger is not None:
-            started, lag = trigger
-            ms = round(lag + (timer.perf_counter() - started) * 1000, 1)
-        if decision.executed and ms is not None:
-            self.status.reactions.append(ms)
-            del self.status.reactions[:-50]
-            self._reactions_unsaved = True  # kept at the next round, not in the hot path
-        entity_id = decision.request.entity_id
-        if decision.executed:
-            self._expect_followups(entity_id)
-            if (
-                decision.request.action == "light.turn_on"
-                and decision.request.layer is not Layer.PERSON  # asked of Vesta: their own hand
-            ):
-                self._daylight_left(entity_id, decision.request.data)  # nobody's choice (E5.36)
-        self.status.decisions.append(decision)
-        del self.status.decisions[:-100]
-        asked = self._asked_of(decision)
-        self.knows += 1  # a decision counts in "Klaar voor autonomie?"
-        decision_id = await self.db.execute_insert(
-            "INSERT INTO decisions(at, source_layer, entity_id, action, data, outcome, reason,"
-            " trace) VALUES(?,?,?,?,?,?,?,?)",
-            (
-                decision.at.isoformat(),
-                decision.request.layer.value,
-                decision.request.entity_id,
-                decision.request.action,
-                json.dumps(decision.request.data),
-                decision.outcome.value,
-                decision.reason,
-                json.dumps(
-                    {
-                        "checks": [[c.name, c.ok, c.detail] for c in decision.checks],
-                        "skill": decision.request.skill,
-                        "area": decision.request.area_id,
-                        # Why it was asked – an emergency, the alarm (E9.12): kept, so the
-                        # Logboek says it after a restart too.
-                        "why": decision.request.reason,
-                        "facts": decision.request.facts,
-                        "step": decision.step.name.lower() if decision.step is not None else None,
-                        # How the device was, to put it back also after a restart (E4.22).
-                        **({"was": kept_before(previous)} if decision.executed else {}),
-                    }
-                ),
-            ),
-        )
-        self.recent[decision_id] = Recent(decision_id, decision, previous, ms=ms)
-        if asked is not None:
-            asked.decision_id = decision_id
-        if (late := self.refused.pop(id(decision), None)) is not None:
-            self.waiting_for.pop(entity_id, None)
-            await self._did_not_happen(decision, decision_id, late[1].error or "")
-        if decision.executed and decision.request.facts.get("test"):
-            await self._test_recorded(decision, previous)  # what a testkwartier puts back
-        for old in list(self.recent)[:-50]:
-            del self.recent[old]
-        if decision.executed and entity_id.startswith("climate."):
-            await self._heat_cool_done(decision, previous)
-        if decision.executed and self.skills is not None and entity_id.startswith("cover."):
-            self.skills._shade.done(decision.request, previous, decision.at)
-        if (
-            decision.executed
-            and self.skills is not None
-            and decision.request.skill == "light_off_leave"
-            and decision.request.action.endswith(".turn_off")
-        ):
-            # Coming back right after this is coming into the dark (QA 2, H-10).
-            for lamp in [entity_id, *self.model.groups.get(entity_id, ())]:
-                self.skills.turned_off(lamp, decision.at)
-        if (
-            decision.executed
-            and self.skills is not None
-            and decision.request.skill == "light_outside_arrival"
-            and decision.request.action.endswith(".turn_on")
-            and decision.request.area_id is not None
-        ):
-            # Lit for someone coming home: HouseMind's to put out again (E5.7).
-            self.skills.lit_for_arrival(entity_id, decision.request.area_id, decision.at)
-            self._plan_recheck(decision.at)
-            if decision.request.layer is Layer.PERSON_ANSWER and self.gate is not None:
-                # The yes was for the light of this coming home: putting it out again a few
-                # minutes later asks nothing more.
-                skill = decision.request.skill
-                most = float(self.skills.params.get(skill, {}).get("max_minutes", 30))
-                self.gate.state.leases[skill] = decision.at + timedelta(minutes=most)
-        if decision.executed and decision.request.layer not in (
-            Layer.EMERGENCY,
-            Layer.PERSON_ANSWER,
-        ):
-            self._show_thinking()
-            for listener in list(self._action_listeners):
-                try:
-                    await listener(decision_id, decision)
-                except Exception:
-                    _LOGGER.exception("Action listener failed")
-        return decision_id
-
     # -- done, or only asked (E1.8, E9.8; brain/carried_out.py) -------------------------------
-
-    def _asked_of(self, decision: Decision) -> Asked | None:
-        """Something was asked of a device: unless it shows at once that it was done, look back
-        a little later. What was asked last counts."""
-        request = decision.request
-        self.waiting_for.pop(request.entity_id, None)
-        if not decision.executed or self.world is None or self.gate is None:
-            return None
-        if carried_out(request, self.world.states.get(request.entity_id)) is not False:
-            return None
-        entity = self.model.entities.get(request.entity_id)
-        cloud = entity is not None and entity.platform in self.gate.state.cloud
-        asked = Asked(decision, decision.at + patience(request, cloud))
-        self.waiting_for[request.entity_id] = asked
-        return asked
-
-    def _answered(self, change: StateChange) -> None:
-        """It did what was asked – and what someone does with it afterwards is their own."""
-        asked = self.waiting_for.get(change.entity_id)
-        if asked is not None and carried_out(asked.decision.request, change.new) is True:
-            del self.waiting_for[change.entity_id]
-
-    async def _look_back(self, now: datetime) -> None:
-        """What was asked a while ago and still is not so did not happen: Logboek, "Waarom
-        niet?" and an emergency's message say so. Not tried again by itself (design 4.1)."""
-        assert self.world is not None
-        for entity_id, asked in list(self.waiting_for.items()):
-            if now < asked.until:
-                continue
-            old, state = asked.decision, self.world.states.get(entity_id)
-            if on_its_way(state) and now < old.at + STILL_MOVING:
-                continue
-            del self.waiting_for[entity_id]
-            if carried_out(old.request, state) is not False:
-                continue
-            await self._did_not_happen(old, asked.decision_id, "no_change")
-
-    async def _refused_late(self, decision: Decision, result: ActionResult) -> None:
-        """The answer came after the house had gone on, and it is a no – or it never came. Unless
-        the device shows that it did it all the same."""
-        assert self.world is not None
-        entity_id = decision.request.entity_id
-        state = self.world.states.get(entity_id)
-        changed = state is not None and state.last_changed >= decision.at
-        if changed and carried_out(decision.request, state) is True:
-            return
-        asked = self.waiting_for.get(entity_id)
-        if asked is not None and asked.decision is decision:
-            del self.waiting_for[entity_id]
-        known = [r.id for r in self.recent.values() if r.decision is decision]
-        if known:
-            await self._did_not_happen(decision, known[0], result.error or "")
-        else:  # being written down at this moment: ``_record`` finds it here
-            self.refused[id(decision)] = (decision, result)
-            for old in list(self.refused)[:-20]:
-                del self.refused[old]
-
-    async def _did_not_happen(self, old: Decision, decision_id: int | None, error: str) -> None:
-        """What was asked did not happen, it turns out: Logboek and "Waarom niet?" say so."""
-        checks = (
-            *(c for c in old.checks if c.name != "6_done"),
-            Check("6_done", False, error),
-        )
-        outcome, reason = not_done(error)
-        failed = replace(old, outcome=outcome, reason=reason, checks=checks)
-        for kept in (self.status.decisions, self.status.thoughts):
-            kept[:] = [failed if d is old else d for d in kept]
-        entity_id = old.request.entity_id
-        newer = any(
-            r.decision.request.entity_id == entity_id and r.id > (decision_id or 0)
-            for r in self.recent.values()
-        )
-        if not newer:
-            self.last_not_done[entity_id] = failed
-        if self.learning is not None:
-            self.learning.not_done(old.request, old.at)  # nobody could put it back or keep it
-        if self.energy is not None:
-            self.energy.not_done(entity_id, old.at)
-        if decision_id is not None:
-            if decision_id in self.recent:
-                self.recent[decision_id] = replace(self.recent[decision_id], decision=failed)
-            await self.db.execute(
-                "UPDATE decisions SET outcome = ?, reason = ?,"
-                " trace = json_set(trace, '$.checks', json(?)) WHERE id = ?",
-                (
-                    failed.outcome.value,
-                    failed.reason,
-                    json.dumps([[c.name, c.ok, c.detail] for c in checks]),
-                    decision_id,
-                ),
-            )
-        if old.request.layer is Layer.EMERGENCY:
-            await self._not_done_in_emergency(old, failed)
-        await self._notify()
-
-    def _watched_lately(self, decision: Decision, now: datetime) -> bool:
-        """The same thing only watched, again within WATCH_AGAIN (B-181)."""
-        if decision.outcome is not Outcome.OBSERVED:
-            return False
-        r = decision.request
-        key = (r.entity_id, r.skill or "", r.action)
-        last = self._watched.get(key)
-        if last is not None and now - last < WATCH_AGAIN:
-            return True
-        self._watched[key] = now
-        return False
 
     def _someone_there(self, area_id: str) -> bool:
         """Someone in this room – or home, when the room has nothing that can tell – who could

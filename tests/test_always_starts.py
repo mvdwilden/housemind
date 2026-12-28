@@ -447,8 +447,7 @@ async def test_a_settings_file_is_read_as_strictly_as_the_screen(
 
     made["scenes"] = [{"area_id": next(iter(hm.model.areas)), "key": None, "states": {}}]
     monkeypatch.setattr(settings_file, "RULE_COLUMNS", (*settings_file.RULE_COLUMNS, "nothing"))
-    with pytest.raises(sqlite3.Error):
-        await settings_file.apply(hm, made)
+    assert await settings_file.apply(hm, made) == {"ok": False, "reason": "failed"}
     await hm.rules.load(hm.db)
     assert [r.source_text for r in hm.rules.rules] == ["de goede regel"]
     await hm.stop()

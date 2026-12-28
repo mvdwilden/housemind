@@ -56,6 +56,7 @@ if TYPE_CHECKING:
 
     from housemind.brain.explain import Explainer
     from housemind.brain.learning import Learning
+    from housemind.brain.sending import Recent, Sending
     from housemind.brain.skills import SkillEngine
     from housemind.brain.speech import Speech
     from housemind.core.clock import Clock
@@ -63,7 +64,6 @@ if TYPE_CHECKING:
     from housemind.i18n.catalog import Languages
     from housemind.knowledge.catalog import Catalog
     from housemind.memory.database import Database
-    from housemind.parts.thinking import Recent
     from housemind.safety.emergency import EmergencyReactions
     from housemind.safety.gate import SafetyGate
     from housemind.world.climate import Temperatures
@@ -165,7 +165,9 @@ class TestingPart(Part):
         def _beside(self, work: Coroutine[Any, Any, Any], name: str) -> asyncio.Task[Any]: ...
         async def daylight_hold(self, lamp: str) -> None: ...
         async def _daylight_resume(self, now: datetime, everything: bool = False) -> None: ...
-        async def _record(self, decision: Decision, previous: State | None = None) -> int: ...
+
+        sending: Sending
+
         async def _notify(self) -> None: ...
         async def _resolve(self, topic: str) -> None: ...
         def _person(self, user_id: str | None) -> Person | None: ...
@@ -690,7 +692,7 @@ class TestingPart(Part):
         assert self.world is not None
         t = self.languages.text
         now = self.clock.now()
-        snapshot = self.world.snapshot(now)
+        snapshot = self.world.look(now)
         message = security.test_message(self._hm)
         if message is None:
             return
@@ -756,7 +758,7 @@ class TestingPart(Part):
         decision = await self.gate.submit(
             replace(request, layer=Layer.TEST, created_at=now, user_id=user_id, facts=facts)
         )
-        await self._record(decision, previous)
+        await self.sending.record(decision, previous)
         if not decision.executed:
             await self.db.execute("DELETE FROM tests WHERE id = ?", (test_id,))
             return None, self.explainer.why_not(decision, lang)
@@ -790,7 +792,7 @@ class TestingPart(Part):
         decision = await self.gate.submit(
             replace(request, layer=Layer.TEST, created_at=now, user_id=user_id, facts=facts)
         )
-        await self._record(decision, previous)
+        await self.sending.record(decision, previous)
         if decision.executed:
             ask_too(trial.asked, request.action, request.data)
             trial.text = self.explainer.wanted(lang, decision)
@@ -899,7 +901,7 @@ class TestingPart(Part):
             step, layer=Layer.TEST, reason="test_back", created_at=self.clock.now(), user_id=None
         )
         previous = self.world.states.get(request.entity_id)
-        await self._record(await self.gate.submit(request), previous)
+        await self.sending.record(await self.gate.submit(request), previous)
 
     def _test_touched(self, change: StateChange) -> None:
         """A person or a switch changed a device of a running test: it stays as they left it,
@@ -999,7 +1001,7 @@ class TestingPart(Part):
         # A colour that follows the day's rhythm: what the rhythm says now, else what a lamp
         # gets on coming in at this part of the day.
         start = self.skill_params.get("light_on_entry", {}).get("color_temp_kelvin")
-        snapshot = self.world.snapshot(now)
+        snapshot = self.world.look(now)
         part = snapshot.part or daypart(snapshot.local)
         fallback = start.get(part) if isinstance(start, dict) else start
         data = levels.stand_data(
@@ -1061,7 +1063,7 @@ class TestingPart(Part):
             if running is not None and not running.over and not running.touched:
                 facts = {**request.facts, "test": running.id}
                 decision = await self.gate.submit(replace(request, user_id=user_id, facts=facts))
-                await self._record(decision, previous)
+                await self.sending.record(decision, previous)
                 if decision.executed:
                     running.until = self._try_until(lamp, now)
                     ask_too(running.asked, request.action, request.data)
@@ -1089,7 +1091,7 @@ class TestingPart(Part):
             )
             facts = {**request.facts, "test": test_id}
             decision = await self.gate.submit(replace(request, user_id=user_id, facts=facts))
-            await self._record(decision, previous)
+            await self.sending.record(decision, previous)
             if not decision.executed:
                 await self.db.execute("DELETE FROM tests WHERE id = ?", (test_id,))
                 said = self.explainer.why_not(decision, lang)

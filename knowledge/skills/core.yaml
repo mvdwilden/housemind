@@ -114,7 +114,8 @@ skills:
     from_automations: {does: [close], when: [sun_down, time_evening]}
   covers_open_morning:
     domain: covers
-    in: [living, dining, kitchen, other]
+    # Every room that shuts at dark opens here or, where people sleep, below (E6.4).
+    in: [living, dining, kitchen, office, other]
     not_before: {workday: "07:00", free: "08:30", holiday: "08:30", deviant: "07:30"}
     from_automations: {does: [open], when: [sun_up, time_morning]}
   # A bedroom opens when the people there are up (E6.1, E6.2, E6.3, design 71): the night is over,

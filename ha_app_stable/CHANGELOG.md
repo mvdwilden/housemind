@@ -13,6 +13,20 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.6.12 – 28-12-2026
+
+HouseMind solves over thirty small annoyances: light that went off too soon, curtains that stayed closed, heating that went down because of an inside door, and Vesta misunderstanding you.
+
+- Light: are you sitting still in an open kitchen, or can the lamp that dims not be reached? You are no longer left in the dark. And whoever goes to the toilet very early no longer wakes the whole house.
+- Curtains: those in the study open again in the morning. If you set a curtain halfway with its own button, HouseMind leaves it alone.
+- Heating: an open door between two rooms no longer turns the heating down. If HouseMind does not know where a door leads, it asks once.
+- Energy: ‘saved’ only shows an amount when it is certain enough. Otherwise HouseMind says that it does not know yet.
+- Vesta: ‘pause the TV’ is now about the TV, and ‘turn the heating off’ works, after your yes. When you ask ‘What is broken?’, she names what really is broken.
+- Does Vesta speak with a voice from the cloud, such as Home Assistant's own? Names of people and appointments no longer go along. HouseMind asks an administrator once whether they may.
+- Did you replace a lamp or a sensor? Give the new one the same room and name in Home Assistant. HouseMind then asks once whether it is the replacement, and takes over the settings after your yes.
+- The file with your settings now also holds the levels, waits and temperatures. If it is damaged, nothing changes.
+- If the connection drops just as you tap something, the screen says so after a few seconds and connects again by itself. Such a tap used to vanish without a word.
+
 ## 0.6.11 – 28-12-2026
 
 Vesta simply says again what someone or something is called, instead of ‘someone’.

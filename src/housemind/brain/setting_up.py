@@ -11,10 +11,12 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from housemind.brain import start_over
 from housemind.ha import assist
+from housemind.knowledge.reading import read_yaml
 
 if TYPE_CHECKING:
     from housemind.runtime import HouseMind
@@ -124,6 +126,20 @@ async def _own(hm: HouseMind) -> str | None:
 GEMINI = "Google Gemini"
 
 
+def engine_words(folders: list[Path], name: str = "speech_engines.yaml") -> dict[str, list[str]]:
+    """Which words in a speech engine's id mean in the house or in the cloud (20.19); the same
+    for an AI task of Home Assistant (``ai_tasks.yaml``, E12.4)."""
+    found: dict[str, list[str]] = {"local": [], "cloud": []}
+    for folder in folders:
+        path = folder / name
+        if not path.is_file():
+            continue
+        raw = read_yaml(path)
+        for place in found:
+            found[place] += [str(w).lower() for w in raw.get(place, []) or []]
+    return found
+
+
 def engine_place(engine: str | None, places: dict[str, list[str]]) -> str:
     """Where a speech engine works: 'local', 'cloud' or 'unknown' (knowledge/speech_engines)."""
     if not engine:
@@ -154,10 +170,27 @@ async def speech_places(hm: HouseMind) -> dict[str, Any]:
         hears, speaks = None, voice.engine if voice else None
     places = hm.speech_engines
     found = {"hears": hears, "speaks": speaks}
+    spoken = {
+        str(p.get("name") or p.get("id")): str(p["tts_engine"])
+        for p in pipelines
+        if p.get("tts_engine")
+    }
+    ours = {
+        str(p.get("name") or p.get("id"))
+        for p in pipelines
+        if p is mine or (me and p.get("conversation_engine") == me)
+    }
     # HouseMind's own engine is Google's voice (E10.50): that is the name people know.
     known = [GEMINI if own_voice.is_own(hm, e) else e for e in found.values() if e]
     return {
         **found,
+        # What each Assist pipeline speaks with, and those that ask HouseMind (E10.12).
+        "pipelines": spoken,
+        "preferred": next(
+            (str(p.get("tts_engine") or "") for p in pipelines if p.get("preferred")), ""
+        ),
+        "silent": bool(ours) and not any(name in ours for name in spoken),  # only written
+        "answers": {name: engine for name, engine in spoken.items() if name in ours},
         "cloud": sorted(e for e in known if e == GEMINI or engine_place(e, places) == "cloud"),
         # In the house only when there is an engine and every one is known to work there.
         "local": bool(known) and all(engine_place(e, places) == "local" for e in known),

@@ -26,6 +26,7 @@ ALLOWED = frozenset(
         "switch.turn_off",
         "number.set_value",
         "water_heater.set_temperature",
+        "climate.set_temperature",
     }
 )
 # Never given back, whatever HouseMind asks (QA 3, gat 5): what could open a garage door,

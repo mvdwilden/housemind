@@ -558,15 +558,15 @@ async def test_a_tap_that_takes_its_time_is_no_failure(tmp_path: Path) -> None:
     ha.call_action = call  # type: ignore[method-assign]
     request = ActionRequest(Layer.EMERGENCY, tap, "valve.close_valve", {}, "x", clock.now())
     for ends in ("closed", "closing"):
-        hm.last_not_done.clear()
+        hm.sending.last_not_done.clear()
         await ha.simulate(tap, "open")
-        await hm._record(await hm.gate.submit(replace(request, created_at=clock.now())))
+        await hm.sending.record(await hm.gate.submit(replace(request, created_at=clock.now())))
         await minutes(hm, clock, 3)
-        assert tap in hm.waiting_for and tap not in hm.last_not_done
+        assert tap in hm.sending.waiting_for and tap not in hm.sending.last_not_done
         await ha.simulate(tap, ends)
         await minutes(hm, clock, 3)
-        assert tap not in hm.waiting_for
-        assert (tap in hm.last_not_done) is (ends == "closing")
+        assert tap not in hm.sending.waiting_for
+        assert (tap in hm.sending.last_not_done) is (ends == "closing")
     await hm.stop()
 
 

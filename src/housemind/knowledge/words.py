@@ -17,6 +17,8 @@ from collections.abc import Iterable
 from functools import lru_cache
 
 LETTER = r"[^\W\d_]"  # a letter in any language
+# Chinese and Japanese put no spaces between words: there a word counts wherever it stands.
+UNSPACED = re.compile("[\u3040-\u30ff\u3400-\u9fff]")
 
 
 @lru_cache(maxsize=8192)  # names and words come back every round
@@ -39,6 +41,10 @@ def has_word(text: str, words: Iterable[str], whole_up_to: int = 0, whole: bool 
     for word in words:
         needle = fold(word).strip()
         if not needle:
+            continue
+        if UNSPACED.search(needle):
+            if needle in haystack:
+                return True
             continue
         end = f"(?!{LETTER})" if whole or len(needle) <= whole_up_to else ""
         if re.search(f"(?<!{LETTER}){re.escape(needle)}{end}", haystack):

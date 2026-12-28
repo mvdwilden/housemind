@@ -88,7 +88,7 @@ async def test_a_test_and_every_day_are_not_one_line(tmp_path: Path) -> None:
     assert hm.gate is not None
     record = hm.recent[max(k for k, r in hm.recent.items() if r.decision.request.skill)]
     facts = {k: v for k, v in record.decision.request.facts.items() if k not in ("test", "back")}
-    await hm._record(
+    await hm.sending.record(
         _again_for_real(record.decision, facts, clock.now()), ha.states["light.living_ceiling"]
     )
     on = [i for i in await _lines(hm) if "aangedaan" in i["text"]]

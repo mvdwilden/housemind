@@ -349,6 +349,7 @@ async def test_the_screen_talks_only_to_its_own_house(tmp_path: Path) -> None:
     hm, _clock, _ha = await _house(tmp_path)
     async with TestClient(TestServer(web.create_app(hm, tmp_path, ingress_only=False))) as client:
         response = await client.get("/api/health")
+        assert await response.json() == {"status": "ok"}  # nothing of the house in it
         rules = response.headers["Content-Security-Policy"]
         assert "connect-src 'self' wss://127.0.0.1" in rules and " ws: " not in rules
         assert "camera=()" in response.headers["Permissions-Policy"]

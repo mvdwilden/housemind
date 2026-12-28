@@ -68,7 +68,9 @@ async def test_a_lamp_in_a_group_it_switched(tmp_path: Path) -> None:
         area_id="hall",
         created_at=clock.now(),
     )
-    await hm._record(Decision(request, Outcome.EXECUTED, None, Step.AUTONOMOUS, (), clock.now()))
+    await hm.sending.record(
+        Decision(request, Outcome.EXECUTED, None, Step.AUTONOMOUS, (), clock.now())
+    )
     said = await _why_not(hm, tmp_path, "light.hall")
     assert NOTHING not in said and "Dat was om 19:30." in said
     await hm.stop()

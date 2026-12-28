@@ -49,7 +49,7 @@ async def ask(hm: HouseMind, entity_id: str, action: str) -> Decision:
         Layer.PERSON, entity_id, action, {}, "person:vesta", created_at=hm.clock.now()
     )
     decision = await hm.gate.submit(request)
-    await hm._record(decision, hm.world.states.get(entity_id))
+    await hm.sending.record(decision, hm.world.states.get(entity_id))
     return decision
 
 
@@ -73,8 +73,8 @@ async def test_a_lamp_that_does_nothing_was_not_put_on(
     await hm.tick()
     assert await kept(hm) == ("failed", "device_did_not_respond")
     assert hm.status.decisions[-1].outcome is Outcome.FAILED
-    assert hm.last_not_done["light.hall"].reason == "device_did_not_respond"
-    assert "light.hall" not in {e for _, e, _ in ha.calls[before:]} and not hm.waiting_for
+    assert hm.sending.last_not_done["light.hall"].reason == "device_did_not_respond"
+    assert "light.hall" not in {e for _, e, _ in ha.calls[before:]} and not hm.sending.waiting_for
     await hm.stop()
 
 

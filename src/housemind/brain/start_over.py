@@ -72,7 +72,7 @@ async def maybe_activate(hm: HouseMind) -> bool:
     _LOGGER.info("HouseMind is active: the introduction is done")
     if hm.world is not None:
         await hm._raise(
-            Kind.INFO, "activated", "notify.activated", {}, hm.world.snapshot(hm.clock.now())
+            Kind.INFO, "activated", "notify.activated", {}, hm.world.look(hm.clock.now())
         )
     hm._refresh_orb()
     await hm._notify()

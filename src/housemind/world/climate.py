@@ -145,6 +145,25 @@ def within(state: State, wanted: float) -> float:
     return wanted
 
 
+def settable(state: State, wanted: float) -> float:
+    """A wish as this device can be set: in its own steps – whole degrees on many a thermostat –
+    and inside its limits. Asked for 20.5, one that only knows whole degrees shows 20, and would
+    be asked again and again, until HouseMind may ask it nothing more that day."""
+    step = state.attributes.get("target_temp_step")
+    if not isinstance(step, int | float) or isinstance(step, bool) or not 0.1 <= step <= 5:
+        step = 0.5
+    step = max(0.5, float(step))  # finer than half a degree nobody feels
+    return within(state, round(round(wanted / step) * step, 2))
+
+
+def set_so(state: State, wanted: float) -> bool:
+    """The device is set to this, as far as it can be."""
+    current = state.attributes.get("temperature")
+    if not isinstance(current, int | float) or isinstance(current, bool):
+        return False
+    return abs(float(current) - wanted) < 0.5
+
+
 def _room_climate(model: HouseModel, entity: Entity, words: list[str]) -> bool:
     """A thermostat or airco of a room – not a pool heat pump, a wine cooler, a fridge zone
     or a tank shown as climate, which never gets a room's setpoint."""

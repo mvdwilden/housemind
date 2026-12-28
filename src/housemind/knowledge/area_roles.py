@@ -34,7 +34,14 @@ SLEEPING_ROLES = frozenset({"bedroom", "child_bedroom", "guest_room"})
 PASSING_ROLES = frozenset({"hall"})
 
 
+# Whose bathroom it is says less than that it is one: "Guest Bathroom", "Kids Toilet", "Hall
+# Bathroom" and "Master Bath" are where people go at night (E5.12), not rooms people sleep in.
+WET_ROLES = frozenset({"bathroom", "toilet"})
+
 WHOLE = "="  # in front of a word that counts only as a whole word
+AND = "and"  # not a role: "slaapkamer en badkamer" is first of all a bedroom
+WITH = "with"  # not a role: what comes after it only belongs to the room ("met badkamer")
+INDOORS = "indoors"  # not a role: names of rooms inside that carry an outside word
 
 
 def role_words(languages: Languages) -> dict[str, list[str]]:
@@ -48,6 +55,23 @@ def role_words(languages: Languages) -> dict[str, list[str]]:
     for role in ROLE_ORDER:
         own = set(words[role])
         words[role] += [WHOLE + w for w in languages.rooms.get(role, ()) if w not in own]
+    for key in (WITH, AND):
+        words[key] = [
+            *(
+                w.strip().lower()
+                for texts in languages.languages.values()
+                for w in (texts.get(f"area_roles.{key}") or "").split(",")
+                if w.strip()
+            ),
+            *languages.rooms.get(key, ()),
+        ]
+    # A garden room and a conservatory are rooms people sit in, whatever their name begins or
+    # ends with; what kind of room, HouseMind asks once (E3.23).
+    inside: list[str] = []
+    for texts in languages.languages.values():
+        raw = texts.get("room_drawings.conservatory") or ""
+        inside += [w.strip().lower() for w in raw.split(",") if w.strip()]
+    words[INDOORS] = [w for w in inside if w not in words["outside"]]
     return words
 
 
@@ -78,8 +102,32 @@ def _fit(word: str, token: str, role: str, whole: bool) -> int:
     return 0
 
 
+def _before(tokens: list[str], words: list[str], short: bool) -> list[str] | None:
+    """The room itself in "Slaapkamer met badkamer" or "Bedroom ensuite"; None without such a
+    word, or when it comes first. ``short``: a word of one letter counts – not in "Children's
+    bathroom", where that letter is no word."""
+    for raw in words:
+        if len(raw) == 1 and not short:
+            continue
+        parts = plain(raw).split()
+        for i in range(1, len(tokens) - len(parts) + 1):
+            if parts and tokens[i : i + len(parts)] == parts:
+                return tokens[:i]
+    return None
+
+
 def _role_of(name: str, words: dict[str, list[str]]) -> str | None:
     tokens = [re.sub(r"(?<=[^\W\d_])\d+$", "", t) for t in plain(name).split()]
+    short = re.search(r"['’`]|_", name) is None
+    room = _before(tokens, words.get(WITH, []), short)
+    if room is not None and (role := _role_of(" ".join(room), words)) is not None:
+        return role
+    signs = re.search(r"\w\s*[/&+]\s*(?=\w)", name)
+    both = _before(tokens, words.get(AND, []), short) or (
+        plain(name[: signs.end()]).split() if signs is not None else None
+    )
+    if both is not None and _role_of(" ".join(both), words) == "bedroom":
+        return "bedroom"
     best: dict[int, _Found] = {}  # per word of the name
 
     def found(place: range, fit: int, length: int, role: str) -> None:
@@ -102,10 +150,15 @@ def _role_of(name: str, words: dict[str, list[str]]) -> str | None:
                 if here[:-1] == parts[:-1] and here[-1].startswith(parts[-1]) and parts:
                     # Several words together say more than each on its own: "salle de bain".
                     found(range(i, i + len(parts)), 4, len(plain(raw)), role)
+    if (name_ := f" {' '.join(tokens)} ") and any(
+        f" {plain(w)} " in name_ for w in words.get(INDOORS, ())
+    ):
+        best = {i: one for i, one in best.items() if one.role != "outside"}
     if not best:
         return None
     sure = max(one.fit for one in best.values())
     clear = {one.role for one in best.values() if one.fit >= min(sure, 3)}
+    clear = clear & WET_ROLES or clear
     return next(role for role in ROLE_ORDER if role in clear)
 
 

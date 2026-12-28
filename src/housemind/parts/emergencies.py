@@ -42,6 +42,7 @@ from housemind.safety.reaction import EVERYTHING_WAIT_S, FIRST_WORD_S, Reaction
 from housemind.world.world import World, WorldState
 
 if TYPE_CHECKING:
+    from housemind.brain.sending import Sending
     from housemind.runtime import Status
 
 _LOGGER = logging.getLogger(__name__)
@@ -74,7 +75,9 @@ class EmergenciesPart(Part):
         def _language(self) -> str: ...
         def _refresh_orb(self) -> None: ...
         async def _on_change(self, change: StateChange) -> None: ...
-        async def _record(self, decision: Decision, previous: Any = None) -> int: ...
+
+        sending: Sending
+
         async def _notify(self, knows: bool = True) -> None: ...
         async def say(self, snapshot: WorldState, area_id: str, text: str, kind: str) -> bool: ...
         async def _vesta_room(
@@ -252,7 +255,7 @@ class EmergenciesPart(Part):
         assert self.gate is not None
         return Reaction(
             self.gate.submit,
-            self._record,
+            self.sending.record,
             list(requests),
             going=going or (lambda: True),
             # A signal lamp turns red after the group it is in turned white (E9.14).

@@ -469,7 +469,7 @@ async def _learn_answer(hm: HouseMind, moment: str, yes: bool) -> None:
         f"alarm_self_offer:{moment}",
         f"notify.alarm.self_offer_{moment}",
         {"name": _name(hm, alarm) if alarm else "", "count": SELF_AFTER},
-        hm.world.snapshot(now),
+        hm.world.look(now),
         "admins",
         (("yes", "notify.answer.from_now_yes"), ("no", "notify.answer.not_ever")),
     )
@@ -493,7 +493,7 @@ async def _arm_myself(
             facts={"alarm_self": moment},
         )
     )
-    await hm._record(decision)
+    await hm.sending.record(decision)
     if decision.outcome is not Outcome.EXECUTED:
         _LOGGER.warning("Switching the alarm on by itself did not work: %s", decision.reason)
         return False
@@ -639,7 +639,7 @@ async def on_detection(hm: HouseMind, detection: Detection) -> None:
     )
     if kind == "motion":
         return
-    snapshot = hm.world.snapshot(now)
+    snapshot = hm.world.look(now)
     away = snapshot.residents_home == 0 and snapshot.mode in AWAY_MODES
     asleep = snapshot.mode is HouseMode.SLEEP
     if kind == "person" and detection.camera:
@@ -818,7 +818,7 @@ async def _describe(hm: HouseMind, topic: str, camera: str) -> None:
     else:
         params["seen"] = text
     now = hm.clock.now()
-    await hm.router.refresh(topic, params, hm._people, now, hm.world.snapshot(now).local)
+    await hm.router.refresh(topic, params, hm._people, now, hm.world.look(now).local)
 
 
 async def _outside_light(hm: HouseMind, detection: Detection, snapshot: WorldState) -> None:
@@ -977,7 +977,7 @@ async def _was_off(hm: HouseMind, alarm: str, went: datetime, seconds: int) -> N
         f"alarm_was:{alarm}",
         "notify.alarm.was_off",
         {"name": _name(hm, alarm), "at": at, "after": after},
-        hm.world.snapshot(hm.clock.now()),
+        hm.world.look(hm.clock.now()),
     )
 
 
@@ -1005,7 +1005,7 @@ async def _off_after_mine(hm: HouseMind, alarm: str, now: datetime) -> None:
         f"alarm_self_back:{moment}",
         f"notify.alarm.self_back_{moment}",
         {"name": _name(hm, alarm)},
-        hm.world.snapshot(now),
+        hm.world.look(now),
         "admins",
     )
 
@@ -1145,7 +1145,7 @@ async def _alarm_goes_off(hm: HouseMind, alarm: str) -> None:
     emergency message with an image to every phone."""
     assert hm.world is not None and hm.gate is not None
     now = hm.clock.now()
-    snapshot = hm.world.snapshot(now)
+    snapshot = hm.world.look(now)
     topic = f"alarm:{alarm}"
     w = hm.security
     where = alarm_reaction.where_it_began(hm, now)
@@ -1562,7 +1562,7 @@ async def answer(hm: HouseMind, topic: str, code: str, user_id: str | None) -> b
     if code == "no" or alarm is None or how not in ("away", "night", "home"):
         return True
     assert hm.world is not None
-    snapshot = hm.world.snapshot(hm.clock.now())
+    snapshot = hm.world.look(hm.clock.now())
     if not _still(topic, snapshot.mode, snapshot.local.hour):
         # A late yes on the phone, while someone is home again: not on (it could go off).
         _LOGGER.info("A late yes to switching the alarm on: the moment has passed")
@@ -1579,7 +1579,7 @@ async def answer(hm: HouseMind, topic: str, code: str, user_id: str | None) -> b
             user_id=user_id,
         )
     )
-    await hm._record(decision)
+    await hm.sending.record(decision)
     if decision.outcome is not Outcome.EXECUTED:
         _LOGGER.warning("Switching the alarm on did not work: %s", decision.reason)
     await hm._notify()

@@ -1,6 +1,15 @@
 # Einfache Namen für Geräte (E10.7, B-93): wie Vesta ein Gerät nennt, wie ein Mensch.
 # Keine Namen aus einem Haus: nur gewöhnliche Wörter. Eine neue Sprache ist eine neue Datei.
-grammar: de
+grammar:
+  articles:  # per case and gender, and for more than one
+    nom: {m: der, f: die, n: das, pl: die}
+    acc: {m: den, f: die, n: das, pl: die}
+    dat: {m: dem, f: der, n: dem, pl: den}
+  guess: n  # a word it does not know
+  within: in  # "in der Küche"
+  compounds: true  # words are written together: "Stehlampe" is a Lampe
+  capitals: true  # a noun has a capital
+  together: {in dem: im, an dem: am, bei dem: beim, von dem: vom, zu dem: zum, zu der: zur}
 and: "und"
 one_of: ""  # "eine der Lampen" hängt vom Geschlecht ab: dann einfach der Name
 of: "von"  # a person in a room's name, only when two rooms would sound the same
@@ -173,5 +182,7 @@ states:
   open: ["offen"]
   closed: ["zu"]
   stopped: ["gestoppt"]
+  paused: ["pausiert"]
+  playing: ["an"]
   locked: ["abgeschlossen"]
   unlocked: ["nicht abgeschlossen"]

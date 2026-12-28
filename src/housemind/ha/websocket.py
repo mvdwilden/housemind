@@ -1212,7 +1212,12 @@ class WebSocketHomeAssistant:
             result = await self._command({"type": "assist_pipeline/pipeline/list"})
         except (HAConnectionError, TimeoutError):
             return []
-        return [p for p in (result or {}).get("pipelines", []) if isinstance(p, dict)]
+        preferred = (result or {}).get("preferred_pipeline")
+        return [
+            {**p, "preferred": p.get("id") == preferred}
+            for p in (result or {}).get("pipelines", [])
+            if isinstance(p, dict)
+        ]
 
     async def wake_words(self, entity_id: str) -> list[tuple[str, str]]:
         try:

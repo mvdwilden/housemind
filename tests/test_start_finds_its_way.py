@@ -21,6 +21,7 @@ from housemind.demo.houses import load_demo_house
 from housemind.energy.manager import EnergyManager
 from housemind.ha.fake import FakeHomeAssistant
 from housemind.ha.websocket import HAConnectionError
+from housemind.kept import Kept
 from housemind.memory.database import Database
 from housemind.runtime import HouseMind, Paths
 from housemind.safety.emergency import Emergency
@@ -313,7 +314,7 @@ async def test_the_watchdog_hears_it(tmp_path: Path, monkeypatch: pytest.MonkeyP
     hm = await house.start()
     request: Any = type("Request", (), {"app": {web.APP_KEY: hm}})()
     said = await web.health(request)
-    assert said.status == 200 and '"status": "safe"' in str(said.text) and '"start"' in said.text
+    assert said.status == 200 and said.text == '{"status": "safe"}'  # nothing of the house in it
     await hm.stop()
 
 
@@ -343,9 +344,9 @@ def _break(monkeypatch: pytest.MonkeyPatch, part: str) -> None:
     if part == "energy":
         monkeypatch.setattr(EnergyManager, "start", broken)
     elif part == "speech":
-        monkeypatch.setattr("housemind.runtime.speakers", broken_now)
+        monkeypatch.setattr("housemind.starting.speakers", broken_now)
     elif part == "water":
-        monkeypatch.setattr("housemind.runtime.meters", broken_now)
+        monkeypatch.setattr("housemind.starting.meters", broken_now)
     elif part == "scenes":
         monkeypatch.setattr(HouseMind, "_load_scenes", broken)
     elif part == "link":
@@ -401,11 +402,12 @@ async def test_the_safe_mode_starts_whatever_is_wrong(
         _break(monkeypatch, part)
     for name in (
         "_load_days", "_load_house_settings", "_apply_label_roles", "_load_knowledge",
-        "_restore_house_mode", "_restore_hands", "_restore_curtains", "_restore_lamps",
         "_sync_automations", "_refresh_labels", "_self_check", "_test_start", "_load_heat_cool",
         "_load_room_temps", "_read_z2m_groups", "_load_habit_words",
     ):  # fmt: skip
         monkeypatch.setattr(HouseMind, name, broken)
+    for name in ("restore_house_mode", "restore_hands", "restore_curtains", "restore_lamps"):
+        monkeypatch.setattr(Kept, name, broken)
     for name in ("_sort_temperatures", "_sort_openings", "_index_groups"):
         monkeypatch.setattr(HouseMind, name, broken_now)
     house = House(tmp_path)

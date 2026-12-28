@@ -83,10 +83,9 @@ def test_the_eight_flows_of_e15() -> None:
 
 
 def test_speech_engines_are_known_as_in_the_house_or_in_the_cloud() -> None:
-    from housemind.brain.setting_up import engine_place
-    from housemind.runtime import _speech_engines
+    from housemind.brain.setting_up import engine_place, engine_words
 
-    places = _speech_engines([ROOT / "knowledge"])
+    places = engine_words([ROOT / "knowledge"])
     assert engine_place("stt.home_assistant_cloud", places) == "cloud"
     assert engine_place("tts.google_translate_nl_com", places) == "cloud"
     assert engine_place("tts.piper", places) == "local"

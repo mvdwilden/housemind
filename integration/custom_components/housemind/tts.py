@@ -24,7 +24,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import HouseMindConfigEntry
-from .api import HouseMindError
+from .api import HouseMindError, HouseMindSlow
 from .entity import HouseMindEntity
 
 _LOGGER = logging.getLogger(__name__)
@@ -125,14 +125,28 @@ class HouseMindVoice(HouseMindEntity, TextToSpeechEntity):
     async def _otherwise(self, message: str, language: str) -> tuple[str, bytes]:
         """The same sentence from an ordinary engine: the first that gives sound in time."""
         engines = self._reserve.get(language) or next(iter(self._reserve.values()), [])
+        last: dict[str, Any] | None = None
         for engine in engines:
             options = {tts.ATTR_VOICE: engine["voice"]} if engine.get("voice") else {}
+            said = message
+            if engine.get("far"):
+                # With HouseMind away this is a sentence of someone's own automation, and it is
+                # said as it is. When HouseMind is only slow, another engine goes first.
+                try:
+                    said = await self._client.for_engine(message, language, engine["engine"])
+                except HouseMindSlow:
+                    said = ""
+                except HouseMindError:
+                    pass
+                if not said:
+                    last = last or engine
+                    continue
             try:
                 async with asyncio.timeout(None if engine is engines[-1] else RESERVE_S):
                     extension, data = await tts.async_get_media_source_audio(
                         self.hass,
                         tts.generate_media_source_id(
-                            self.hass, message, engine["engine"], engine.get("language"), options
+                            self.hass, said, engine["engine"], engine.get("language"), options
                         ),
                     )
             except Exception as err:  # whatever is wrong with it: the next one
@@ -140,4 +154,11 @@ class HouseMindVoice(HouseMindEntity, TextToSpeechEntity):
                 continue
             if data:
                 return extension, data
+        if last is not None:  # rather a name too many than a warning nobody hears
+            return await tts.async_get_media_source_audio(
+                self.hass,
+                tts.generate_media_source_id(
+                    self.hass, message, last["engine"], last.get("language"), {}
+                ),
+            )
         raise HomeAssistantError("No speech engine in Home Assistant could say this")

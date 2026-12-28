@@ -185,12 +185,12 @@ class HouseLookups:
             )
         left = [
             {
-                **self._when(self.hm.last_not_done[e].at),
+                **self._when(self.hm.sending.last_not_done[e].at),
                 "device": labels.to_label[e],
                 "why": self.hm.why_not(e, self.lang),
             }
             for e in entities
-            if e in self.hm.last_not_done
+            if e in self.hm.sending.last_not_done
         ]
         left.sort(key=lambda item: (item["days_ago"], item["time"]))
         return {"about": label, "decisions": decisions, "left_undone": left[:MAX_DECISIONS]}

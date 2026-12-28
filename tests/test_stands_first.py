@@ -286,7 +286,7 @@ async def test_a_lamp_that_stays_off_is_not_tried(tmp_path: Path) -> None:
     await _in(hm, clock, ha)
     assert _on(ha) == {CEILING}
     assert await _lines(hm, MIRROR) == []
-    assert MIRROR not in hm.last_not_done
+    assert MIRROR not in hm.sending.last_not_done
     await hm.stop()
 
 
@@ -297,7 +297,7 @@ async def test_at_bedtime_it_is_left_alone(tmp_path: Path) -> None:
     assert await hm.levels_save("light.toilet", {**KEPT, "keep": "on", "keep_stand": 0})
     await _asleep(hm)
     assert ha.states["light.toilet"].state == "on"
-    assert "light.toilet" not in hm.last_not_done
+    assert "light.toilet" not in hm.sending.last_not_done
     assert not [d for d in hm.status.thoughts if d.request.entity_id == "light.toilet"]
     await hm.stop()
 
@@ -311,7 +311,7 @@ async def test_outside_it_is_left_alone(tmp_path: Path, keep: str) -> None:
     await _until(hm, clock, AT_DUSK + timedelta(hours=1), step=30)
     await _until(hm, clock, AT_DUSK + timedelta(hours=10), step=120)
     assert ha.states[GARDEN].state == keep
-    assert _evening_decisions(hm) == [] and GARDEN not in hm.last_not_done
+    assert _evening_decisions(hm) == [] and GARDEN not in hm.sending.last_not_done
     await hm.stop()
 
 
@@ -324,9 +324,11 @@ async def test_what_was_written_before_is_out_of_sight_too(tmp_path: Path) -> No
         created_at=clock.now(),
     )  # fmt: skip
     for reason in ("always_on", "always_off"):
-        await hm._record(Decision(request, Outcome.DENIED, reason, None, (), clock.now()))
+        await hm.sending.record(Decision(request, Outcome.DENIED, reason, None, (), clock.now()))
     await clock.advance(timedelta(minutes=1).total_seconds())
     assert await _lines(hm, MIRROR) == []
-    await hm._record(Decision(request, Outcome.DENIED, "human_control", None, (), clock.now()))
+    await hm.sending.record(
+        Decision(request, Outcome.DENIED, "human_control", None, (), clock.now())
+    )
     assert await _lines(hm, MIRROR)  # another reason still shows
     await hm.stop()

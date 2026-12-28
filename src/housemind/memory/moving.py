@@ -6,7 +6,10 @@ administrator chose, what it learned, what it did. HouseMind remembers which num
 and when it finds another one, everything it keeps moves to it: in one go, or not at all. Not a
 list of places a new one is forgotten in, but every text in the memory as it is.
 
-A new device that was given the id of the old one takes its place, and with it all of this."""
+A new device that was given the id of the old one takes its place, and with it all of this. So
+does one that gets the name of a device that went, in the same room (R3-P2-26): somebody who puts
+a new lamp where the old one hung calls it the same, and "Met rust laten" was gone without a word.
+"""
 
 from __future__ import annotations
 
@@ -14,13 +17,28 @@ import logging
 import re
 import sqlite3
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass, replace
+from datetime import date, timedelta
 from pathlib import Path
+from typing import Any
 
-from housemind.core.model import Entity
+from housemind.core.model import Entity, HouseModel
 
 _LOGGER = logging.getLogger(__name__)
 
 IDS = "entity_ids"  # the setting: Home Assistant's number → the id it had
+PLACES = "entity_places"  # the setting: number → where and what it is, since when, until when
+REPLACED = "entity_replaced"  # the setting: old id → new id, after a yes, for the next start
+NOT_REPLACED = "entity_not_replaced"  # the setting: old id → new id that is something else
+# What a person sets something for, or HouseMind learns something of.
+KEPT = frozenset(
+    {
+        *("light", "switch", "cover", "climate", "fan", "humidifier", "water_heater", "vacuum"),
+        *("media_player", "lock", "valve", "siren", "camera", "binary_sensor"),
+    }
+)
+WAITS = timedelta(days=30)  # as long as what was learned for a room waits for a device (E3.9)
+BESIDE = timedelta(days=14)  # the new one may have hung next to the old one for a while
 AT_ONCE = 50  # ids in one question to the database
 MARK = re.compile("\x02\\d+\x03")  # halfway: what no id and no text has
 
@@ -39,6 +57,81 @@ def moved(before: dict[str, str], now: dict[str, str]) -> dict[str, str]:
         for number, old in before.items()
         if number in now and now[number] != old and old not in replaced
     }
+
+
+@dataclass(frozen=True, slots=True)
+class Place:
+    """One device as a person knows it: what kind, in which room, and its name."""
+
+    kind: str
+    area: str
+    name: str
+    entity_id: str
+    seen: str  # the day HouseMind first saw it
+    gone: str = ""  # the day it was not there any more
+
+    @property
+    def spot(self) -> tuple[str, str, str]:
+        return self.kind, self.area, self.name
+
+
+def places(raw: Any) -> dict[str, Place]:
+    found = {}
+    for number, row in (raw if isinstance(raw, dict) else {}).items():
+        if isinstance(row, list) and len(row) == 6 and all(isinstance(x, str) for x in row):
+            found[str(number)] = Place(*row)
+    return found
+
+
+def dump_places(now: dict[str, Place]) -> dict[str, list[str]]:
+    return {
+        n: [p.kind, p.area, p.name, p.entity_id, p.seen, p.gone] for n, p in sorted(now.items())
+    }
+
+
+def look(before: dict[str, Place], model: HouseModel, today: date) -> dict[str, Place]:
+    """Every device now, and those that went less than a month ago."""
+    day, found = today.isoformat(), {}
+    for entity in model.entities.values():
+        area = model.area_of(entity.entity_id)
+        if entity.domain not in KEPT or area is None or entity.registry_id == entity.entity_id:
+            continue
+        if entity.hidden or entity.disabled or entity.entity_category:
+            continue
+        old = before.get(entity.registry_id)
+        name = " ".join((entity.name or "").casefold().split())
+        seen = old.seen if old is not None else day
+        kind = entity.domain
+        if entity.domain in ("binary_sensor", "cover"):  # a smoke detector is no leak sensor
+            kind = f"{entity.domain}.{entity.device_class or ''}"
+        found[entity.registry_id] = Place(kind, area.id, name, entity.entity_id, seen)
+    numbers = {e.registry_id for e in model.entities.values()}
+    for number, old in before.items():
+        if number in found or number in numbers:
+            continue  # there, or there and hidden: not gone
+        left = old if old.gone else replace(old, gone=day)
+        if today - date.fromisoformat(left.gone) <= WAITS:
+            found[number] = left
+    return found
+
+
+def replaced(now: dict[str, Place]) -> dict[str, str]:
+    """Old id → new id, for a device that went and one that came: the same kind, in the same room,
+    with the same name. Only when there is one of each, and the new one is newer."""
+    out: dict[str, str] = {}
+    gone: dict[tuple[str, str, str], list[str]] = {}
+    here: dict[tuple[str, str, str], list[str]] = {}
+    for number, place in now.items():
+        (gone if place.gone else here).setdefault(place.spot, []).append(number)
+    for spot, numbers in gone.items():
+        new = here.get(spot, [])
+        if len(numbers) != 1 or len(new) != 1 or not spot[2]:
+            continue
+        old, came = now[numbers[0]], now[new[0]]
+        in_time = date.fromisoformat(came.seen) >= date.fromisoformat(old.gone) - BESIDE
+        if came.seen > old.seen and in_time and came.entity_id != old.entity_id:
+            out[old.entity_id] = came.entity_id
+    return out
 
 
 def _changer(ids: dict[str, str]) -> Callable[[str], str]:
@@ -75,7 +168,7 @@ def used(conn: sqlite3.Connection, ids: Iterable[str]) -> bool:
             some = every[start : start + AT_ONCE]
             sql = f"SELECT 1 FROM {table} WHERE ({_where(column, some)})"  # noqa: S608
             if table == "settings":
-                sql += f" AND key != '{IDS}'"
+                sql += f" AND key NOT IN ('{IDS}', '{PLACES}', '{REPLACED}', '{NOT_REPLACED}')"
             if conn.execute(sql, some).fetchone() is not None:
                 return True
     return False

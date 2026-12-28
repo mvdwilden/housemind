@@ -54,7 +54,7 @@ FLOWS = (
         "My preferences › About me › Notifications",
         (
             "housemind.brain.notify.NotificationRouter",
-            "housemind.runtime.HouseMind._tell_safe",  # after a failed update (E13.13)
+            "housemind.starting.Start._tell_safe",  # after a failed update (E13.13)
         ),
         {
             "nl": "Meldingen op je telefoon",

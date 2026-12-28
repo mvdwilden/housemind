@@ -22,6 +22,11 @@ SETTING = "energy_own"
 # A device behind a cloud shows a new setting only minutes later: until then the old one it
 # still shows is not somebody else's choice (audit P2-10).
 SHOWS_WITHIN = timedelta(minutes=15)
+# A thermostat makes a whole degree of a half one without a word: what it shows this soon after
+# HouseMind set it, and this near, is what it made of it.
+MADE_OF_IT, NEAR = timedelta(minutes=2), 1.0
+# A boiler, and the heat pump that stores warmth for the peak (E8.10).
+SETS_DEGREES = frozenset({"water_heater.set_temperature", "climate.set_temperature"})
 
 
 @dataclass(slots=True)
@@ -44,6 +49,19 @@ class Owned:
             and now - datetime.fromisoformat(self.last) < SHOWS_WITHIN
         )
 
+    def rounded(self, shown: str, now: datetime) -> bool:
+        """The device came as near as it can to what HouseMind just asked."""
+        x, y = _number(shown), _number(self.set_to)
+        return (
+            self.action in SETS_DEGREES
+            and x is not None
+            and y is not None
+            and abs(x - y) < NEAR
+            and not _same(shown, self.was)
+            and bool(self.last)
+            and now - datetime.fromisoformat(self.last) < MADE_OF_IT
+        )
+
 
 def restore_of(
     action: str, data: dict[str, Any], before: State
@@ -57,7 +75,7 @@ def restore_of(
     if action == "number.set_value":
         value = _number(before.state)
         return (action, {"value": value}) if value is not None else None
-    if action == "water_heater.set_temperature":
+    if action in SETS_DEGREES:
         value = before.attributes.get("temperature")
         return (action, {"temperature": value}) if isinstance(value, int | float) else None
     return None
@@ -73,7 +91,7 @@ def set_value(action: str, data: dict[str, Any], before: State) -> str:
         return "off"
     if action == "number.set_value":
         return str(data.get("value", ""))
-    if action == "water_heater.set_temperature":
+    if action in SETS_DEGREES:
         return str(data.get("temperature", ""))
     return before.state
 
@@ -93,7 +111,7 @@ def _same(a: str, b: str) -> bool:
 
 
 def _shows(owned: Owned, state: State) -> str:
-    if owned.action == "water_heater.set_temperature":
+    if owned.action in SETS_DEGREES:
         return str(state.attributes.get("temperature", ""))
     return state.state
 
@@ -167,6 +185,11 @@ class Ownership:
     def owns(self, entity_id: str) -> bool:
         return entity_id in self.items
 
+    def let_go(self, entity_id: str) -> None:
+        """HouseMind itself set it to something else for another reason – the house went to sleep,
+        a window opened: that holds, and there is nothing to give back."""
+        self.items.pop(entity_id, None)
+
     def before(self, entity_id: str) -> str | None:
         owned = self.items.get(entity_id)
         return owned.before if owned else None
@@ -197,7 +220,7 @@ class Ownership:
         self.items[entity_id] = Owned(
             entity_id,
             before.state
-            if request.action != "water_heater.set_temperature"
+            if request.action not in SETS_DEGREES
             else str(before.attributes.get("temperature", "")),
             set_value(request.action, request.data, before),
             undo[0],
@@ -229,6 +252,8 @@ class Ownership:
             if state is None or not state.available or not owned.set_to:
                 continue
             shown = _shows(owned, state)
+            if not _same(shown, owned.set_to) and owned.rounded(shown, now):
+                owned.set_to = shown
             if not _same(shown, owned.set_to) and not owned.slow(shown, now):
                 let_go.append(entity_id)
                 self.items.pop(entity_id)

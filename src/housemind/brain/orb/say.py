@@ -39,12 +39,14 @@ class Words:
             self.hm.vesta_fact(lang, topic, user_id, **{k: str(v) for k, v in facts.items()})
         )
 
-    def names(self, entity_ids: list[str], lang: str) -> tuple[str, bool, str]:
+    def names(self, entity_ids: list[str], lang: str, case: str = "nom") -> tuple[str, bool, str]:
         """How they are called together, whether that is more than one, and the gender."""
         names = self.hm.names
         leaves = names._leaves(entity_ids)
         said = (
-            names.group(entity_ids, lang) if len(leaves) > 1 else names.device(entity_ids[0], lang)
+            names.group(entity_ids, lang, case)
+            if len(leaves) > 1
+            else names.device(entity_ids[0], lang, case)
         )
         thing = names.thing(leaves[0], lang) if leaves else None
         return said, len(leaves) > 1, thing.gender if thing is not None else "m"
@@ -93,6 +95,8 @@ class Words:
                 sentences.append(self.fact(lang, "orb_partly", user_id, done=what, failed=failed))
             else:
                 sentences.append(self.fact(lang, "orb_done", user_id, done=what))
+            if any(s.state == "off" and s.entity_id.startswith("climate.") for s in result.done):
+                sentences.append(self.t(lang, "orb.heating_stays_off"))
         elif result.failed:
             failed, _, _ = self.names([s.entity_id for s in result.failed], lang)
             sentences.append(self.fact(lang, "orb_failed", user_id, failed=failed))

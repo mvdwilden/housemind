@@ -1,6 +1,11 @@
 # Plain names for devices (E10.7, B-93): how Vesta names a device, the way a person does.
 # No names from one house: only ordinary words. A new language is a new file.
-grammar: en
+grammar:
+  articles:  # per gender, and for more than one
+    nom: {m: the, f: the, n: the, pl: the}
+  guess: n  # a word it does not know
+  within: in  # "in the kitchen"
+  told_before: true  # what kind stands in front: "desk lamp"
 and: "and"
 one_of: "one of {np}"
 of: "of"  # a person in a room's name, only when two rooms would sound the same
@@ -176,5 +181,7 @@ states:
   open: ["open"]
   closed: ["closed"]
   stopped: ["stopped"]
+  paused: ["paused"]
+  playing: ["playing"]
   locked: ["locked"]
   unlocked: ["unlocked"]

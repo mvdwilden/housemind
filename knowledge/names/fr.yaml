@@ -1,7 +1,16 @@
 # Noms simples pour les appareils (E10.7, B-93) : comment Vesta nomme un appareil, comme une
 # personne. Aucun nom d'une maison : seulement des mots ordinaires. Une nouvelle langue est un
 # nouveau fichier.
-grammar: fr
+grammar:
+  articles:  # per gender, and for more than one
+    nom: {m: le, f: la, n: le, pl: les}
+  vowels: aeiouhàâéèêëîïôûù  # before one of these the article is …
+  before_vowel: "l'"
+  guess: m  # a word it does not know
+  within: dans  # "dans la cuisine"
+  thing_first: true  # "lampe de bureau": the thing first
+  links: [de, d]  # "détecteur de fumée" stays one noun
+  together: {de le: du, de les: des, à le: au, à les: aux}
 and: "et"
 one_of: ""  # "l'un"/"l'une" dépend du genre : alors simplement le nom
 of: "de"  # a person in a room's name, only when two rooms would sound the same
@@ -167,5 +176,7 @@ states:
   open: ["ouvert", "ouverte", "ouverts", "ouvertes"]
   closed: ["fermé", "fermée", "fermés", "fermées"]
   stopped: ["arrêté", "arrêtée", "arrêtés", "arrêtées"]
+  paused: ["en pause"]
+  playing: ["en lecture"]
   locked: ["verrouillé", "verrouillée", "verrouillés", "verrouillées"]
   unlocked: ["déverrouillé", "déverrouillée", "déverrouillés", "déverrouillées"]

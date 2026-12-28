@@ -64,6 +64,11 @@ from housemind.world.zones import Zones
 PRESENCE_CLASSES = frozenset({"presence", "occupancy"})
 MOTION_CLASSES = frozenset({"motion"})
 OPENING_CLASSES = frozenset({"door", "opening"})
+# Motion a sensor went on seeing after a presence sensor said "nobody" (E5.3): longer than a
+# motion sensor stays on behind someone who left, it is someone who is still there, in a corner
+# the presence sensor does not see – up to a sensor that hangs.
+MOTION_STAYS_S = 180.0
+MOTION_HANGS_S = 7200.0
 ZONE_QUIET_S = 30.0  # a device's "someone in range" waits this long after one of its zones
 ZONE_SETTLE_S = 1.0  # … and this long after it came on, so its zones can report first (E5.1)
 ROBOT_AFTER_S = 120.0  # a robot vacuum still drives around this long after it stopped
@@ -462,6 +467,17 @@ class OccupancyModel:
         box = BOX_DARK.get(signals.box or "unsure")
         if box is not None and box != signals.box:
             signals.box, signals.box_since = box, now
+
+    def _still_moves(self, signals: AreaSignals, now: datetime) -> bool:
+        """A motion sensor here has gone on seeing movement since before the presence sensor said
+        "nobody": in an open kitchen the one at the sofa sees nobody at the sink (E5.3)."""
+        off = signals.presence_off
+        if off is None or signals.presence_on or (now - off).total_seconds() < MOTION_STAYS_S:
+            return False
+        return any(
+            since <= off and (now - since).total_seconds() < MOTION_HANGS_S
+            for since in signals.motion_since.values()
+        )
 
     def _burnt_long(self, area_id: str, signals: AreaSignals, now: datetime) -> None:
         """A small room with one door (E3.27) whose lamps an automation of the residents puts
@@ -964,6 +980,8 @@ class OccupancyModel:
                 in_range = {g for g in general if (area_id, self.zones.general[g]) not in room_zone}
                 for_room = set() if only_pets else (s.presence_on - own_lamps) | in_range
                 believed = watched or box == "empty"  # "nobody" is believed at once
+                # … but not over a motion sensor here that still sees someone move (E5.3).
+                stays = not only_pets and box != "empty" and self._still_moves(s, now)
                 if believed:
                     # A working presence sensor that says "nobody" is believed at once: motion, a
                     # switch, a door or a camera from before each count only a little, and never
@@ -982,7 +1000,7 @@ class OccupancyModel:
                     if only_pets:
                         other *= 0.35
                     other = max(other, seen)  # a camera that saw a person: no cat (E3.36)
-                p = 0.97 if presence or here or showering else other
+                p = 0.97 if presence or here or showering or stays else other
                 p_room = 0.97 if for_room or here or showering else other
                 gone = s.box_since if box == "empty" else None  # the door shut behind them
                 last = max(
@@ -995,7 +1013,7 @@ class OccupancyModel:
                             s.last_seen,
                             s.camera_last,
                             gone,
-                            now if showering or camera_person or camera_motion else None,
+                            now if showering or camera_person or camera_motion or stays else None,
                         )
                         if t is not None
                     ),

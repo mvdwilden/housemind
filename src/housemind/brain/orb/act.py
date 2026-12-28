@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import re
 import secrets
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -60,6 +61,8 @@ MANY = 6  # more devices than this: first a yes
 DEGREES = 2.0  # more than this different: first a yes
 STEP_C = 1.0  # warmer, colder
 STEP_PCT = 25  # lighter, darker
+NEAR_WISH_C = 2.0  # this near the wish the room itself does not say: heat or cool
+ROOM_WISH_C = 21.0  # when a device that is off does not say what it was set to
 UNAVAILABLE = ("unavailable", "unknown")
 # What shows at once that it did it. A motor, a television or a radiator takes its time.
 AT_ONCE = frozenset({"light", "switch", "fan", "humidifier", "input_boolean"})
@@ -96,6 +99,7 @@ class Result:
 class Hands:
     def __init__(self, hm: Any) -> None:
         self.hm = hm
+        self._was_on: dict[str, str] = {}  # the mode a thermostat had before Vesta put it off
 
     # -- which devices -----------------------------------------------------------------
 
@@ -294,7 +298,7 @@ class Hands:
         first where it would change something and someone is, then where it would change
         something ("aan": where the light is off), then the rest."""
         hm = self.hm
-        snapshot = hm.world.snapshot(hm.clock.now()) if hm.world else None
+        snapshot = hm.world.look(hm.clock.now()) if hm.world else None
         ranked: dict[str, int] = {}
         for entity_id in self.devices(_anywhere(intent)):
             area = self.area_of(entity_id)
@@ -350,13 +354,14 @@ class Hands:
             return Step(entity_id, f"{domain}.{service}", data, area, after, already)
 
         switching = ("light", "switch", "fan", "media_player", "input_boolean", "humidifier")
-        if (
-            action == "off"
-            and domain == "climate"
-            and "off" not in attrs.get("hvac_modes", ["off"])
-        ):
-            return None  # a radiator valve: it has no off
-        if action in ("on", "off") and domain in (*switching, "climate", "water_heater"):
+        if action in ("on", "off") and domain == "climate":
+            return self._heating(entity_id, action, now, attrs, make)
+        if domain == "media_player" and action in ("pause", "stop", "play"):
+            if action == "play":
+                return make("media_play", {}, "playing", now == "playing")
+            quiet = now in ("paused", "idle", "off", "standby")
+            return make("media_pause", {}, "paused", quiet)
+        if action in ("on", "off") and domain in (*switching, "water_heater"):
             off = now in ("off", "standby") if domain == "media_player" else now == "off"
             return make(f"turn_{action}", {}, action, off == (action == "off"))
         if action == "on" and domain in ("scene", "script"):
@@ -450,6 +455,86 @@ class Hands:
             return make("set_percentage", {"percentage": int(value)}, "set", False)
         return None
 
+    def _heating(
+        self,
+        entity_id: str,
+        action: str,
+        now: str,
+        attrs: dict[str, Any],
+        make: Callable[[str, dict[str, Any], str, bool], Step],
+    ) -> Step | None:
+        """The heating off, and on again (E10.44): the mode the device has for it – off, and then
+        the mode it had before that. A radiator valve without a mode off cannot. One that heats
+        and cools, and of which nobody knows how it was on, does what the room needs now."""
+        modes = [str(m) for m in attrs.get("hvac_modes") or []]
+        if "off" not in modes:
+            return None
+        if action == "off":
+            if now != "off":
+                self._was_on[entity_id] = now
+            return make("set_hvac_mode", {"hvac_mode": "off"}, "off", now == "off")
+        before = self._was_on.get(entity_id)
+        if "cool" in modes and "heat" in modes:
+            usual = self._heat_or_cool(entity_id, before, attrs)
+        else:
+            usual = [before, "heat", "heat_cool", "auto", "cool"]
+        mode = next((m for m in usual if m in modes and m != "off"), None)
+        if mode is None:
+            return None
+        return make("set_hvac_mode", {"hvac_mode": mode}, "on", now != "off")
+
+    def _heat_or_cool(
+        self, entity_id: str, before: str | None, attrs: dict[str, Any]
+    ) -> list[str | None]:
+        """The modes for one that does both, the best first. What it did before counts as long as
+        the room does not ask for the other: off while cooling in August, it does not cool in
+        December. Near the wish the weather says which it is."""
+        wish, warm = attrs.get("temperature"), self._room_warmth(entity_id, attrs)
+        wish = wish if isinstance(wish, int | float) else ROOM_WISH_C
+        off = 0.0 if warm is None else warm - wish  # above the wish
+        if before is not None and before not in ("heat", "cool"):
+            return [before, "heat_cool", "auto", "cool" if off > 0 else "heat"]
+        if abs(off) >= NEAR_WISH_C:
+            return ["cool" if off > 0 else "heat"]
+        world, energy = self.hm.world, self.hm.energy
+        outside = energy.outdoor(world.states) if world is not None and energy else None
+        season = None if outside is None else "cool" if outside > wish - 3 else "heat"
+        sure = season if outside is not None and not 10 <= outside <= 25 else None
+        return [sure, before, season, "heat_cool", "auto", "cool" if off > 0 else "heat"]
+
+    def _room_warmth(self, entity_id: str, attrs: dict[str, Any]) -> float | None:
+        """How warm it is there: by the room, else by the device itself."""
+        area, world = self.area_of(entity_id), self.hm.world
+        if area is not None and world is not None:
+            if (known := self.hm.temperatures.of_room(area, world.states)) is not None:
+                return float(known)
+        own = attrs.get("current_temperature")
+        return float(own) if isinstance(own, int | float) else None
+
+    def was_on(self) -> dict[str, str]:
+        """How each device was that Vesta put off, to keep over a restart."""
+        return dict(self._was_on)
+
+    def restore_was_on(self, kept: dict[str, str]) -> None:
+        self._was_on = {**kept, **self._was_on}
+
+    def as_it_works(self, entity_id: str, action: str, data: dict[str, Any]) -> Step | None:
+        """What an AI asked for, as this device does it: "climate.turn_off" is its mode off."""
+        from housemind.brain.orb.understand import Intent
+
+        if action in ("climate.turn_off", "climate.turn_on"):
+            return self.step(entity_id, Intent(kind="do", action=action.rpartition("_")[2]))
+        after = {
+            "media_player.media_pause": "paused",
+            "media_player.media_stop": "stopped",
+            "media_player.media_play": "playing",
+        }.get(action)
+        if action == "climate.set_hvac_mode":
+            after = "off" if data.get("hvac_mode") == "off" else "on"
+        if after is None:
+            return None
+        return Step(entity_id, action, dict(data), self.area_of(entity_id), after)
+
     def needs_yes(self, intent: Intent, steps: list[Step]) -> bool:
         """The whole house, many devices, more than one floor, heating off or far from now, or
         something that runs long or costs: first a yes (E10.44)."""
@@ -465,7 +550,7 @@ class Hands:
             domain = one.action.split(".", 1)[0]
             if domain in LONG_DOMAINS or functions.get(one.entity_id) in LONG_RUNNING:
                 return True
-            if domain == "climate" and one.action.endswith("turn_off"):
+            if domain == "climate" and one.state == "off":
                 return True
             if one.state == "off" and self._keeps_food(one.entity_id):
                 return True  # what keeps the food good: never at one word
@@ -514,7 +599,7 @@ class Hands:
             )
             previous = hm.world.states.get(one.entity_id) if hm.world else None
             decision: Decision = await hm.gate.submit(request)
-            decision_id = await hm._record(decision, previous)
+            decision_id = await hm.sending.record(decision, previous)
             if decision.outcome is Outcome.EXECUTED:
                 result.done.append(one)
                 asked.append((one, decision))
@@ -534,7 +619,7 @@ class Hands:
         hm = self.hm
 
         def silent(decision: Decision) -> bool:
-            still = hm.waiting_for.get(decision.request.entity_id)
+            still = hm.sending.waiting_for.get(decision.request.entity_id)
             return still is not None and still.decision is decision
 
         asked = [(s, d) for s, d in asked if s.entity_id.split(".", 1)[0] in AT_ONCE]
@@ -543,7 +628,7 @@ class Hands:
                 break
             await asyncio.sleep(LOOK_S)
         for one, decision in asked:
-            failed = hm.last_not_done.get(one.entity_id)
+            failed = hm.sending.last_not_done.get(one.entity_id)
             if failed is not None and failed.request is decision.request:
                 result.failed.append(one)
             elif silent(decision):

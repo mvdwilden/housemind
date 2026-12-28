@@ -36,7 +36,8 @@ KINDS = ("area", "entity", "automation")  # automation also stands for a script
 # and whether a room is a small room with one door, where its door says who is in (E3.26);
 # and whether a cover without a kind is a curtain or a shutter (E3.2); and whether what Home
 # Assistant calls a lamp is one, and no door (E9.3); and whether a sunscreen is rolled up when
-# Home Assistant calls it closed (E6.5).
+# Home Assistant calls it closed (E6.5); and whether a sensor without a kind sees people (E3.2);
+# and whether a door leads outside (E7.8).
 FIELDS = (
     "role",
     "summary",
@@ -52,6 +53,8 @@ FIELDS = (
     "button",
     "rolled_up",
     "works",
+    "senses",
+    "leads_out",
 )
 DOUBTS = (
     "temperature",
@@ -64,8 +67,12 @@ DOUBTS = (
     "button",
     "rolled_up",
     "works",
+    "senses",
+    "leads_out",
 )
-SEEN_OUTSIDE = frozenset({"rolled_up"})  # only somebody who looks can say: never asked of an AI
+# Only somebody who looks can say: never asked of an AI.
+SEEN_OUTSIDE = frozenset({"rolled_up", "leads_out"})
+SEEN_BY_USE = frozenset({"senses"})  # HouseMind sees it by itself in a day or so: nor this one
 SOURCES = ("ai", "behaviour", "rules", "person")
 SUGGESTED, CONFIRMED, REJECTED = "suggested", "confirmed", "rejected"
 STATUSES = (SUGGESTED, CONFIRMED, REJECTED)
@@ -190,6 +197,28 @@ class HouseKnowledge:
             for finding in self.of("entity", "detector")
             if yes.get(finding.subject)
         }
+
+    def senses(self) -> dict[str, str]:
+        """Which sensors without a kind see people, "motion" or "occupancy" (E3.2): by what they
+        did, or as a person said."""
+        yes = self.decided("senses")
+        return {
+            f.subject: str(f.value.get("what"))
+            for f in self.of("entity", "senses")
+            if yes.get(f.subject)
+        }
+
+    async def shown(
+        self, kind: str, subject: str, field: str, value: dict[str, Any], now: datetime
+    ) -> bool:
+        """What something did leaves no doubt what it is: known from now on, and it says why.
+        What a person answered stays."""
+        found = self.get(kind, subject, field)
+        if found is not None and found.status != SUGGESTED:
+            return False
+        since = now.isoformat()
+        await self._write(Finding(kind, subject, field, value, "behaviour", None, CONFIRMED, since))
+        return True
 
     def works(self) -> dict[str, str | None]:
         """What a person said a switch or valve works: "alarm", "cooking", "water" or "gas"; None:

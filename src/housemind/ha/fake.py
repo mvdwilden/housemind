@@ -212,6 +212,7 @@ EFFECTS: dict[str, _Effect] = {
     "alarm_control_panel.alarm_disarm": _to("disarmed"),
     "media_player.turn_off": _to("off"),
     "media_player.media_pause": _to("paused"),
+    "media_player.media_play": _to("playing"),
     "vacuum.start": _to("cleaning"),
     "vacuum.return_to_base": _to("returning"),
     "lawn_mower.start_mowing": _to("mowing"),

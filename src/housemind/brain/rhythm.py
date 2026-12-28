@@ -35,6 +35,10 @@ WAKE_EARLIEST, WAKE_LATEST = 3, 12  # a wake-up time lies between 03:00 and 12:0
 # only once it was one: longer than a nap, shorter than a choice nobody ended (twelve hours).
 BY_DAY_FROM, BY_DAY_UNTIL = 5, 17
 BY_DAY_AT_LEAST, BY_DAY_AT_MOST = timedelta(hours=3), timedelta(hours=11, minutes=30)
+# Before HouseMind knows that rhythm, the house does not go to sleep by day: then it takes a night
+# away, home in the morning, and soon after it a long silence while they are home – a sleep.
+NIGHT_AWAY_FROM, HOME_BY = 17, 12
+TO_BED_WITHIN, SILENT_AT_LEAST = timedelta(hours=4), timedelta(hours=4)
 LEAVE_EARLIEST, LEAVE_LATEST = 5, 13  # the house empties for the day between 05:00 and 13:00
 BACK_EARLIEST, BACK_LATEST = 12, 23  # and fills again between 12:00 and 23:00
 AWAY_AT_LEAST = timedelta(hours=2)  # shorter is a trip to the shop, not a day away
@@ -114,6 +118,7 @@ class Rhythm:
     seen: dict[str, str] = field(default_factory=dict)  # "leave"/"back" → the day it counted
     periods: dict[str, list[str]] = field(default_factory=dict)  # the last vacation, guests
     asleep_from: str = ""  # when the house went to sleep by day, until it is up (ISO)
+    night_out: str = ""  # home in the morning after a night away, that day (ISO)
 
     # -- learning -----------------------------------------------------------------------
 
@@ -121,6 +126,9 @@ class Rhythm:
         self, old: HouseMode, new: HouseMode, local: datetime, today: DayType, tomorrow: DayType
     ) -> bool:
         """A change of house mode; returns True when it taught something."""
+        self.night_out = ""
+        if old is HouseMode.AWAY and new is HouseMode.HOME and self._was_out_all_night(local):
+            self.night_out = local.isoformat()
         if new is not HouseMode.SLEEP and self.asleep_from:
             start, self.asleep_from = datetime.fromisoformat(self.asleep_from), ""
             slept = local - start
@@ -152,6 +160,36 @@ class Rhythm:
         if old is HouseMode.AWAY and new is HouseMode.HOME:
             return self._back(local, today)
         return False
+
+    def _was_out_all_night(self, local: datetime) -> bool:
+        """Away since the evening before, and home in the morning."""
+        if not self.away_from or not BY_DAY_FROM <= local.hour < HOME_BY:
+            return False
+        start = datetime.fromisoformat(self.away_from)
+        evening = start.date() < local.date() and start.hour >= NIGHT_AWAY_FROM
+        early = start.date() == local.date() and start.hour < WAKE_EARLIEST
+        return (evening or early) and local - start < timedelta(hours=24)
+
+    def silent_by_day(self, last: datetime, local: datetime, today: DayType) -> bool:
+        """Somebody is seen again in the living rooms, for the first time since ``last``, while
+        the house was at home all along. After a night away that long silence is a sleep by day
+        (E3.41): its beginning and end teach it, so that after a few of these days the house
+        sleeps when they do. Returns True when it taught something."""
+        if not self.night_out:
+            return False
+        home = datetime.fromisoformat(self.night_out)
+        if local.date() != home.date() or last - home > TO_BED_WITHIN:
+            self.night_out = ""
+            return False
+        silent = local - last
+        if last < home or silent < SILENT_AT_LEAST:
+            return False
+        self.night_out = ""
+        if today is DayType.DEVIANT or silent >= BY_DAY_AT_MOST or not _by_day(last.time()):
+            return False
+        self._add(self.bed, today.value, _minutes(last, noon=True))
+        self._add(self.wake, today.value, _minutes(local, noon=False))
+        return True
 
     def _back(self, local: datetime, today: DayType) -> bool:
         """Home again: a day away of at least two hours teaches when the house empties and
@@ -299,6 +337,14 @@ class Rhythm:
             out_.append(("sleep", at, 1440))
         return out_
 
+    def lived_in(self, local: datetime, day: DayType) -> bool:
+        """Whether people are usually up and at home then: by the rhythm, else by the clock."""
+        minute = local.hour * 60 + local.minute
+        for kind, start, end in self.day(day):
+            if start <= minute < end:
+                return kind in ("morning", "home")
+        return CLOCK_MORNING <= local.time() < CLOCK_NIGHT
+
     def summary(self) -> dict[str, dict[str, str]]:
         """Usual times per day type, e.g. for the brain screen and the house report."""
         out: dict[str, dict[str, str]] = {}
@@ -436,6 +482,14 @@ class Rhythm:
         on = evening + timedelta(days=1) if usual.hour < 12 else evening
         return datetime.combine(on, usual, tzinfo=tz), True
 
+    def up_on(self, day: date, kind: DayType) -> time | None:
+        """When the house gets up that day: by a phone's alarm, once the time to wake has come,
+        else at its usual time."""
+        at, _, source = self.frozen.get(day.isoformat(), "").partition("|")
+        if at and source == "alarm":
+            return datetime.fromisoformat(at).time()
+        return self.usual("wake", kind) if kind is not DayType.DEVIANT else None
+
     def grant(self, skills: tuple[str, ...], day: date) -> None:
         for skill in skills:
             self.granted[skill] = day.isoformat()
@@ -455,6 +509,7 @@ class Rhythm:
             "back": self.back,
             "away_from": self.away_from,
             "asleep_from": self.asleep_from,
+            "night_out": self.night_out,
             "seen": self.seen,
             "periods": self.periods,
         }
@@ -492,6 +547,7 @@ class Rhythm:
                 if isinstance(v, list) and len(v) == 2
             },
             asleep_from=str(raw.get("asleep_from") or ""),
+            night_out=str(raw.get("night_out") or ""),
         )
 
 

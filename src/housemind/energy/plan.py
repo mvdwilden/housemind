@@ -99,6 +99,9 @@ class Start:
     running: tuple[Step, ...] = ()  # blocks of the last plan that began and have not ended
     busy_until: tuple[datetime, ...] = ()  # appliances HouseMind started that still run
     grid_now_w: float | None = None  # what the house takes now, without HouseMind's own blocks
+    # Per quarter whether people are up and at home then: the heating stays low while the house
+    # sleeps, so storing warmth then is a promise nobody keeps (E8.10). Empty: always.
+    lived: tuple[bool, ...] = ()
 
 
 # In which order steps that begin together are told.
@@ -329,6 +332,9 @@ def make_plan(slots: list[Slot], start: Start, settings: EnergySettings, made: d
     ):
         for a, b in peaks:
             first = max(0, a - WINDOW)
+            for i in range(first, min(a, len(start.lived))):
+                if not start.lived[i]:
+                    first = i + 1  # not while they sleep or are out
             while a - first >= 4 and load.over(first, a - first, PREHEAT_W) > 0:
                 first += 1  # begin later, when there is room under the limit (E8.14)
             if a - first < 4:

@@ -1865,6 +1865,7 @@
       <div class="sub" id="vesta-haar-stem">
         <h3>Her voice</h3>
         <p>Vesta only speaks out loud on a device with a speaker and a microphone, where you can answer her: on a voice device, and on your phone or tablet when you switch on <span class="ui">Vesta aloud on this device</span> in <span class="ui">My preferences</span>. Otherwise everything is only text on the screen. A speaker without a microphone she only uses for the warning in an emergency. Which voice that is, an administrator chooses under <a href="#beheer-vesta">House settings › Vesta</a>. A <a href="#beheer-stem-van-google">voice from Google Gemini</a> is possible too. She always speaks the language of her sentence; if the chosen voice cannot, she takes a voice that can.</p>
+        <p>If her voice does not work in your home but in the cloud, she leaves out the names of people, and with the calendar she only says ‘an appointment’. HouseMind asks an administrator once whether first names and appointments may go along; after that the tick is with her voice. Surnames of the people who live there never go along. In an emergency she always says the whole name of the room.</p>
         <p class="zacht">A browser only plays sound after a first tap. So your first tap on Vesta turns the sound on.</p>
       </div>
 
@@ -3268,6 +3269,7 @@
           <li><strong>Added.</strong> A new device in a room gets its rules at once under <a href="#leren-klaar-voor-autonomie">Ready for autonomy?</a>, marked <span class="ui">Not seen yet</span>. A rule for humidity or CO₂ only comes once that sensor is there too.</li>
           <li><strong>A room it does not know.</strong> Does HouseMind not recognise a room, such as a music room? Then it asks an administrator (Involved or Expert) once what kind of room it is; see <a href="#beheer-wat-housemind-weet">Brain › What I know</a>. Until then the rules that fit anywhere apply.</li>
           <li><strong>A device without a kind.</strong> Does Home Assistant not say what a device is, but does it look like a curtain, a smoke detector or a water sensor? Then HouseMind asks once. Until you say <span class="ui">That's right</span>, it does not count, also not at smoke or a leak.</li>
+          <li><strong>Replaced.</strong> Do you give a new device the same room and the same name in Home Assistant as the old one, and remove the old one there? Then HouseMind asks an administrator once whether it is the replacement. After a yes the new one gets the settings of the old one, and what HouseMind learned for it.</li>
           <li><strong>Removed.</strong> If you remove a device from Home Assistant, or disable it there, its rule disappears. What HouseMind learned for it is kept for 30 days, in case such a device comes back. Briefly unavailable does not count as removed.</li>
         </ul>
       </div>
@@ -3758,7 +3760,7 @@
           <li><strong>Release notes.</strong> <span class="ui">Read Home Assistant's release notes before an update</span>: the Check-up then says beforehand what an update changes in your house. Nothing about your house goes along. New knowledge about devices, countries and languages comes with a new version of HouseMind. On by default.</li>
           <li><strong>The calendar</strong> is only read by HouseMind after a yes; you can turn this off at <span class="ui">HouseMind may read the calendar</span>.</li>
           <li><strong>Diagnostics package</strong> (from Involved). Versions, numbers and the latest warnings, with neutral labels instead of names. You choose whether you share it.</li>
-          <li><strong>Saving and reading in settings</strong> (Expert). One readable file with house settings, house rules, moments, roles of rooms, limits, steps and thresholds. No conversations, logbook, people, keys or consents. When you read one in, you first see what changes; it only happens after your yes. A file never makes safety looser.</li>
+          <li><strong>Saving and reading in settings</strong> (Expert). One readable file with house settings, parts, house rules, moments, roles of rooms, levels and waits of lamps, temperatures, limits, steps and thresholds. No conversations, logbook, people, keys or consents. When you read one in, you first see what changes; it only happens after your yes. If it does not work, everything stays as it was. A file never makes safety looser.</li>
         </ul>
       </div>
 

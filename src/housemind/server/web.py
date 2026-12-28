@@ -40,6 +40,7 @@ from housemind.brain.talk import normalise
 from housemind.brain.voice import Moment
 from housemind.core.degrees import typed
 from housemind.demo.play import Busy, Locked, Play
+from housemind.kept import REPLACED_TOPIC
 from housemind.parts import appliances, own_voice
 from housemind.runtime import DOMAINS, HouseMind
 from housemind.safety.gate import Decision, Layer
@@ -1711,6 +1712,16 @@ class Session:
                 return await self._refuse("ui.admin_only")
             await own_voice.answer_names(self.hm, self.user_id, action == "yes")  # E15.12
             return True
+        if topic == REPLACED_TOPIC and action in ("yes", "no"):
+            if not await self._admin():
+                return await self._refuse("ui.admin_only")
+            await self.hm.kept.answer_replaced(action == "yes")  # E3.7
+            return True
+        if topic == own_voice.CLOUD_TOPIC and action in ("yes", "no"):
+            if not await self._admin():
+                return await self._refuse("ui.admin_only")
+            await own_voice.answer_cloud(self.hm, action == "yes")  # E10.12
+            return True
         if topic == "care_consent" and action in ("yes", "no"):
             return await self.hm.answer_care(self.user_id, action == "yes")  # their own (M-8)
         if topic == "vacation_suggestion" and action in ("yes", "no"):
@@ -3026,6 +3037,10 @@ async def websocket(request: web.Request) -> web.WebSocketResponse:
                 continue
             if isinstance(data, dict):
                 try:
+                    if isinstance(data.get("n"), int):
+                        # Read, before it is done: a screen that never hears this knows that
+                        # its line is dead (E11.25).
+                        await session.send({"type": "got", "n": data["n"]})
                     await session.receive(data)
                 except ConnectionError:
                     break  # the screen went away before its answer
@@ -3073,15 +3088,15 @@ async def manual_page(request: web.Request) -> web.Response:
 
 async def health(request: web.Request) -> web.Response:
     """For Home Assistant's watchdog (M-34): a round of thinking that stopped is no health, so
-    Home Assistant starts the App again."""
+    Home Assistant starts the App again. It says nothing of the house: anyone near it may ask."""
     hm = request.app[APP_KEY]
     last = hm.status.last_tick
     if last is not None and hm.clock.now() - last > HEALTH_STALE:
-        return web.json_response({"status": "stuck", "orb": hm.status.orb}, status=503)
+        return web.json_response({"status": "stuck"}, status=503)
     if hm.safe_mode is not None:
         # Not well, but no reason to start it again and again: it does that by itself (E13.13).
-        return web.json_response({"status": "safe", "why": hm.safe_mode, "orb": hm.status.orb})
-    return web.json_response({"status": "ok", "orb": hm.status.orb})
+        return web.json_response({"status": "safe"})
+    return web.json_response({"status": "ok"})
 
 
 async def diagnostics_package(request: web.Request) -> web.Response:

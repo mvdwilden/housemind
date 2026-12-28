@@ -888,7 +888,8 @@ class Readiness:
         if energy is not None and not energy.planning(self.now):
             text = t(lang, "ui.ready.energy.measuring", count=energy.baseline_days_left(self.now))
         elif not shown:
-            text = t(lang, "ui.ready.nothing")
+            homeless = domain in ("lighting", "covers", "climate") and self.hm.without_rooms()
+            text = t(lang, "ui.ready.no_rooms" if homeless else "ui.ready.nothing")
         elif not doing:
             text = t(lang, "ui.ready.part_left_alone")
         elif not moving:

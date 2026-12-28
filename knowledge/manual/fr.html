@@ -1864,6 +1864,7 @@
       <div class="sub" id="vesta-haar-stem">
         <h3>Sa voix</h3>
         <p>Vesta ne parle à voix haute que sur un appareil avec un haut-parleur et un micro, où tu peux lui répondre : sur un appareil vocal, et sur ton téléphone ou ta tablette si tu actives <span class="ui">Vesta à voix haute sur cet appareil</span> dans <span class="ui">Mes préférences</span>. Sinon, tout s'affiche seulement en texte. Une enceinte sans micro ne sert qu'à l'avertissement en cas d'urgence. Quelle voix, c'est un administrateur qui la choisit dans <a href="#beheer-vesta">Paramètres de la maison › Vesta</a>. Une <a href="#beheer-stem-van-google">voix de Google Gemini</a> est aussi possible. Elle parle toujours la langue de sa phrase ; si la voix choisie ne la parle pas, elle prend une voix qui la parle.</p>
+        <p>Si sa voix ne fonctionne pas à la maison mais dans le cloud, elle laisse de côté les noms des personnes, et pour l'agenda elle dit seulement « un rendez-vous ». HouseMind demande une fois à un administrateur si les prénoms et les rendez-vous peuvent partir avec ; ensuite, la case se trouve près de sa voix. Les noms de famille de ceux qui y habitent ne partent jamais. En cas d'urgence, elle dit toujours le nom entier de la pièce.</p>
         <p class="zacht">Un navigateur ne joue du son qu'après une première touche. Ta première touche sur Vesta active donc le son.</p>
       </div>
 
@@ -3267,6 +3268,7 @@
           <li><strong>Ajouté.</strong> Un nouvel appareil dans une pièce reçoit tout de suite ses règles dans <a href="#leren-klaar-voor-autonomie">Prêt pour l'autonomie ?</a>, avec <span class="ui">Pas encore vu</span>. Une règle pour l'humidité ou le CO₂ ne vient qu'avec ce capteur.</li>
           <li><strong>Une pièce inconnue.</strong> HouseMind ne reconnaît pas une pièce, comme une salle de musique ? Alors il demande une fois à un administrateur (Impliqué ou Expert) ce que c'est ; voir <a href="#beheer-wat-housemind-weet">Cerveau › Ce que je sais</a>. D'ici là, les règles qui vont partout s'appliquent.</li>
           <li><strong>Un appareil sans type.</strong> Home Assistant ne dit pas ce qu'est un appareil, mais il ressemble à un rideau, à un détecteur de fumée ou à un capteur d'eau ? Alors HouseMind demande une fois. Tant que tu n'as pas dit <span class="ui">C'est juste</span>, il ne compte pas, même en cas de fumée ou de fuite.</li>
+          <li><strong>Remplacé.</strong> Tu donnes à un nouvel appareil la même pièce et le même nom que l'ancien dans Home Assistant, et tu y retires l'ancien ? Alors HouseMind demande une fois à un administrateur si c'est son remplaçant. Après un oui, le nouveau reçoit les réglages de l'ancien et ce que HouseMind a appris pour lui.</li>
           <li><strong>Retiré.</strong> Si tu retires un appareil de Home Assistant, ou si tu l'y désactives, sa règle disparaît. Ce que HouseMind a appris pour elle, il le garde 30 jours, au cas où un tel appareil reviendrait. Un appareil momentanément indisponible ne compte pas comme retiré.</li>
         </ul>
       </div>
@@ -3757,7 +3759,7 @@
           <li><strong>Les notes de version.</strong> <span class="ui">Lire les notes de version de Home Assistant avant une mise à jour</span> : le Check-up dit alors à l'avance ce qu'une mise à jour change dans votre maison. Rien sur votre maison ne part avec. Les nouvelles connaissances sur les appareils, les pays et les langues arrivent avec une nouvelle version de HouseMind. Activé par défaut.</li>
           <li><strong>L'agenda</strong>, HouseMind ne le lit qu'après un oui ; tu peux le désactiver à <span class="ui">HouseMind peut lire l'agenda</span>.</li>
           <li><strong>Paquet de diagnostic</strong> (à partir d'Impliqué). Les versions, des chiffres et les derniers avertissements, avec des étiquettes neutres à la place des noms. Tu choisis si tu le partages.</li>
-          <li><strong>Enregistrer et relire les réglages</strong> (Expert). Un seul fichier lisible avec les paramètres de la maison, les règles de la maison, les moments, les rôles des pièces, les limites, les étapes et les seuils. Pas de conversations, de journal, de personnes, de clés ni de consentements. Quand tu relis un fichier, tu vois d'abord ce qui change ; cela ne se fait qu'après ton oui. Un fichier ne rend jamais la sécurité plus souple.</li>
+          <li><strong>Enregistrer et relire les réglages</strong> (Expert). Un seul fichier lisible avec les paramètres de la maison, les parties, les règles de la maison, les moments, les rôles des pièces, les niveaux et les temps d'attente des lampes, les températures, les limites, les étapes et les seuils. Pas de conversations, de journal, de personnes, de clés ni de consentements. Quand tu relis un fichier, tu vois d'abord ce qui change ; cela ne se fait qu'après ton oui. Si cela échoue, tout reste comme avant. Un fichier ne rend jamais la sécurité plus souple.</li>
         </ul>
       </div>
 

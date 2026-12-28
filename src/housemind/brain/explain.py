@@ -225,8 +225,6 @@ class Explainer:
             key = f"reason.{skill}_restored"
         elif r.facts.get("variant"):
             key = f"reason.{skill}_{r.facts['variant']}"  # e.g. the room reaching its wish (E7.1)
-        elif r.facts.get("preheat"):
-            key = f"reason.{skill}_preheat"
         elif r.facts.get("done"):
             key = f"reason.{skill}_done"
         elif r.facts.get("source") == "usual":

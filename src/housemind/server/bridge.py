@@ -14,6 +14,7 @@ from typing import Any
 from aiohttp import web
 
 from housemind.ai.voice import VoiceUnavailable, wav_header
+from housemind.parts import own_voice
 from housemind.runtime import HouseMind
 
 HASSIO_NETWORK = ip_network("172.30.32.0/23")
@@ -111,23 +112,30 @@ def routes(app: web.Application, key: web.AppKey[HouseMind]) -> None:
         text = _text(data.get("text") if isinstance(data, dict) else None, 500)
         if text is None:
             raise web.HTTPBadRequest()
+        language = _text(data.get("language"), 16) or hm._language()
         reply = await hm.assist(
             text,
-            _text(data.get("language"), 16) or hm._language(),
+            language,
             _text(data.get("conversation_id"), 64),
             _text(data.get("user_id"), 64),
             _text(data.get("device_id"), 64),  # a voice satellite: its room is here (E10.44)
         )
-        return web.json_response(reply)
+        return web.json_response(
+            {**reply, "text": own_voice.for_assist(hm, str(reply.get("text") or ""), language)}
+        )
 
     async def speak(request: web.Request) -> web.StreamResponse:
         """A sentence in Vesta's Gemini voice for a speaker in Home Assistant (E10.51), as it
-        comes. 409 when there is none now, at once: then Home Assistant takes another voice."""
+        comes. 409 when there is none now, at once: then Home Assistant takes another voice.
+        ``engine``: that other voice, from a cloud, asks what it may have of it (E10.12)."""
         hm = await guard(request)
         data = await request.json()
         text = data.get("text") if isinstance(data, dict) else None
         if not isinstance(text, str) or not text.strip():
             raise web.HTTPBadRequest()
+        if (engine := _text(data.get("engine"), 120)) is not None:
+            said = own_voice.aloud(hm, text, _text(data.get("language"), 16), [engine])
+            return web.json_response({"text": said or ""})
         try:
             take = await hm.gemini.say(
                 text,

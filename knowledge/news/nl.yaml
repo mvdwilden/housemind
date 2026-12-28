@@ -1,5 +1,17 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.6.12":
+  one: "HouseMind lost ruim dertig kleine ergernissen op: licht dat te vroeg uitging, gordijnen die dicht bleven, verwarming die omlaag ging door een binnendeur, en Vesta die je verkeerd begreep."
+  list:
+    - "Licht: zit je stil in een open keuken, of is de lamp die dimt niet te bereiken? Dan zit je niet meer in het donker. En wie heel vroeg even naar het toilet gaat, maakt het huis niet meer wakker."
+    - "Gordijnen: die in de werkkamer gaan ’s ochtends weer open. Zet je een gordijn half met zijn eigen knop, dan blijft HouseMind ervan af."
+    - "Verwarming: een open deur tussen twee kamers zet de verwarming niet meer laag. Weet HouseMind niet waar een deur heen gaat, dan vraagt het dat één keer."
+    - "Energie: bij ‘bespaard’ staat pas een bedrag als het zeker genoeg is. Anders zegt HouseMind dat het het nog niet weet."
+    - "Vesta: ‘pauzeer de tv’ gaat nu over de tv, en ‘zet de verwarming uit’ kan, na je ja. Op ‘Wat is er stuk?’ noemt ze wat er echt stuk is."
+    - "Praat Vesta met een stem uit de cloud, zoals die van Home Assistant zelf? Dan gaan namen van mensen en afspraken niet meer mee. HouseMind vraagt een beheerder één keer of dat wel mag."
+    - "Heb je een lamp of sensor vervangen? Geef de nieuwe in Home Assistant dezelfde ruimte en naam. HouseMind vraagt dan één keer of het de vervanger is, en neemt na je ja de instellingen over."
+    - "Het bestand met je instellingen bevat nu ook de Standen, wachttijden en temperaturen. Is het beschadigd, dan verandert er niets."
+    - "Valt de verbinding weg net als je iets aantikt, dan zegt het scherm dat na een paar tellen, en maakt het zelf weer verbinding. Vroeger verdween zo'n tik zonder een woord."
 "0.6.11":
   one: "Vesta zegt weer gewoon hoe iemand of iets heet, in plaats van ‘iemand’."
   list:

@@ -23,7 +23,7 @@ from housemind.brain.rules import HouseRule, read_back, rule_text
 from housemind.brain.unusual import Unusual, lamps_on_long
 from housemind.knowledge.catalog import Step
 from housemind.parts import Part
-from housemind.safety.gate import ActionRequest, Decision, Layer
+from housemind.safety.gate import ActionRequest, Layer
 
 if TYPE_CHECKING:
     from housemind.ai.jobs import AIJobs
@@ -34,6 +34,7 @@ if TYPE_CHECKING:
     from housemind.brain.notify import Person
     from housemind.brain.proposals import Proposals
     from housemind.brain.rules import RuleBook
+    from housemind.brain.sending import Sending
     from housemind.core.clock import Clock
     from housemind.core.model import HouseModel
     from housemind.i18n.catalog import Languages
@@ -82,7 +83,9 @@ class WordsPart(Part):
         def _tracked(self, *prefixes: str) -> list[str]: ...
         async def _resolve(self, topic: str) -> None: ...
         async def close_notice(self, topic: str) -> None: ...
-        async def _record(self, decision: Decision, previous: Any = None) -> int: ...
+
+        sending: Sending
+
         async def save_rule(
             self, rule: HouseRule, user_id: str | None, replace_ids: list[int] | None = None
         ) -> int: ...
@@ -312,7 +315,7 @@ class WordsPart(Part):
         state = self.world.states.get(unusual.entity_id)
         if state is None or state.state != "on":
             return  # it went off meanwhile
-        snapshot = self.world.snapshot(self.clock.now())
+        snapshot = self.world.look(self.clock.now())
         params: dict[str, Any]
         if text:  # the AI's words, said as they are – not to an AI again (B-173)
             key, params = "notify.unusual.ai", {"text": text, "text_ai": ""}
@@ -346,7 +349,7 @@ class WordsPart(Part):
             user_id=user_id,
         )
         decision = await self.gate.submit(request)
-        await self._record(decision)
+        await self.sending.record(decision)
         if decision.executed:
             await self.close_notice(topic)
         await self._notify()
@@ -397,7 +400,7 @@ class WordsPart(Part):
         known = {_rule_key(r) for r in self.rules.rules} | {str(o["key"]) for o in waiting.values()}
         if self.world is None:
             return
-        snapshot = self.world.snapshot(self.clock.now())
+        snapshot = self.world.look(self.clock.now())
         for rule, why in found:
             key = _rule_key(rule)
             if key in declined or key in known or self.rules.conflicts(rule):

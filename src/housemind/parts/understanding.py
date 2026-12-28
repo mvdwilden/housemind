@@ -62,6 +62,7 @@ from housemind.brain.house_knowledge import (
     CONFIRMED,
     DOUBTS,
     REJECTED,
+    SEEN_BY_USE,
     SEEN_OUTSIDE,
     SUGGESTED,
     Finding,
@@ -76,9 +77,15 @@ from housemind.brain.notify import Kind, Person, by_day
 from housemind.brain.rhythm import daily_words
 from housemind.brain.skills import SkillEngine
 from housemind.core.clock import Clock
-from housemind.core.model import Entity, HouseModel
+from housemind.core.model import Entity, HouseModel, StateChange
 from housemind.ha.adapter import HAScript, HAStep, HistoryChange, HomeAssistant
-from housemind.knowledge.area_roles import ROLE_ORDER, WHOLE, role_words
+from housemind.knowledge.area_roles import (
+    ROLE_ORDER,
+    WET_ROLES,
+    WHOLE,
+    area_role,
+    role_words,
+)
 from housemind.knowledge.catalog import Catalog
 from housemind.knowledge.labels import LabelHints, automation_hint, entity_hint
 from housemind.knowledge.matcher import MatchQuality, recognise
@@ -90,7 +97,14 @@ from housemind.safety.gate import SafetyGate
 from housemind.world.boxes import box_rooms
 from housemind.world.climate import Temperatures, temperature_doubts
 from housemind.world.coverings import apply_coverings, covering_doubts
-from housemind.world.detectors import NOT_THE_ALARM, apply_detectors, detector_doubts
+from housemind.world.detectors import (
+    NOT_A_SENSE,
+    NOT_THE_ALARM,
+    SENSES,
+    apply_detectors,
+    detector_doubts,
+    sense_doubts,
+)
 from housemind.world.detectors import WORDS as DETECTOR_WORDS
 from housemind.world.openings import opening_doubts
 from housemind.world.taps import GAS, WATER, WATER_TAP, tap_doubts
@@ -125,6 +139,12 @@ ASK = "knowledge:"
 LAMP_PROOF = "lamp_proof"
 PROOF_DAYS = 3
 PROOF_ON = timedelta(minutes=10)
+# A sensor called a motion sensor that went on and off again this often is one (E3.2): on for at
+# least a second, and no longer than somebody stays. Until then it is not used, and after three
+# days without that proof Vesta asks.
+SENSE_PROOF = 3
+SENSED_FOR = (timedelta(seconds=1), timedelta(hours=4))
+SENSE_ASK_AFTER = timedelta(days=3)
 KLOPT = (("yes", "ui.knowledge.yes"), ("no", "ui.knowledge.no"))
 
 
@@ -158,6 +178,9 @@ class UnderstandingPart(Part):
         _coverings_said: set[str]
         _detectors_said: dict[str, str]
         _lamp_proof: dict[str, list[str]]
+        _senses_said: dict[str, str]
+        _perhaps_senses: dict[str, str]
+        _sensed: dict[str, tuple[int, datetime | None]]
         _knowledge_said: dict[str, str]
         _house_unread: set[str]
         _deriving: asyncio.Task[None] | None
@@ -229,6 +252,9 @@ class UnderstandingPart(Part):
                 self.skills.forget()  # the room has a curtain it did not have, or the other way
         detectors = self.knowledge.detectors()
         self._detectors_said = apply_detectors(self.model, detectors, self._detectors_said)
+        senses = self.knowledge.senses()
+        self._senses_said = apply_detectors(self.model, senses, self._senses_said, SENSES)
+        self._perhaps_senses = self.sense_doubts()
         roles = self.gate.state.roles
         for entity_id, given in self._knowledge_roles.items():
             if roles.get(entity_id) == given:
@@ -1101,6 +1127,14 @@ class UnderstandingPart(Part):
         # A detector without a kind: it does not count until someone says it is one (E9.7).
         for entity_id, what in self.detector_doubts().items():
             found.append(("entity", entity_id, "detector", {"yes": True, "what": what}))
+        # A motion or presence sensor without a kind: until it shows it, or somebody says so, no
+        # light goes on by it (E3.2).
+        for entity_id, what in self.sense_doubts().items():
+            found.append(("entity", entity_id, "senses", {"yes": True, "what": what}))
+        # A door that may as well lead to the next room: open, it lowers no heating (E7.8).
+        for entity_id in self.way_doubts():
+            found.append(("entity", entity_id, "leads_out", {"yes": True}))
+        found += await self._misread_rooms()
         # What may be the alarm system, a hob or the main water tap (E9.3, E9.5, E9.7).
         for entity_id, what in self.works_doubts().items():
             found.append(("entity", entity_id, "works", {"yes": True, "what": what}))
@@ -1134,7 +1168,8 @@ class UnderstandingPart(Part):
             f
             for f in self._to_confirm()
             if f.field in DOUBTS
-            and f.field not in SEEN_OUTSIDE  # to be looked at, not to be guessed
+            # to be looked at, or seen by its use: not to be guessed
+            and f.field not in SEEN_OUTSIDE | SEEN_BY_USE
             and f.field != "works"  # only who lives there knows which way the tap is shut
             and (f.source == "rules" or (f.source == "ai" and not f.value.get("named")))
             and f.key not in unsure
@@ -1360,6 +1395,76 @@ class UnderstandingPart(Part):
         words = {name: daily_words(self.languages, name) for name in names}
         return detector_doubts(self.model, words, self.gate.state.excluded)
 
+    def sense_doubts(self) -> dict[str, str]:
+        """The on/off sensors that by their name see people, without a kind in Home Assistant
+        (E3.2): "motion" or "occupancy"."""
+        assert self.gate is not None
+        words = {NOT_A_SENSE: daily_words(self.languages, NOT_A_SENSE)}
+        for kind, name in SENSES.items():
+            words[name] = [
+                *daily_words(self.languages, name),
+                *self.languages.senses.get(kind, ()),
+            ]
+        return sense_doubts(self.model, words, self.gate.state.excluded)
+
+    def way_doubts(self) -> list[str]:
+        """The doors of a heated room of which neither the name nor the room says whether they
+        lead outside (E7.8)."""
+        if self.skills is None:
+            return []
+        rooms = {a.id: e for e in self._hm.doors_unsure if (a := self.model.area_of(e))}
+        heated = {a for a in rooms if self.skills.can_do("window_open_setback", a)}
+        return sorted(
+            e for e in self._hm.doors_unsure if (a := self.model.area_of(e)) and a.id in heated
+        )
+
+    def _sense_saw(self, change: StateChange, now: datetime) -> None:
+        """Learned instead of asked (E3.2): a sensor called a motion sensor that goes on for a
+        while and off again, a few times, sees people. From then on it counts."""
+        what = self._perhaps_senses.get(change.entity_id)
+        if what is None or change.old is None or change.new is None or change.online_only:
+            return
+        times, since = self._sensed.get(change.entity_id, (0, None))
+        if (change.old.state, change.new.state) == ("off", "on"):
+            self._sensed[change.entity_id] = (times, now)
+            return
+        if (change.old.state, change.new.state) != ("on", "off") or since is None:
+            return
+        times += int(SENSED_FOR[0] <= now - since <= SENSED_FOR[1])
+        self._sensed[change.entity_id] = (times, None)
+        if times >= SENSE_PROOF:
+            del self._perhaps_senses[change.entity_id]
+            self._beside_kept(self._sense_shown(change.entity_id, what), "senses")
+
+    async def _sense_shown(self, entity_id: str, what: str) -> None:
+        value = {"yes": True, "what": what, "rule": "senses", "facts": {"times": SENSE_PROOF}}
+        now = self.clock.now()
+        if await self.knowledge.shown("entity", entity_id, "senses", value, now):
+            self._apply_knowledge()
+            await self._resolve(f"{ASK}entity:{entity_id}:senses")
+            await self._notify()
+
+    async def _misread_rooms(self) -> list[tuple[str, str, str, dict[str, Any]]]:
+        """Rooms an earlier version understood wrong by their name (E3.23): a "Guest Bathroom" is
+        no guest room, and nobody keeps out of the rain in a "Tuinkamer". A room keeps the kind it
+        has until somebody says so – here is the question."""
+        words = role_words(self.languages)
+        chosen = {
+            str(r["area_id"])
+            for r in await self.db.fetchall("SELECT area_id FROM areas WHERE role_source='person'")
+        }
+        found: list[tuple[str, str, str, dict[str, Any]]] = []
+        for area in self.model.areas.values():
+            had = self.area_roles.get(area.id, "other")
+            if area.id in chosen or had == "other":
+                continue
+            says = area_role(area, words)
+            if says in WET_ROLES and had not in WET_ROLES:
+                found.append(("area", area.id, "role", {"role": says, "instead": had}))
+            elif says == "other" and had == "outside":
+                found.append(("area", area.id, "role", {"role": "living", "instead": had}))
+        return found
+
     async def answer_knowledge(self, key: str, yes: bool, role: str | None = None) -> bool:
         """Klopt or Klopt niet; for a room also another role, for a room's temperature
         another of its sensors (``role``). Kept: never asked again. What an automation does
@@ -1422,7 +1527,7 @@ class UnderstandingPart(Part):
                 or await self.knowledge.answer(kind, subject, field, yes, now) is None
             ):
                 return False
-            if field == "opening":
+            if field in ("opening", "leads_out"):
                 self._sort_openings()
         else:
             return False
@@ -1431,7 +1536,7 @@ class UnderstandingPart(Part):
         self._apply_knowledge()
         await self._resolve(f"{ASK}{key}")
         if found is not None and urgent(found) and self.world is not None:
-            await self._ask_safety(self.world.snapshot(now))  # the next one, if there is one
+            await self._ask_safety(self.world.look(now))  # the next one, if there is one
         await self._notify()
         return True
 
@@ -1455,7 +1560,7 @@ class UnderstandingPart(Part):
                 await self._reset_room_role(subject)
         elif kind == "area" and field == "temperature":
             self._sort_temperatures()
-        elif field == "opening":
+        elif field in ("opening", "leads_out"):
             self._sort_openings()
         elif field == "button":
             await self._hm._buttons_known()
@@ -1477,6 +1582,8 @@ class UnderstandingPart(Part):
             f.key: f
             for f in self._to_confirm()
             if not (f.kind == "area" and f.field == "role" and self._kind_unknown(f.subject))
+            # What its use says within a day or so is no question (E3.2).
+            and not (f.field in SEEN_BY_USE and _younger(f, snapshot.now, SENSE_ASK_AFTER))
         }
         for topic in self._tracked(ASK):
             if topic[len(ASK) :] not in waiting:
@@ -1550,7 +1657,7 @@ class UnderstandingPart(Part):
         if finding.field == "role":
             what = {"t": f"ui.knowledge.is.{finding.value.get('role')}"}
             return "notify.knowledge.switch", {"device": name, "what": what}
-        if finding.field in ("opening", "covering", "lamp", "rolled_up"):
+        if finding.field in ("opening", "covering", "lamp", "rolled_up", "leads_out"):
             yes = "yes" if finding.value.get("yes") else "no"
             return f"notify.knowledge.{finding.field}_{yes}", {"name": name}
         if finding.field == "button":
@@ -1561,6 +1668,8 @@ class UnderstandingPart(Part):
         if finding.field == "detector":
             what = {"t": f"ui.knowledge.detector.{finding.value.get('what')}"}
             return "notify.knowledge.detector", {"name": name, "what": what}
+        if finding.field == "senses":
+            return f"notify.knowledge.senses_{finding.value.get('what')}", {"name": name}
         if finding.field == "works":
             return f"notify.knowledge.works_{works_text(finding)}", {"name": name}
         if finding.field == "function":
@@ -1612,7 +1721,10 @@ class UnderstandingPart(Part):
                 self.model, self.world.occupancy, self.openings, self.area_roles, self.is_lamp
             )
         if finding.kind == "area":
-            return self.area_roles.get(finding.subject) == "other"
+            # Not known, or understood wrong before (``_misread_rooms``).
+            return bool(
+                self.area_roles.get(finding.subject) == finding.value.get("instead", "other")
+            )
         if finding.kind == "entity" and finding.field == "role":
             if self.own_switch(finding.subject):
                 return False  # what it does says it already: no lamp (E5.32)
@@ -1628,6 +1740,10 @@ class UnderstandingPart(Part):
             return finding.subject in self.works_doubts()
         if finding.kind == "entity" and finding.field == "detector":
             return finding.subject in self.detector_doubts()  # it may have its kind by now
+        if finding.kind == "entity" and finding.field == "leads_out":
+            return finding.subject in self.way_doubts()  # it may be called front door by now
+        if finding.kind == "entity" and finding.field == "senses":
+            return finding.subject in self._perhaps_senses  # it may have shown it by now
         if finding.kind == "entity" and finding.field == "rolled_up":
             return finding.subject in self._hm.screen_doubts()
         if finding.kind == "entity" and finding.field == "button":
@@ -1643,6 +1759,10 @@ class UnderstandingPart(Part):
             for f in sorted(self.knowledge.findings.values(), key=lambda f: f.key)
             if f.status == SUGGESTED and f.field != "summary" and self.still_open(f)
         ]
+
+
+def _younger(finding: Finding, now: datetime, than: timedelta) -> bool:
+    return now - datetime.fromisoformat(finding.since) < than
 
 
 def _number(value: Any) -> float | None:

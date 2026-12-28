@@ -3,6 +3,7 @@ app:
   name: HouseMind
 format:
   decimal: ","
+  thousands: "\u202F"  # a small space that does not break
   language_name: Français
   reviewed: "yes"  # no mark by the administrator's choice (01-11-2026, B-38); "no" shows one
   not_reviewed: "{name} (pas encore relu)"
@@ -28,6 +29,7 @@ orb:
   secured_short: "sécurisé"
   emergency: "Urgence"
   tap_hint: "Appuie sur moi pour poser une question"
+  heating_stays_off: "HouseMind laisse comme ça jusqu'à ce que quelqu'un rallume le chauffage."
   # Vesta as a housemate (E10.43–E10.48, B-535): the words she understands a sentence by.
   words:
     polite: "peux-tu, pourrais-tu, pouvez-vous, pourriez-vous, veux-tu, voulez-vous, s'il te plaît, s'il vous plaît, tu peux, vous pouvez, tu pourrais, vous pourriez, est-ce que tu peux, est-ce que vous pouvez, est-ce que tu pourrais, est-ce que vous pourriez, est-ce qu'on peut, est-ce qu’on peut"
@@ -39,6 +41,8 @@ orb:
     open: "ouvrir, ouvre, ouvert, ouverte, ouverts, ouvertes, monte, monter, lever, ouvrez"
     close: "fermer, ferme, fermé, fermée, fermés, fermées, baisse, baisser, descendre, fermez"
     stop: "arrêter, arrête, stop"
+    pause: "mettre en pause, en pause, pause"
+    play: "reprendre, reprends, relance, relancer"
     warmer: "plus chaud, plus haut, augmenter, augmente"
     colder: "plus froid, plus bas, diminuer, diminue"
     brighter: "plus clair, plus fort"
@@ -91,6 +95,12 @@ orb:
     # What starts an exception, also after the reason for a command.
     except: "sauf, excepté, à part, hormis"
     # Who speaks: “…, ik ga slapen” beside a command is a remark.
+    # Someone speaks of themselves or of here and now: about the house, and no question about the
+    # world (E10.27).
+    us_here: "ici, cette nuit, passé, cosy, chaleureux, froid, plus froid, chaud, plus chaud, frais, étouffant, sombre"  # about the house, also as a question (E10.27)
+    us_people: "je, j'ai, j’ai, moi, me, mon, ma, mes, nous, notre, nos, aujourd'hui, aujourd’hui, cette nuit, ce soir, ce matin, cet après-midi, hier, hier soir"  # … and in what somebody says of themselves, not in a question
+    dark: "sombre, plus sombre, noir"  # that is about the lamps
+    feels: "froid, plus froid, chaud, plus chaud, frais, étouffant, froide, plus froide, chaude, plus chaude, fraîche"  # how it is in a room, not what a device did (E11.39)
     i_we: "je, j', j’, on, nous"
     # … and so is “…, het wordt al donker”.
     it: "il, ça, c'est, c’est, quelqu'un, quelqu’un"
@@ -658,7 +668,7 @@ ui:
       today: "Aujourd'hui"
       month: "Ce mois-ci"
       earned: "{amount} gagnés"  # more given back than paid
-    savings_what: "Comparé à la mesure de départ. Je ne pilote que le chauffe-eau, la pompe à chaleur, les appareils et l'injection."
+    savings_what: "Comparé à la mesure de départ. Je ne pilote que le chauffe-eau, la pompe à chaleur, les appareils et l'injection. La différence d'un seul jour vient souvent de la météo."
     users_today: "Plus gros consommateurs aujourd'hui"
     parts:
       title: "Ce que chaque partie a rapporté"
@@ -969,6 +979,7 @@ ui:
     emergency_always: "En cas d'urgence : toujours, aussi sur ton téléphone et pendant tes heures calmes."
     emergency_phone: "En cas d'urgence ou de danger : un message sur ton téléphone."
     emergency_app: "En cas d'urgence : dans l'appli ; sur ton téléphone seulement si tu as dit oui aux messages en cas de danger."
+    emergency_no_phone: "En cas d'urgence : dans l'appli et sur la tablette murale. Je ne trouve aucun téléphone à toi avec l'appli Home Assistant, donc rien n'arrive sur ton téléphone."
     notices: "Au plus {count} autres notifications par jour."
     no_notices: "Pas d'autres notifications."
     questions: "Au plus {count} questions par jour."
@@ -1672,6 +1683,8 @@ ui:
       covering: "Rideau ou volet"
       lamp: "Lampe ou porte"
       detector: "Détecteur d'urgence"
+      leads_out: "Porte vers l'extérieur"  # E7.8
+      senses: "Capteur de personnes"  # E3.2
       button: "Bouton ou capteur"  # E4.20
       rolled_up: "Store extérieur"  # E6.5
       works: "Alarme, plaque ou vanne"  # E9.3, E9.5, E9.7
@@ -1774,6 +1787,9 @@ ui:
       carbon_monoxide: "un détecteur de monoxyde de carbone"
       gas: "un détecteur de gaz"
       moisture: "un détecteur de fuite d'eau"
+    senses:  # a sensor without a kind that sees people (E3.2)
+      motion: "un détecteur de mouvement"
+      occupancy: "un capteur de présence"
     works:  # what a switch or valve may work (E9.3, E9.5, E9.7)
       alarm: "l'interrupteur du système d'alarme"
       cooking: "une plaque de cuisson ou un four"
@@ -1797,9 +1813,13 @@ ui:
       status_led_no: "une vraie lampe"
       one_door_yes: "oui : on y entre en fermant la porte derrière soi, comme pour des toilettes"  # E3.26
       one_door_no: "non"
+      leads_out_yes: "une porte vers l'extérieur"
+      leads_out_no: "une porte vers une autre pièce"
+      senses_no: "pas un capteur qui voit les personnes"
     why:
       appliance: "A fonctionné {runs} fois environ {hours} heures à environ {kw} kW. C'est sans doute un lave-linge ou un lave-vaisselle."
       with_lamp: "S'est allumé et éteint en même temps que {lamp} {pct} % des {times} fois."
+      senses: "Home Assistant ne dit pas de quel type il s'agit. D'après son nom, il voit les personnes, et {times} fois il s'est allumé un moment puis éteint, comme le fait un tel capteur."
       warms: "La pièce s'est réchauffée pendant qu'il était allumé {pct} % des {times} fois, plus que dans l'heure précédente."  # E3.55
       damp: "S'est allumé quand l'air était humide {pct} % des {times} fois, ce qui est rare ici autrement."
       stuffy: "S'est allumé quand l'air était confiné {pct} % des {times} fois, ce qui est rare ici autrement."
@@ -1818,6 +1838,10 @@ ui:
       works_water: "D'après son nom, c'est le robinet principal. Ne dis « C'est juste » que si l'eau est coupée quand il est éteint. HouseMind l'éteint alors en cas de fuite. D'ici là, il reste ouvert."
       works_valve: "D'après son nom, c'est peut-être le robinet principal de l'eau. Ne dis « C'est juste » que si l'eau est vraiment coupée quand il est fermé dans Home Assistant. HouseMind le ferme alors en cas de fuite. D'ici là, il reste ouvert."
       works_gas: "D'après son nom, c'est peut-être le robinet de gaz de la maison. Si tu dis « C'est juste », HouseMind le ferme en cas de fuite de gaz. D'ici là, il reste ouvert."
+      leads_out_yes: "Son nom ne dit pas si cette porte mène dehors ou à une autre pièce. Tant que tu n'as pas répondu, HouseMind ne baisse pas le chauffage quand elle est ouverte."
+      leads_out_no: "Vous avez dit que cette porte mène à une autre pièce. Quand elle est ouverte, le chauffage reste comme il est."
+      senses_yes: "D'après son nom, il voit les personnes, mais Home Assistant ne dit pas de quel type il s'agit. C'est pourquoi la lumière ne s'allume pas encore avec lui. Quand il se sera allumé un moment puis éteint quelques fois, HouseMind l'utilisera de lui-même. Si tu dis « C'est juste », ce sera tout de suite."
+      senses_no: "Vous avez dit que ce n'est pas un capteur qui voit les personnes. HouseMind n'en fait rien."
       button_yes: "Home Assistant ne dit pas ce que c'est, et cela lance une automatisation comme le ferait un bouton au mur. Tant que tu n'as pas dit « C'est juste » ou « Pas juste », cette automatisation reste active et HouseMind ne touche pas à ces appareils."
       button_no: "Vous avez dit que ce n'est pas un bouton ni un interrupteur. HouseMind le traite comme un capteur ordinaire."
       rolled_up_yes: "Avec la plupart des moteurs, « fermé » veut dire enroulé ; avec certains, déroulé. Regarde dehors. Tant que tu n'as pas répondu, HouseMind ne touche pas à ce store. Ce n'est pas un store ? Choisis alors « Laisser tranquille » dans Appareils."  # E6.5
@@ -1859,6 +1883,7 @@ ui:
         one: "1 réponse"
         other: "{count} réponses"
     nothing: "Je n'ai encore rien vu ici."
+    no_rooms: "Tes appareils n'ont pas encore de pièce dans Home Assistant. C'est pourquoi je ne peux rien faire ici."
     energy: # Energie on the card (E8.9)
       measuring:
         one: "Je mesure encore 1 jour comment ta maison utilise l'énergie ; ensuite je commence par Observer."
@@ -2360,6 +2385,8 @@ ui:
       hint: "La voix recommandée est celle de ton assistant HouseMind dans Assist de Home Assistant. Une voix dans le cloud sonne très humaine ; seule la phrase que dit {name} part alors vers ce service. Une voix locale garde tout à la maison."
       house_language: "Langue de la maison"
       house_language_hint: "La langue de {name} sur les enceintes, la tablette murale et dans son propre pipeline Assist. Chacun choisit sa propre langue pour l'app dans Mes préférences."
+      cloud_names: "Dire aussi les prénoms et les rendez-vous"
+      cloud_names_hint: "Autant que HouseMind sache, {engine} ne fonctionne pas à la maison : ce que dit {name} part vers ce service. Activé : les prénoms et ce qui est dans l'agenda partent avec. Les noms de famille de ceux qui habitent ici, jamais. Désactivé : {name} les laisse de côté et dit par exemple « un rendez-vous ». En cas d'urgence, {name} dit toujours le nom entier de la pièce."
       house_language_confirm: "Mettre la langue de la maison sur {chosen} ? HouseMind adapte alors le pipeline de {name} et elle parle {chosen} sur les enceintes et la tablette murale."
       house_language_done: "La langue de la maison est maintenant {chosen}. Son pipeline est adapté."
       house_language_voice: "Sa voix choisie parlait une autre langue ; elle parle maintenant avec {voice}."
@@ -2503,7 +2530,7 @@ ui:
       note: "Chaque soir, les lampes du salon s'allument à la tombée de la nuit et s'éteignent vers l'heure du coucher, puis brièvement dans une chambre. Un peu différent chaque soir."
     file:
       title: "Enregistrer et relire les réglages"
-      note: "Un fichier lisible avec les réglages de la maison, les règles, les moments propres, les rôles des pièces, ce que tu as confirmé sur ta maison, les limites, les étapes fixées à la main et les seuils. Pas de conversations, pas de journal, pas de personnes et pas de clés."
+      note: "Un fichier lisible avec les réglages de la maison, les parties et leurs étapes, les règles de la maison, tes propres moments, le type de chaque pièce, ce que tu as confirmé sur ta maison, les niveaux et le délai de chaque lampe, les températures de chaque pièce et ce qui se passe lors d'une alarme. N'y sont pas : les conversations, le journal, ce que HouseMind a appris, les personnes, les clés et ce que tu autorises par maison, comme apprendre, l'agenda, l'IA, l'attention et l'alarme qui s'active toute seule. HouseMind le redemande."
       save: "Enregistrer les réglages"
       read: "Relire des réglages"
       changes: "Voici ce qui change si tu le relis :"
@@ -2523,12 +2550,15 @@ ui:
         one: "1 réponse sur ta maison"
         other: "{count} réponses sur ta maison"
       skipped: "Ignoré, car cette maison ne les a pas : {names}"
+      left: "Lu, sauf ceci : {names}"
       refused:
         format: "Ce n'est pas un fichier de réglages de HouseMind."
         newer: "Ce fichier vient d'une version plus récente de HouseMind. Mets d'abord HouseMind à jour."
+        damaged: "Ce fichier est abîmé. Rien n'a été changé."
+        failed: "La lecture n'a pas marché. Tout est de nouveau comme avant."
     calendar:
       label: "HouseMind peut lire l'agenda"
-      note: "Pour le rappel des poubelles, le briefing du matin et les jours différents. Ce qu'il contient reste dans la maison, sauf ce qui est lu à voix haute avec une voix du cloud."
+      note: "Pour le rappel des poubelles, le briefing du matin et les jours différents. Ce qu'il contient reste dans la maison, sauf ce qui est lu à voix haute avec une voix du cloud après votre oui."
     ai_tasks: "Un modèle par tâche"
     ai_task_default: "standard"
     ai_tasks_note: "Vide signifie standard. Les phrases de {name} utilisent alors le modèle le moins cher et au plus la moitié du budget mensuel ; quand c'est épuisé, elle utilise ses propres phrases."
@@ -2780,6 +2810,8 @@ say:
   carbon_monoxide_again_house: "Du monoxyde de carbone dans la maison. Sors de la maison."
   someone: "quelqu'un"
   someones: "quelqu'un"
+  one_moment: "Un instant, je démarre tout juste. Redemande-le dans un moment."
+  appointment: "un rendez-vous"
   inactive: "Je ne suis pas encore actif. Termine d'abord la présentation ; les réactions d'urgence fonctionnent."
   attention: "Attention : {what}"
   learning: "J'ai une question pour toi : {what}"
@@ -2881,10 +2913,12 @@ appliance:  # what an appliance does now, and what it asks for (E11.63)
     filter: "nettoyer le filtre"
 
 area_roles:
-  child_bedroom: "enfant, chambre d'enfant, chambre enfant, bébé, chambre de bébé, nurserie, garçon, fille"
+  with: "avec, en suite, ensuite"  # no room: what follows belongs to the room before it
+  and: "et"
+  child_bedroom: "enfant, enfants, chambre d'enfant, chambre enfant, chambre des enfants, chambre d'enfants, bébé, chambre de bébé, nurserie, garçon, fille"
   guest_room: "chambre d'amis, chambre d'ami, chambre amis, amis, invité, chambre d'hôte"
   bedroom: "chambre, chambre parentale, suite parentale"
-  bathroom: "salle de bain, salle d'eau, douche, baignoire"
+  bathroom: "salle de bain, sdb, salle d'eau, douche, baignoire"
   toilet: "toilettes, wc"
   kitchen: "cuisine"
   living: "salon, séjour, salle de séjour, pièce à vivre"
@@ -3063,8 +3097,6 @@ reason:
   ventilate_humidity_done: "l'air de la pièce {area} est de nouveau assez sec"
   ventilate_co2: "l'air de la pièce {area} est confiné (beaucoup de CO₂)"
   ventilate_co2_done: "l'air de la pièce {area} est de nouveau frais"
-  heat_on_presence_preheat: "l'électricité sera bientôt plus chère ; je préchauffe un peu"
-  cool_on_presence_preheat: "l'électricité sera bientôt plus chère ; je refroidis un peu d'avance"
   light_on_entry: "il fait sombre et quelqu'un est entré dans la pièce {area}"
   light_off_leave: "personne n'est dans la pièce {area} depuis un moment"
   light_off_leave_warning: "personne n'est dans la pièce {area} depuis un moment – la lumière va bientôt s'éteindre"
@@ -3166,6 +3198,9 @@ notify:
   already_answered: "Quelqu'un a déjà répondu à cette question."  # once is enough (E10.32)
   paused_by_someone: "Je suis en pause jusqu’à {until}, par quelqu’un qui n’est pas administrateur. Le journal dit qui. Les réactions d’urgence continuent."
   label_lamp: "« {device} » a l'étiquette {label} dans Home Assistant. Est-ce une lampe ? Alors je l'apprendrai comme une lampe." # a label as a hint (E3.14)
+  replaced:  # a new device with the name and in the room of one that went: asked (E3.7)
+    one: "« {names} » est nouveau dans Home Assistant et porte le nom d'un appareil qui n'y est plus. Est-ce son remplaçant ? Alors les réglages et ce que j'ai appris valent aussi pour lui. Dis non s'il commande autre chose."
+    other: "{names} sont nouveaux dans Home Assistant et portent le nom d'appareils qui n'y sont plus. Sont-ils leurs remplaçants ? Alors les réglages et ce que j'ai appris valent aussi pour eux. Dis non s'ils commandent autre chose."
   knowledge:  # Vesta's one question a day on Informé, with C'est juste and Pas juste (E3.21, B-360)
     switch: "Est-ce que {device} est {what} ?"
     room: "Quel type de pièce est {area} ? Je pense : {what}. C'est juste ?"
@@ -3179,6 +3214,9 @@ notify:
     lamp_no: "Je pense que {name} n'est pas une lampe, mais par exemple une porte ou un portail. C'est exact ?"
     detector: "{name} est-il {what} ? Home Assistant ne dit pas de quel type il s'agit. Tant que tu n'as pas dit oui, je ne fais rien quand il se déclenche."
     works_alarm: "{name} est-il l'interrupteur du système d'alarme ? Tant que tu n'as pas répondu, je ne l'éteins pas."
+    leads_out_yes: "{name} mène-t-elle dehors ? Alors je baisse le chauffage quand elle reste ouverte un moment. Tant que tu n'as pas répondu, je ne le fais pas."
+    senses_motion: "{name} est-il un détecteur de mouvement ? Home Assistant ne dit pas de quel type il s'agit. Tant que je n'en suis pas sûr, aucune lumière ne s'allume avec lui."
+    senses_occupancy: "{name} est-il un capteur de présence ? Home Assistant ne dit pas de quel type il s'agit. Tant que je n'en suis pas sûr, aucune lumière ne s'allume avec lui."
     works_cooking: "{name} commande-t-il une plaque de cuisson ou un four ? Tant que tu n'as pas répondu, je ne l'allume pas."
     works_water: "{name} est-il le robinet principal de l'eau, et l'eau est-elle coupée quand il est éteint ? Si tu dis oui, je l'éteins en cas de fuite. D'ici là, je ne le fais pas."
     works_valve: "{name} est-il le robinet principal de l'eau, et l'eau est-elle vraiment coupée quand il est fermé dans Home Assistant ? Si tu dis oui, je le ferme en cas de fuite. D'ici là, je ne le fais pas."
@@ -3234,6 +3272,10 @@ notify:
   ha_untested: "Home Assistant {version} est plus récent que les versions avec lesquelles j'ai été testée. Pendant une journée, je demande d'abord, pour les appareils qui demandent de la prudence."
   ha_too_old: "Home Assistant {version} est plus ancien que ce que je prends en charge (à partir de {oldest}). Mets Home Assistant à jour."
   no_phone: "Je ne peux voir de personne si elle est à la maison : aucune personne dans Home Assistant n'a de téléphone que je peux suivre. Je me fie donc aux capteurs et à la porte. Tu veux que je le sache avec certitude ? Installe l'app Home Assistant sur un téléphone et associe-le à une personne dans Home Assistant."  # E3.31: no person can be followed
+  no_push: "Personne ici n'a de téléphone avec l'appli Home Assistant. En cas d'incendie ou de fuite, je ne peux donc envoyer aucun message sur un téléphone, seulement sur un écran où tu m'as ouverte, et à voix haute s'il y a une enceinte. Installe l'appli Home Assistant sur un téléphone et connecte-toi."  # E10.9
+  no_rooms:  # HouseMind works per room (E3.8)
+    one: "Je travaille pièce par pièce, mais ton appareil n'a pas de pièce dans Home Assistant. C'est pourquoi je ne fais encore rien. Donne-lui une pièce dans Home Assistant et je commence."
+    other: "Je travaille pièce par pièce, mais aucun de tes {count} appareils n'a de pièce dans Home Assistant. C'est pourquoi je ne fais encore rien. Donne-leur une pièce dans Home Assistant et je commence."
   install_supervised: "Ce Home Assistant est installé en mode Supervised. Home Assistant ne le prend plus en charge depuis la version 2025.12. Je continue de fonctionner normalement. Tu veux à nouveau du support ? Alors transfère une sauvegarde vers Home Assistant OS."
   install_unhealthy: "Home Assistant indique que cette installation n'est pas saine. Je continue de fonctionner normalement. Tu vois ce qui ne va pas dans Home Assistant sous Paramètres → Système → Réparations."
   install_unsupported: "Home Assistant indique que cette installation n'est pas prise en charge. Je continue de fonctionner normalement. Tu vois pourquoi dans Home Assistant sous Paramètres → Système → Réparations."
@@ -3359,6 +3401,12 @@ notify:
   left_out:  # what HouseMind could not read, only for administrators (E16.6)
     file: "Je ne peux pas lire ton propre fichier {name}, je le laisse de côté ({why}). Le reste fonctionne normalement."
     rule: "Je ne peux plus lire une règle de la maison : « {rule} ». Cette règle ne protège plus rien. Crée-la à nouveau."
+    language: "La langue {name} n'est pas complète. Ceci est encore en anglais : {parts}."
+    of_language:
+      vesta: "ce que dit {name}"
+      names: "les noms des appareils"
+      manual: "le manuel"
+      news: "Quoi de neuf"
     part_energy: "La partie Énergie n'a pas pu démarrer. Le reste fonctionne normalement. J'essaie à nouveau au prochain démarrage."
     part_speech: "La parole à voix haute n'a pas pu démarrer. Le reste fonctionne normalement. J'essaie à nouveau au prochain démarrage."
     part_water: "La partie Eau n'a pas pu démarrer : je ne surveille pas l'eau qui continue de couler. Les détecteurs de fuite fonctionnent. Le reste fonctionne normalement. J'essaie à nouveau au prochain démarrage."
@@ -3481,6 +3529,7 @@ notify:
   voice_free: "La clé de ma voix Gemini est une clé gratuite. Active la facturation chez Google. En attendant, je parle avec ma voix habituelle."
   voice_talk: "Tu peux maintenant parler librement avec moi sur un écran avec microphone, et m'interrompre. Ta voix va alors chez Google, seulement tant que dure la conversation, et ma réponse aussi, sans noms de personnes. Google traite cela selon ses propres conditions. Es-tu d'accord ? Sans oui, la conversation reste comme elle est."  # E15.12
   voice_names: "Quand je dis quelque chose à voix haute, je laisse les noms de côté, car la phrase va chez Google pour être prononcée. C'est pourquoi tu entends parfois « quelqu'un ». Les prénoms peuvent-ils partir avec elle désormais ? Les noms de famille, jamais. Sans oui, les noms restent à la maison."  # E15.12
+  voice_cloud: "Ma voix vient de {engine}. Autant que je sache, elle ne fonctionne pas à la maison, donc chaque phrase part vers ce service. C'est pourquoi je laisse de côté les noms des personnes, et ce qui est dans l'agenda. Tu entends alors « quelqu'un » ou « un rendez-vous ». Les prénoms et les rendez-vous peuvent-ils partir avec elle désormais ? Un rendez-vous part alors tel qu'il est dans l'agenda. Les noms de famille de ceux qui habitent ici, jamais. Sans oui, ils restent à la maison."  # E10.12
   proposal: "{question}"
   proof_rule: "Puis-je le faire moi-même désormais : {what} ? J'ai observé pendant {days} jours et cela a bien marché {pct} % du temps. Si quelqu'un le remet souvent comme avant en une semaine, je redemande."  # E4.9
   proof_automation:
@@ -3508,7 +3557,7 @@ notify:
     "no": "Non"
     turn_off: "Oui, désactive-la"
     keep_on: "Non, garde-la active"
-  calendar_consent: "Puis-je lire l'agenda dans Home Assistant ? C'est pour le rappel des poubelles, l'agenda du briefing du matin et les jours différents. Ce qu'il contient reste dans la maison, sauf quand je le lis à voix haute avec une voix du cloud. Tant que tu ne dis pas oui, je ne le lis pas."
+  calendar_consent: "Puis-je lire l'agenda dans Home Assistant ? C'est pour le rappel des poubelles, l'agenda du briefing du matin et les jours différents. Ce qu'il contient reste dans la maison, sauf quand je le lis à voix haute avec une voix du cloud après votre oui. Tant que tu ne dis pas oui, je ne le lis pas."
   care_consent: "Puis-je surveiller un calme inhabituel dans la maison quand tu es là ? Alors {contact} reçoit un message quand rien ne bouge pendant longtemps. Je ne fais rien d'autre. Tu peux le retirer dans Mes données."
   room_kind: "Je ne sais pas quel type de pièce est {area}. Tu veux le choisir ? D'ici là, elle reçoit les règles qui vont partout."  # E3.23
   energy_rest:
@@ -3576,6 +3625,11 @@ energy:
     next: "Bientôt : {what} de {start} à {end}."
     nothing: "Rien de particulier n'est prévu pour l'instant. Je surveille les prix et le soleil."
     prices_missing: "Je sais seulement ce que l'électricité coûte maintenant, pas ce qu'elle coûtera plus tard. Alors je ne prévois rien à un moment bon marché."
+    saved_kwh_less: "Ta maison a pris {kwh} kWh de moins sur le réseau que prévu."
+    saved_kwh_more: "Ta maison a pris {kwh} kWh de plus sur le réseau que prévu."
+    saved_unsure:  # E1.9: smaller than what the weather alone makes of it
+      one: "Après 1 jour, on ne peut pas encore dire si j'ai économisé."
+      other: "Après {count} jours, on ne peut pas encore dire si j'ai économisé : la différence est plus petite que ce que fait la météo."
     not_hot: "{device} ne devient pas assez chaud contre les légionelles. Regarde si l'appareil a quelque chose pour ça."
     saved:
       one: "Depuis la mesure de départ, j'ai économisé environ {total} en 1 jour."
@@ -3608,6 +3662,7 @@ energy:
     boiler_cheap: "faire de l'eau chaude de {start} à {end} coûte le moins cher"
     boiler_sun: "il y a du soleil en trop"
     boiler_back: "la chaleur en plus n'est plus nécessaire"
+    heat_pump_back: "les heures chères ont commencé et la maison a la chaleur"
     legionella: "l'eau doit devenir très chaude une fois par semaine contre la légionelle"
     heat_pump_peak: "l'électricité devient plus chère à {peak}"
     appliance_cheapest: "c'est le moment le moins cher et l'appareil est prêt"
@@ -3638,7 +3693,7 @@ talk:
     todo: "dois-je faire quelque chose, y a-t-il quelque chose à faire, ai-je des notifications, y a-t-il des notifications, qu'est-ce que je dois faire"
     rules: "quelles règles, quelles sont les règles, règles de la maison, mes règles"
     ready: "où en es-tu, ou en es-tu, où en est housemind, prêt pour l'autonomie, connais-tu bien"
-    tidy: "cassé dans home assistant, quelque chose de cassé, qu'est-ce qui est cassé, home assistant en ordre, check-up, checkup, de quand date la sauvegarde, sauvegarde de home assistant, dernière sauvegarde"
+    tidy: "cassé dans home assistant, quelque chose de cassé, qu'est-ce qui est cassé, home assistant en ordre, check-up, checkup, de quand date la sauvegarde, sauvegarde de home assistant, dernière sauvegarde, quelque chose est en panne, quelque chose en panne, est en panne, en panne, qu'est-ce qui est cassé, quelque chose de cassé, quelque chose est cassé, qu'est-ce qui est en panne, tout fonctionne, tout marche, qu'est-ce qui ne va pas, quelque chose ne va pas, qu'est-ce qui ne fonctionne pas, qu'est-ce qui ne marche pas, quels appareils ne fonctionnent pas, quels appareils ne marchent pas, y a-t-il des problèmes, y a-t-il un problème, un souci, quelque chose qui ne va pas, problèmes avec home assistant"
     tidy_backup: "sauvegarde, backup"
     # An appliance (E10.59): is it there, is it ready, what is it doing; and what people
     # call its work.
@@ -3649,7 +3704,7 @@ talk:
       washer: "le linge, la lessive"
       dishwasher: "la vaisselle"
     part:
-      lighting: "éclairage, lampes, lampe, lumière"
+      lighting: "éclairage, lampes, lampe, lumières, lumière"
       covers: "rideaux, rideau, volets, stores"
       climate: "chauffage, climat, thermostat, température"
       air: "ventilation, ventiler, air"
@@ -3732,6 +3787,7 @@ talk:
   battery_not: "Je ne pilote pas la batterie domestique. Cela se fait dans Home Assistant."
   help: "Tu peux demander : comment ça va, comment tu t'appelles, la lampe de la cuisine est-elle allumée, quelles lampes sont encore allumées, quelle température dans la chambre, qui est à la maison, où suis-je, dois-je faire quelque chose, quelles règles de la maison, comment couper ta voix, pourquoi (tu as fait ça), pourquoi pas (pour une lampe ou une pièce), pause, continue et annule. Une règle de la maison commence par « jamais » ou « ne jamais ». Tu peux aussi dire : nous partons en vacances, la baby-sitter arrive, nous sommes rentrés, ou mets l'éclairage en pause."
   nothing_done: "Je n'ai encore rien fait aujourd'hui."
+  nothing_done_there: "Je n'ai rien fait là aujourd'hui."
   why_not_unknown: "Je ne sais pas. Je n'ai rien essayé ni empêché là moi-même."
   why_not_at: "{reason} C'était à {time}."
   why_not_yesterday: "{reason} C'était hier à {time}."
@@ -4414,6 +4470,10 @@ daily_words:
   detector_gas: "fuite de gaz, détecteur de gaz, alarme gaz, capteur de gaz"
   detector_leak: "fuite, inondation"
   detector_not: "co2, dioxyde de carbone, batterie, pile, test, défaut, sabotage, silence, muet, faible, connexion, erreur, fin de vie"
+  # An on/off sensor without a kind that by its name sees people (E3.2).
+  senses_presence: "présence, capteur de présence, détecteur de présence, occupation, mmwave, radar"
+  senses_motion: "mouvement, détecteur de mouvement, capteur de mouvement, pir"
+  senses_not: "simulation, téléphone, quelqu'un à la maison, caméra, batterie, pile, faible, sabotage, panne, défaut, test, connexion, joignable, en ligne, activé, actif, notification, mise à jour, porte, fenêtre, vibration"
   a_button: "interrupteur, interrupteurs, bouton, boutons, poussoir, bouton-poussoir, bouton poussoir"  # an on/off sensor's name says that people press it (E4.20)
   not_a_button: "porte, portes, fenêtre, fenêtres, portail, contact, détecteur de mouvement, pir, radar, présent, absent, occupé, quelqu'un, maison, dort, nuit, sombre, soleil, pluie, eau, mouillé, plein, vibration, bruit, sonnette, visite, en ligne, connexion, connecté, joignable, panne, erreur, batterie, charge, actif, en marche, joue, terminé, vacances, jour ouvré, lave-linge, sèche-linge, tv, télé, télévision"  # what an on/off sensor's name says when nobody presses it (E4.20)
   garage_door: "porte de garage, porte du garage, portail, portillon, porte garage, porte sectionnelle, grille coulissante, grille d'entrée, grille entrée, grille du jardin, grille jardin, garage"
@@ -4422,6 +4482,10 @@ daily_words:
   garage: "garage, garages"
   door: "porte, portes, portail, portails, portillon, portillons, grille, grilles, barrière"
   door_opens: "ouvrir, ouvre, ouverture, déverrouiller, déverrouillage, verrou, serrure, gâche"
+  a_window: "fenêtre, lucarne, velux, vélux, vasistas"  # by its name, also when its contact calls itself a door (E7.8)
+  a_door: "porte"
+  door_out: "porte d'entrée, porte principale, porte de derrière, porte arrière, porte extérieure, porte de service, porte-fenêtre, baie vitrée, entrée"  # a door that leads outside (E7.8)
+  door_in: "porte intérieure, porte de communication, porte de placard"  # … or to another room
   lock: "verrou, verrous, loquet"  # a relay called only that may be the lock itself (E9.3)
   # A sunscreen outside (E6.5): the first whatever Home Assistant calls it, the second only when it says nothing.
   awning: "store banne, store extérieur, stores extérieurs, auvent"
@@ -4689,6 +4753,7 @@ integration:
     one: "Mesure, encore 1 jour"
     other: "Mesure, encore {count} jours"
   foreign: "Il y a déjà une autre intégration « housemind ». Confirme dans les paramètres de la maison qu'elle peut être remplacée."
+  not_sure: "Trop tôt pour le dire"
   placed: "L'intégration est prête. Redémarre Home Assistant une fois, puis confirme HouseMind dans Paramètres → Appareils et services."
   not_available: "L'intégration ne peut pas être préparée ici."
   restarting: "Home Assistant redémarre maintenant. Dans environ une minute, tout est de retour."
@@ -4704,7 +4769,7 @@ privacy:
   stored_title: "Ce que HouseMind garde, et combien de temps"
   stored: "- Ce qui se passe à la maison : lumières, rideaux, chauffage, qui est là. Cela reste 30 jours. Ensuite, il ne reste que des résumés, comme les habitudes apprises et les totaux du jour.\n- Le Journal : ce que HouseMind a fait et pourquoi, et tes conversations avec HouseMind, tapées ou via l'assistant vocal, sous forme de texte. Jamais d'enregistrements. Cela reste 7 jours ; d'une question à l'IA, il ne reste ensuite que son coût, 30 jours.\n- Ce que HouseMind a appris, tes règles de la maison, tes moments, réglages et préférences : jusqu'à ce que tu les supprimes.\n- Messages et propositions : un message d'information quitte la liste après une semaine, les messages réglés sont effacés après 30 jours et les propositions après 90 jours. Les rapports de la semaine et les totaux d'énergie restent 2 ans.\n- Une clé pour un service d'IA ou pour la voix de Google est gardée chiffrée dans le stockage propre de l'App. Ce qui l'ouvre s'y trouve aussi : qui a ce stockage ou une sauvegarde peut la lire. Elle n'apparaît jamais dans un journal ni dans le paquet de diagnostic.\n- Avec une voix de Google Gemini : les alertes d'urgence enregistrées, jusqu'à ce que cette voix soit désactivée, et par jour le nombre de phrases et de conversations et leur coût, 2 mois. Jamais les phrases elles-mêmes.\nTout se trouve dans le stockage propre de l'App dans Home Assistant et fait partie des sauvegardes de Home Assistant."
   out_title: "Ce qui sort, et pourquoi"
-  out: "- Par défaut, seulement les notes de version ci-dessous ; rien sur ta maison ne part avec. Pour le reste, HouseMind fonctionne sans internet.\n- L'IA, seulement si un administrateur l'active et donne son accord : une courte question avec des noms neutres, comme 'lampe 3' ou 'chambre 2'. Pour comprendre ta maison, aussi le type, la marque et le modèle d'un appareil, comment l'intégration nomme elle-même une entité (comme 'Child Lock' ; jamais un nom que vous avez donné), et le nom d'une pièce sans noms de personnes. Pour une question à {name}, l'IA peut aussi consulter l'état d'une pièce, ce que HouseMind a fait et pourquoi, et un résumé de 7 jours au plus, toujours avec des noms neutres. Jamais de noms de personnes, ton adresse, ta position, le contenu de ton agenda ou du son. Seule l'IA de Home Assistant dans la maison peut décrire une image de caméra, si un administrateur l'active ; l'image reste dans la maison. Le service d'IA choisi traite la question selon ses propres conditions. Au niveau Expert, tu vois chaque question envoyée.\n- Transmettre dans l'assistant vocal, seulement avec accord : une question à laquelle HouseMind ne sait pas répondre va à l'IA ou à l'assistant choisi par l'administrateur.\n- Notes de version : avant une mise à jour de Home Assistant, HouseMind récupère les notes de version publiques de cette version. Rien sur ta maison ne part avec. Un administrateur peut désactiver cela.\n- Les messages sur ton téléphone passent par les notifications de Home Assistant. Le texte passe alors par le service de notifications de ton téléphone.\n- Parole : ce que tu dis à {name} et ce qu'elle dit passe par l'assistant vocal de Home Assistant. S'il utilise un service cloud, ta voix va à ce service ; HouseMind te le dit quand c'est le cas. Avec Piper, Whisper ou un autre service vocal local, tout reste dans la maison.\n- Voix de Google Gemini, seulement si un administrateur saisit sa propre clé de Google et dit oui : chaque phrase que {name} dit à voix haute va chez Google pour être prononcée, sans noms de personnes ; les prénoms seulement après un oui à part. Aussi les phrases sur les serrures, l'alarme, les rendez-vous et la présence de quelqu'un à la maison. Ta propre voix ne part pas pour cela. HouseMind demande à Google de ne rien garder ; Google traite les phrases selon ses propres conditions. Les alertes d'urgence sont enregistrées à l'avance : pour cela, les noms des pièces et des serrures partent une fois.\n- Parler librement avec {name}, seulement si un administrateur dit un oui à part : tant que dure la conversation, ce que tu dis va chez Google, aussi les noms, et ce que {name} répond, sans noms de personnes ; les prénoms seulement après un oui à part. Cela ne commence qu'après un appui sur {name}. Chacun peut le désactiver pour soi dans Mes préférences. HouseMind ne garde aucun enregistrement, mais ne peut pas demander ici à Google de ne rien garder ; Google le traite selon ses propres conditions. Préviens les invités qui utilisent une tablette murale.\n- L'agenda : HouseMind ne lit l'agenda de Home Assistant qu'après un oui d'un administrateur, pour le rappel des poubelles, le briefing du matin et les jours différents. Ce qu'il contient reste dans la maison, sauf quand {name} le lit à voix haute avec une voix du cloud.\n- Le paquet de diagnostic ne part que si tu le partages toi-même. Les noms et les appareils y sont remplacés par des étiquettes neutres."
+  out: "- Par défaut, seulement les notes de version ci-dessous ; rien sur ta maison ne part avec. Pour le reste, HouseMind fonctionne sans internet.\n- L'IA, seulement si un administrateur l'active et donne son accord : une courte question avec des noms neutres, comme 'lampe 3' ou 'chambre 2'. Pour comprendre ta maison, aussi le type, la marque et le modèle d'un appareil, comment l'intégration nomme elle-même une entité (comme 'Child Lock' ; jamais un nom que vous avez donné), et le nom d'une pièce sans noms de personnes. Pour une question à {name}, l'IA peut aussi consulter l'état d'une pièce, ce que HouseMind a fait et pourquoi, et un résumé de 7 jours au plus, toujours avec des noms neutres. Jamais de noms de personnes, ton adresse, ta position, le contenu de ton agenda ou du son. Seule l'IA de Home Assistant dans la maison peut décrire une image de caméra, si un administrateur l'active ; l'image reste dans la maison. Le service d'IA choisi traite la question selon ses propres conditions. Au niveau Expert, tu vois chaque question envoyée.\n- Transmettre dans l'assistant vocal, seulement avec accord : une question à laquelle HouseMind ne sait pas répondre va à l'IA ou à l'assistant choisi par l'administrateur.\n- Notes de version : avant une mise à jour de Home Assistant, HouseMind récupère les notes de version publiques de cette version. Rien sur ta maison ne part avec. Un administrateur peut désactiver cela.\n- Les messages sur ton téléphone passent par les notifications de Home Assistant. Le texte passe alors par le service de notifications de ton téléphone.\n- Parole : ce que tu dis à {name} et ce qu'elle dit passe par l'assistant vocal de Home Assistant. S'il utilise un service cloud, ta voix va à ce service ; HouseMind te le dit quand c'est le cas. {name} laisse alors de côté les noms des personnes et ce qui est dans l'agenda, jusqu'à ce qu'un administrateur dise oui ; les noms de famille de ceux qui habitent ici ne partent jamais. Seulement en cas d'urgence, {name} dit le nom entier de la pièce. Avec Piper, Whisper ou un autre service vocal local, tout reste dans la maison.\n- Voix de Google Gemini, seulement si un administrateur saisit sa propre clé de Google et dit oui : chaque phrase que {name} dit à voix haute va chez Google pour être prononcée, sans noms de personnes ; les prénoms seulement après un oui à part. Aussi les phrases sur les serrures, l'alarme, les rendez-vous et la présence de quelqu'un à la maison. Ta propre voix ne part pas pour cela. HouseMind demande à Google de ne rien garder ; Google traite les phrases selon ses propres conditions. Les alertes d'urgence sont enregistrées à l'avance : pour cela, les noms des pièces et des serrures partent une fois.\n- Parler librement avec {name}, seulement si un administrateur dit un oui à part : tant que dure la conversation, ce que tu dis va chez Google, aussi les noms, et ce que {name} répond, sans noms de personnes ; les prénoms seulement après un oui à part. Cela ne commence qu'après un appui sur {name}. Chacun peut le désactiver pour soi dans Mes préférences. HouseMind ne garde aucun enregistrement, mais ne peut pas demander ici à Google de ne rien garder ; Google le traite selon ses propres conditions. Préviens les invités qui utilisent une tablette murale.\n- L'agenda : HouseMind ne lit l'agenda de Home Assistant qu'après un oui d'un administrateur, pour le rappel des poubelles, le briefing du matin et les jours différents. Ce qu'il contient reste dans la maison, sauf quand {name} le lit à voix haute avec une voix du cloud après un oui.\n- Le paquet de diagnostic ne part que si tu le partages toi-même. Les noms et les appareils y sont remplacés par des étiquettes neutres."
   see_title: "Qui voit quoi"
   see: "- Chaque habitant choisit son propre niveau. Plus le niveau est élevé, plus il y a de détails, comme la trace des décisions au niveau Expert.\n- Les paramètres de la maison, l'IA et le paquet de diagnostic sont réservés aux administrateurs de Home Assistant.\n- HouseMind ne regarde ni n'écoute par des caméras ou des micros. Seulement si un administrateur l'active et que l'IA de Home Assistant fonctionne dans la maison, cette IA décrit dans un message ce qu'on voit sur l'image ; l'image reste dans la maison.\n- Invités, baby-sitter et autres personnes dans la maison : dis-le-leur. HouseMind voit les mouvements et la présence par pièce, pas les noms ; le mode invités en tient compte. N'oriente pas les caméras vers la rue ou les voisins : HouseMind ne garde jamais d'images, mais la caméra les enregistre."
   rights_title: "Ce que tu peux faire toi-même"

@@ -1347,13 +1347,13 @@ orb_two:
 orb_confirm:
   je:
     - "Zal ik {doing}? Zeg maar ja of nee."
-    - "Wil je echt dat ik {doing}?"
+    - "Wil je dat echt: {doing}?"
     - "Ik kan {doing}. Zal ik dat doen?"
     - "Even checken: zal ik {doing}?"
     - "Weet je het zeker? Dan ga ik {doing}."
   u:
     - "Zal ik {doing}? Zegt u maar ja of nee."
-    - "Wilt u echt dat ik {doing}?"
+    - "Wilt u dat echt: {doing}?"
     - "Ik kan {doing}. Zal ik dat doen?"
     - "Even checken: zal ik {doing}?"
     - "Weet u het zeker? Dan ga ik {doing}."

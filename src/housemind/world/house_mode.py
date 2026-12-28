@@ -8,9 +8,11 @@ Rules (simple, explainable, tunable later by learning):
 - sleep: at night, residents home, no activity in living areas for 20 minutes and the
   bedroom lights off; wake-up on activity outside bedrooms after 05:00. Nothing moving is no
   sleep yet where only a motion sensor watches, or nothing at all: someone may sit still
-  there. Then it also takes a sign: the usual bedtime, the lamps there gone out this evening,
-  or – while no bedtime is learned – an hour of quiet late at night. A television that plays is
-  someone (E3.46);
+  there. Then it also takes a sign: the usual bedtime, somebody put the lamps there out this
+  evening – or HouseMind did, and nobody moved for an hour: who still reads waves for light –
+  or, while no bedtime is learned, an hour of quiet late at night. A television that plays is
+  someone (E3.46). Well before the usual time to get up, who is up for a moment – a glass of
+  water, the toilet – wakes nobody else: the house is up once they stay up;
 - a house where Home Assistant can follow nobody's phone is lived in all the same (E3.31): it
   is empty after a door and then nobody, or after hours of nothing by day, never by night;
 - a person may set the mode by hand; that holds until the next clear transition: who is
@@ -43,6 +45,9 @@ ARMED_EMPTY = frozenset({"armed_away", "armed_vacation"})
 BED_EARLIER = timedelta(minutes=30)  # from this long before the usual bedtime
 LAMPS_OUT_FROM = 19  # lamps that went out this evening, not this morning
 LATE_CLOCK, LATE_QUIET = time(23, 30), timedelta(hours=1)
+# Up long before the usual time (E3.46): only who stays up this long is getting up.
+UP_EARLY, STAYS_UP = timedelta(minutes=30), timedelta(minutes=10)
+A_PAUSE = timedelta(minutes=5)  # nothing seen for this long: they went back to bed
 UP_BY_CLOCK = 9  # a house where nothing senses anyone is up by then
 
 
@@ -75,10 +80,13 @@ class ModeInputs:
     shut_in: bool = False  # no such door moved since the last sure sign of a person
     senses: bool = True  # is there anything indoors that senses people?
     # The living rooms (E3.46): does a sensor there see someone sit still, does something play,
-    # and since when are all their lamps out, after one was on.
+    # and since when are all their lamps out, after one was on – by a hand, or by HouseMind?
     sees_still: bool = True
     playing: bool = False
     lamps_out_at: datetime | None = None
+    lamps_out_by_hand: bool = True
+    lamps_on: bool = False  # one of them burns
+    bedroom_activity: datetime | None = None  # last movement in a bedroom
     bed_at: datetime | None = None  # this evening's usual bedtime, when it is learned
     up_at: datetime | None = None  # this morning's usual time to get up, when it is learned
 
@@ -107,6 +115,7 @@ class HouseModeMachine:
     without_phone_in: bool = False
     _began: datetime | None = None
     _here_again: datetime | None = None
+    _up_since: datetime | None = None  # who is up long before the usual time, since when
     # "Zijn jullie op vakantie?" was answered no: not asked again until someone is home (E3.40).
     vacation_declined: bool = False
 
@@ -123,14 +132,15 @@ class HouseModeMachine:
         pets may be stays the pet: who is home goes by the phones there are (E3.36)."""
         return self.without_phone or self.unfollowed
 
-    def set_manual(self, mode: HouseMode, now: datetime) -> None:
+    def set_manual(self, mode: HouseMode, now: datetime, residents: int | None = None) -> None:
         """A person chose the mode; it holds until who is home changes (or 12 hours), and
         home or sleep also until the night begins or ends (E3.39). Vacation then lasts until
-        a resident comes home (E3.40)."""
+        a resident comes home (E3.40). ``residents``: how many are home at that moment, so whoever
+        comes in a second later is seen as coming home."""
         self.mode, self.since, self.manual = mode, now, True
         self.said_empty = mode in (HouseMode.AWAY, HouseMode.VACATION)
         self.guests_unconfirmed = False
-        self._manual_residents = self._fewer_at = None
+        self._manual_residents, self._fewer_at = residents, None
         if mode is HouseMode.VACATION:
             self.suggest_vacation = False
 
@@ -269,10 +279,7 @@ class HouseModeMachine:
             self.mode is HouseMode.SLEEP
             and i.alarm != "armed_night"
             and hour >= 5
-            and (
-                (i.living_activity is not None and now - i.living_activity < timedelta(minutes=2))
-                or self._up_by_now(i)
-            )
+            and (self._is_up(i) or self._up_by_now(i))
         ):
             return self._switch(HouseMode.HOME, now)
         return False
@@ -358,16 +365,37 @@ class HouseModeMachine:
             return False
         if i.sees_still:
             return True  # it sees who sits still, and sees nobody
+        moved, out = i.living_activity, i.lamps_out_at
+        in_bed = i.bedroom_activity is not None and (moved is None or i.bedroom_activity >= moved)
+        own = out is not None and not i.lamps_out_by_hand  # HouseMind thought nobody was there
+        if (i.lamps_on or own) and not in_bed and moved is not None and now - moved < LATE_QUIET:
+            return False  # someone reads by a lamp, also after the usual bedtime
         if i.bed_at is not None and now >= i.bed_at - BED_EARLIER:
             return True
-        out = i.lamps_out_at
         if out is not None and (out.hour >= LAMPS_OUT_FROM or out.hour < 5):
             if timedelta(0) <= now - out < timedelta(hours=12):
-                return now - out >= QUIET
+                if i.lamps_out_by_hand:
+                    return now - out >= QUIET
+                if now - out >= LATE_QUIET and (moved is None or now - moved >= LATE_QUIET):
+                    return True
         if i.bed_at is not None:
             return False
         late = now.time() >= LATE_CLOCK or now.hour < 5
         return late and (i.living_activity is None or now - i.living_activity >= LATE_QUIET)
+
+    def _is_up(self, i: ModeInputs) -> bool:
+        """Someone moves outside the bedrooms in the morning: the house is up – long before its
+        usual time only once they stay up (E3.46). Until then they get the light of the night
+        and whoever still sleeps keeps the dark."""
+        now, moved = i.now_local, i.living_activity
+        if moved is None or now - moved >= A_PAUSE:
+            self._up_since = None
+        if moved is None or now - moved >= timedelta(minutes=2):
+            return False
+        if i.up_at is None or now >= i.up_at - UP_EARLY:
+            return True
+        self._up_since = self._up_since or now
+        return now - self._up_since >= STAYS_UP
 
     def _up_by_now(self, i: ModeInputs) -> bool:
         """In the morning of a house where nothing senses anyone: up at the usual time, or by

@@ -144,6 +144,8 @@ async def app() -> Any:
     async def speak(request: web.Request) -> web.StreamResponse:
         told["asked"].append((await request.json(), dict(request.headers)))
         await asyncio.sleep(told["hold"])
+        if "engine" in told["asked"][-1][0]:
+            return web.json_response({"text": told["plain"]})
         if told["status"] != 200:
             return web.Response(status=told["status"])
         response = web.StreamResponse()
@@ -224,6 +226,40 @@ async def test_without_google_her_ordinary_voice_says_it_and_then_the_next(
     parts[2].sounds["tts.piper"] = b""
     with pytest.raises(HomeAssistantError):
         await voice.async_stream_tts_audio(_asks("De was is klaar."))
+
+
+async def test_another_voice_from_a_cloud_gets_the_sentence_without_names(
+    parts: Any, app: Any
+) -> None:
+    """The voice that steps in works in a cloud too: HouseMind says what it may have (E10.12)."""
+    voice, coordinator = _voice(parts, app)
+    reserve = [{**e, "far": e["engine"] == "tts.cloud"} for e in VOICE["reserve"]["nl-NL"]]
+    coordinator.says({**VOICE, "reserve": {"nl-NL": reserve}})
+    voice._handle_coordinator_update()
+    app[0]["status"], app[0]["plain"] = 409, "Iemand is thuis."
+    parts[2].sounds = {"tts.cloud": b"colette", "tts.piper": b"piper"}
+    answer = await voice.async_stream_tts_audio(_asks("Fenna is thuis."))
+    assert b"".join([p async for p in answer.data]) == b"colette"
+    assert parts[2].asked[-1][:2] == ("Iemand is thuis.", "tts.cloud")
+    # HouseMind cannot say it: then the voice in the house, with the whole sentence.
+    app[0]["plain"] = ""
+    answer = await voice.async_stream_tts_audio(_asks("Fenna is thuis."))
+    assert b"".join([p async for p in answer.data]) == b"piper"
+    assert parts[2].asked[-1][:2] == ("Fenna is thuis.", "tts.piper")
+
+
+async def test_with_housemind_away_somebodys_own_warning_still_sounds(parts: Any, app: Any) -> None:
+    """An automation of the house speaks with her voice while HouseMind is being updated, and
+    only voices from a cloud are left: the sentence is said."""
+    voice, coordinator = _voice(parts, app)
+    reserve = [{"engine": "tts.cloud", "language": "nl-NL", "voice": None, "far": True}]
+    coordinator.says({**VOICE, "reserve": {"nl-NL": reserve}})
+    voice._handle_coordinator_update()
+    parts[2].sounds = {"tts.cloud": b"colette"}
+    await app[1].close()
+    answer = await voice.async_stream_tts_audio(_asks("Er is rook in de keuken."))
+    assert b"".join([p async for p in answer.data]) == b"colette"
+    assert parts[2].asked[-1][0] == "Er is rook in de keuken."
 
 
 async def test_a_house_mind_that_says_nothing_does_not_keep_her_silent(

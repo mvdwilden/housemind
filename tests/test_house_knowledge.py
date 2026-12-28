@@ -269,7 +269,7 @@ async def test_a_switch_from_ai_is_watched_as_a_lamp_but_not_switched_until_klop
     await ha.simulate("binary_sensor.hall_motion", "on")
     turned = [(action, entity) for action, entity, _ in ha.calls]
     assert ("light.turn_on", "light.hall") in turned and ("switch.turn_on", PLUG) not in turned
-    thought = hm.last_not_done[PLUG]
+    thought = hm.sending.last_not_done[PLUG]
     assert thought.outcome is Outcome.OBSERVED and thought.reason == "ai_unconfirmed"
     assert any(p.entity_id == PLUG for p in hm.learning.pending)  # it learns from it
     assert "alleen AI" in hm.why_not(PLUG, "nl")

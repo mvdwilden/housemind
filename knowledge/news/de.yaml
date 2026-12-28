@@ -1,5 +1,17 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.6.12":
+  one: "HouseMind löst gut dreißig kleine Ärgernisse: Licht, das zu früh ausging, Vorhänge, die zu blieben, eine Heizung, die wegen einer Innentür herunterging, und Vesta, die dich falsch verstand."
+  list:
+    - "Licht: Sitzt du still in einer offenen Küche, oder ist die Lampe, die dimmt, nicht erreichbar? Dann sitzt du nicht mehr im Dunkeln. Und wer sehr früh kurz auf die Toilette geht, weckt nicht mehr das ganze Haus."
+    - "Vorhänge: Die im Arbeitszimmer gehen morgens wieder auf. Stellst du einen Vorhang mit seinem eigenen Knopf halb, lässt HouseMind ihn in Ruhe."
+    - "Heizung: Eine offene Tür zwischen zwei Zimmern dreht die Heizung nicht mehr herunter. Weiß HouseMind nicht, wohin eine Tür führt, fragt es einmal."
+    - "Energie: Bei ‚gespart‘ steht erst ein Betrag, wenn er sicher genug ist. Sonst sagt HouseMind, dass es das noch nicht weiß."
+    - "Vesta: ‚Pausiere den Fernseher‘ meint jetzt den Fernseher, und ‚Mach die Heizung aus‘ geht, nach deinem Ja. Auf ‚Was ist kaputt?‘ nennt sie, was wirklich kaputt ist."
+    - "Spricht Vesta mit einer Stimme aus der Cloud, etwa der von Home Assistant selbst? Dann gehen Namen von Menschen und Termine nicht mehr mit. HouseMind fragt einen Administrator einmal, ob sie es dürfen."
+    - "Hast du eine Lampe oder einen Sensor ersetzt? Gib dem neuen Gerät in Home Assistant denselben Raum und Namen. HouseMind fragt dann einmal, ob es der Ersatz ist, und übernimmt nach deinem Ja die Einstellungen."
+    - "Die Datei mit deinen Einstellungen enthält jetzt auch die Stufen, Wartezeiten und Temperaturen. Ist sie beschädigt, ändert sich nichts."
+    - "Fällt die Verbindung weg, gerade wenn du etwas antippst, sagt der Bildschirm das nach ein paar Sekunden und verbindet sich selbst wieder. Früher verschwand so ein Tippen ohne ein Wort."
 "0.6.11":
   one: "Vesta sagt wieder einfach, wie jemand oder etwas heißt, statt ‚jemand‘."
   list:

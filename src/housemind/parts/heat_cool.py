@@ -143,6 +143,29 @@ class HeatCoolPart(Part):
         await self.db.set_setting(room_temps.SETTING, room_temps.dump(rooms))
         return True
 
+    async def room_temps_read_in(self, rooms: dict[str, RoomTemps]) -> bool:
+        """From a settings file (E13.21): the temperatures as they were saved, for the rooms whose
+        thermostats can; the other rooms keep theirs."""
+        assert self.skills is not None
+        every, now = True, dict(self.skills.room_temps)
+        for area_id, own in rooms.items():
+            can = self.room_temps_can(area_id)
+            fits = can["found"] and all(
+                (temps := getattr(own, mode)) is None
+                or (
+                    can[mode]
+                    and can["limits"][mode][0] <= min(temps.home, temps.sleep, temps.away)
+                    and max(temps.home, temps.sleep, temps.away) <= can["limits"][mode][1]
+                )
+                for mode in room_temps.MODES
+            )
+            every = every and bool(fits)
+            if fits:
+                now[area_id] = own
+        self.skills.room_temps = now
+        await self.db.set_setting(room_temps.SETTING, room_temps.dump(now))
+        return every
+
     async def _load_heat_cool(self) -> None:
         raw = await self.db.get_setting("heat_cool")
         kept = raw if isinstance(raw, dict) else {}

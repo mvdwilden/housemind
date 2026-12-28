@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from housemind.brain.daylight import DaylightBook
-from housemind.brain.learning import HOLD_MAX, HOLD_MIN
+from housemind.brain.learning import HOLD_MAX, HOLD_MIN, HOLD_TOO_SOON
 from housemind.brain.levels import FELT, STANDS, LightLevels, colour_now, nearest, stand_of
 from housemind.brain.room_temps import RoomTemps, Temps, half
 from housemind.brain.shade import (
@@ -32,15 +32,16 @@ from housemind.brain.shade import (
     sunscreens,
 )
 from housemind.core.model import Entity, HouseModel, State, daypart
+from housemind.knowledge.area_roles import PASSING_ROLES
 from housemind.knowledge.catalog import Catalog, DeviceKind
 from housemind.knowledge.matcher import recognise
 from housemind.knowledge.reading import forgiving, read_yaml
 from housemind.knowledge.roles import EntityRole, entity_role
 from housemind.knowledge.words import has_word
 from housemind.safety.gate import ActionRequest, Layer
-from housemind.world.climate import within
+from housemind.world.climate import set_so, settable
 from housemind.world.house_mode import HouseMode
-from housemind.world.occupancy import HAND_MOMENT_S
+from housemind.world.occupancy import HAND_MOMENT_S, OFFLINE
 from housemind.world.sky import side_of
 from housemind.world.world import WorldState
 
@@ -206,6 +207,11 @@ ENTRY_WINDOW = timedelta(minutes=2)
 # A lamp HouseMind just put out: it may say so only seconds later, and it does not go on again
 # at once (the gate's least time between two changes). Whoever is back by then: a moment later.
 JUST_OUT = timedelta(seconds=3)
+# A lamp that did not go on when asked is no light to count on for this long (E5.12).
+STAYED_DARK = timedelta(hours=1)
+# Someone who sleeps by day (E3.41): no curtain opens this long before they usually go to bed, and
+# this long after they got up in the afternoon the house still has its morning.
+DAY_BED_SOON, JUST_UP = timedelta(minutes=90), timedelta(hours=3)
 # In a room where people mostly walk through, coming in counts after this long (E3.33); it was
 # 30 seconds, and then the next tick: up to a minute in the dark (E5.1).
 PASS_WAIT = timedelta(seconds=10)
@@ -214,6 +220,13 @@ PASS_WAIT = timedelta(seconds=10)
 PASS_GAP = timedelta(seconds=15)
 # Where only motion senses people, someone sitting still is not seen: never off sooner (E5.2).
 HOLD_MOTION_ONLY = 3.0
+TOO_SHORT = 1.5  # a wait that was too short is learned as this much longer
+CAME_IN = timedelta(minutes=1)  # movement elsewhere this short before: someone walked in
+
+
+def _start_hold(params: dict[str, Any], role: str) -> float:
+    holds = params.get("hold_minutes", {})
+    return float(holds.get(role, _by_role(holds, role, 10)))
 
 
 def light_off_hold(
@@ -223,7 +236,7 @@ def light_off_hold(
     house taught it: what people and automations showed in this room, else the start
     knowledge for its kind of room. A part of a room keeps its own start value."""
     holds = params.get("hold_minutes", {})
-    start = float(holds.get("part" if part else role, _by_role(holds, role, 10)))
+    start = float(holds["part"]) if part and "part" in holds else _start_hold(params, role)
     learned = None if part else prefs.value("light_off_leave", area_id, "*", "hold_minutes")
     minutes = min(HOLD_MAX, max(HOLD_MIN, learned if learned is not None else start))
     if not watched:
@@ -315,6 +328,8 @@ class SkillEngine:
     # came back: since when it was empty, which lamps HouseMind put out in that time, and whether
     # it was so short that it is still the same visit (E5.35).
     _put_out: dict[str, datetime] = field(default_factory=dict)
+    # Lamps that did not go on when asked, and when: no light to count on for a while (E5.12).
+    _stayed_dark: dict[str, datetime] = field(default_factory=dict)
     _back: dict[str, tuple[datetime, frozenset[str], bool]] = field(default_factory=dict)
     # Since when a lamp of a place is on; and how dark it was, and how light, the last time
     # none was (E4.7: someone quicker than the sensor switched it on in the dark).
@@ -357,6 +372,9 @@ class SkillEngine:
     # Contacts that are openings of the house (world/openings.py); None: every contact.
     openings: set[str] | None = None
     # … and the ones an administrator leaves alone: not looked at, but still there (E3.9).
+    # Doors between two rooms, or doors of which nobody can tell yet whether they lead outside
+    # (world/openings.py): open, they lower no heating.
+    inner_doors: frozenset[str] = frozenset()
     openings_left: set[str] = field(default_factory=set)
     # Climate entities that heat or cool a room (world/climate.py); None: every one.
     room_climates: set[str] | None = None
@@ -373,6 +391,14 @@ class SkillEngine:
     # Energy plan (E8.10): a small comfort-band shift for a heat pump, e.g. +1 °C to preheat
     # before an expensive peak. The climate skill applies it, so the two never fight.
     heat_offset: Callable[[str], float] = field(default=lambda entity_id: 0.0)
+    # … the request the plan makes of it (device, temperature, now), whether HouseMind does that
+    # by itself, and whether the plan has this device set now (its own register, E8.16).
+    store_request: Callable[[str, float, datetime], ActionRequest | None] = field(
+        default=lambda entity_id, wanted, now: None
+    )
+    stores_itself: Callable[[str], bool] = field(default=lambda entity_id: False)
+    energy_set: Callable[[str], bool] = field(default=lambda entity_id: False)
+    _was_set: dict[str, float] = field(default_factory=dict)  # thermostat → what it was asked
     # The air temperature of a room from its own sensors, not a thermostat (E7.1, E7.4);
     # None: not measured apart.
     room_air: Callable[[str, dict[str, State]], float | None] = field(
@@ -733,6 +759,13 @@ class SkillEngine:
             )
         return self.possible_cache
 
+    def fans_on(self) -> list[str]:
+        """The fans HouseMind put on itself, to go off again once the air is dry (E7.4)."""
+        return sorted(self._air_on)
+
+    def restore_fans(self, entity_ids: Iterable[str]) -> None:
+        self._air_on.update(entity_ids)
+
     def _inside_a_device(self, entity: Entity) -> bool:
         """A sensor in a humidifier, airco or boiler measures the device, not the room."""
         return self.model.on_an_air_device(entity)
@@ -751,6 +784,13 @@ class SkillEngine:
         if self.stands is None:
             self.stands = LightLevels(self.model)
         return self.stands
+
+    def did_not_light(self, entity_id: str, area_id: str | None, now: datetime) -> None:
+        """A lamp asked to go on did not: the room is looked at again at once, for another lamp
+        that does (E5.12)."""
+        self._stayed_dark[entity_id] = now
+        if area_id is not None:
+            self._recheck[f"dark:{area_id}"] = now + timedelta(seconds=1)
 
     def turned_off(self, entity_id: str, at: datetime) -> None:
         """HouseMind itself turned this lamp off after nobody was there (the gate executed it;
@@ -774,6 +814,41 @@ class SkillEngine:
                 for one in (e.entity_id, *self.model.groups.get(e.entity_id, ()))
             )
         )
+
+    def _sat_in_the_dark(
+        self,
+        world: WorldState,
+        area_id: str,
+        role: str,
+        lights: list[Entity],
+        theirs: frozenset[str],
+    ) -> None:
+        """Movement again within two minutes after HouseMind put the lamps out, in a room where
+        only a motion sensor watches: somebody sat still there, so the wait was too short
+        (E5.2) – they need not switch the lamp on for it. Where a presence sensor watches,
+        coming back is coming back (E5.35); through a hall people just walk. Nor is it the next one
+        who comes in: then something moved elsewhere just before. And it makes the wait at most
+        twice what fits this kind of room – for more somebody switches the lamp on."""
+        seen = world.occupancy.get(area_id)
+        if seen is not None and seen.maybe_pet:
+            return
+        here = [e.entity_id for e in lights]
+        waits = self.standen()
+        at = [
+            self._put_out[lamp] for lamp in theirs if waits.wait_of(lamp, here) is None
+        ]  # a wait of its own was set, not taught (E5.4)
+        if at and world.now - max(at) <= HOLD_TOO_SOON:
+            params = self.params.get("light_off_leave", {})
+            minutes, _ = light_off_hold(params, self.prefs, area_id, role, False, False)
+            usual = max(HOLD_MOTION_ONLY, _start_hold(params, role))
+            came_in = any(
+                other != area_id
+                and there.last_activity is not None
+                and timedelta(0) <= world.now - there.last_activity <= CAME_IN
+                for other, there in world.occupancy.items()
+            )
+            if not came_in and minutes * TOO_SHORT <= 2 * usual:
+                self.prefs.held_too_short(area_id, minutes, world.now)
 
     def _lit_since_gone(
         self, key: str, lights: list[Entity], lamps_now: set[str], states: dict[str, State]
@@ -1343,12 +1418,19 @@ class SkillEngine:
         occupancy = world.occupancy.get(area_id)
         return world.occupied(area_id) and (occupancy is None or occupancy.sensed)
 
-    def _plain_off(self, lights: list[Entity], usual: set[str] | None) -> set[str]:
+    def _plain_off(
+        self,
+        lights: list[Entity],
+        usual: set[str] | None,
+        states: Mapping[str, State],
+        now: datetime,
+    ) -> set[str]:
         """The lamps that only go on and off – a switch that powers a lamp too – when a lamp
         here that dims does go on (E5.12): while the house sleeps never a full lamp for a soft
         light, whatever its choice at Gedimd (an off lamp at 'as it is' stays off; the
-        administrator, 14-12-2026). Never dark: a lamp on Altijd uit does not count, and
-        without a lamp that dims they do go on."""
+        administrator, 14-12-2026). Never dark: a lamp on Altijd uit, one Home Assistant cannot
+        reach and one that did not do it a moment ago do not count, and without a lamp that
+        dims they do go on."""
         levels = self.standen()
         dims, plain = [], set()
         for entity in lights:
@@ -1357,7 +1439,11 @@ class SkillEngine:
             kind = self._kind(entity)
             allowed = kind.allowed(f"{entity.domain}.turn_on") if kind else None
             if allowed is not None and "brightness_pct" in allowed.values:
-                if levels.kept(entity.entity_id) != "off":
+                state = states.get(entity.entity_id)
+                reached = state is not None and state.state not in OFFLINE
+                failed = self._stayed_dark.get(entity.entity_id)
+                works = failed is None or now - failed >= STAYED_DARK
+                if reached and works and levels.kept(entity.entity_id) != "off":
                     dims.append(entity)
             else:
                 plain.add(entity.entity_id)
@@ -1868,6 +1954,8 @@ class SkillEngine:
         }
         if any(not self._burns_apart(lamp, states, world.now) for lamp in lamps_now & mine):
             self._own_lit_at[key] = world.now
+        for works in lamps_now:
+            self._stayed_dark.pop(works, None)  # it does go on (E5.12)
         if lamps_now:
             self._lit_at[key] = world.now
             self._lit_since.setdefault(key, world.now)
@@ -1899,6 +1987,8 @@ class SkillEngine:
                     # moment, however short it was (E5.35).
                     self._back[key] = (gone, theirs, short)
                     self._entered.pop(key, None)
+                    if room and not blinks and role not in PASSING_ROLES:
+                        self._sat_in_the_dark(world, area_id, role, lights, theirs)
             if key not in self._visit or (gone is not None and world.now - gone >= ENTRY_WINDOW):
                 self._visit[key] = world.now
                 self._entered.pop(key, None)
@@ -2076,7 +2166,11 @@ class SkillEngine:
             usual = self.usual_lights(area_id) if key == area_id else None
             # A night light is Gedimd: a lamp or switch that only goes on and off stays off
             # when a lamp that dims goes on here (E5.12).
-            stays_off = self._plain_off(lights, usual) if skill == "night_light" else set()
+            stays_off = (
+                self._plain_off(lights, usual, states, world.now)
+                if skill == "night_light"
+                else set()
+            )
             # One situation for the place, whatever the number of lamps (learning counts it
             # once: a hit when any lamp goes on).
             group = f"{skill}|{key}|{entered.isoformat()}"
@@ -2323,6 +2417,20 @@ class SkillEngine:
             )
         return out
 
+    def _day_sleeper(self, world: WorldState) -> tuple[bool, bool]:
+        """Someone with night shifts (E3.41): going to bed soon, in the morning – no curtain opens
+        for that – and up again in the afternoon or evening: then theirs open as in a morning."""
+        bed = self.bed_at(world)
+        by_day = bed is not None and 5 <= bed.hour < 17
+        to_bed = by_day and bed is not None and bed - DAY_BED_SOON <= world.local < bed + JUST_UP
+        woke = world.woke
+        up = (
+            woke is not None
+            and woke.astimezone(world.local.tzinfo).hour >= 12
+            and timedelta(0) <= world.local - woke < JUST_UP
+        )
+        return to_bed and not up, up
+
     def _covers(
         self, world: WorldState, states: dict[str, State], area_id: str, role: str
     ) -> list[ActionRequest]:
@@ -2363,11 +2471,13 @@ class SkillEngine:
                     )
         not_before = open_.get("not_before", {}).get(world.day_type.value, "08:00")
         hh, mm = (int(x) for x in str(not_before).split(":"))
+        to_bed, just_up = self._day_sleeper(world)
         if (
             role in open_.get("in", ())
             and not dark
             and world.local.time() >= time(hh, mm)
-            and world.local.hour < 12
+            and (world.local.hour < 12 or just_up)
+            and not to_bed
             and world.mode is HouseMode.HOME
             and not self._done(f"open:{area_id}", world)
         ):
@@ -2410,7 +2520,9 @@ class SkillEngine:
             return []  # asleep, or on vacation: then looking lived in does it (E9.13)
         hh, mm = (int(x) for x in str(params.get("latest", "12:00")).split(":"))
         morning = world.part in ("morning", "day") if world.part else world.local.hour >= 5
-        if not morning or world.local.time() >= time(hh, mm) or self._done(key, world):
+        to_bed, just_up = self._day_sleeper(world)
+        morning = just_up or (morning and world.local.time() < time(hh, mm))
+        if not morning or to_bed or self._done(key, world):
             return []
         view = world.sleep.get(area_id)
         signal = view.signal if view is not None else "none"
@@ -2563,22 +2675,20 @@ class SkillEngine:
                     continue
                 skill, target, extra = found
                 wish = heat
-            # Before an expensive peak the energy plan stores some warmth in the house, or in
-            # summer some cold: each only for a device that does that now (E8.10).
-            shift = self.heat_offset(entity.entity_id)
-            if (skill == "heat_on_presence" and shift > 0) or (
-                skill == "cool_on_presence" and shift < 0
-            ):
-                target += shift
-                extra = {**extra, "preheat": True}
             wanted, how = target, ""
             if skill in ("heat_on_presence", "cool_on_presence"):
+                if self.energy_set(entity.entity_id):
+                    continue  # stored for the peak: the energy plan puts it back (E8.10, E8.16)
                 wanted, how = self._reach_wish(world, states, area_id, entity, state, target, wish)
                 if how:
                     extra = {**extra, "variant": how}
-            wanted = within(state, round(wanted * 2) / 2)
-            current = state.attributes.get("temperature")
-            if isinstance(current, int | float) and abs(float(current) - wanted) < 0.5:
+                stored = self._store_warmth(entity, state, cooling, target, wish, wanted, world.now)
+                if stored is not None:
+                    out.append(stored)
+                    if self.stores_itself(entity.entity_id):
+                        continue
+            wanted = settable(state, wanted)
+            if set_so(state, wanted) or self._rounded_off(entity.entity_id, state, wanted):
                 continue
             out.append(
                 self._req(
@@ -2594,6 +2704,42 @@ class SkillEngine:
                 )
             )
         return out
+
+    def _store_warmth(
+        self,
+        entity: Entity,
+        state: State,
+        cooling: bool,
+        target: float,
+        wish: float,
+        wanted: float,
+        now: datetime,
+    ) -> ActionRequest | None:
+        """Before an expensive peak the energy plan stores some warmth in the house, or in summer
+        some cold: only with a device that does that now, and only while people are up (E8.10).
+        It is a step of the energy plan, with the step of the heat pump there – not a wish of the
+        room, which stays what it is."""
+        shift = self.heat_offset(entity.entity_id)
+        if not shift or (shift < 0) is not cooling:
+            return None
+        asked = settable(state, wanted + (target - wish) + shift)
+        if set_so(state, asked) or self._rounded_off(entity.entity_id, state, asked):
+            return None
+        return self.store_request(entity.entity_id, asked, now)
+
+    def temperature_set(self, entity_id: str, wanted: float) -> None:
+        """HouseMind set this thermostat; what it shows then is as near as it comes."""
+        self._was_set[entity_id] = wanted
+
+    def _rounded_off(self, entity_id: str, state: State, wanted: float) -> bool:
+        """Asked for this already, and the device made a whole degree of it without saying that
+        it goes in whole degrees: once is enough."""
+        current = state.attributes.get("temperature")
+        return (
+            self._was_set.get(entity_id) == wanted
+            and isinstance(current, int | float)
+            and abs(float(current) - wanted) < 1.0
+        )
 
     def _switch_heat(
         self,
@@ -2681,9 +2827,8 @@ class SkillEngine:
         if wish is None:
             return []
         wanted, how = self._reach_both(world, states, area_id, entity, state, wish)
-        wanted = within(state, round(wanted * 2) / 2)
-        current = state.attributes.get("temperature")
-        if isinstance(current, int | float) and abs(float(current) - wanted) < 0.5:
+        wanted = settable(state, wanted)
+        if set_so(state, wanted) or self._rounded_off(entity.entity_id, state, wanted):
             return []
         facts: dict[str, Any] = {"target": wanted}
         if how:
@@ -2724,9 +2869,8 @@ class SkillEngine:
             wanted, how = self._reach_both(world, states, area_id, entity, state, own.home)
             if how:
                 facts = {"variant": how}
-        wanted = within(state, round(wanted * 2) / 2)
-        current = state.attributes.get("temperature")
-        if isinstance(current, int | float) and abs(float(current) - wanted) < 0.5:
+        wanted = settable(state, wanted)
+        if set_so(state, wanted) or self._rounded_off(entity.entity_id, state, wanted):
             return []
         return [
             self._req(
@@ -2963,6 +3107,8 @@ class SkillEngine:
                 continue
             if self.openings is not None and entity.entity_id not in self.openings:
                 continue  # a dishwasher's or fridge's door is no open window
+            if entity.entity_id in self.inner_doors:
+                continue  # the door to the hall lets no cold in (E7.8)
             state = states.get(entity.entity_id)
             if state is not None and state.state == "on":
                 since = self._window_open_since.setdefault(entity.entity_id, world.now)

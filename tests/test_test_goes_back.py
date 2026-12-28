@@ -145,7 +145,7 @@ async def test_a_quarter_on_the_heating_goes_back_after_a_restart(
             created_at=hm.clock.now(), area_id="living",
         )  # fmt: skip
         previous = ha.states[THERMOSTAT]
-        await hm._record(await hm.gate.submit(request), previous)
+        await hm.sending.record(await hm.gate.submit(request), previous)
         assert _temperature(ha) == degrees
     await hm.stop()
     again = await _again(hm, ha)

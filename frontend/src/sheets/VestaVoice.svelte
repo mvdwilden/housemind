@@ -33,6 +33,10 @@
     const chosen = { engine: voiceNow.engine, language: vesta?.language ?? null, voice: id || null };
     setting("vesta_voice", chosen, change({ chosen }), "ui.settings.vesta.voice");
   }
+  function allowNames(id: string, yes: boolean): void {
+    const engines = vesta?.engines.map((e) => (e.id === id ? { ...e, names: yes } : e)) ?? [];
+    setting("cloud_names", { [id]: yes }, change({ engines }), "ui.settings.vesta.cloud_names");
+  }
 </script>
 
 {#if vesta}
@@ -59,6 +63,11 @@
         </select>
       </label>
     {/if}
+    {#each vesta.engines.filter((e) => e.cloud && (e.id === engineNow?.id || e.speaks)) as abroad (abroad.id)}
+      <!-- First names and appointments go to that cloud only after this yes (E10.12). -->
+      <label class="check"><input type="checkbox" checked={abroad.names ?? false} onchange={(e) => allowNames(abroad.id, e.currentTarget.checked)} /> {t("ui.settings.vesta.cloud_names")}</label>
+      <p class="muted">{t("ui.settings.vesta.cloud_names_hint", { name, engine: abroad.name })}</p>
+    {/each}
     {#if houseLanguage}
       <p class="muted">{t("ui.settings.vesta.house_language_hint", { name })}</p>
       <label class="field">{t("ui.settings.vesta.house_language")}
@@ -76,5 +85,6 @@
   h3 { margin: 0; font-size: calc(14px * var(--text-scale)); color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
   .muted { margin: 0; color: var(--muted); font-size: calc(14px * var(--text-scale)); }
   .field { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: calc(14px * var(--text-scale)); }
+  .check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
   select, input:not([type="checkbox"]) { min-height: 44px; border-radius: 12px; border: 1px solid var(--edge); background: var(--raised); color: var(--text); padding: 0 12px; font: inherit; }
 </style>

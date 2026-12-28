@@ -25,6 +25,7 @@ _THERMOSTAT_KEYS = (
     "min_temp",
     "max_temp",
 )
+_THERMOSTAT_STEP = "target_temp_step"  # a difference, not a temperature
 _SETPOINTS = ("temperature", "target_temp_high", "target_temp_low")
 _WEATHER_KEYS = ("temperature", "apparent_temperature", "dew_point")
 _FORECAST_KEYS = (*_WEATHER_KEYS, "templow")
@@ -78,7 +79,11 @@ class Units:
         if domain in _THERMOSTATS:
             if not self.fahrenheit:
                 return value, attributes
-            return value, _converted(attributes, _THERMOSTAT_KEYS)
+            out = _converted(attributes, _THERMOSTAT_KEYS)
+            step = out.get(_THERMOSTAT_STEP)
+            if isinstance(step, int | float) and _is_number(step):
+                out[_THERMOSTAT_STEP] = round(step * 5 / 9, 4)
+            return value, out
         if domain == "weather":
             return value, self._weather(entity_id, attributes)
         if attributes.get("unit_of_measurement") != FAHRENHEIT:

@@ -38,13 +38,14 @@ from housemind.safety.gate import ActionRequest, Layer, watched
 if TYPE_CHECKING:
     from housemind.brain.learning import Learning
     from housemind.brain.levels import LightLevels
+    from housemind.brain.sending import Sending
     from housemind.brain.skills import SkillEngine
     from housemind.core.clock import Clock
     from housemind.core.model import HouseModel
     from housemind.ha.adapter import HomeAssistant
     from housemind.knowledge.catalog import Catalog
     from housemind.memory.database import Database
-    from housemind.safety.gate import Decision, SafetyGate
+    from housemind.safety.gate import SafetyGate
     from housemind.world.world import World, WorldState
 
 _LOGGER = logging.getLogger(__name__)
@@ -94,7 +95,6 @@ class DaylightPart(Part):
         skill_params: dict[str, dict[str, Any]]
 
         def autonomous_here(self, skill: str, area_id: str) -> bool: ...
-        def _expect_followups(self, entity_id: str) -> None: ...
         def _learns_now(self) -> bool: ...
         def in_test(self, entity_id: str, now: datetime) -> bool: ...
         async def _raise(
@@ -106,7 +106,8 @@ class DaylightPart(Part):
             snapshot: WorldState,
             concerns: str = "home",
         ) -> Any: ...
-        async def _record(self, decision: Decision, previous: Any = None) -> int: ...
+
+        sending: Sending
 
     async def _daylight_start(self, now: datetime) -> None:
         """At the start: what HouseMind had taken over, and the settings as they are now."""
@@ -318,7 +319,7 @@ class DaylightPart(Part):
                 facts={"day_rhythm_group": rhythm.title},
             )
         )
-        await self._record(decision)
+        await self.sending.record(decision)
         if not decision.executed:
             return
         book.taken.add(rhythm.entry_id)
@@ -338,7 +339,7 @@ class DaylightPart(Part):
         decision = await self.gate.submit(
             ActionRequest(Layer.RESTORE, switch, "switch.turn_on", reason=why, created_at=now)
         )
-        await self._record(decision)
+        await self.sending.record(decision)
         if not decision.executed:
             return False
         book.taken.discard(rhythm.entry_id)
@@ -566,7 +567,7 @@ class DaylightPart(Part):
             if left is not None:
                 left.at = now  # paused, a house rule, a signal: the next round looks again
             return left
-        self._expect_followups(lamp)
+        self.sending.expect_followups(lamp)
         self._daylight_left(lamp, data)
         followed = Following(data.get("brightness_pct", pct), data.get("color_temp_kelvin"), now)
         book.following[lamp] = followed
@@ -635,7 +636,7 @@ class DaylightPart(Part):
                 )
             )
             if decision.executed:
-                await self._record(decision)
+                await self.sending.record(decision)
 
     def _daylight_hand_holds(self, unit: str) -> timedelta:
         """How long someone's own choice for a lamp holds before the rhythm takes it again: as
@@ -836,7 +837,7 @@ class DaylightPart(Part):
         book = self.daylight
         lamps, self._daylight_plain = self._daylight_plain, set()
         self._daylight_task = None
-        snapshot = self.world.snapshot(self.clock.now())
+        snapshot = self.world.look(self.clock.now())
         targets: set[str] = set()
         for lamp in lamps:
             unit = self.model.unit(lamp) or lamp

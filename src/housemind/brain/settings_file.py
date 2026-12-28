@@ -3,22 +3,25 @@
 One readable file, ``housemind-instellingen-JJJJ-MM-DD.json``: the house settings (never a key or
 a secret, also not nested), the house rules, people's own moments, the roles of rooms an
 administrator chose, what people answered about the house (E3.20), what is left alone or
-protected, limits and steps set by hand, and the thresholds. No conversations, no logbook, no
-people, and no consents: a yes is given in this house, so HouseMind asks again. Reading it back
-shows first what will change; devices and rooms this house does not have are skipped. A file of a
-newer version or another format is refused, with the reason. Every setting goes through the same
-checks as on the screen, and a file never loosens safety: the protected list only grows, and no
-room loses a role that protects (QA 2, M-2).
+protected, limits and steps set by hand, the parts, the standen and the wait of each lamp, the
+temperatures of each room, what happens at an alarm, and the thresholds. No conversations, no
+logbook, no people, and no consents: a yes is given in this house, so HouseMind asks again.
+Reading it back shows first what will change; devices and rooms this house does not have are
+skipped. A file of a newer version, another format, or with a part that is not what it should be
+is refused, with the reason: then nothing changes. What does not succeed halfway is put back as
+it was. Every setting goes through the same checks as on the screen, and a file never loosens
+safety: the protected list only grows, and no room loses a role that protects (QA 2, M-2).
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
 from typing import TYPE_CHECKING, Any
 
 from housemind import __version__
-from housemind.brain import house_settings
+from housemind.brain import house_settings, room_temps
 from housemind.brain.house_knowledge import CONFIRMED, SUGGESTED, split_key
 from housemind.brain.rules import acceptable
 from housemind.energy.model import EnergySettings
@@ -27,9 +30,21 @@ from housemind.knowledge.area_roles import ROLE_ORDER
 if TYPE_CHECKING:
     from housemind.runtime import HouseMind
 
+_LOGGER = logging.getLogger(__name__)
+
 FORMAT = "housemind-settings"
 VERSION = 1
 SECRET_WORDS = ("secret", "token", "password", "key")
+WHO = "by"  # who chose a step or "Bewust uit": no people in the file
+# What each part of the file has to be; a part that is not there stays as it is in this house.
+SHAPES: dict[str, type] = {
+    "settings": dict,
+    "house_rules": list,
+    "scenes": list,
+    "area_roles": dict,
+    "house_knowledge": list,
+}
+PER_LAMP = ("lamp_stands", "lamp_off_wait")
 # The house settings that travel with the file: what people chose, nothing learned or secret,
 # and no consent (learning, forwarding questions: QA 2, M-2).
 SETTING_KEYS = house_settings.FILE_KEYS  # the one table (code QA 3, punt 1)
@@ -64,6 +79,8 @@ KNOWN_FIELDS = {
     "button": "yes",
     "rolled_up": "yes",
     "works": "yes",
+    "senses": "yes",
+    "leads_out": "yes",
 }
 
 
@@ -73,7 +90,7 @@ def _clean(value: Any) -> Any:
         return {
             k: _clean(v)
             for k, v in value.items()
-            if not any(word in str(k).lower() for word in SECRET_WORDS)
+            if k != WHO and not any(word in str(k).lower() for word in SECRET_WORDS)
         }
     if isinstance(value, list):
         return [_clean(v) for v in value]
@@ -162,7 +179,10 @@ def _fit_knowledge(hm: HouseMind, raw: Any, skipped: list[str]) -> list[dict[str
         no_button = field == "button" and subject not in hm.button_doubts()
         no_screen = field == "rolled_up" and subject not in hm.screen_doubts()
         no_works = field == "works" and subject not in hm.works_doubts()
+        no_sense = field == "senses" and subject not in hm.sense_doubts()
+        no_way = field == "leads_out" and subject not in hm.doors_unsure
         no_kind = no_cover or no_alarm or no_lamp or no_button or no_screen or no_works
+        no_kind = no_kind or no_sense or no_way
         if no_door or no_sensor or no_kind:
             skipped.append(subject)
             continue
@@ -182,6 +202,8 @@ async def _take_knowledge(hm: HouseMind, one: dict[str, Any]) -> bool:
     said = {part: value, "options": [value]} if field == "temperature" else {part: value}
     if field == "detector":
         said |= {"what": hm.detector_doubts().get(subject)}  # which kind its name says here
+    if field == "senses":
+        said |= {"what": hm.sense_doubts().get(subject)}
     if field == "works":
         what = hm.works_doubts().get(subject)
         if what is None:
@@ -216,6 +238,15 @@ def _fit(hm: HouseMind, data: dict[str, Any]) -> tuple[dict[str, Any], list[str]
         elif key == "pet_areas" and isinstance(value, list):
             skipped += [str(a) for a in value if str(a) not in hm.model.areas]
             value = [a for a in value if str(a) in hm.model.areas]
+        elif key in PER_LAMP and isinstance(value, dict):
+            skipped += [str(e) for e in value if str(e) not in hm.model.entities]
+            value = {k: v for k, v in value.items() if str(k) in hm.model.entities}
+        elif key == "lamp_stands_off" and isinstance(value, list):
+            skipped += [str(e) for e in value if str(e) not in hm.model.entities]
+            value = [e for e in value if str(e) in hm.model.entities]
+        elif key == "room_temperatures" and isinstance(value, dict):
+            skipped += [str(a) for a in value if str(a) not in hm.model.areas]
+            value = {k: v for k, v in value.items() if str(k) in hm.model.areas}
         elif key in ("admin_max_step", "admin_step") and isinstance(value, dict):
             skipped += [str(k) for k in value if not _known(hm, str(k))]
             value = {k: v for k, v in value.items() if _known(hm, str(k))}
@@ -256,10 +287,16 @@ def _fit(hm: HouseMind, data: dict[str, Any]) -> tuple[dict[str, Any], list[str]
         rules.append(row)
     scenes = []
     for scene in data.get("scenes") or []:
-        if isinstance(scene, dict) and str(scene.get("area_id")) in hm.model.areas:
+        if not isinstance(scene, dict):
+            continue
+        named = scene.get("name") is None or isinstance(scene.get("name"), str)
+        if str(scene.get("area_id")) in hm.model.areas and named and scene.get("key"):
             scenes.append(scene)
-        elif isinstance(scene, dict):
-            skipped.append(str(scene.get("area_id")))
+        else:
+            skipped.append(
+                str(scene.get("name") if named and scene.get("name") else "")
+                or str(scene.get("area_id"))
+            )
     roles = {}
     for area_id, role in (data.get("area_roles") or {}).items():
         now = hm.area_roles.get(area_id)
@@ -288,7 +325,18 @@ def _refused(data: Any) -> str | None:
     version = data.get("version")
     if not isinstance(version, int) or version > VERSION:
         return "newer"
+    if any(part in data and not isinstance(data[part], what) for part, what in SHAPES.items()):
+        return "damaged"  # a list that is no list: read as empty it would wipe every rule
+    for part in ("house_rules", "scenes"):
+        if any(not isinstance(row, dict) for row in data.get(part) or []):
+            return "damaged"  # and so would a list of things that are no rules
     return None
+
+
+def _replaces(data: dict[str, Any], fitting: dict[str, Any]) -> bool:
+    """The rules of the file come in the place of those of the house – not when none of them can
+    be used here: then the house keeps its own."""
+    return "house_rules" in data and (bool(fitting["house_rules"]) or not data["house_rules"])
 
 
 async def preview(hm: HouseMind, data: Any) -> dict[str, Any]:
@@ -296,7 +344,10 @@ async def preview(hm: HouseMind, data: Any) -> dict[str, Any]:
     reason = _refused(data)
     if reason is not None:
         return {"ok": False, "reason": reason}
-    fitting, skipped = _fit(hm, data)
+    try:
+        fitting, skipped = _fit(hm, data)
+    except (TypeError, ValueError, AttributeError, KeyError):
+        return {"ok": False, "reason": "damaged"}
     changed = [
         key
         for key, value in fitting["settings"].items()
@@ -307,8 +358,8 @@ async def preview(hm: HouseMind, data: Any) -> dict[str, Any]:
         "made": data.get("made"),
         "changes": {
             "settings": changed,
-            "house_rules": len(fitting["house_rules"]),
-            "scenes": len(fitting["scenes"]),
+            "house_rules": len(fitting["house_rules"]) if _replaces(data, fitting) else None,
+            "scenes": len(fitting["scenes"]) if "scenes" in data else None,
             "area_roles": len(fitting["area_roles"]),
             "house_knowledge": len(fitting["house_knowledge"]),
         },
@@ -323,25 +374,20 @@ async def apply(hm: HouseMind, data: Any) -> dict[str, Any]:
         return shown
     fitting, _ = _fit(hm, data)
     now = hm.clock.now().isoformat()
-    for key, value in fitting["settings"].items():
-        try:
-            taken = await _set(hm, key, value)
-        except (ValueError, TypeError, KeyError, AttributeError):
-            taken = False  # not what this setting looks like: the house keeps its own
-        if not taken:
-            shown["skipped"].append(key)
-    shown["skipped"] = sorted(set(shown["skipped"]))
+    before = await _as_it_is(hm)
 
     def replace(conn: sqlite3.Connection) -> None:
         """All or nothing: a file that breaks off halfway once left a house without rules."""
-        conn.execute("UPDATE house_rules SET enabled = 0 WHERE enabled = 1")
+        if _replaces(data, fitting):
+            conn.execute("UPDATE house_rules SET enabled = 0 WHERE enabled = 1")
         for rule in fitting["house_rules"]:
             conn.execute(
                 f"INSERT INTO house_rules(created, created_by, {', '.join(RULE_COLUMNS)}) "
                 f"VALUES(?, NULL, {', '.join('?' for _ in RULE_COLUMNS)})",
                 (now, *[rule[c] for c in RULE_COLUMNS]),
             )
-        conn.execute("DELETE FROM scenes WHERE source = 'person'")
+        if "scenes" in data:
+            conn.execute("DELETE FROM scenes WHERE source = 'person'")
         for scene in fitting["scenes"]:
             conn.execute(
                 "INSERT OR REPLACE INTO scenes(area_id, key, name, source, states, created_at) "
@@ -360,12 +406,60 @@ async def apply(hm: HouseMind, data: Any) -> dict[str, Any]:
                 (role, area_id),
             )
 
-    await hm.db.transaction(replace)
-    await hm.reload_settings()
+    try:
+        await hm.db.transaction(replace)
+        for key, value in fitting["settings"].items():
+            try:
+                taken = await _set(hm, key, value)
+            except (ValueError, TypeError, KeyError, AttributeError):
+                taken = False  # not what this setting looks like: the house keeps its own
+            if not taken:
+                shown["skipped"].append(key)
+        await hm.reload_settings()
+    except Exception:
+        _LOGGER.exception("The settings file could not be read in; everything goes back")
+        await _put_back(hm, before)
+        return {"ok": False, "reason": "failed"}
     for one in fitting["house_knowledge"]:
         if not await _take_knowledge(hm, one):
             shown["skipped"].append(str(one["about"]))
+    shown["skipped"] = sorted(set(shown["skipped"]))
     return shown
+
+
+Before = tuple[dict[str, Any], list[int], list[dict[str, Any]], list[dict[str, Any]]]
+
+
+async def _as_it_is(hm: HouseMind) -> Before:
+    """Everything a file may replace, as it is now: when something fails, it goes back."""
+    kept = {key: await hm.db.get_setting(key) for key in (*SETTING_KEYS, "parts_off")}
+    rules = await hm.db.fetchall("SELECT id FROM house_rules WHERE enabled = 1")
+    scenes = await hm.db.fetchall("SELECT * FROM scenes WHERE source = 'person'")
+    areas = await hm.db.fetchall("SELECT area_id, role, role_source FROM areas")
+    return kept, [int(r["id"]) for r in rules], [dict(r) for r in scenes], [dict(r) for r in areas]
+
+
+async def _put_back(hm: HouseMind, before: Before) -> None:
+    settings, rules, scenes, areas = before
+
+    def back(conn: sqlite3.Connection) -> None:
+        conn.execute("UPDATE house_rules SET enabled = 0 WHERE enabled = 1")
+        conn.executemany("UPDATE house_rules SET enabled = 1 WHERE id = ?", [(r,) for r in rules])
+        conn.execute("DELETE FROM scenes WHERE source = 'person'")
+        for row in scenes:
+            names = ", ".join(row)
+            marks = ", ".join("?" for _ in row)
+            conn.execute(f"INSERT INTO scenes({names}) VALUES({marks})", tuple(row.values()))
+        for row in areas:
+            conn.execute(
+                "UPDATE areas SET role = ?, role_source = ? WHERE area_id = ?",
+                (row["role"], row["role_source"], row["area_id"]),
+            )
+
+    await hm.db.transaction(back)
+    for key, value in settings.items():
+        await hm.db.set_setting(key, value)
+    await hm.reload_settings()
 
 
 async def _set(hm: HouseMind, key: str, value: Any) -> bool:
@@ -404,6 +498,17 @@ async def _set(hm: HouseMind, key: str, value: Any) -> bool:
         return await hm.tidy_read_in(key, value)
     if key == "naming_style":  # the room in the names in Home Assistant (E14.3)
         return isinstance(value, str) and await hm.naming_style(value)
+    if key in PER_LAMP:  # a lamp of its own each, checked against what that lamp can
+        if not isinstance(value, dict):
+            return False
+        save = hm.levels_save if key == "lamp_stands" else hm.off_wait_save
+        return all([await save(str(lamp), one) for lamp, one in value.items()])
+    if key == "lamp_stands_off":
+        if not isinstance(value, list):
+            return False
+        return all([await hm.levels_use(str(lamp), False) for lamp in value])
+    if key == "room_temperatures":
+        return await hm.room_temps_read_in(room_temps.parse(value))
     return await hm.set_house_setting(key, value)
 
 

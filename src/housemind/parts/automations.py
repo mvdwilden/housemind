@@ -31,15 +31,18 @@ from housemind.brain.notify import (
 from housemind.brain.rhythm import daily_words
 from housemind.brain.skills import SkillEngine
 from housemind.core.clock import Clock
-from housemind.core.model import Entity, HouseModel, Source, State, StateChange
+from housemind.core.model import Entity, HouseModel, Source, StateChange
 from housemind.ha.adapter import HAScript, HomeAssistant
 from housemind.i18n.catalog import Languages
 from housemind.knowledge.catalog import Catalog, Step
 from housemind.memory.database import Database
 from housemind.parts import Part
-from housemind.safety.gate import ActionRequest, Decision, Layer, SafetyGate
+from housemind.safety.gate import ActionRequest, Layer, SafetyGate
 from housemind.world.detectors import WORDS as DETECTOR_WORDS
 from housemind.world.world import World, WorldState
+
+if TYPE_CHECKING:
+    from housemind.brain.sending import Sending
 
 _LOGGER = logging.getLogger(__name__)
 AGREED = "automation_agreed"  # setting: off after a yes, although they do more than HouseMind
@@ -79,7 +82,8 @@ class AutomationsPart(Part):
 
         _raised: dict[str, tuple[Kind, str, datetime]]
 
-        async def _record(self, decision: Decision, previous: State | None = None) -> int: ...
+        sending: Sending
+
         async def _resolve(self, topic: str) -> None: ...
         def _skill_step(
             self, skill: str, area_id: str | None, entity_id: str | None = None
@@ -550,7 +554,7 @@ class AutomationsPart(Part):
             f"{what}:{now.isoformat()}",
             f"notify.automation_{what}",
             {"names": ", ".join(f"‘{n}’" for n in names), "count": len(names)},
-            self.world.snapshot(now),
+            self.world.look(now),
             concerns="admins",
         )
 
@@ -916,7 +920,7 @@ class AutomationsPart(Part):
                 facts={"automation": reading.automation.name, "itself": itself},
             )
         )
-        await self._record(decision)
+        await self.sending.record(decision)
         if decision.executed:
             await self.automations.set_status(entity_id, AutomationStatus.TURNED_OFF, now, user_id)
             self.automations.switched(entity_id, on=False)
@@ -938,7 +942,7 @@ class AutomationsPart(Part):
                         },
                     )
                 )
-                await self._record(done)
+                await self.sending.record(done)
                 if done.executed:
                     await self.automations.set_status(
                         other.entity_id, AutomationStatus.TURNED_OFF, now, user_id
@@ -1001,7 +1005,7 @@ class AutomationsPart(Part):
                 user_id=user_id,
             )
         )
-        await self._record(decision)
+        await self.sending.record(decision)
         if decision.executed:
             # Given back, or a part set back from Autonomous (E4.25): not a "no" to this
             # automation, so it goes off again later. An undo is a "no".

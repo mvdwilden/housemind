@@ -275,7 +275,7 @@ class IntegrationLink:
     async def bridge_state(self) -> dict[str, Any]:
         """What the integration shows in HA (E3.10)."""
         assert self.world is not None
-        snapshot = self.world.snapshot(self.clock.now())
+        snapshot = self.world.look(self.clock.now())
         lang = self._language()
         paused = self.paused_until()
         health = "emergency" if self.status.emergency else "paused" if paused else "ok"
@@ -288,8 +288,10 @@ class IntegrationLink:
             if savings["measuring"]:
                 days = int(savings["daysLeft"])
                 saving_text = self.languages.text(lang, "integration.measuring", count=days)
-            else:
+            elif savings["sure"]:
                 saving = savings["total"]
+            else:  # smaller than what the weather alone makes of it (E1.9)
+                saving_text = self.languages.text(lang, "integration.not_sure")
         return {
             "version": __version__,
             "name": await self.brain_name(),

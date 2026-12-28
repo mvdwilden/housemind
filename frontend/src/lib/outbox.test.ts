@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromPerson, Outbox } from "./outbox";
+import { fromPerson, HEARD_MS, Outbox } from "./outbox";
 
 describe("what this device sent", () => {
   it("gives every command its own answer, once", () => {
@@ -22,6 +22,19 @@ describe("what this device sent", () => {
     expect(box.lost(2000)).toBe(true);
     expect(heard).toEqual([false]);
     expect(box.lost(3000)).toBe(false);
+  });
+
+  it("knows a line that is open and dead: nobody read what a person did", () => {
+    const box = new Outbox();
+    box.add(0, false); // the screen's own question: nobody misses it
+    expect(box.stuck(HEARD_MS)).toBe(false);
+    const n = box.add(0, true);
+    expect(box.stuck(HEARD_MS - 1)).toBe(false);
+    expect(box.stuck(HEARD_MS)).toBe(true);
+    box.got(n);
+    box.add(0, true); // HouseMind is still at work on the one before
+    expect(box.stuck(HEARD_MS)).toBe(false);
+    expect(box.stuck(61_000)).toBe(true); // not for ever
   });
 
   it("says nothing for what the screen sent by itself, or what is long ago", () => {

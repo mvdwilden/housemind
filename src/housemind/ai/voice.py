@@ -710,9 +710,10 @@ class GeminiVoice:
 
     # -- reading aloud (E10.51) ------------------------------------------------------------
 
-    def plain(self, text: str, language: str) -> str:
+    def plain(self, text: str, language: str, first: bool | None = None) -> str:
         """What Google gets of a sentence: without names of people, or with first names only
-        after an administrator's yes to those (E15.12)."""
+        after an administrator's yes to those (E15.12). ``first``: that yes for another voice
+        from a cloud (E10.12)."""
         lang = language.split("-")[0].lower()
         labels = self.labels()
         if labels is None:
@@ -728,7 +729,7 @@ class GeminiVoice:
             self.word(lang, "say.someones"),
             rooms,
             self.people(),
-            self.says_names,
+            self.says_names if first is None else first,
         )
 
     async def say(self, text: str, language: str, voice: str | None = None) -> Take:

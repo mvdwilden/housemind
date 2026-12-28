@@ -16,6 +16,7 @@ from housemind.energy.plan import Start, make_plan
 from housemind.energy.prices import QUARTER
 from housemind.knowledge.catalog import Catalog
 from housemind.runtime import HouseMind, Paths
+from housemind.safety.gate import ActionRequest, Layer
 from housemind.server import views
 from tests.test_skills import EVENING, Rig, _by
 
@@ -86,8 +87,16 @@ async def test_the_room_gets_a_little_cooler_and_only_while_it_cools(catalog: Ca
     rig = Rig(catalog, "family_home", EVENING - timedelta(hours=3))
     await rig.set("climate.living", "cool", temperature=24.0, current_temperature=24.0)
     assert not _by(rig.run(), "climate.living")
+
+    def asked(entity_id: str, wanted: float, now: datetime) -> ActionRequest:
+        data = {"temperature": wanted}
+        return ActionRequest(
+            Layer.PLANNER, entity_id, "climate.set_temperature", data, skill="energy_heat_pump"
+        )
+
+    rig.engine.store_request = asked
     rig.engine.heat_offset = lambda entity_id: -1.0
     [ahead] = _by(rig.run(), "climate.living")
-    assert ahead.data == {"temperature": 23.0} and ahead.facts["preheat"]
+    assert ahead.data == {"temperature": 23.0} and ahead.skill == "energy_heat_pump"
     rig.engine.heat_offset = lambda entity_id: 1.0  # the plan of a house that heats
     assert not _by(rig.run(), "climate.living")

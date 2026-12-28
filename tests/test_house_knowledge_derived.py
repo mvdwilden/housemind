@@ -182,11 +182,11 @@ async def test_a_switch_that_goes_with_a_lamp_is_watched_as_a_lamp_and_switched_
     await ha.simulate("binary_sensor.hall_motion", "on")
     turned = [(action, entity) for action, entity, _ in ha.calls]
     assert ("light.turn_on", "light.hall") in turned and ("switch.turn_on", RELAY) not in turned
-    assert RELAY in hm.last_not_done, (
-        sorted(hm.last_not_done),
+    assert RELAY in hm.sending.last_not_done, (
+        sorted(hm.sending.last_not_done),
         hm.skills and hm.skills.usual_lights("hall"),
     )
-    thought = hm.last_not_done[RELAY]
+    thought = hm.sending.last_not_done[RELAY]
     assert thought.outcome is Outcome.OBSERVED and thought.reason == "behaviour_unconfirmed"
     assert any(p.entity_id == RELAY for p in hm.learning.pending)  # it learns from it
     assert "leidde ik af uit wat het deed" in hm.why_not(RELAY, "nl")

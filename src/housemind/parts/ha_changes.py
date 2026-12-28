@@ -20,6 +20,8 @@ from housemind.brain.house_knowledge import HouseKnowledge
 from housemind.brain.household import Household
 from housemind.brain.notify import (
     Kind,
+    NotificationRouter,
+    Person,
 )
 from housemind.brain.rhythm import alarm_sensors, daily_words
 from housemind.brain.rules import RuleBook
@@ -35,7 +37,13 @@ from housemind.energy.manager import EnergyManager
 from housemind.energy.setup import energy_words
 from housemind.ha.adapter import HAConfig, HomeAssistant, Installation
 from housemind.i18n.catalog import Languages
-from housemind.knowledge.area_roles import PASSING_ROLES, SLEEPING_ROLES, area_role, role_words
+from housemind.knowledge.area_roles import (
+    PASSING_ROLES,
+    SLEEPING_ROLES,
+    WHOLE,
+    area_role,
+    role_words,
+)
 from housemind.knowledge.catalog import Catalog
 from housemind.knowledge.compat import Compatibility
 from housemind.knowledge.matcher import recognise
@@ -48,7 +56,7 @@ from housemind.world.boxes import BOX_ROLES
 from housemind.world.climate import Temperatures, sort_temperatures
 from housemind.world.coverings import AWNING_CLASS, apply_awnings
 from housemind.world.detectors import WORDS as DETECTOR_WORDS
-from housemind.world.openings import house_openings
+from housemind.world.openings import door_ways, house_openings
 from housemind.world.taps import GAS_WORDS, apply_taps, tap_kinds
 from housemind.world.world import World, WorldState
 from housemind.world.zones import open_spaces, sort_zones
@@ -143,11 +151,16 @@ class HAChangesPart(Part):
         installation: Installation | None
         _install_read: datetime | None
         _no_phone_since: datetime | None
+        _no_push_since: datetime | None
+        _people: list[Person]
+        router: NotificationRouter | None
         activated: bool
         knowledge: HouseKnowledge
         languages: Languages
         model: HouseModel
         openings: set[str]
+        doors_inside: frozenset[str]
+        doors_unsure: frozenset[str]
         restart_requested: asyncio.Event
         safe_mode: str | None
 
@@ -287,6 +300,7 @@ class HAChangesPart(Part):
         before = await self.db.get_setting(moving.IDS) or {}
         now = moving.ids_of(fresh.entities.values())
         ids = moving.moved(before, now)
+        await self._hm.kept.note_places(fresh)  # perhaps a new device in the place of an old one
         if not ids or not await self.db.keeps(ids):
             if (known := {**before, **now}) != before:
                 await self.db.set_setting(moving.IDS, known)
@@ -445,7 +459,21 @@ class HAChangesPart(Part):
             daily_words(self.languages, "bed"),
             self.gate.state.excluded,
         )
+        ways = door_ways(
+            self.model,
+            self.openings,
+            self.area_roles,
+            daily_words(self.languages, "door_out"),
+            daily_words(self.languages, "door_in"),
+            [w.removeprefix(WHOLE) for w in role_words(self.languages)["outside"]],
+            self.knowledge.decided("leads_out"),
+            [*daily_words(self.languages, "a_window"), *self.languages.senses.get("window", ())],
+            [*daily_words(self.languages, "a_door"), *self.languages.senses.get("door", ())],
+        )
+        self.doors_unsure = frozenset(e for e, out in ways.items() if out is None)
+        self.doors_inside = frozenset(e for e, out in ways.items() if out is False)
         if self.skills is not None:
+            self.skills.inner_doors = self.doors_inside | self.doors_unsure
             self.skills.openings = self.openings
             # A contact left alone is still there: its rule stays, and what it learned (E3.9).
             there = house_openings(self.model, words, None, decided)
@@ -469,6 +497,8 @@ class HAChangesPart(Part):
             entity = self.model.entities.get(entity_id)
             if entity is None or entity.device_class not in ("door", "opening", "garage_door"):
                 continue
+            if entity_id in self.doors_inside:
+                continue  # from one room to the next
             area = self.model.area_of(entity_id)
             if area is None or self.area_roles.get(area.id) not in inner:
                 found.add(entity_id)
@@ -631,7 +661,7 @@ class HAChangesPart(Part):
         names.update({e: self.model.entities[e].name for e in followed if e in self.model.entities})
         await self.db.set_setting("followed_names", {e: names[e] for e in followed if e in names})
         missing = sorted(e for e in followed if e not in self.model.entities)
-        snapshot = self.world.snapshot(self.clock.now())
+        snapshot = self.world.look(self.clock.now())
         if broken:
             hit = sorted({self.model.entities[e].name for found in broken.values() for e in found})
             await self._raise(
@@ -715,7 +745,57 @@ class HAChangesPart(Part):
         elif "ha:too_old" in self._raised:
             await self._resolve("ha:too_old")
         await self._check_install(snapshot)
+        await self._check_messages(snapshot)
         await self._check_phones(snapshot)
+        await self._check_rooms(snapshot)
+
+    async def _check_messages(self, snapshot: WorldState) -> None:
+        """Nobody has a phone with the app of Home Assistant: at a fire no message gets there. The
+        administrators hear that once, before anything happens (E10.9, R3-P2-22)."""
+        if not self.activated:
+            return
+        now, topic = self.clock.now(), "no_push"
+        people = [*self._people, *(self.router.unregistered if self.router is not None else ())]
+        if not people:
+            return
+        if any(p.notify_services for p in people):
+            self._no_push_since = None
+            if topic in self._raised:
+                await self._resolve(topic)
+            return
+        self._no_push_since = self._no_push_since or now
+        if now - self._no_push_since >= NO_PHONE_WORD and not await self.db.get_setting(topic):
+            await self._raise(Kind.INFO, topic, "notify.no_push", {}, snapshot, concerns="admins")
+            await self.db.set_setting(topic, True)
+
+    def without_rooms(self) -> int:
+        """How many lamps, curtains and thermostats there are, in a house where none of them has a
+        room: HouseMind works per room, so it can do nothing here (R3-P2-21)."""
+        works = [
+            e
+            for e in self.model.entities.values()
+            if e.domain in ("light", "cover", "climate")
+            and not (e.hidden or e.disabled or e.entity_category)
+        ]
+        if any(self.model.area_of(e.entity_id) is not None for e in works):
+            return 0
+        return len({e.device_id or e.entity_id for e in works})
+
+    async def _check_rooms(self, snapshot: WorldState) -> None:
+        """A house without rooms heard for a week nothing but "nothing seen yet". Said once, with
+        what to do about it; it goes as soon as one lamp has a room."""
+        if not self.activated:
+            return
+        topic, count = "no_rooms", self.without_rooms()
+        if not count:
+            if topic in self._raised:
+                await self._resolve(topic)
+            return
+        if topic not in self._raised and not await self.db.get_setting(topic):
+            await self._raise(
+                Kind.INFO, topic, "notify.no_rooms", {"count": count}, snapshot, concerns="admins"
+            )
+            await self.db.set_setting(topic, True)
 
     async def _check_phones(self, snapshot: WorldState) -> None:
         """E3.31: no person in Home Assistant can be followed, for a day already. The house then
@@ -725,6 +805,8 @@ class HAChangesPart(Part):
         if self.world is None or not self.activated:
             return
         now = self.clock.now()
+        if "no_push" in self._raised:
+            return  # nobody has the app at all: said already, with what to do about it
         if self.world.modes.followed:
             self._no_phone_since = None
             if await self.db.get_setting("no_phone_told"):

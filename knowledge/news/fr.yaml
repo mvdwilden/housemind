@@ -1,5 +1,17 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.6.12":
+  one: "HouseMind règle une trentaine de petits agacements : une lumière qui s'éteignait trop tôt, des rideaux qui restaient fermés, un chauffage qui baissait à cause d'une porte intérieure, et Vesta qui te comprenait mal."
+  list:
+    - "Lumière : tu es assis sans bouger dans une cuisine ouverte, ou la lampe à variateur est injoignable ? Tu ne restes plus dans le noir. Et qui va très tôt aux toilettes ne réveille plus toute la maison."
+    - "Rideaux : ceux du bureau s'ouvrent de nouveau le matin. Si tu mets un rideau à moitié avec son propre bouton, HouseMind n'y touche pas."
+    - "Chauffage : une porte ouverte entre deux pièces ne baisse plus le chauffage. Si HouseMind ne sait pas où mène une porte, il le demande une fois."
+    - "Énergie : « économisé » n'affiche un montant que s'il est assez sûr. Sinon, HouseMind dit qu'il ne le sait pas encore."
+    - "Vesta : « mets la télé en pause » concerne maintenant la télé, et « éteins le chauffage » fonctionne, après ton oui. À « Qu'est-ce qui est en panne ? », elle dit ce qui l'est vraiment."
+    - "Vesta parle avec une voix du cloud, comme celle de Home Assistant ? Les noms des personnes et les rendez-vous ne partent plus avec. HouseMind demande une fois à un administrateur s'ils peuvent partir."
+    - "Tu as remplacé une lampe ou un capteur ? Donne au nouveau la même pièce et le même nom dans Home Assistant. HouseMind demande alors une fois si c'est son remplaçant et, après ton oui, il reprend les réglages."
+    - "Le fichier de tes réglages contient maintenant aussi les niveaux, les temps d'attente et les températures. S'il est abîmé, rien ne change."
+    - "Si la connexion se coupe juste quand tu touches quelque chose, l'écran le dit après quelques secondes et se reconnecte tout seul. Avant, un tel appui disparaissait sans un mot."
 "0.6.11":
   one: "Vesta dit de nouveau simplement comment quelqu'un ou quelque chose s'appelle, au lieu de « quelqu'un »."
   list:

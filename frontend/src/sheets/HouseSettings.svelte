@@ -117,16 +117,18 @@
   // An earlier day (20.13), on Expert, at Opnieuw beginnen (E11.45).
   let confirmSnapshot = $state(false);
   // Reading a settings file back in (E13.21): first the list of what changes, then a yes.
-  type FilePreview = { ok: boolean; reason?: string; changes: { settings: string[]; house_rules: number; scenes: number; area_roles: number; house_knowledge?: number }; skipped: string[] };
+  type FilePreview = { ok: boolean; reason?: string; changes: { settings: string[]; house_rules: number | null; scenes: number | null; area_roles: number; house_knowledge?: number }; skipped: string[] };
   let fileData = $state<unknown>(null);
   let filePreview = $state<FilePreview | null>(null);
   let fileError = $state("");
+  let fileLeft = $state<string[]>([]); // what this house could not take over (R3-P2-41)
   async function post(apply: boolean): Promise<FilePreview> {
     const response = await fetch("api/settings-file", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ apply, file: fileData }) });
     return (await response.json()) as FilePreview;
   }
   async function readFile(e: Event): Promise<void> {
     fileError = "";
+    fileLeft = [];
     filePreview = null;
     const file = (e.currentTarget as HTMLInputElement).files?.[0];
     if (!file) return;
@@ -145,6 +147,7 @@
     filePreview = null;
     fileData = null;
     fileError = done.ok ? "" : t(`ui.settings.file.refused.${done.reason ?? "format"}`);
+    fileLeft = done.ok ? done.skipped : [];
     if (done.ok) send({ type: "get", what: "settings" });
   }
   let snapshotDay = $state("");
@@ -458,13 +461,14 @@
               <input type="file" accept="application/json,.json" onchange={readFile} />
             </label>
             {#if fileError}<p class="error" role="alert">{fileError}</p>{/if}
+            {#if fileLeft.length}<p role="status">{t("ui.settings.file.left", { names: fileLeft.join(", ") })}</p>{/if}
             {#if filePreview}
               <div class="confirm">
                 <p>{t("ui.settings.file.changes")}</p>
                 <ul class="plain">
                   {#if filePreview.changes.settings.length}<li>{t("ui.settings.file.settings", { count: filePreview.changes.settings.length })}</li>{/if}
-                  <li>{t("ui.settings.file.rules", { count: filePreview.changes.house_rules })}</li>
-                  <li>{t("ui.settings.file.scenes", { count: filePreview.changes.scenes })}</li>
+                  {#if filePreview.changes.house_rules !== null}<li>{t("ui.settings.file.rules", { count: filePreview.changes.house_rules })}</li>{/if}
+                  {#if filePreview.changes.scenes !== null}<li>{t("ui.settings.file.scenes", { count: filePreview.changes.scenes })}</li>{/if}
                   <li>{t("ui.settings.file.roles", { count: filePreview.changes.area_roles })}</li>
                   {#if filePreview.changes.house_knowledge}<li>{t("ui.settings.file.known", { count: filePreview.changes.house_knowledge })}</li>{/if}
                   {#if filePreview.skipped.length}<li>{t("ui.settings.file.skipped", { names: filePreview.skipped.join(", ") })}</li>{/if}

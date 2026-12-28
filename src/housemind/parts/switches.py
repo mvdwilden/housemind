@@ -122,7 +122,7 @@ class SwitchesPart(Part):
             decision = await self.gate.submit(request)
             if decision.executed:
                 self._switched_over[entity_id] = (request, now + AFTER_US)
-            await self._hm._record(decision, before)
+            await self._hm.sending.record(decision, before)
 
     def _as_the_hand(self, entity_id: str) -> None:
         """What follows is the hand of whoever pressed (E4.20)."""

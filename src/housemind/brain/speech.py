@@ -67,6 +67,9 @@ class Speech:
     # Her voice without Gemini (E10.50), for when HouseMind's own speech entity is not there.
     ordinary: Voice | None = None
     own_ready: Callable[[], bool] = field(default=lambda: False)
+    # What the engine of this device gets of a sentence: a voice from a cloud no names (E10.12).
+    # None: it cannot be said there now.
+    aloud: Callable[[str, str, Voice | None], str | None] = field(default=lambda text, _d, _v: text)
 
     def warning(self) -> dict[str, str]:
         """Where an emergency's warning is spoken: every voice satellite, and a plain speaker
@@ -124,12 +127,17 @@ class Speech:
         said_with = voice or self.voice
         if said_with is not None and said_with.own and not self.own_ready():
             said_with = self.ordinary
-        result = await self.ha.speak(device, message, self.tts, said_with)
-        if not result.ok and said_with is not None and said_with.own:
-            result = await self.ha.speak(device, message, self.tts, self.ordinary)
-        if result.ok:
+        result = await self._speak(device, message, kind, said_with)
+        if not result and said_with is not None and said_with.own:
+            result = await self._speak(device, message, kind, self.ordinary)
+        if result:
             await self.db.execute(
                 "INSERT INTO spoken(at, area_id, kind, text) VALUES(?,?,?,?)",
                 (now.isoformat(), area_id, kind, message if kind in ASKED else None),
             )
-        return result.ok
+        return result
+
+    async def _speak(self, device: str, message: str, kind: str, voice: Voice | None) -> bool:
+        """In an emergency the whole sentence, whatever the voice: which room it is comes first."""
+        said = message if kind == "emergency" else self.aloud(message, device, voice)
+        return bool(said) and (await self.ha.speak(device, said or "", self.tts, voice)).ok

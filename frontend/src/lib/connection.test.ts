@@ -96,6 +96,43 @@ describe("a tap", () => {
     expect(conn.notices).toHaveLength(0);
   });
 
+  it("on a line that is open and dead is said within a dozen seconds, and a new one is tried", () => {
+    const { conn, socket } = connected();
+    const heard: boolean[] = [];
+    conn.send({ type: "pause", minutes: 60 }, (ok) => heard.push(ok));
+    vi.advanceTimersByTime(9_000);
+    expect(conn.notices).toHaveLength(0);
+    vi.advanceTimersByTime(2_000);
+    expect(heard).toEqual([false]);
+    expect(words(conn)).toEqual(["problem: Not sure."]);
+    expect(conn.online).toBe(false);
+    vi.advanceTimersByTime(1_000);
+    const back = Socket.all[Socket.all.length - 1];
+    expect(back).not.toBe(socket);
+    socket.say({ type: "done", n: 1, ok: true }); // the old line says nothing any more
+    back.open();
+    expect(conn.online).toBe(true);
+    expect(heard).toEqual([false]);
+  });
+
+  it("that HouseMind read and is still at work on is waited for, with the ones after it", () => {
+    const { conn, socket } = connected();
+    const heard: string[] = [];
+    conn.send({ type: "talk", text: "why" }, (ok) => heard.push(`one ${ok}`));
+    socket.say({ type: "got", n: socket.sent[socket.sent.length - 1].n });
+    conn.send({ type: "pause", minutes: 60 }, (ok) => heard.push(`two ${ok}`));
+    vi.advanceTimersByTime(40_000);
+    expect(heard).toEqual([]);
+    expect(conn.online).toBe(true);
+    const [one, two] = socket.sent.slice(-2).map((m) => m.n);
+    socket.say({ type: "done", n: one, ok: true });
+    socket.say({ type: "got", n: two });
+    socket.say({ type: "done", n: two, ok: true });
+    vi.advanceTimersByTime(30_000);
+    expect(heard).toEqual(["one true", "two true"]);
+    expect(conn.notices).toHaveLength(0);
+  });
+
   it("that HouseMind did not keep is a message of its own kind, above the windows", () => {
     const { conn, socket } = connected();
     socket.say({ type: "saved", text: "Not kept.", brief: false, problem: true });

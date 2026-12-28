@@ -60,6 +60,7 @@ SITTING_ROLES = frozenset({"living", "dining", "office"})
 # A television or music that plays is someone (E3.46) – not one that is on day and night.
 TV_ON = frozenset({"on", "playing", "paused", "buffering"})
 TV_AT_MOST, MUSIC_AT_MOST = timedelta(hours=6), timedelta(hours=3)
+WATCHES_LATE = timedelta(hours=2)  # the end of a film, after the usual bedtime
 # What a hand does that is no sign of getting up: putting out, closing.
 GOING_OFF = frozenset({"off", "closed", "closing", "idle", "standby", "paused"})
 # Nobody has a phone at home where people without one live (E3.31): what only a sensor sees in a
@@ -224,6 +225,9 @@ class World:
     # When anyone was last seen, and when surely a person, before HouseMind started again.
     _seen_before: tuple[datetime | None, datetime | None] = (None, None)
     _silent_since: datetime | None = None  # since when no phone says where it is
+    # When the last lamp where people sit went out, and whether a hand did it (E3.46).
+    _lamps_out_at: datetime | None = None
+    _lamps_out_hand: bool = False
     _seen_mode: HouseMode | None = None
     # Who still sleeps in each bedroom (E6.2): its bed words come from every language file.
     sleep_watch: SleepWatch = field(default_factory=SleepWatch)
@@ -253,6 +257,11 @@ class World:
     def load_states(self, states: dict[str, State]) -> None:
         self.states = dict(states)
 
+    @property
+    def stirred_at(self) -> datetime | None:
+        """When someone was last up and about outside the bedrooms."""
+        return self._living_activity
+
     def prime(self, now: datetime) -> None:
         """Who is where from what the sensors see now – after the states and the zones are
         read, at the start and after the house was read again."""
@@ -266,6 +275,7 @@ class World:
         self.occupancy.update(change, now)
         if change.entity_id in self.doors and _really_changed(change):
             self._door_at = now
+        self._evening_lamp(change, now)
         area = self.occupancy.area_for(change.entity_id)  # a zone: its own room
         if (
             area is not None
@@ -480,16 +490,25 @@ class World:
     def who_left(self) -> dict[str, datetime]:
         """What says who may still be in, where Home Assistant cannot follow everyone (E3.36): the
         last outside door, the last phone that left, and the last sure sign of a person. Kept
-        over a restart, or an update would switch the lamps on for the cat (B-592)."""
-        if not self.modes.maybe_someone:
-            return {}
-        seen, person = self._last_seen()
-        found = {"door": self._door_at, "phones": self._phones_left, "seen": seen, "sure": person}
-        return {key: at for key, at in found.items() if at is not None}
+        over a restart, or an update would switch the lamps on for the cat (B-592). With it, when
+        someone put the last lamp of the evening out: they went to bed (E3.46)."""
+        out = self._lamps_out_at if self._lamps_out_hand else None
+        found = {"lamps_out": out} if out is not None else {}
+        if self.modes.maybe_someone:
+            seen, person = self._last_seen()
+            signs = (self._door_at, self._phones_left, seen, person)
+            found |= {
+                key: at
+                for key, at in zip(("door", "phones", "seen", "sure"), signs, strict=True)
+                if at is not None
+            }
+        return found
 
     def restore_who_left(self, kept: dict[str, datetime]) -> None:
         self._door_at, self._phones_left = kept.get("door"), kept.get("phones")
         self._seen_before = (kept.get("seen"), kept.get("sure"))
+        self._lamps_out_at = kept.get("lamps_out")
+        self._lamps_out_hand = self._lamps_out_at is not None
 
     def _sitting_rooms(self) -> list[str]:
         """The rooms where people sit in the evening; in a house without a room called so,
@@ -544,6 +563,21 @@ class World:
             return None
         return state.state == "on"
 
+    def _still_evening(self, now: datetime) -> bool:
+        """From 21:00 until two hours after the usual bedtime – or 23:00 while that is not
+        learned: a television that has been on since the afternoon is still someone who watches
+        it (E3.46)."""
+        local = now.astimezone(self.tz)
+        if not night_by_clock(local):
+            return False
+        day = local.date()
+        today, tomorrow = self._day_type(day), self._day_type(day + timedelta(days=1))
+        bed = self.bed_at(local, today, tomorrow) if self.bed_at else None
+        if bed is None:
+            on = day if local.hour >= 12 else day - timedelta(days=1)
+            bed = datetime.combine(on, PET_BED_CLOCK, tzinfo=local.tzinfo)
+        return local < bed + WATCHES_LATE
+
     def _playing(self, now: datetime) -> bool:
         """A television or music on in a living room without a sensor that sees who sits there:
         someone is up (E3.46) – unless it has been on for so long that it always is."""
@@ -555,8 +589,10 @@ class World:
             tv = entity.device_class == "tv"
             if state.state not in (TV_ON if tv else ("playing",)):
                 continue
-            if now - state.last_changed >= (TV_AT_MOST if tv else MUSIC_AT_MOST):
-                continue
+            on_for = now - state.last_changed
+            if on_for >= (TV_AT_MOST if tv else MUSIC_AT_MOST):
+                if not tv or on_for >= ALWAYS_ON or not self._still_evening(now):
+                    continue
             area = self.model.area_of(entity_id)
             if area is None or not self.occupancy.watched(area.id):
                 return True
@@ -576,13 +612,26 @@ class World:
         lit = {self.model.area_of(e) for e in lamps if self._lamp_burns(e)}
         return all(self.occupancy.watched(a.id) for a in lit if a is not None)
 
+    def _evening_lamp(self, change: StateChange, now: datetime) -> None:
+        """A lamp where people sit really goes on or out – not one that comes back online after
+        Home Assistant started again – and whose hand it was (E3.46)."""
+        if change.entity_id.partition(".")[0] not in ("light", "switch"):
+            return
+        if not _really_changed(change) or change.entity_id not in self._evening_things("lamps"):
+            return
+        burns = self._lamp_burns(change.entity_id)
+        if burns is None:
+            return
+        self._lamps_out_at = None if burns else now
+        self._lamps_out_hand = not burns and change.source in (Source.PERSON, Source.PHYSICAL)
+
     def _lamps_out(self) -> datetime | None:
         """Since when every lamp where people sit is out; None while one is on, or without."""
-        burning = {e: self._lamp_burns(e) for e in self._evening_things("lamps")}
-        lamps = [e for e, on in burning.items() if on is not None]
-        if not lamps or any(burning[e] for e in lamps):
+        if self._lamps_out_at is None:
             return None
-        return max(self.states[e].last_changed for e in lamps)
+        if any(self._lamp_burns(e) for e in self._evening_things("lamps")):
+            return None
+        return self._lamps_out_at
 
     def people_shown(self, now: datetime) -> tuple[int, bool]:
         """How many people are home, as the screen says it (30-11-2026): the residents Home
@@ -1005,6 +1054,16 @@ class World:
                 sees_still=self._sees_still(),
                 playing=self._playing(now),
                 lamps_out_at=out.astimezone(self.tz) if out else None,
+                lamps_out_by_hand=self._lamps_out_hand,
+                bedroom_activity=max(
+                    (
+                        o.last_activity.astimezone(self.tz)
+                        for a, o in occupancy.items()
+                        if o.last_activity is not None and self.area_roles.get(a) in SLEEPING_ROLES
+                    ),
+                    default=None,
+                ),
+                lamps_on=any(self._lamp_burns(e) for e in self._evening_things("lamps")),
                 bed_at=self.bed_at(local, today, tomorrow) if self.bed_at else None,
                 up_at=datetime.combine(day, up, tzinfo=local.tzinfo) if up else None,
             )

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import re
 from collections.abc import Iterable
 from itertools import combinations
 from typing import TYPE_CHECKING, Any
@@ -36,6 +37,9 @@ TROUBLES = ("key", "free")
 TALK_TOPIC, TALK_SETTING = "voice_talk", "gemini_talk_asked"
 # And the one about first names, after that one: never two at a time.
 NAMES_TOPIC, NAMES_SETTING = "voice_names", "gemini_names_asked"
+# The same for a voice from another cloud (E10.12): per engine yes or no.
+CLOUD_TOPIC, CLOUD_SETTING = "voice_cloud", "cloud_names"
+UNKNOWN = "tts.?"  # some voice of Home Assistant, nobody knows which
 
 
 # -- which voice -----------------------------------------------------------------------------
@@ -148,19 +152,153 @@ async def _reserve(hm: HouseMind, language: str) -> list[dict[str, Any]]:
         for e in await hm.ha.tts_engines(language)
         if not is_own(hm, e) and (ordinary is None or e != ordinary.engine)
     ]
-    places = hm.speech_engines
-
-    def far(name: str) -> bool:
-        entity = hm.model.entities.get(name)
-        said = f"{name} {entity.platform if entity is not None else ''}"
-        return setting_up.engine_place(said, places) != "local"
-
-    for name in sorted(others, key=lambda e: (far(e), e))[:2]:
+    for name in sorted(others, key=lambda e: (far(hm, e), e))[:2]:
         if (other := await hm.voice_of(name, language)) is not None:
             found.append(other)
     return [
-        {"engine": v.engine, "language": v.language, "voice": v.voice} for v in found if v.engine
+        # "far": what it says leaves the house, so it asks for the sentence without names.
+        {
+            "engine": v.engine,
+            "language": v.language,
+            "voice": v.voice,
+            "far": far(hm, v.engine),
+        }
+        for v in found
+        if v.engine
     ]
+
+
+# -- a voice from another cloud (E10.12, E15.2) ------------------------------------------------
+
+
+def far(hm: HouseMind, name: str) -> bool:
+    """Does what this engine says leave the house – or is that not known?"""
+    entity = hm.model.entities.get(name)
+    said = f"{name} {entity.platform if entity is not None else ''}"
+    return setting_up.engine_place(said, hm.speech_engines) != "local"
+
+
+def _abroad(hm: HouseMind, engines: Iterable[str | None]) -> set[str]:
+    """Those that speak in a cloud. HouseMind's own engine is not among them: what goes to
+    Google is looked after where it leaves (E10.51)."""
+    return {e for e in engines if e and not is_own(hm, e) and far(hm, e)}
+
+
+def _engines_of(hm: HouseMind, device: str, chosen: Voice | None) -> list[str | None]:
+    """What a device speaks with: the voice chosen for it. A voice satellite has the one of its
+    own Assist pipeline; which that is, a choice on the same device tells – else any of them."""
+    if not device.startswith("assist_satellite.") or (chosen is not None and chosen.own):
+        return [chosen.engine if chosen is not None else hm.speech.tts]
+    spoken: dict[str, str] = (hm.speech_out or {}).get("pipelines") or {}
+    preferred = str((hm.speech_out or {}).get("preferred") or "")
+    entity = hm.model.entities.get(device)
+    states = hm.world.states if hm.world is not None else {}
+    for other in hm.model.entities.values() if entity is not None and entity.device_id else ():
+        if other.domain == "select" and entity and other.device_id == entity.device_id:
+            state = states.get(other.entity_id)
+            if state is not None and state.state in spoken:
+                return [spoken[state.state]]
+            if state is not None and state.state == "preferred" and preferred:
+                return [preferred]
+    return [*spoken.values(), chosen.engine if chosen is not None else None]
+
+
+def for_device(hm: HouseMind, text: str, device: str, chosen: Voice | None) -> str | None:
+    language = chosen.language if chosen is not None else None
+    return aloud(hm, text, language, _engines_of(hm, device, chosen))
+
+
+def for_assist(hm: HouseMind, text: str, language: str) -> str:
+    """An answer Home Assistant reads out itself: with the voice of the pipeline it came by. When
+    HouseMind does not know that one – just after a start –, it counts as a voice from a cloud."""
+    known = hm.speech_out or {}
+    if known.get("silent"):
+        return text
+    spoken = known.get("answers") or known.get("pipelines") or {}
+    said = aloud(hm, text, language, [*spoken.values()] or [UNKNOWN])
+    if not spoken:
+        hm._speech_checked = None  # asked again at the next round
+    lang = hm.languages.resolve(language)
+    return said if said is not None else hm.languages.text(lang, "say.one_moment")
+
+
+def aloud(
+    hm: HouseMind, text: str, language: str | None, engines: Iterable[str | None]
+) -> str | None:
+    """What these engines get of a sentence. In the house, all of it. In a cloud, without names
+    of people and without what is in the calendar, until an administrator says yes to that voice:
+    then first names and appointments go along, a surname never. A warning in an emergency is
+    said whole. None while it is not known yet who lives here."""
+    abroad = _abroad(hm, engines)
+    if not abroad or hm.gemini.is_urgent(text):
+        return text
+    lang = hm.languages.resolve(language or hm._language())
+    yes = all(hm.cloud_voices.get(e) is True for e in abroad)
+    if not yes and hm._briefing_data is not None:
+        titles = {str(e.get("summary") or "").strip() for e in hm._briefing_data[2]} - {""}
+        for title in sorted(titles, key=len, reverse=True):
+            whole = rf"(?<!\w){re.escape(title)}(?!\w)"  # "Werk" is not in "Werkkamer"
+            text = re.sub(whole, lambda _: hm.languages.text(lang, "say.appointment"), text)
+    try:
+        return hm.gemini.plain(text, lang, first=yes)
+    except VoiceUnavailable:
+        return None
+
+
+def cloud_engine(hm: HouseMind) -> str | None:
+    """The voice from a cloud she speaks with now, when that is not Google's."""
+    if hm.gemini.on:
+        return None
+    return next(iter(speaking_abroad(hm)), None)
+
+
+def speaking_abroad(hm: HouseMind) -> list[str]:
+    """Every voice from a cloud that says her words now: her own first, then that of her Assist
+    pipelines, and of the preferred one when a voice satellite follows it."""
+    known = hm.speech_out or {}
+    voice = hm.speech.voice
+    mine = [voice.engine] if voice is not None else []
+    satellites = any(d.startswith("assist_satellite.") for d in hm.speech.devices.values())
+    others = [
+        *(known.get("answers") or {}).values(),
+        *([known.get("preferred")] if satellites else []),
+    ]
+    every = [e for e in dict.fromkeys([*mine, *sorted(e for e in others if e)]) if _abroad(hm, [e])]
+    # One that was not asked about yet comes first.
+    return sorted(every, key=lambda e: e in hm.cloud_voices)
+
+
+async def answer_cloud(hm: HouseMind, yes: bool, engine: str | None = None) -> None:
+    """The administrator's yes or no: may first names and appointments go to this voice."""
+    engine = engine or cloud_engine(hm)
+    if engine is not None:
+        hm.cloud_voices = {**hm.cloud_voices, engine: yes}
+        await hm.db.set_setting(CLOUD_SETTING, hm.cloud_voices)
+    await hm._resolve(CLOUD_TOPIC)
+
+
+async def _ask_cloud(hm: HouseMind, snapshot: WorldState) -> None:
+    """She leaves out names and appointments, for her voice comes from a cloud: may they go
+    along? Asked once for each voice, in a house where it makes a difference."""
+    engine = cloud_engine(hm)
+    known = engine is None or engine in hm.cloud_voices
+    if known or not (hm.ai.labels.people or hm._calendars()):
+        if CLOUD_TOPIC in hm._raised:
+            await hm._resolve(CLOUD_TOPIC)
+        return
+    if CLOUD_TOPIC in hm._raised:
+        return
+    state = hm.world.states.get(engine or "") if hm.world is not None else None
+    name = str((state.attributes.get("friendly_name") if state else None) or engine)
+    await hm._raise(
+        Kind.IMPORTANT,
+        CLOUD_TOPIC,
+        "notify.voice_cloud",
+        {"engine": name},
+        snapshot,
+        concerns="admins",
+        actions=(("yes", "notify.answer.yes"), ("no", "notify.answer.no")),
+    )
 
 
 # -- on and off -------------------------------------------------------------------------------
@@ -253,6 +391,7 @@ async def look(hm: HouseMind) -> None:
 async def notices(hm: HouseMind, snapshot: WorldState) -> None:
     """To the administrators: the month's amount is nearly or quite used up (E12.22), or
     Google refuses the key. Told once; gone when it is solved."""
+    await _ask_cloud(hm, snapshot)
     trouble = hm.gemini.trouble if hm.gemini.on else None
     for reason in TROUBLES:
         topic = f"voice_{reason}"
@@ -444,3 +583,5 @@ async def load(hm: HouseMind) -> None:
     await hm.gemini.load()
     own = await hm.db.get_setting(ENGINE_SETTING)
     hm.own_engine = own if isinstance(own, str) else None
+    kept = await hm.db.get_setting(CLOUD_SETTING)
+    hm.cloud_voices = kept if isinstance(kept, dict) else {}

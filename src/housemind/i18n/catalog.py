@@ -41,6 +41,32 @@ class _SafeDict(dict[str, Any]):
 _FORMATTER = string.Formatter()
 
 
+# What a language is made of, and where (E11.10): the texts of the screens, what Vesta says, the
+# names of things with their articles, the manual and "Wat is nieuw".
+PARTS = {
+    "languages": "yaml",
+    "vesta": "yaml",
+    "names": "yaml",
+    "manual": "html",
+    "news": "yaml",
+}
+
+
+def incomplete(folders: Iterable[Path]) -> dict[str, list[str]]:
+    """Per language that has texts for the screens: which of the other parts it lacks. Those come in
+    English, so a house would hear two languages at once – that is said, not hidden."""
+    there: dict[str, set[str]] = {part: set() for part in PARTS}
+    for folder in folders:
+        for part, suffix in PARTS.items():
+            if (folder / part).is_dir():
+                there[part] |= {p.stem for p in (folder / part).glob(f"*.{suffix}")}
+    found = {
+        code: [part for part in PARTS if code not in there[part]]
+        for code in sorted(there["languages"])
+    }
+    return {code: parts for code, parts in found.items() if parts}
+
+
 @dataclass(slots=True)
 class Languages:
     languages: dict[str, dict[str, str]] = field(default_factory=dict)
@@ -50,6 +76,8 @@ class Languages:
     daily: dict[str, tuple[str, ...]] = field(default_factory=dict)
     # What a room is, in the languages HouseMind does not speak itself: role → words (E3.23).
     rooms: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    # What a sensor that sees people is called there: "motion" or "occupancy" → words (E3.2).
+    senses: dict[str, tuple[str, ...]] = field(default_factory=dict)
     unit: str = CELSIUS  # the unit of temperature Home Assistant is set to (E1.11)
     weekend: frozenset[int] = frozenset({5, 6})  # the free days of the country, Monday 0
 
@@ -76,6 +104,11 @@ class Languages:
         that many after the sign; else as short as it is ("2.5", "3")."""
         text = f"{value:.{digits}f}" if digits is not None else f"{value:g}"
         return text.replace(".", self.text(language, "format.decimal"))
+
+    def whole(self, language: str | None, value: float) -> str:
+        """A large whole number as this language writes it: "1.600", "1,600" or "1 600", with
+        what its file puts between the thousands."""
+        return f"{round(value):,}".replace(",", self.text(language, "format.thousands"))
 
     def degrees(self, language: str | None, celsius: float, digits: int | None = None) -> str:
         """A temperature as this house and this language write it: "20,5 °C" or "69 °F" – a
@@ -205,10 +238,12 @@ def load_languages(directories: Path | Iterable[Path]) -> Languages:
                 for key in PROTECTIVE_WORDS & set(flat) & set(known):
                     flat[key] = ", ".join(dict.fromkeys([*_words(known[key]), *_words(flat[key])]))
             result.add(path.stem, flat)
-        rooms = directory.parent / "rooms.yaml"
-        if rooms.is_file():
-            for role, said in read_yaml(rooms).items():
+        for name, into in (("rooms.yaml", result.rooms), ("senses.yaml", result.senses)):
+            listed = directory.parent / name
+            if not listed.is_file():
+                continue
+            for what, said in read_yaml(listed).items():
                 found = [w.lower() for raw in said.values() for w in _words(str(raw))]
-                before = result.rooms.get(str(role), ())
-                result.rooms[str(role)] = tuple(dict.fromkeys([*before, *found]))
+                before = into.get(str(what), ())
+                into[str(what)] = tuple(dict.fromkeys([*before, *found]))
     return result

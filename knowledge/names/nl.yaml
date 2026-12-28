@@ -1,6 +1,13 @@
 # Gewone namen voor apparaten (E10.7, B-93): hoe Vesta een apparaat noemt, zoals een mens.
 # Geen namen uit één huis: alleen gewone woorden. Een nieuwe taal is een nieuw bestand.
-grammar: nl
+grammar:
+  articles:  # per gender, and for more than one
+    nom: {m: de, f: de, n: het, pl: de}
+  guess: m  # a word it does not know
+  within: in  # "in de keuken"
+  compounds: true  # words are written together: "bureaulamp" is a lamp
+  small: [etje, tje, pje, je]  # "nachtlampje"
+  small_gender: n
 and: "en"
 one_of: "een van {np}"
 # Telwoorden en woorden die nooit een onderscheid zijn.
@@ -186,5 +193,7 @@ states:
   open: ["open"]
   closed: ["dicht"]
   stopped: ["gestopt"]
+  paused: ["gepauzeerd"]
+  playing: ["aan het spelen"]
   locked: ["op slot"]
   unlocked: ["niet op slot"]

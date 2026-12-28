@@ -25,7 +25,10 @@ if TYPE_CHECKING:
     from housemind.i18n.catalog import Languages
 
 # What a command can be, in the order a sentence is read: longer phrases first within a list.
-ACTIONS = ("on", "off", "open", "close", "stop", "warmer", "colder", "brighter", "dimmer")
+ACTIONS = (
+    *("on", "off", "open", "close", "stop", "warmer", "colder", "brighter", "dimmer"),
+    *("pause", "play"),
+)
 _NUMBER = re.compile(
     r"(?<![\w.,])(\d{1,3}(?:[.,]\d)?)\s*"
     r"(%|°c|°f|°|graden|graad|procent|degrees?|grad|degrés?|per ?cent|pour ?cent|prozent)?(?!\w)"
@@ -33,6 +36,7 @@ _NUMBER = re.compile(
 # A time of the day, in any language: "19:30", "7 pm", "7h", "19h30".
 _CLOCK = re.compile(r"(?<![\w.,])\d{1,2}(?::\d{2}|\s?h(?:\d{2})?|\s?[ap]\.?m\.?)(?!\w)")
 _WORDS = re.compile(r"[^\W\d_][\w'’-]*")
+_ELIDED = re.compile(r"(?<![\w'’])([ld]['’])(?=\w)")  # French: the article written on to its word
 _PARTS = re.compile(r"[,;.!?:]+(?!\d)")
 # "Hoi Vesta, …": up to her own name it says who is meant, not what.
 _CALLED = re.compile(r"^(?:[\w'’]+\s+){0,2}(?:vesta|housemind)\s+")
@@ -48,7 +52,7 @@ _OF_A_COMMAND = (
 @dataclass(slots=True)
 class Intent:
     kind: str = "unclear"  # ask, do, tell, why, why_not, self, unclear
-    action: str | None = None  # on, off, open, close, stop, warmer, colder, brighter, dimmer, set
+    action: str | None = None  # one of ACTIONS, or set
     value: float | None = None
     unit: str | None = None  # "%", "°"
     areas: list[str] = field(default_factory=list)
@@ -517,6 +521,10 @@ class Understanding:
                     return word
         return None
 
+    def has(self, text: str, lang: str, words: str) -> bool:
+        """One of these words is in it, as a whole word."""
+        return _first(normalise(text), self.words(lang, words)) is not None
+
     def asks(self, text: str, lang: str) -> bool:
         """A question: "wanneer gaan we op vakantie", "komt er oppas?" – not a polite command."""
         t = _CALLED.sub("", normalise(text))
@@ -641,6 +649,7 @@ class Understanding:
             return False  # "tijd voor pauze"
         if _first(_without(t, [phrase]), self.words(lang, "orb.words.tells")):
             return False  # "ik heb pauze"
+        t = _ELIDED.sub(r"\1 ", t)  # "mets l'éclairage en pause"
         t = _without(t, [phrase, *more, *self.words(lang, "orb.words.hold")])
         t = _without(
             t, [*self.words(lang, "orb.words.begin"), *self.words(lang, "orb.words.start")]

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncGenerator
 from typing import Any
 from urllib.parse import quote
@@ -11,6 +12,10 @@ import aiohttp
 
 class HouseMindError(Exception):
     """The App could not be reached or refused."""
+
+
+class HouseMindSlow(HouseMindError):
+    """The App is there, and did not answer in time."""
 
 
 class HouseMindClient:
@@ -62,6 +67,17 @@ class HouseMindClient:
                     yield part
         except (aiohttp.ClientError, TimeoutError) as err:
             raise HouseMindError(str(err)) from err
+
+    async def for_engine(self, text: str, language: str, engine: str) -> str:
+        """What a voice from a cloud may have of this sentence: names stay in the house."""
+        try:
+            async with asyncio.timeout(3):
+                result = await self._request(
+                    "POST", "speak", {"text": text, "language": language, "engine": engine}
+                )
+        except TimeoutError as err:
+            raise HouseMindSlow("HouseMind did not answer in time") from err
+        return str(result.get("text") or "") if isinstance(result, dict) else ""
 
     async def converse(
         self,

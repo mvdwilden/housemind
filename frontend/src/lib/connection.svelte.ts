@@ -2,7 +2,7 @@
 
 import { text } from "./i18n";
 import { addNotice, type Notice } from "./notices";
-import { fromPerson, Outbox, type Answered } from "./outbox";
+import { fromPerson, HEARD_MS, Outbox, type Answered } from "./outbox";
 import { afterListening, canListen, listen, type Listening } from "./listen";
 import { timing, type Timing } from "./timing";
 import { detectBrowser, micPermission, micProblem, type MicProblem } from "./michelp";
@@ -150,17 +150,35 @@ export class Connection {
     };
     ws.onclose = () => {
       clearTimeout(giveUp);
-      if (this.ws !== ws) return; // an older try, already followed by a new one
-      this.online = this.opening = false;
-      this.endTalk(false);
-      this.stopWaiting(); // no answer comes any more: Vesta does not think on
-      if (this.vesta.phase === "thinking" || this.vesta.phase === "hearing") this.vesta = { ...this.vesta, phase: "idle" };
-      if (this.outbox.lost(Date.now())) this.problem("ui.not_sure");
-      this.retryTimer = setTimeout(() => this.connect(), this.retry);
-      // Each try waits twice as long: on the screen at most ten seconds, in the background
-      // at most half a minute (E16.7).
-      this.retry = Math.min(this.retry * 2, document.hidden ? 30000 : 10000);
+      if (this.ws === ws) this.fell(); // else an older try, already followed by a new one
     };
+  }
+
+  /** The connection is gone: what was on its way is said, and a new one is tried. */
+  private fell(): void {
+    this.online = this.opening = false;
+    this.endTalk(false);
+    this.stopWaiting(); // no answer comes any more: Vesta does not think on
+    if (this.vesta.phase === "thinking" || this.vesta.phase === "hearing") this.vesta = { ...this.vesta, phase: "idle" };
+    if (this.outbox.lost(Date.now())) this.problem("ui.not_sure");
+    this.retryTimer = setTimeout(() => this.connect(), this.retry);
+    // Each try waits twice as long: on the screen at most ten seconds, in the background
+    // at most half a minute (E16.7).
+    this.retry = Math.min(this.retry * 2, document.hidden ? 30000 : 10000);
+  }
+
+  /** A choice was sent and nobody read it: the line is open and dead. It is let go – closing it
+   * would wait for an answer as well – said, and a new one is tried at once (E11.25). */
+  private stillThere(ws: WebSocket): void {
+    if (this.ws !== ws || !this.outbox.unread()) return;
+    if (!this.outbox.stuck(Date.now())) {
+      setTimeout(() => this.stillThere(ws), HEARD_MS); // it is still at work on something else
+      return;
+    }
+    ws.onopen = ws.onmessage = ws.onclose = null;
+    ws.close();
+    this.ws = null;
+    this.fell();
   }
 
   /** Back on the screen, or the network is back: try at once, not after a wait that may have
@@ -335,6 +353,9 @@ export class Connection {
         else this.notify({ kind: message.problem === true ? "problem" : "saved", text: message.text as string, ms: this.timing.savedMs });
         if (message.lost === true) this.outbox.lost(Date.now()); // more than it reads: said already
         break;
+      case "got":
+        this.outbox.got(message.n as number);
+        break;
       case "done":
         this.outbox.done(message.n as number, message.ok === true, message.left as number[] | undefined);
         break;
@@ -379,7 +400,9 @@ export class Connection {
     const free = message.type === "orb_tap" && this.free && talkContext() !== null; // inside the tap
     if (message.type === "orb_tap") this.opening = free;
     if (free) hushVoice(); // what she was still saying: a new conversation begins
-    this.ws.send(JSON.stringify({ ...message, ...(free ? { live: true } : {}), n: this.outbox.add(Date.now(), person, answered) }));
+    const ws = this.ws;
+    ws.send(JSON.stringify({ ...message, ...(free ? { live: true } : {}), n: this.outbox.add(Date.now(), person, answered) }));
+    if (person) setTimeout(() => this.stillThere(ws), HEARD_MS + 100);
     if (message.type === "orb_tap") {
       this.endTalk(false); // a tap is a new conversation; HouseMind ends the former one itself
       // A tap opens the Vesta window: a new conversation (E10.16).

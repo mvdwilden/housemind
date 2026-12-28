@@ -119,6 +119,10 @@ class Knowing:
     def _say(self, lang: str, topic: str, user_id: str | None, **facts: Any) -> str:
         return self.hm.vesta_fact(lang, topic, user_id, **{k: str(v) for k, v in facts.items()})
 
+    def asks_what_is_broken(self, text: str, lang: str) -> bool:
+        """ "Wat is er stuk?", "Werkt alles nog?": about what Check-up found (E14.2)."""
+        return self._has(normalise(text), self._words(lang, "talk.know.tidy")) is not None
+
     # -- the answer ------------------------------------------------------------------------
 
     async def answer(
@@ -380,7 +384,7 @@ class Knowing:
                     if best is None or score > best[0]:
                         best = (score, area.id)
             words = set(re.findall(r"[\w'’-]+", self.hm.names.room(area.id, lang).lower()))
-            words -= {"van", "of", "von", "de"}
+            words -= self.hm.names.between_names()
             if words and words <= tokens:
                 score = 10 + len(words)
                 if best is None or score > best[0]:
@@ -442,6 +446,9 @@ class Knowing:
 
     def _degrees(self, value: float, lang: str) -> str:
         return self.hm.languages.degrees(lang, value, 1)
+
+    async def how_warm(self, area: str | None, lang: str, user_id: str | None) -> str:
+        return await self._warm(area, lang, user_id)
 
     async def _warm(self, area: str | None, lang: str, user_id: str | None) -> str:
         assert self.hm.world is not None

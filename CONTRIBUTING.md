@@ -20,13 +20,17 @@ What helps a lot, and is very welcome:
 Code changes: run `uv run pytest`, `uv run ruff check .`, `uv run mypy` and, in `frontend/`,
 `npm run check && npm test`. Everything must be green.
 
-Comments say why, in the present tense, with the requirement number when there is one (E-…,
+Comments say why, in the present tense, with the requirement number when there is one (E5.3,
 B-…). How something was found or what it used to do belongs in the commit message and the
 changelog, not in the code. A test's docstring says what it checks.
 
-A language is one file, `knowledge/languages/<code>.yaml`, with every `{placeholder}` kept, in
-plain, simple language (B1), the user's informal "you", and no brand names;
-`uv run python -m housemind.knowledge.validate` lists missing texts. Device kinds live in
+A language is five files with its code as their name, and no code: the texts of the screens in
+`knowledge/languages/`, what Vesta says in `knowledge/vesta/`, the names of things with their
+articles in `knowledge/names/` (its `grammar` says how a noun gets its article), the manual in
+`knowledge/manual/` and "What's new" in `knowledge/news/`. Keep every `{placeholder}`, write plain,
+simple language (B1) with the user's informal "you", and no brand names. What is missing comes in
+English, and HouseMind says so; `uv run python -m housemind.knowledge.validate` lists it. The few
+sentences of the integration are in `integration/custom_components/housemind/translations/`. Device kinds live in
 `knowledge/catalog/*.yaml`, in Home Assistant's own terms; a kind may only ever be stricter than
 the general one for its domain, and hard limits are in code.
 

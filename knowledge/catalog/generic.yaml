@@ -93,6 +93,9 @@ kinds:
       - action: media_player.media_pause
         max_step: propose
         emergency: true
+      # On again after a pause: only what a person asks Vesta (E10.44).
+      - action: media_player.media_play
+        max_step: propose
 
   - key: vacuum.generic
     match: {domain: vacuum}

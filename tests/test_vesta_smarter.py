@@ -155,7 +155,7 @@ async def test_vesta_looks_it_up_and_only_labels_leave_the_house(tmp_path: Path)
         area_id="bathroom",
         created_at=clock.now(),
     )
-    await hm._record(await hm.gate.submit(request))
+    await hm.sending.record(await hm.gate.submit(request))
     room = hm.ai.labels.area("bathroom")
     fake = LookingAI(
         [

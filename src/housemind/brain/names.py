@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
@@ -59,34 +59,80 @@ _POSTCODES = (
     re.compile(r"\b[A-Za-z]{1,2}\d[A-Za-z\d]?\s?\d[A-Za-z]{2}\b"),  # SW1A 1AA
 )
 _TOKEN = re.compile(r"[^\s_/,:;()\[\]|+&]+")
-_DE_ARTICLES = {
-    "nom": {"m": "der", "f": "die", "n": "das", "pl": "die"},
-    "acc": {"m": "den", "f": "die", "n": "das", "pl": "die"},
-    "dat": {"m": "dem", "f": "der", "n": "dem", "pl": "den"},
-}
-_TIDY = {
-    "de": (
-        (r"\b([Ii])n dem\b", r"\1m"),
-        (r"\b([Aa])n dem\b", r"\1m"),
-        (r"\b([Bb])ei dem\b", r"\1eim"),
-        (r"\b([Vv])on dem\b", r"\1om"),
-        (r"\b([Zz])u dem\b", r"\1um"),
-        (r"\b([Zz])u der\b", r"\1ur"),
-    ),
-    "fr": (
-        (r"\b([Dd])e le\b", lambda m: "Du" if m.group(1) == "D" else "du"),
-        (r"\b([Dd])e les\b", lambda m: "Des" if m.group(1) == "D" else "des"),
-        (r"\b([Àà]) le\b", lambda m: "Au" if m.group(1) == "À" else "au"),
-        (r"\b([Àà]) les\b", lambda m: "Aux" if m.group(1) == "À" else "aux"),
-    ),
-}
+# What two small words become together in a language ("in dem" → "im"): from its own file, once
+# the lexicons are read.
+_TOGETHER: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {}
 
 
 def tidy(language: str, text: str) -> str:
-    """Contractions a language makes: "in dem" → "im", "de le" → "du"."""
-    for pattern, replacement in _TIDY.get(language.split("-")[0], ()):
-        text = re.sub(pattern, replacement, text)  # type: ignore[call-overload]
+    """Contractions a language makes: "in dem" → "im", "de le" → "du"; "De le" → "Du"."""
+    for pattern, short in _TOGETHER.get(language.split("-")[0], ()):
+
+        def shorter(found: re.Match[str], short: str = short) -> str:
+            return short[:1].upper() + short[1:] if found.group()[:1].isupper() else short
+
+        text = pattern.sub(shorter, text)
     return text
+
+
+def _together(raw: object) -> tuple[tuple[re.Pattern[str], str], ...]:
+    pairs = raw.items() if isinstance(raw, dict) else ()
+    out = []
+    for long, short in pairs:
+        first, rest = str(long)[:1], re.escape(str(long)[1:])
+        out.append((re.compile(rf"\b[{first.upper()}{first}]{rest}\b"), str(short)))
+    return tuple(out)
+
+
+@dataclass(frozen=True, slots=True)
+class Grammar:
+    """How a language makes a noun with its article and its place, from ``grammar`` in its own
+    file (``knowledge/names``): a new language needs no code."""
+
+    code: str = ""
+    articles: dict[str, dict[str, str]] = field(default_factory=dict)  # case → gender → article
+    vowels: str = ""
+    before_vowel: str = ""  # "l'"
+    guess: str = "m"  # the gender of a word it does not know
+    within: str = ""  # "in", "dans"
+    compounds: bool = False  # "bureaulamp" is a lamp
+    capitals: bool = False  # German keeps the capital of a noun
+    small: tuple[str, ...] = ()  # "lampje"
+    small_gender: str = "n"
+    thing_first: bool = False  # "lampe de bureau"
+    told_before: bool = False  # "desk lamp"
+    links: tuple[str, ...] = ()  # "de" in "détecteur de fumée"
+
+    @classmethod
+    def from_raw(cls, code: str, raw: object) -> Grammar:
+        data = raw if isinstance(raw, dict) else {}
+        _TOGETHER[code] = _together(data.get("together"))
+        listed = data.get("articles")
+        articles = {
+            str(case): {str(k): str(v) for k, v in forms.items()}
+            for case, forms in (listed.items() if isinstance(listed, dict) else ())
+            if isinstance(forms, dict)
+        }
+
+        def several(key: str) -> tuple[str, ...]:
+            value = data.get(key)
+            return tuple(str(w).lower() for w in value) if isinstance(value, list) else ()
+
+        return cls(
+            code,
+            articles,
+            str(data.get("vowels", "")),
+            str(data.get("before_vowel", "")),
+            str(data.get("guess", "m")),
+            str(data.get("within", "")),
+            data.get("compounds") is True,
+            data.get("capitals") is True,
+            several("small"),
+            str(data.get("small_gender", "n")),
+            data.get("thing_first") is True,
+            data.get("told_before") is True,
+            several("links"),
+        )
 
 
 def sentence_case(text: str) -> str:
@@ -96,7 +142,7 @@ def sentence_case(text: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class Lexicon:
-    grammar: str
+    grammar: Grammar
     joiner: str
     one_of: str
     numbers: frozenset[str]
@@ -111,7 +157,7 @@ class Lexicon:
     states: dict[str, list[str]] | None = None  # "aan", "dicht"; French agrees (m, f, m pl, f pl)
 
     @classmethod
-    def from_raw(cls, raw: dict[str, object]) -> Lexicon:
+    def from_raw(cls, code: str, raw: dict[str, object]) -> Lexicon:
         def words(key: str) -> frozenset[str]:
             value = raw.get(key) or []
             return (
@@ -132,7 +178,7 @@ class Lexicon:
         defaults = raw.get("defaults") or {}
         nouns = table("nouns")
         return cls(
-            grammar=str(raw.get("grammar", "en")),
+            grammar=Grammar.from_raw(code, raw.get("grammar")),
             joiner=str(raw.get("and", "and")),
             one_of=str(raw.get("one_of", "")),
             numbers=words("numbers"),
@@ -156,17 +202,11 @@ class Lexicon:
     # -- grammar -------------------------------------------------------------------------
 
     def article(self, word: str, gender: str, plural: bool, case: str = "nom") -> str:
-        if self.grammar == "nl":
-            return "de" if plural or gender != "n" else "het"
-        if self.grammar == "de":
-            return _DE_ARTICLES.get(case, _DE_ARTICLES["nom"])["pl" if plural else gender]
-        if self.grammar == "fr":
-            if plural:
-                return "les"
-            if word[:1].lower() in "aeiouhàâéèêëîïôûù":
-                return "l'"
-            return "le" if gender == "m" else "la"
-        return "the"
+        rules = self.grammar
+        if rules.before_vowel and not plural and word[:1].lower() in rules.vowels:
+            return rules.before_vowel
+        forms = rules.articles.get(case) or rules.articles.get("nom") or {}
+        return forms.get("pl" if plural else gender, "")
 
     def state(self, key: str, gender: str = "m", plural: bool = False) -> str:
         """How a state is said: "aan", "dicht"; in French it agrees ("fermée", "allumés")."""
@@ -179,7 +219,7 @@ class Lexicon:
     def phrase(self, word: str, gender: str, plural: bool = False, case: str = "nom") -> str:
         """A noun with its article: "de lamp", "het raam", "die Lampe", "l'entrée"."""
         article = self.article(word, gender, plural, case)
-        return f"{article}{word}" if article.endswith("'") else f"{article} {word}"
+        return f"{article}{word}" if article.endswith("'") else f"{article} {word}".strip()
 
     def noun(self, word: str) -> tuple[str, str, str, str] | None:
         """The known noun in a word: (shown word, gender, plural, head). Compounds count in
@@ -189,19 +229,19 @@ class Lexicon:
         low = word.lower()
         if low in self.plurals and low not in self.nouns:
             single = self.plurals[low]
-            return self.noun(self.nouns[single][0] if self.grammar == "de" else single)
-        if self.grammar == "nl" and len(low) > 4:
-            for suffix in ("etje", "tje", "pje", "je"):
+            return self.noun(self.nouns[single][0] if self.grammar.capitals else single)
+        if len(low) > 4:
+            for suffix in self.grammar.small:
                 if low.endswith(suffix) and low[: -len(suffix)] not in ("", "t"):
                     found = self.noun(low[: -len(suffix)])
                     if found is not None:
-                        return (low, "n", low + "s", found[3])
+                        return (low, self.grammar.small_gender, low + "s", found[3])
         if low in self.nouns:
             shown, gender, plural = self.nouns[low]
-            if self.grammar == "de":
+            if self.grammar.capitals:
                 shown = word[:1].upper() + word[1:]
             return (shown, gender, plural, low)
-        if self.grammar in ("nl", "de"):
+        if self.grammar.compounds:
             for plural in sorted(self.plurals, key=len, reverse=True):
                 if len(low) > len(plural) + 2 and low.endswith(plural):
                     return self.noun(word[: len(word) - len(plural)] + self.plurals[plural])
@@ -209,7 +249,7 @@ class Lexicon:
                 if len(low) > len(head) + 2 and low.endswith(head):
                     _shown, gender, plural = self.nouns[head]
                     stem = word[: len(word) - len(head)]
-                    if self.grammar == "de":
+                    if self.grammar.capitals:
                         compound = (stem + head)[:1].upper() + (stem + head)[1:]
                         many = (stem + plural.lower())[:1].upper() + (stem + plural.lower())[1:]
                         return (compound, gender, many, head)
@@ -221,7 +261,7 @@ class Lexicon:
         low = word.lower()
         if low in self.places:
             return self.places[low]
-        if self.grammar in ("nl", "de"):
+        if self.grammar.compounds:
             for head in sorted(self.places, key=len, reverse=True):
                 if len(low) > len(head) + 2 and low.endswith(head):
                     _shown, gender, prep = self.places[head]
@@ -244,7 +284,7 @@ def load_lexicons(directories: Iterable[Path]) -> dict[str, Lexicon]:
             continue
         for path in sorted(folder.glob("*.yaml")):
             raw = read_yaml(path)
-            out[path.stem] = Lexicon.from_raw(raw)  # a later folder replaces a language
+            out[path.stem] = Lexicon.from_raw(path.stem, raw)  # a later folder replaces a language
     return out
 
 
@@ -410,7 +450,7 @@ class Names:
 
     def _shown(self, words: list[str], lexicon: Lexicon) -> str:
         """Ordinary words in lower case (German keeps its capitals); a name stays a name."""
-        if lexicon.grammar == "de":
+        if lexicon.grammar.capitals:
             return " ".join(words)
         return " ".join(w.lower() if self.ordinary(w) or w.isupper() else w for w in words)
 
@@ -451,19 +491,19 @@ class Names:
         """A room's words, its gender and how to say "in that room" ("in de keuken")."""
         words = self._room_words(area_id, lexicon)
         if not words:
-            return [], _GUESS[lexicon.grammar], ""
+            return [], lexicon.grammar.guess, ""
         shown = self._shown(words, lexicon)
         if shown.lower() in lexicon.alone:
             return words, "", shown
-        heads = words if lexicon.grammar == "fr" else words[::-1]
+        heads = words if lexicon.grammar.thing_first else words[::-1]
         found = next((p for p in (lexicon.place(w) for w in heads) if p), None)
         gender, prep = (
-            (found[1], found[2]) if found else (_GUESS[lexicon.grammar], _IN[lexicon.grammar])
+            (found[1], found[2]) if found else (lexicon.grammar.guess, lexicon.grammar.within)
         )
         return (
             words,
             gender,
-            tidy(lexicon.grammar, f"{prep} {lexicon.phrase(shown, gender, case='dat')}"),
+            tidy(lexicon.grammar.code, f"{prep} {lexicon.phrase(shown, gender, case='dat')}"),
         )
 
     def area(self, area_id: str | None, language: str, case: str = "nom") -> str:
@@ -507,24 +547,21 @@ class Names:
             # Two things in one name ("TV - Lamp 2"): the one this device is wins – a light
             # is a lamp, the TV says where.
             default = self._default(main, lexicon)
-            first = default.split(" ")[-1 if lexicon.grammar == "en" else 0] if default else ""
+            first = default.split(" ")[-1 if lexicon.grammar.told_before else 0] if default else ""
             known = lexicon.noun(first) if first else None
             head = known[3] if known else default.lower()
             # Else the thing comes last ("TV lamp", "bank lamp"), in French first.
-            usual = nouns[0] if lexicon.grammar == "fr" else nouns[-1]
+            usual = nouns[0] if lexicon.grammar.thing_first else nouns[-1]
             found = next((x for x in nouns if x[1][3] == head), usual)
         if found is not None:
             index, (shown, gender, plural, head) = found
             rest = [w for i, w in enumerate(words) if i != index and w.lower() not in in_room]
-            if (
-                lexicon.grammar == "fr"
-                and index + 2 < len(words)
-                and words[index + 1].lower() in ("de", "d")
-            ):
+            if index + 2 < len(words) and words[index + 1].lower() in lexicon.grammar.links:
                 extra = words[index + 2].lower()  # "détecteur de fumée" stays one noun
-                shown, plural = f"{shown} de {extra}", f"{plural} de {extra}"
-                rest = [w for w in rest if w.lower() not in ("de", "d", extra)]
-            elif lexicon.grammar == "en" and index > 0:
+                link = lexicon.grammar.links[0]
+                shown, plural = f"{shown} {link} {extra}", f"{plural} {link} {extra}"
+                rest = [w for w in rest if w.lower() not in (*lexicon.grammar.links, extra)]
+            elif lexicon.grammar.told_before and index > 0:
                 before = words[index - 1]
                 low = before.lower()
                 if low not in in_room and low not in lexicon.fillers and low not in lexicon.sides:
@@ -535,10 +572,10 @@ class Names:
             default = self._default(main, lexicon)
             if not default:
                 return None
-            first = default.split(" ")[-1 if lexicon.grammar == "en" else 0]
+            first = default.split(" ")[-1 if lexicon.grammar.told_before else 0]
             known = lexicon.noun(first)
             head = known[3] if known else default.lower()
-            gender = known[1] if known else _GUESS[lexicon.grammar]
+            gender = known[1] if known else lexicon.grammar.guess
             plural = default.replace(first, known[2], 1) if known else default
             shown = default
             rest = [w for w in words if w.lower() not in in_room]
@@ -589,9 +626,9 @@ class Names:
                     continue
                 # The word as the lexicon says it ("walk-in" is "inloopkast"), else as named.
                 said = spot[0] if spot[0].lower() != low else word
-                shown = said if lexicon.grammar == "de" else said.lower()
+                shown = said if lexicon.grammar.capitals else said.lower()
                 place = tidy(
-                    lexicon.grammar, f"{spot[2]} {lexicon.phrase(shown, spot[1], case='dat')}"
+                    lexicon.grammar.code, f"{spot[2]} {lexicon.phrase(shown, spot[1], case='dat')}"
                 )
             elif low in lexicon.sides and low not in sides:
                 sides.append(low)
@@ -630,9 +667,10 @@ class Names:
 
     def _where_all(self, lexicon: Lexicon) -> dict[str, str]:
         """Every room's "in de keuken", once per language."""
-        if lexicon.grammar not in self._wheres:
-            self._wheres[lexicon.grammar] = {a: self._room(a, lexicon)[2] for a in self.model.areas}
-        return self._wheres[lexicon.grammar]
+        code = lexicon.grammar.code
+        if code not in self._wheres:
+            self._wheres[code] = {a: self._room(a, lexicon)[2] for a in self.model.areas}
+        return self._wheres[code]
 
     def _named_room(self, name: str, area_id: str) -> str | None:
         """Another room whose whole name is in this name, while its own room's is not (B-507):
@@ -705,9 +743,13 @@ class Names:
             many = lexicon.phrase(thing.plural, thing.gender, plural=True, case=case)
             np = " ".join(p for p in (many, thing.side, thing.place) if p)
             text = lexicon.one_of.format(np=np)
-            return tidy(lexicon.grammar, text)
+            return tidy(lexicon.grammar.code, text)
         parts = [lexicon.phrase(thing.noun, thing.gender, case=case), thing.side, thing.place]
-        return tidy(lexicon.grammar, " ".join(p for p in parts if p))
+        return tidy(lexicon.grammar.code, " ".join(p for p in parts if p))
+
+    def between_names(self) -> set[str]:
+        """ "Van" in "slaapkamer van Anna", in every language."""
+        return {lexicon.of for lexicon in self.lexicons.values() if lexicon.of}
 
     def forms(self, entity_id: str, language: str) -> dict[str, str]:
         """The facts for Vesta's words: the device as subject, as object, after "von"."""
@@ -738,10 +780,14 @@ class Names:
             places = list(dict.fromkeys(t.place for t in things if t.place))
             if len(things) == 1:
                 one = lexicon.phrase(first.noun, first.gender, case=case)
-                parts.append(tidy(lexicon.grammar, " ".join(p for p in (one, first.place) if p)))
+                parts.append(
+                    tidy(lexicon.grammar.code, " ".join(p for p in (one, first.place) if p))
+                )
                 continue
             many = lexicon.phrase(first.plural, first.gender, plural=True, case=case)
-            parts.append(tidy(lexicon.grammar, f"{many} {self._join(places, lexicon)}".strip()))
+            parts.append(
+                tidy(lexicon.grammar.code, f"{many} {self._join(places, lexicon)}".strip())
+            )
         return self._join(parts + loose, lexicon)
 
     def _group_twins(self, language: str) -> set[str]:
@@ -859,8 +905,6 @@ def _people(names: Iterable[str]) -> set[str]:
 # Small words inside people's names that are never only a name ("van der Berg").
 _NOT_NAMES = {"van", "der", "den", "de", "het", "von", "zu", "du", "le", "la", "of", "the"}
 
-_GUESS = {"nl": "m", "en": "n", "de": "n", "fr": "m"}  # the most usual article when unknown
-_IN = {"nl": "in", "en": "in", "de": "in", "fr": "dans"}
 _PREPOSITIONS = {"in", "op", "bij", "aan", "on", "at", "by", "dans", "sur", "im", "auf", "am"}
 
 

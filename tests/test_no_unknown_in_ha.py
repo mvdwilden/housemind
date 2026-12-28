@@ -8,14 +8,20 @@ import ast
 from datetime import timedelta
 from pathlib import Path
 
+import pytest
+
+from housemind.energy.manager import EnergyManager
 from tests.test_automations import start as plain_house
 from tests.test_energy_screens import ROOT, start
 
 SENSOR = ROOT / "integration" / "custom_components" / "housemind" / "sensor.py"
 
 
-async def test_saving_says_it_is_measuring_with_the_days_left(tmp_path: Path) -> None:
-    """The first weeks: "Meten, nog 14 dagen" instead of a number; after: the amount."""
+async def test_saving_says_it_is_measuring_with_the_days_left(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The first weeks: "Meten, nog 14 dagen" instead of a number; after: the amount, once it is
+    more than the measuring may be off (E1.9)."""
     hm, clock, _ = await start(tmp_path)
     state = await hm.bridge_state()
     assert state["energy"] is True and state["saving"] is None
@@ -23,7 +29,15 @@ async def test_saving_says_it_is_measuring_with_the_days_left(tmp_path: Path) ->
     assert hm.energy is not None
     hm.energy.since = clock.now() - timedelta(days=15)
     state = await hm.bridge_state()
-    assert state["saving_text"] is None and isinstance(state["saving"], int | float)
+    assert state["saving_text"] == "Nog niet te zeggen" and state["saving"] is None
+    found = {**await hm.energy.savings(clock.now()), "total": 12.5, "sure": True}
+
+    async def sure(_self: object, _now: object) -> dict[str, object]:
+        return found
+
+    monkeypatch.setattr(EnergyManager, "savings", sure)
+    state = await hm.bridge_state()
+    assert state["saving_text"] is None and state["saving"] == 12.5
     await hm.stop()
 
 

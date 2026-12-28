@@ -157,6 +157,10 @@ OPEN_SUN = (-6.0, 6.0)
 WAKE_WAIT = (0.0, 60.0)
 WAKE_AFTER = (0.0, 240.0)
 MOVING = timedelta(minutes=10)  # a cover still arriving where someone sent it
+# Curtains HouseMind shut for the evening and someone opened again later that evening: put back
+# all the same (E4.9). Opening in the morning is undone by the sun, not by a mistake.
+SHUT_AT_DARK = "covers_close_dark"
+SAME_EVENING = timedelta(hours=4)
 
 
 class Result(StrEnum):
@@ -208,6 +212,16 @@ class Prediction:
     hold: float | None = None  # light off: the minutes it waited (E5.2)
     # Nobody home who could have done it (E5.6): nobody doing it is no "not like that".
     nobody_home: bool = False
+
+
+def _one_moment(a: Prediction, b: Prediction) -> bool:
+    """Two devices of one room HouseMind did the same with, for the same reason, at once."""
+    return (
+        a.executed
+        and b.executed
+        and (a.skill, a.area_id) == (b.skill, b.area_id)
+        and abs(a.at - b.at) <= DONE_ONCE
+    )
 
 
 @dataclass(slots=True)
@@ -1450,6 +1464,8 @@ class Learning:
         own = request.facts.get("window")
         if isinstance(own, int | float) and not isinstance(own, bool):
             window = float(own)  # a skill with its own window (E5.6)
+        if request.skill == SHUT_AT_DARK and decision.outcome is Outcome.EXECUTED and not trial:
+            window = max(window, SAME_EVENING.total_seconds())
         seen = trial and self.someone_there(request.area_id)
         deadline = now + timedelta(seconds=window)
         until = request.facts.get("until")
@@ -1595,7 +1611,9 @@ class Learning:
             if prediction.executed and prediction.lit_nearby:
                 continue  # put out with the room next door lit: that light does here (E3.25)
             if prediction.executed:
-                # HouseMind already did it: a person changing it back is a correction (E4.22).
+                # HouseMind already did it: a person changing it back is a correction (E4.22) –
+                # one, however many lamps or curtains of the room it did at that moment (E4.9).
+                self.pending = [p for p in self.pending if not _one_moment(p, prediction)]
                 result = Result.TRIAL_BAD if prediction.trial else Result.CORRECTION
                 self.corrections.append(prediction)
                 if (

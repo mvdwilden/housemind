@@ -174,7 +174,7 @@ async def test_the_logbook_says_it_did_not_happen(tmp_path: Path) -> None:
     assert gate_checks(hm, "nl", kept)[-1]["state"] == "stop"
     row = await hm.db.fetchone("SELECT outcome, reason FROM decisions WHERE id = ?", (asked.id,))
     assert row is not None and tuple(row) == ("failed", "device_did_not_respond")
-    assert hm.last_not_done["light.bath_0"] is kept
+    assert hm.sending.last_not_done["light.bath_0"] is kept
     assert hm.gate is not None
     assert "light.bath_0" not in hm.gate._last_change
     assert not any(n for (e, _), n in hm.gate._changes_today.items() if e == "light.bath_0")
@@ -312,7 +312,7 @@ async def _off_waits_behind_on(tmp_path: Path) -> tuple[HouseMind, SimulatedCloc
             )
         )
         assert done.executed
-        await hm._record(done, hm.world.states.get("light.bath_0") if hm.world else None)
+        await hm.sending.record(done, hm.world.states.get("light.bath_0") if hm.world else None)
         await clock.advance(5)
     return hm, clock, ha
 
@@ -446,7 +446,7 @@ async def test_a_boiler_that_refused_is_not_ours(tmp_path: Path) -> None:
         )
     )
     assert decision.executed
-    await hm._record(decision, hm.world.states.get("water_heater.boiler"))
+    await hm.sending.record(decision, hm.world.states.get("water_heater.boiler"))
     assert hm.energy is not None and hm.energy.own is not None
     await hm.settled()
     assert not hm.energy.own.items

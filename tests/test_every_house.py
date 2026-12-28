@@ -292,6 +292,7 @@ async def test_preheating_is_for_every_heat_pump(tmp_path: Path) -> None:
     e = hm.energy
     assert e is not None and hm.world is not None
     e.since = clock.now() - timedelta(days=15)
+    e.lived_in = None  # a peak at four in the morning: while everyone sleeps nothing is stored
     prices = [0.20] * 5 + [0.60] * 3 + [0.20] * 28
     now = clock.now()
     slots = [Slot(now + i * Q, prices[i // 4], 0.0, 0.0, 400.0) for i in range(144)]

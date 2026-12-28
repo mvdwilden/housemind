@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from housemind.i18n.catalog import load_languages
+from housemind.i18n.catalog import incomplete, load_languages
 from housemind.knowledge.loader import KnowledgeError, load_catalog
 from housemind.knowledge.reading import left_out, read_yaml
 
@@ -26,6 +26,9 @@ def main(argv: list[str]) -> int:
         return 1
     for warning in report.warnings:
         print(f"WARNING {warning}")
+    for lang, parts in incomplete([root]).items():
+        for part in parts:
+            print(f"MISSING {lang}: {part}/{lang}")
     missing = languages.missing_keys()
     for lang, keys in sorted(missing.items()):
         for key in sorted(keys):

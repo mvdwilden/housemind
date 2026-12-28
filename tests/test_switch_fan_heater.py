@@ -139,7 +139,7 @@ async def test_a_plug_that_warms_the_room_is_a_heater_and_works_after_klopt(
     await ha.simulate(ROOM_TEMP, "14.0")
     await _wait(hm, clock, 60)
     assert ha.states[HEATER].state == "off"  # nobody said Klopt: only watched
-    thought = hm.last_not_done.get(HEATER)
+    thought = hm.sending.last_not_done.get(HEATER)
     assert thought is not None and thought.outcome is Outcome.OBSERVED
     assert await hm.answer_knowledge(f"entity:{HEATER}:role", True)
     await _wait(hm, clock, 5 * 60)  # the heating looks again within a few minutes

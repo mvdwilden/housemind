@@ -310,7 +310,7 @@ class Play:
 
     def _dark(self) -> bool:
         world = self.hm.world
-        return world is not None and world.snapshot(self.clock.now()).outside_dark
+        return world is not None and world.look(self.clock.now()).outside_dark
 
     async def _everyone_away(self) -> None:
         door = self._front_door()

@@ -42,6 +42,7 @@ from housemind.brain.house_knowledge import (
     CONFIRMED,
     DOUBTS,
     REJECTED,
+    SEEN_BY_USE,
     SEEN_OUTSIDE,
     SUGGESTED,
     Finding,
@@ -74,6 +75,7 @@ from housemind.core import degrees
 from housemind.core.model import Entity, State
 from housemind.energy.money import sign as money_sign
 from housemind.energy.tips import tips
+from housemind.kept import REPLACED_TOPIC
 from housemind.knowledge import updates
 from housemind.knowledge.area_roles import ROLE_ORDER
 from housemind.knowledge.catalog import Step
@@ -419,7 +421,9 @@ def you_get(hm: HouseMind, viewer: Viewer, lang: str) -> list[str]:
     if person is None or hm.router is None:
         return []
     p = viewer.preferences
-    if viewer.level >= 2:
+    if not person.notify_services:  # promised is promised: there is none (R3-P2-22)
+        lines = [t(lang, "ui.you_get.emergency_no_phone")]
+    elif viewer.level >= 2:
         lines = [t(lang, "ui.you_get.emergency_always")]
     elif viewer.consents.get("emergency_push") is True:
         lines = [t(lang, "ui.you_get.emergency_phone")]
@@ -937,13 +941,16 @@ def _knowledge_row(hm: HouseMind, lang: str, finding: Finding) -> dict[str, Any]
         note = t(lang, "ui.knowledge.function_note")
     elif field == "detector" and value.get("yes"):  # which kind of detector (E9.7)
         what, note = t(lang, f"ui.knowledge.detector.{value.get('what')}"), ""
+    elif field == "senses" and value.get("yes"):  # it sees people move, or be there (E3.2)
+        what, note = t(lang, f"ui.knowledge.senses.{value.get('what')}"), ""
     elif field == "works":  # the alarm, a hob, the main tap (E9.3)
         what, note = t(lang, f"ui.knowledge.works.{value.get('what')}"), ""
     else:  # opening, status_led, one_door (E3.26), covering (E3.2), lamp (E9.3): yes or no
         yes = "yes" if value.get("yes") else "no"
         what, note = t(lang, f"ui.knowledge.what.{field}_{yes}"), ""
     if field in DOUBTS:  # a sunscreen: nothing at all until somebody looked (E6.5)
-        quiet = field in SEEN_OUTSIDE or field == "works"  # its why says what holds until then
+        # Its why says what holds until then.
+        quiet = field in SEEN_OUTSIDE | SEEN_BY_USE or field == "works"
         note = "" if quiet else t(lang, "ui.knowledge.doubt_note")
     out: dict[str, Any] = {
         "id": finding.key,
@@ -1118,6 +1125,8 @@ def notice_item(
         "battery_calibrate",
         own_voice.TALK_TOPIC,
         own_voice.NAMES_TOPIC,
+        own_voice.CLOUD_TOPIC,
+        REPLACED_TOPIC,
     ):
         if not admin:
             return None
@@ -2132,6 +2141,10 @@ async def vesta_settings(hm: HouseMind, lang: str) -> dict[str, Any]:
                 "id": engine,
                 "name": str(name or engine),
                 "voices": [{"id": v, "name": n} for v, n in voices[:60]],
+                # A voice from a cloud says no names or appointments without a yes (E10.12).
+                "cloud": not own_voice.is_own(hm, engine) and own_voice.far(hm, engine),
+                "names": hm.cloud_voices.get(engine) is True,
+                "speaks": engine in own_voice.speaking_abroad(hm),
             }
         )
     return {
@@ -2733,6 +2746,20 @@ def _battery_or_car(hm: HouseMind) -> Callable[[str], bool]:
     return check
 
 
+def _savings_lines(hm: HouseMind, lang: str, savings: dict[str, Any]) -> list[str]:
+    """What HouseMind saved since the first weeks – or that nobody can tell yet, when it is less
+    than what the weather alone makes of it (E1.9)."""
+    t, count = hm.languages.text, savings["compared"]
+    if not savings["sure"]:
+        return [t(lang, "energy.ui.saved_unsure", count=count)]
+    key = "energy.ui.saved" if savings["total"] >= 0 else "energy.ui.saved_less"
+    out = [t(lang, key, total=_money(hm, lang, savings["total"]), count=count)]
+    if abs(kwh := round(savings["kwh"])) >= 1:
+        way = "less" if kwh > 0 else "more"
+        out.append(t(lang, f"energy.ui.saved_kwh_{way}", kwh=hm.languages.number(lang, abs(kwh))))
+    return out
+
+
 async def energy(
     hm: HouseMind, lang: str, level: int, admin: bool = False
 ) -> dict[str, Any] | None:
@@ -2784,10 +2811,7 @@ async def energy(
         else:  # more came back than was paid (audit P2-11)
             lines.append(t(lang, "energy.ui.earned_today", earned=so_far))
     if savings["compared"]:
-        key = "energy.ui.saved" if savings["total"] >= 0 else "energy.ui.saved_less"
-        lines.append(
-            t(lang, key, total=_money(hm, lang, savings["total"]), count=savings["compared"])
-        )
+        lines += _savings_lines(hm, lang, savings)
     if level >= 3:  # what HouseMind cannot do itself is said (E8.12, audit P2-10)
         for entity_id in e.not_hot(states):
             lines.append(t(lang, "energy.ui.not_hot", device=_device_name(hm, entity_id)))
@@ -2962,7 +2986,6 @@ async def energy(
     out["savings"] = {
         **savings,
         "days": [{**d, "label": d["day"][5:]} for d in savings["days"]],
-        "totalText": _money(hm, lang, savings["total"]),
     }
     insights = await e.insights(now, states)
     out["baseLoad"] = (

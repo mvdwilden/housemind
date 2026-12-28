@@ -51,14 +51,6 @@ def co2_by_room(
     return out
 
 
-def ppm_text(value: float, language: str) -> str:
-    """1600 as people read it: "1.600" in Dutch and German, "1,600" in English, "1 600" in
-    French."""
-    whole = f"{round(value):,}"
-    sep = {"nl": ".", "de": ".", "fr": " "}.get(language.split("-")[0], ",")
-    return whole.replace(",", sep)
-
-
 @dataclass(slots=True)
 class AirWatch:
     """Per room: since when its air is stale with someone there, the day it was told, and the
