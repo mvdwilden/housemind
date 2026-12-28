@@ -29,7 +29,7 @@ def from_home_assistant(request: web.Request) -> bool:
         return False
 
 
-async def _authorised(request: web.Request, hm: HouseMind) -> bool:
+async def authorised(request: web.Request, hm: HouseMind) -> bool:
     header = request.headers.get("Authorization", "")
     secret = await hm.integration_secret()
     return header.startswith("Bearer ") and hmac.compare_digest(header[7:], secret)
@@ -42,7 +42,7 @@ def _text(value: Any, limit: int) -> str | None:
 def routes(app: web.Application, key: web.AppKey[HouseMind]) -> None:
     async def guard(request: web.Request) -> HouseMind:
         hm = request.app[key]
-        ok = await _authorised(request, hm)
+        ok = await authorised(request, hm)
         # So the link step knows HA really reaches it (20.23), and whether the integration that
         # runs there has a speech entity (E10.50).
         await hm.bridge_contact(ok, "X-HouseMind-Speaks" in request.headers)

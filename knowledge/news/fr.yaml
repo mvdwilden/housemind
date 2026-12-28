@@ -1,5 +1,12 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.7.0":
+  one: "HouseMind est prêt pour sa propre app iPhone, où tu parles avec ta maison comme dans une messagerie. L'app elle-même est encore en test."
+  list:
+    - "Dans l'app, tu poses une question, tapes un ordre ou dictes un message. Vesta répond là, et tu le vois aussi dans le Journal."
+    - "Ce que HouseMind signale et demande arrive dans la même conversation, avec les mêmes boutons. Une question à laquelle quelqu'un d'autre répond est finie là aussi."
+    - "Les caméras de dehors, tu peux les regarder dans l'app. Celles de l'intérieur seulement quand personne n'est à la maison ou que l'alarme sonne, et seulement comme administrateur."
+    - "Tu te connectes à ton propre Home Assistant. Sans l'app, rien ne change pour toi."
 "0.6.15":
   one: "HouseMind ne signale plus de fuite quand l'eau datait d'avant votre départ, et une porte ouverte à l'intérieur ne compte plus."
   list:

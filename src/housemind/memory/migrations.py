@@ -427,4 +427,25 @@ MIGRATIONS: list[list[str]] = [
             cost REAL NOT NULL DEFAULT 0
         )""",
     ],
+    # 30 -> 31: the conversation in the phone app, a row per message (E11.58, design 179.4).
+    # ``rev`` goes up with every change, so a phone that comes back asks what changed since.
+    [
+        """CREATE TABLE IF NOT EXISTS chat (
+            id INTEGER PRIMARY KEY,
+            rev INTEGER NOT NULL,
+            at TEXT NOT NULL,
+            user_id TEXT NOT NULL,
+            mine INTEGER NOT NULL DEFAULT 0,
+            tone TEXT NOT NULL DEFAULT 'normal',
+            text TEXT NOT NULL,
+            buttons TEXT NOT NULL DEFAULT '[]',
+            picked TEXT NOT NULL DEFAULT '',
+            state TEXT NOT NULL DEFAULT '',
+            tag TEXT NOT NULL DEFAULT '',
+            client TEXT NOT NULL DEFAULT ''
+        )""",
+        "CREATE INDEX IF NOT EXISTS chat_rev ON chat(user_id, rev)",
+        "CREATE INDEX IF NOT EXISTS chat_tag ON chat(tag)",
+        "CREATE INDEX IF NOT EXISTS chat_at ON chat(at)",
+    ],
 ]

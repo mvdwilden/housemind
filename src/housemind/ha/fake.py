@@ -283,6 +283,8 @@ class FakeHomeAssistant:
         self.tts_locales: dict[str, list[str]] = {}  # engine → languages it speaks
         self.heard: list[str] = []  # what speech recognition will hear next
         self.listened: list[int] = []  # how much sound it got each time
+        self.pictures: dict[str, bytes] = {}  # camera → what it shows
+        self.looked: list[str] = []  # which camera was asked for a picture
         self.agents: dict[str, str] = {}  # conversation agent → fixed answer (demo)
         self.conversed: list[tuple[str, str]] = []  # (agent, text) – what was sent along
         # Home Assistant's own AI task (E12.4): what was asked, and how it answers.
@@ -608,6 +610,10 @@ class FakeHomeAssistant:
     async def speech_to_text(self, audio: bytes, language: str) -> str | None:
         self.listened.append(len(audio))
         return self.heard.pop(0) if self.heard and audio else None
+
+    async def camera_picture(self, entity_id: str) -> bytes | None:
+        self.looked.append(entity_id)
+        return self.pictures.get(entity_id)
 
     async def tts_engines(self, language: str) -> list[str]:
         return sorted(e for e in self.states if e.startswith("tts."))

@@ -221,20 +221,24 @@ async def say(hm: HouseMind, language: str, admin: bool = True, level: int = 4) 
 class Session:
     """One open screen of one person."""
 
-    def __init__(self, request: web.Request, ws: web.WebSocketResponse) -> None:
-        self.hm: HouseMind = request.app[APP_KEY]
+    by_herself = True  # what Vesta says of her own accord shows here (E10.10)
+
+    def __init__(
+        self, app: web.Application, ws: web.WebSocketResponse, user_id: str, name: str | None
+    ) -> None:
+        self.hm: HouseMind = app[APP_KEY]
         self.ws = ws
-        self._ticks = request.app[TICKS_KEY]
+        self._ticks = app[TICKS_KEY]
         self._told_failed: set[str] = set()  # lists that could not be fetched, said once
         # While one Bewaren keeps a whole window: what there is to say, and whether something is
         # wrong with it – one answer in the end (E5.18). And which changes were not kept.
         self._told: list[tuple[str, bool]] | None = None
         self._left: list[int] = []
         self._answered = False  # did the current message already get an answer on screen?
-        self.user_id, self.name = user_of(request)
+        self.user_id, self.name = user_id, name
         # Outside HA, or in a demo house (nothing real), the person watching is the administrator.
-        self.trusted_local = not request.app[INGRESS_ONLY_KEY] or request.app[DEMO_KEY]
-        self.play: Play | None = request.app.get(PLAY_KEY)  # None in a real house (B-187)
+        self.trusted_local = not app[INGRESS_ONLY_KEY] or app[DEMO_KEY]
+        self.play: Play | None = app.get(PLAY_KEY)  # None in a real house (B-187)
         self.viewer: views.Viewer | None = None
         self.ha_language: str | None = None
         self.browser_language: str | None = None
@@ -3011,7 +3015,7 @@ async def websocket(request: web.Request) -> web.WebSocketResponse:
         raise web.HTTPServiceUnavailable(text="too many screens")  # QA 3, gat 10
     ws = web.WebSocketResponse(heartbeat=30, max_msg_size=64 * 1024)
     await ws.prepare(request)
-    session = Session(request, ws)
+    session = Session(request.app, ws, *user_of(request))
     request.app[SESSIONS_KEY].add(session)
     window, count = 0.0, 0
     try:
@@ -3269,7 +3273,7 @@ def create_app(
         if forwarding():
             return
         for session in [*app[SESSIONS_KEY]]:
-            if session.user_id != user_id or session.tablet:
+            if session.user_id != user_id or session.tablet or not session.by_herself:
                 continue
             try:
                 await session.send({"type": "say", "text": text, "voice": name})
@@ -3302,6 +3306,9 @@ def create_app(
     app.router.add_get("/api/my-data", my_data_file)
     app.router.add_get(r"/manual/{lang:[a-z]{2}(?:-[A-Za-z]+)?}", manual_page)
     bridge.routes(app, APP_KEY)  # only for the integration in Home Assistant
+    from housemind.server import phone  # a phone is a kind of screen, so it needs this module
+
+    phone.routes(app)
     if (frontend / "index.html").exists():
 
         async def index(request: web.Request) -> web.FileResponse:

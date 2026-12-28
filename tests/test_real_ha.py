@@ -13,8 +13,11 @@ import os
 import re
 import time
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
+import aiohttp
 import pytest
 from aiohttp import web
 
@@ -70,6 +73,38 @@ def _spoken(engine: str, message: str, language: str) -> bytes:
         path = json.load(answer)["path"]
     with urllib.request.urlopen(f"{BASE}{path}", timeout=30) as sound:
         return bytes(sound.read())
+
+
+async def _a_phone(hm: HouseMind) -> None:
+    """The phone app's line (E11.62): signed in to Home Assistant as a person, over the
+    connection every app has, and HouseMind answers with who that is."""
+    async with (
+        aiohttp.ClientSession() as session,
+        session.ws_connect(f"{BASE.replace('http', 'ws')}/api/websocket") as ws,
+    ):
+
+        async def until(true: Callable[[dict[str, Any]], bool]) -> dict[str, Any]:
+            async with asyncio.timeout(20):
+                while not true(message := await ws.receive_json()):
+                    pass
+            return dict(message)
+
+        await ws.send_json({"type": "auth", "access_token": PERSON_TOKEN})
+        await until(lambda m: m["type"] == "auth_ok")
+        await ws.send_json({"id": 1, "type": "housemind/phone"})
+        assert (await until(lambda m: m.get("id") == 1))["success"]
+        said = [
+            {"type": "hello", "protocol": 1, "language": "en"},
+            {"type": "say", "n": "phone-1-0001", "text": "How is the house?"},
+        ]
+        for number, message in enumerate(said, start=2):
+            await ws.send_json(
+                {"id": number, "type": "housemind/phone/send", "line": 1, "message": message}
+            )
+        done = await until(lambda m: m.get("event", {}).get("type") == "done")
+        assert done["event"]["ok"]
+    talks = await hm.db.fetchone("SELECT count(*) AS n FROM conversations WHERE channel = 'phone'")
+    assert talks is not None and talks["n"] == 1
 
 
 async def _her_own_voice(hm: HouseMind) -> None:
@@ -286,6 +321,7 @@ async def test_house_mind_finishes_its_own_link_in_a_real_home_assistant(tmp_pat
         await _until(lambda: hm.bridge_state_word() == "ok", 90, "HA to call HouseMind")
         status = await hm.integration_status()
         assert status["contact"] == "ok" and not status["linking"]
+        await _a_phone(hm)
         await _her_own_voice(hm)
         await _speech_devices_stay(hm)
         assert await start_over.remove_link(hm)  # and away again (E13.19, E13.20)

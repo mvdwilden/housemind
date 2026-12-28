@@ -64,6 +64,20 @@ FLOWS = (
         },
     ),
     Flow(
+        "phone",
+        "the conversation of whoever signed in to the phone app, over the house's own Home "
+        "Assistant address to their phone (E11.59, E11.62)",
+        "only after someone signs in with the app",
+        "sign out in the app, or take the phone off the list in Home Assistant › your profile",
+        ("housemind.server.phone",),
+        {
+            "nl": "De telefoonapp van HouseMind",
+            "en": "The HouseMind phone app",
+            "de": "Die Telefon-App von HouseMind",
+            "fr": "L'app de HouseMind pour téléphone",
+        },
+    ),
+    Flow(
         "speech",
         "what Vesta says and what you say to her, through Home Assistant's speech pipeline; "
         "with a cloud engine there, it goes to that service",

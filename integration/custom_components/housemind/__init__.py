@@ -30,6 +30,7 @@ from homeassistant.util import dt as dt_util
 
 from .api import HouseMindClient, HouseMindError
 from .const import CONF_HOST, CONF_PORT, CONF_SECRET, DOMAIN, MODES, SCAN_INTERVAL
+from .phone import register as register_phone
 from .watchdog import Watchdog
 
 _LOGGER = logging.getLogger(__name__)
@@ -82,6 +83,7 @@ async def _start_watchdog(hass: HomeAssistant) -> Watchdog:
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """The actions (E3.10). They work when HouseMind is set up. And the watchdog (B-204)."""
     hass.data[DOMAIN] = {"watchdog": await _start_watchdog(hass)}
+    register_phone(hass)  # the line of the phone app (E11.62)
 
     def data() -> HouseMindData:
         for entry in hass.config_entries.async_entries(DOMAIN):

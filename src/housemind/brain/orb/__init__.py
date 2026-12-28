@@ -930,7 +930,8 @@ class Orb:
         if found == "name":
             return {"text": hm.vesta_says(lang, "about_me", user_id)}
         who = next((p for p in hm._people if p.user_id == user_id), None)
-        spoken = "assist" if channel in ("assist", "satellite") else "app"  # no screen there
+        no_page = channel in ("assist", "satellite", "phone")  # no page of HouseMind opens there
+        spoken = "assist" if no_page else "app"
         known = await hm.knowing.answer(
             text, lang, level, user_id, bool(who and who.is_admin), spoken
         )

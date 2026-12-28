@@ -13,6 +13,15 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.7.0 – 28-12-2026
+
+HouseMind is ready for an iPhone app of its own, in which you talk with your home as in a chat app. The app itself is still being tested.
+
+- In the app you ask a question, type a command or speak a message. Vesta answers there, and you see it in the Logbook too.
+- What HouseMind tells and asks comes in the same conversation, with the same buttons. A question someone else answers is over there too.
+- Cameras outside you can look at in the app. Cameras inside only when nobody is home or the alarm goes off, and only as an administrator.
+- You sign in to your own Home Assistant. Without the app nothing changes for you.
+
 ## 0.6.15 – 28-12-2026
 
 HouseMind no longer reports a leak when the water was from before you left, and an open door inside the house no longer counts.

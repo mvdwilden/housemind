@@ -1,5 +1,12 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.7.0":
+  one: "HouseMind ist bereit für eine eigene iPhone-App, in der du mit deinem Zuhause sprichst wie in einer Chat-App. Die App selbst wird noch getestet."
+  list:
+    - "In der App stellst du eine Frage, tippst einen Auftrag oder sprichst eine Nachricht. Vesta antwortet dort, und du siehst es auch im Logbuch."
+    - "Was HouseMind meldet und fragt, kommt in dasselbe Gespräch, mit denselben Tasten. Eine Frage, die jemand anderes beantwortet, ist auch dort vorbei."
+    - "Kameras draußen kannst du in der App ansehen. Kameras im Haus nur, wenn niemand zu Hause ist oder der Alarm losgeht, und nur als Administrator."
+    - "Du meldest dich bei deinem eigenen Home Assistant an. Ohne die App ändert sich für dich nichts."
 "0.6.15":
   one: "HouseMind meldet kein Leck mehr, wenn das Wasser von vor eurem Weggehen war, und eine offene Tür im Haus zählt nicht mehr mit."
   list:

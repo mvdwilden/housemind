@@ -32,7 +32,7 @@ KEEP_DAYS = 30  # raw events, handled notifications, camera detections … (E15.
 # turned on and off. Of a question to an AI only its cost stays the 30 days, for the monthly
 # budget; what was sent and what came back goes after the week too (E15.7, E11.36).
 LOGBOOK_DAYS = 7
-LOGBOOK = ("decisions", "conversations", "spoken", "part_changes", "alarm_log")
+LOGBOOK = ("decisions", "conversations", "chat", "spoken", "part_changes", "alarm_log")
 KEEP_LONGER = (
     ("proposals", "status != 'open' AND at < ?", 90),
     ("notifications", "resolved_at IS NOT NULL AND resolved_at < ?", 30),

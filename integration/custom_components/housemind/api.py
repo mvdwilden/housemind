@@ -51,6 +51,23 @@ class HouseMindClient:
         result = await self._request("POST", "action", payload)
         return result if isinstance(result, dict) else {}
 
+    async def phone(self, user_id: str, name: str) -> aiohttp.ClientWebSocketResponse:
+        """A line for one phone (E11.62). Whose it is goes along: Home Assistant knows."""
+        try:
+            return await self._session.ws_connect(
+                self._base + "phone",
+                headers={
+                    **self._headers,
+                    "X-HouseMind-User": user_id,
+                    "X-HouseMind-Name": quote(name),
+                },
+                heartbeat=30,
+                timeout=aiohttp.ClientWSTimeout(ws_close=5),
+                max_msg_size=4 * 1024 * 1024,
+            )
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise HouseMindError(str(err)) from err
+
     async def speak(self, text: str, language: str, voice: str | None) -> AsyncGenerator[bytes]:
         """The sentence in Vesta's Gemini voice, as it comes. ``HouseMindError`` before the
         first sound when there is none now, or halfway when it stopped."""

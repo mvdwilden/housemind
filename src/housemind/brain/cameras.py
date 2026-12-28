@@ -291,6 +291,20 @@ class CameraIndex:
         here = sorted(e.entity_id for e in self.model.in_area(area.id) if usable(e))
         return here[0] if here else None
 
+    def places(self) -> list[Entity]:
+        """One camera per device to look at: the main one, not its package camera or a second
+        size of the same picture."""
+        found: dict[str, list[Entity]] = {}
+        for entity in self.model.entities.values():
+            if entity.domain == "camera" and not entity.disabled and not entity.hidden:
+                found.setdefault(entity.device_id or entity.entity_id, []).append(entity)
+        second = self.words.second_camera
+        main = [
+            min(same, key=lambda e: (_has(self._label(e), second), e.entity_id))
+            for same in found.values()
+        ]
+        return sorted(main, key=lambda e: e.name)
+
     # -- what a camera follows (level 4, E9.25) -------------------------------------------
 
     def follows(self, camera: str) -> list[tuple[str, str]]:

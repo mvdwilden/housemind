@@ -373,6 +373,8 @@ class Start:
             await hm.db.set_setting("signing_secret", secret)
         hm.router = NotificationRouter(hm.db, hm.ha, hm.languages, Signer(str(secret)))
         await hm.router.load()  # what was sent and ignored survives a restart (H20)
+        await hm.chat.load()
+        hm.router.chat = hm.chat  # what goes to a phone, also in the phone app (E11.60)
         hm.router.where = hm._people_in  # a question about a room: who is there (E2.6)
         hm.router.name_of = hm.vesta_name  # she sends the messages: her name (20.21)
         hm.router.phones_of = lambda user_id: next(
@@ -551,6 +553,7 @@ class Start:
             await hm.give_back_energy("stopping")
         except Exception:
             _LOGGER.exception("Could not give back the energy devices")
+        await hm.chat.close_down()
         for task in list(hm._side):
             task.cancel()  # a greeting halfway when HouseMind stops is not said
         await asyncio.gather(*hm._side, return_exceptions=True)

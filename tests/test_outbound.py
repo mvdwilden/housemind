@@ -68,11 +68,12 @@ def test_every_flow_is_named_in_the_privacy_statement_of_every_language() -> Non
         assert missing == [], (lang, missing)
 
 
-def test_the_eight_flows_of_e15() -> None:
+def test_the_nine_flows_of_e15() -> None:
     assert [f.key for f in FLOWS] == [
         "ai",
         "updates",
         "push",
+        "phone",
         "speech",
         "voice",
         "conversation",

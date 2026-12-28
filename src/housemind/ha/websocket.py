@@ -75,6 +75,7 @@ RETRY_DELAYS_S = (1.0, 2.0, 5.0, 10.0, 20.0, 30.0, 60.0)
 STARTING_WAIT_S = 300.0  # how long to wait for HA to finish starting before going on anyway
 
 
+PICTURE_MAX = 2 * 2**20  # a camera's picture for a phone
 STT_WAIT = 20.0  # seconds HA may take to hear what was said
 # An announcement on a voice satellite answers only once the sentence has been said – a morning
 # briefing takes half a minute or more. A failure comes back at once; still busy after this long
@@ -1356,6 +1357,24 @@ class WebSocketHomeAssistant:
     def _rest_root(self) -> str:
         """HA's REST API next to this websocket: also through the Supervisor's proxy."""
         return self._url.replace("ws", "http", 1).removesuffix("/websocket").removesuffix("/api")
+
+    async def camera_picture(self, entity_id: str) -> bytes | None:
+        """Through HA's own image proxy. Not larger than a phone's screen needs."""
+        assert self._session is not None
+        try:
+            async with self._session.get(
+                f"{self._rest_root()}/api/camera_proxy/{entity_id}",
+                params={"width": "1280", "height": "720"},
+                headers={"Authorization": f"Bearer {self._token}"},
+                timeout=aiohttp.ClientTimeout(total=self._timeout),
+            ) as response:
+                size = response.content_length or 0
+                if response.status != 200 or size > PICTURE_MAX:
+                    return None
+                picture = await response.read()
+        except (aiohttp.ClientError, TimeoutError):
+            return None
+        return picture if 0 < len(picture) <= PICTURE_MAX else None
 
     async def finish_integration(self, domain: str) -> str:
         """Through HA's own REST endpoints for setting up – the websocket has no command for

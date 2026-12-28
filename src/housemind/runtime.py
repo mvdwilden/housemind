@@ -62,6 +62,7 @@ from housemind.brain.automations import (
 from housemind.brain.automations import Status as AutomationStatus
 from housemind.brain.cameras import CameraIndex
 from housemind.brain.care import CareSettings, quiet_reason
+from housemind.brain.chat import Chat
 from housemind.brain.conversation import Conversation, Topic
 from housemind.brain.daylight import DaylightBook
 from housemind.brain.days import DayNotes, calendar_kind
@@ -575,6 +576,7 @@ class HouseMind(
         self.days = DayNotes()
         self._day_words: dict[str, list[str]] = {}
         self.speech = Speech(self.db, ha)
+        self.chat = Chat(self.db, clock)  # the conversation in the phone app (E11.58)
         self.scene_specs: dict[str, SceneSpec] = {}
         self._own_scenes: list[Scene] = []
         self._scene_uses: dict[str, int] = {}
@@ -2701,6 +2703,9 @@ class HouseMind(
             "SELECT at, question, answer FROM conversations WHERE user_id = ? ORDER BY id",
             (user_id,),
         )
+        app = await self.db.fetchall(
+            "SELECT at, mine, text, picked FROM chat WHERE user_id = ? ORDER BY id", (user_id,)
+        )
         return {
             "about": "HouseMind – my data",
             "made": self.clock.now().isoformat(),
@@ -2709,6 +2714,7 @@ class HouseMind(
             "preferences": data.get("preferences", {}),
             "consents": data.get("consents", {}),
             "conversations": [dict(t) for t in talks],
+            "phone_app": [dict(m) for m in app],
             "answers": data.get("answers", []),
             "house_rules": data.get("rules", []),
         }
@@ -2721,6 +2727,7 @@ class HouseMind(
         if row is None:
             return False
         care = CareSettings.from_json(await self.db.get_setting("care"))
+        await self.chat.forget(user_id)  # the phone app first: nothing of it comes after
         await self.db.transaction(lambda conn: forgetting.forget(conn, user_id))
         await self.db.checkpoint()  # and out of the file, not only out of sight
         await asyncio.to_thread(forgetting.forget_in_copies, self.db.path.parent, user_id)

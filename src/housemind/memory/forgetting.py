@@ -15,7 +15,7 @@ from typing import Any
 _LOGGER = logging.getLogger(__name__)
 
 # Rows that are about this person alone: they go. Elsewhere only who did it goes.
-OWN_ROWS = frozenset({"people", "conversations", "vesta_said", "presence_history"})
+OWN_ROWS = frozenset({"people", "conversations", "chat", "vesta_said", "presence_history"})
 
 
 def who_columns(conn: sqlite3.Connection) -> dict[str, list[tuple[str, bool]]]:

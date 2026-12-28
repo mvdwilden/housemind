@@ -439,6 +439,11 @@ class HomeAssistant(Protocol):
         HouseMind's own Assist pipeline (or the preferred one). Nothing is kept."""
         ...
 
+    async def camera_picture(self, entity_id: str) -> bytes | None:
+        """One picture of a camera, as it is now, for the phone app (E11.61): it passes through
+        to who asked for it, and is not looked at or kept."""
+        ...
+
     async def tts_engines(self, language: str) -> list[str]:
         """The text-to-speech engines in HA that speak this language."""
         ...

@@ -1,5 +1,12 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.7.0":
+  one: "HouseMind is klaar voor een eigen iPhone-app, waarin je met je huis praat zoals in een chat-app. De app zelf wordt nog getest."
+  list:
+    - "In de app stel je een vraag, typ je een opdracht of spreek je een bericht in. Vesta antwoordt daar, en je ziet het ook in het Logboek."
+    - "Wat HouseMind meldt en vraagt, komt in hetzelfde gesprek, met dezelfde knoppen. Een vraag die iemand anders beantwoordt, is ook daar voorbij."
+    - "Camera's buiten kun je in de app bekijken. Camera's binnen alleen als niemand thuis is of het alarm afgaat, en alleen als beheerder."
+    - "Je meldt je aan bij je eigen Home Assistant. Zonder de app verandert er voor jou niets."
 "0.6.15":
   one: "HouseMind meldt geen lek meer als het water van vóór jullie vertrek was, en een open deur binnen in huis telt niet meer mee."
   list:
