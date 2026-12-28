@@ -1611,7 +1611,8 @@
         </div>
         <ul>
           <li><strong>A full dot:</strong> someone is there now, or HouseMind did something there in the last quarter of an hour. The full dots always come first: you see how many, not which.</li>
-          <li><strong>Someone home, but no full dot?</strong> "1 person home" comes from the people in Home Assistant, usually through their phone. A dot only fills when a sensor in the room sees someone. A motion sensor does not see you when you sit still; a presence sensor does. When presence sensors in two rooms each see someone for a few minutes at the same time, it says "at least 2 people home", even if Home Assistant knows one.</li>
+          <li><strong>Someone home, but no full dot?</strong> "1 person home" comes from the people in Home Assistant, usually through their phone. A dot only fills when a sensor in the room sees someone. A motion sensor does not see you when you sit still; a presence sensor does.</li>
+          <li><strong>How many people are home?</strong> HouseMind counts the rooms where someone is at the same moment for a few minutes, also the hall and the garage when there is a presence sensor. When a sensor itself says how many people it sees, that number counts. Outside never counts. As long as no outside door opens, the number stays, also when you sit together or sleep. When a door opens, HouseMind counts again within an hour; whoever is still asleep simply counts. A pet does not count at night. When there are more than Home Assistant knows, it says "at least 3 people home". Add everyone who lives there with their phone at People in Home Assistant, and the number is at its best. It is only there to show: HouseMind decides nothing by it.</li>
           <li><strong>Zones</strong> of a presence sensor count for their room. See <a href="#zones">Zones of a presence sensor</a>.</li>
         </ul>
       </div>

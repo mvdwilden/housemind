@@ -83,6 +83,7 @@ from housemind.safety.gate import (
 from housemind.safety.numbers import load_numbers
 from housemind.support import diagnostics
 from housemind.world.daylight_sense import DaylightSense
+from housemind.world.heads import load_people_words
 from housemind.world.world import World
 
 if TYPE_CHECKING:
@@ -157,6 +158,7 @@ class Start:
         await hm.kept.follow_ids()
         hm.names = Names(hm.model, load_lexicons(hm.paths.knowledge))
         hm.settings_catalog = load_settings(list(hm.paths.knowledge))
+        hm._people_words = load_people_words(hm.paths.knowledge)
         await self.part("area_roles", hm._load_area_roles, needed=True)
         hm.gate = SafetyGate(hm.clock, hm.ha, hm.catalog, hm.model, GateState())
         hm.gate.beside = hm._beside
@@ -336,6 +338,7 @@ class Start:
             ("knowledge", hm._load_knowledge),  # after every role: what AI or a person said
             ("house_mode", hm.kept.restore_house_mode),  # vacation or guests (E3.40)
             ("who_left", hm.kept.restore_who_left),  # who may still be in (E3.36)
+            ("heads", hm.kept.restore_heads),  # how many are home (E3.54)
             ("hands", hm.kept.restore_hands),  # what people chose themselves (E4.17)
             ("curtains", hm.kept.restore_curtains),  # closed again today is closed (E6.1)
             ("shade", hm._restore_shade),  # the sunscreen it let out itself (E6.5)

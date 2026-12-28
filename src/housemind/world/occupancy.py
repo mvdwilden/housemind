@@ -58,6 +58,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from housemind.core.model import Area, HouseModel, Source, State, StateChange
+from housemind.world.heads import APART_S, Counters, together
 from housemind.world.shower import SOMEONE_WITHIN, ShowerWatch
 from housemind.world.zones import Zones
 
@@ -83,10 +84,6 @@ PET_ARRIVAL_S = 300.0
 # wakes (18-12-2026); a presence that began just before is perhaps who woke the house.
 PET_HELD_S = 600.0
 OFFLINE = frozenset({"unavailable", "unknown"})
-# More people at home than phones say (30-11-2026): rooms each seen by a presence sensor of
-# their own, at the same time for this long, are each someone – longer than a sensor stays on
-# behind someone walking from one room into the next.
-APART_S = 180.0
 # A camera's event has no end (E9.20): what it saw holds this long; a sensor holds until it is off.
 CAMERA_EVENT_S = 30.0
 # A hand that switches something on in a room where a working sensor can see people (E5.3):
@@ -246,6 +243,7 @@ class OccupancyModel:
         self.door_in: set[str] = set()
         self.door_out: set[str] = set()
         self._steady: dict[str, datetime] = {}  # since when a presence sensor sees someone
+        self.counters = Counters()  # sensors that say how many they see (world/heads.py)
         # Per room the entities of a camera that tells a person from an animal (E3.36): there,
         # while the house sleeps, that camera decides. Set from the camera index.
         self.eyes: dict[str, set[str]] = {}
@@ -742,35 +740,39 @@ class OccupancyModel:
                 signals.pet_since = now
         return only
 
-    def people_apart(self, now: datetime, indoors: frozenset[str] | None = None) -> int:
-        """At least how many people are in the house now, by its sensors (30-11-2026): rooms
-        where a presence sensor of their own has seen someone for three minutes at the same
-        time – not a room people walk through, not where pets may be – and rooms where a
-        camera just saw a person. Rooms that share a sensor count once."""
-        places: list[set[str]] = []
+    def people_apart(
+        self,
+        now: datetime,
+        indoors: frozenset[str] | None = None,
+        pets: bool = True,
+        least: float = APART_S,
+    ) -> int:
+        """At least how many people are in the house now, by its sensors (E3.54): rooms where a
+        presence sensor of their own has seen someone for three minutes at the same time, also a
+        hall and the garage, each with as many as its sensor counts – and rooms where a camera
+        just saw a person. Rooms that share a sensor count once. ``pets`` False: without what
+        only a sensor sees in a room where pets may be; while the house sleeps that is the pet
+        anyhow (E3.36). ``least``: seen for at least so many seconds."""
+        places: list[tuple[set[str], int]] = []
         for area_id, s in self.areas.items():
-            if area_id in self.pet_areas or area_id in self.ways:
-                continue
             if indoors is not None and area_id not in indoors:
                 continue
-            since = self._steady.get(area_id)
-            steady = since is not None and (now - since).total_seconds() >= APART_S
             seen = _camera(s, now)[0] or (
                 s.last_seen is not None and (now - s.last_seen).total_seconds() <= 120
             )
-            if not (steady or seen):
+            if area_id in self.pet_areas and not pets and not seen:
+                continue
+            since = self._steady.get(area_id)
+            steady = since is not None and (now - since).total_seconds() >= least
+            count = self.counters.of(area_id, now) if steady or area_id not in self.pet_areas else 0
+            if not (steady or seen or count):
                 continue
             devices = {
                 (e.device_id if (e := self.model.entities.get(eid)) and e.device_id else eid)
                 for eid in (s.presence_on if steady else set())
             }
-            places.append(devices or {f"area:{area_id}"})
-        groups: list[set[str]] = []
-        for place in places:  # rooms that share a sensor are one place
-            joined = [g for g in groups if g & place]
-            merged = set(place).union(*joined)
-            groups = [g for g in groups if not g & place] + [merged]
-        return len(groups)
+            places.append((devices or {f"area:{area_id}"}, max(1, count)))
+        return together(places)
 
     def _someone_was(self, area_id: str, now: datetime) -> bool:
         """Someone is in this room, or was a little while ago (E3.37: a shower needs someone

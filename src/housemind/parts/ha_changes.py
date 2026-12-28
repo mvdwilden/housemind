@@ -56,6 +56,7 @@ from housemind.world.boxes import BOX_ROLES
 from housemind.world.climate import Temperatures, sort_temperatures
 from housemind.world.coverings import AWNING_CLASS, apply_awnings
 from housemind.world.detectors import WORDS as DETECTOR_WORDS
+from housemind.world.heads import PeopleWords
 from housemind.world.openings import door_ways, house_openings
 from housemind.world.taps import GAS_WORDS, apply_taps, tap_kinds
 from housemind.world.world import World, WorldState
@@ -120,6 +121,7 @@ class HAChangesPart(Part):
         def curtain_words(self) -> list[str]: ...
 
         _opener_covers: set[str]
+        _people_words: PeopleWords
         _taps_given: dict[str, str]
         _any_tap: tuple[str, ...]
         _knowledge_roles: dict[str, str]
@@ -484,6 +486,10 @@ class HAChangesPart(Part):
             self.world.occupancy.excluded = set(self.gate.state.excluded)
             self.world.occupancy.zones = zones
             self.world.occupancy.index()
+            # Sensors that say how many people they see (E3.54).
+            self.world.occupancy.counters.index(
+                self.model, self._people_words, self.world.occupancy.area_for
+            )
             # Who still sleeps in a bedroom (E6.2): bed words from every language file.
             self.world.sleep_watch.bed_words = tuple(daily_words(self.languages, "bed"))
             self.world.index_sleep()

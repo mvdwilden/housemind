@@ -1,0 +1,16 @@
+# Sensors that say how many people they see (E3.54, design 176). Most presence sensors only say
+# that there is someone; some count, or give the place of each person they follow. What is here
+# goes by what the integration itself calls the entity, in the languages that do: no makes and no
+# models. Only an entity with a number of now counts, never a counter that adds up over a day.
+schema: 1
+# A name with one of these is a number of people, or of what a radar follows ("target").
+counts: [target count, targets count, number of targets, people count, person count, persons count,
+         number of people, number of persons, occupancy count, person detected count,
+         aantal personen, aantal mensen, personenanzahl, anzahl personen, anzahl der personen,
+         nombre de personnes]
+# Of these there is one for each person a radar follows: "Target 2 Distance", 0 when nobody.
+follows: [target, ziel, cible, doel]
+place: [distance, y, afstand, entfernung, distanz]
+# With one of these words it is something else: people who went in or out, or a day's total.
+never: [in, out, entered, exited, left, today, daily, day, total, max, maximum, limit, vandaag,
+        totaal, heute, gesamt, aujourd'hui, still, moving]

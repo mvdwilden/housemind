@@ -401,6 +401,7 @@ class ThinkingPart(Part):
             ("replaced", self.kept.ask_replaced),  # E3.7
             ("shade", lambda: self._hm._shade_round(snapshot)),  # E6.5
             ("who_left", self.kept.remember_who_left),
+            ("heads", self.kept.remember_heads),  # how many are home (E3.54)
             ("showers", self.kept.remember_shower_sight),  # E3.37
             ("security_checks", lambda: self._security_checks(snapshot)),
             ("security", lambda: security.tick(self._hm, snapshot)),

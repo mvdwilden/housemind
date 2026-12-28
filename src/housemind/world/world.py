@@ -20,6 +20,7 @@ from housemind.world.daylight_sense import (
     lamplight,
     outside_dark,
 )
+from housemind.world.heads import SLEEP_IN, HeadCount
 from housemind.world.house_mode import (
     ARMED_EMPTY,
     HOURS_OF_NOBODY,
@@ -221,6 +222,7 @@ class World:
     # The doors of the house people leave and come home by (E3.31), set with the openings.
     doors: frozenset[str] = frozenset()
     _door_at: datetime | None = None
+    heads: HeadCount = field(default_factory=HeadCount)  # how many people are home (E3.54)
     _phones_left: datetime | None = None  # since when no phone is at home
     # When anyone was last seen, and when surely a person, before HouseMind started again.
     _seen_before: tuple[datetime | None, datetime | None] = (None, None)
@@ -382,6 +384,10 @@ class World:
         """A room where people live: not the garden, the driveway or the garage. Someone
         there (a cat on camera, the postman) is no one in the house."""
         return area_id is not None and self.area_roles.get(area_id) not in ("outside", "garage")
+
+    def _under_roof(self) -> frozenset[str]:
+        """The rooms where who is seen is home (E3.54): also the garage, never outside."""
+        return frozenset(a for a in self.model.areas if self.area_roles.get(a) != "outside")
 
     def _role_of(self, entity_id: str) -> str | None:
         area = self.model.area_of(entity_id)
@@ -634,17 +640,39 @@ class World:
         return self._lamps_out_at
 
     def people_shown(self, now: datetime) -> tuple[int, bool]:
-        """How many people are home, as the screen says it (30-11-2026): the residents Home
-        Assistant has at home, or more when the sensors see more people at once – then "at
-        least" (True). Only shown, never used to decide."""
+        """How many people are home, as the screen, Vesta and an AI say it (E3.54): the residents
+        Home Assistant has at home, or more when the sensors saw more people at once and nobody
+        can have left since – then "at least" (True). Only shown, never used to decide."""
         home = self.residents_home()
         assumed = self._at_home(home)
         if assumed == 0:
             return 0, False
-        seen = self.occupancy.people_apart(now, self._indoor())
+        seen = self.heads.most(now)
         if home == 0:
             return max(assumed, seen), True  # no phone says how many
         return (seen, True) if seen > home else (home, False)
+
+    def _count_heads(self, now: datetime) -> None:
+        """Every round: who is seen now, and whether somebody may have left (world/heads.py)."""
+        home = self.residents_home()
+        self.occupancy.counters.look(self.states, now)
+        if self._at_home(home) == 0:
+            self.heads.clear()
+            return
+        rooms = self._under_roof()
+        surely = self.occupancy.people_apart(now, rooms, pets=False)
+        perhaps = self.occupancy.people_apart(now, rooms)
+        asleep = self.modes.mode is HouseMode.SLEEP
+        self.heads.look(
+            now,
+            max(surely, home),
+            perhaps,
+            home,
+            self._door_at,
+            watched=bool(self.doors),
+            moving=self.occupancy.people_apart(now, rooms, least=0.0),
+            abed=asleep or (self.woke is not None and now - self.woke < SLEEP_IN),
+        )
 
     def _area_lux(self, area_id: str) -> float | None:
         """The light in a room from what measures the room: also sensors that take their
@@ -967,6 +995,7 @@ class World:
                 part.kind == "night" or part.bedtime if part else local.hour < 5
             )
             self.sleep_watch.update(self.states, now, local, sleeping)
+            self._count_heads(now)
         sleep = {
             area_id: view
             for area_id in self.sleep_watch.signals

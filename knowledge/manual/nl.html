@@ -1611,7 +1611,8 @@
         </div>
         <ul>
           <li><strong>Een volle stip:</strong> daar is nu iemand, of HouseMind deed daar het afgelopen kwartier iets. De volle stippen staan altijd vooraan: je ziet hoeveel, niet welke.</li>
-          <li><strong>Iemand thuis, maar geen volle stip?</strong> "1 persoon thuis" komt van de personen in Home Assistant, meestal via hun telefoon. Een stip wordt pas vol als een sensor in de ruimte iemand ziet. Een bewegingssensor ziet je niet als je stilzit; een aanwezigheidssensor wel. Zien aanwezigheidssensoren in twee ruimtes tegelijk een paar minuten iemand, dan staat er "minstens 2 mensen thuis", ook als Home Assistant er één kent.</li>
+          <li><strong>Iemand thuis, maar geen volle stip?</strong> "1 persoon thuis" komt van de personen in Home Assistant, meestal via hun telefoon. Een stip wordt pas vol als een sensor in de ruimte iemand ziet. Een bewegingssensor ziet je niet als je stilzit; een aanwezigheidssensor wel.</li>
+          <li><strong>Hoeveel mensen zijn er thuis?</strong> HouseMind telt de ruimtes waar op hetzelfde moment een paar minuten iemand is, ook de hal en de garage als daar een aanwezigheidssensor hangt. Zegt een sensor zelf hoeveel mensen hij ziet, dan telt dat aantal. Buiten telt nooit mee. Zolang er geen buitendeur opengaat, blijft het aantal staan, ook als jullie bij elkaar zitten of slapen. Gaat er een deur open, dan telt HouseMind binnen een uur opnieuw; wie nog slaapt, telt gewoon mee. Een huisdier telt ’s nachts niet. Zijn het er meer dan Home Assistant kent, dan staat er "minstens 3 mensen thuis". Voeg je alle bewoners met hun telefoon toe bij Personen in Home Assistant, dan klopt het aantal het best. Het getal is er alleen om te laten zien: HouseMind beslist er niets mee.</li>
           <li><strong>Zones</strong> van een aanwezigheidssensor tellen mee voor hun ruimte. Zie <a href="#zones">Zones van een aanwezigheidssensor</a>.</li>
         </ul>
       </div>

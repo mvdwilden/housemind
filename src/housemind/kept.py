@@ -40,6 +40,7 @@ class Kept:
         self._mode: dict[str, Any] | None = None  # vacation or guests, kept (E3.40)
         self._lamps: dict[str, str] = {}  # when bedroom lamps went on, kept (E3.46)
         self._who_left: dict[str, datetime] = {}  # who may still be in, kept (E3.36)
+        self._heads: dict[str, Any] | None = None  # how many are home, kept (E3.54)
         self._modes: dict[str, str] = {}  # how a heater was on before Vesta put it off
         self._sight: dict[str, int] = {}  # which sensors see a shower, kept (E3.37)
 
@@ -191,6 +192,27 @@ class Kept:
             except ValueError:
                 continue
         hm.world.restore_who_left(self._who_left)
+
+    async def remember_heads(self) -> None:
+        """How many people are home, over a restart (E3.54): at night nobody is seen again who
+        lies still. Written when the number changes, else at most every five minutes."""
+        hm = self.hm
+        assert hm.world is not None
+        found, kept = hm.world.heads.kept(), self._heads
+        if found is not None and kept is not None:
+            same = found["seen"].keys() == kept["seen"].keys() and found["door"] == kept["door"]
+            times = [datetime.fromisoformat(max(f["seen"].values())[0]) for f in (found, kept)]
+            if same and abs(times[0] - times[1]) < timedelta(minutes=5):
+                return
+        if found != kept:
+            self._heads = found
+            await hm.db.set_setting("heads", found)
+
+    async def restore_heads(self) -> None:
+        hm = self.hm
+        assert hm.world is not None
+        hm.world.heads.restore(await hm.db.get_setting("heads"))
+        self._heads = hm.world.heads.kept()
 
     async def remember_lamps(self) -> None:
         """When each bedroom lamp went on, so that a lamp that is always on stays known as such

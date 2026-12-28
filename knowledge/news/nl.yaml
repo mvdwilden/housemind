@@ -1,5 +1,12 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.6.13":
+  one: "Onder Vesta staat nu beter hoeveel mensen er thuis zijn, ook als jullie slapen of bij elkaar zitten."
+  list:
+    - "HouseMind telt de ruimtes waar op hetzelfde moment iemand is, ook de hal en de garage als daar een aanwezigheidssensor hangt. Buiten telt nooit mee."
+    - "Zolang er geen buitendeur opengaat, blijft het aantal staan. Eerst viel het ’s nachts terug naar 1, omdat een sensor wie stil ligt vaak niet ziet."
+    - "Zegt een sensor zelf hoeveel mensen hij ziet, dan gebruikt HouseMind dat aantal."
+    - "Het scherm en Vesta noemen nu hetzelfde aantal, ook met AI."
 "0.6.12":
   one: "HouseMind lost ruim dertig kleine ergernissen op: licht dat te vroeg uitging, gordijnen die dicht bleven, verwarming die omlaag ging door een binnendeur, en Vesta die je verkeerd begreep."
   list:

@@ -1,5 +1,12 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.6.13":
+  one: "Sous Vesta, on voit mieux combien de personnes sont à la maison, aussi quand vous dormez ou êtes assis ensemble."
+  list:
+    - "HouseMind compte les pièces où il y a quelqu'un au même moment, aussi l'entrée et le garage s'il y a un capteur de présence. Dehors ne compte jamais."
+    - "Tant qu'aucune porte extérieure ne s'ouvre, le nombre reste. Avant, il retombait à 1 la nuit, car un capteur ne voit souvent pas qui est couché sans bouger."
+    - "Quand un capteur dit lui-même combien de personnes il voit, HouseMind utilise ce nombre."
+    - "L'écran et Vesta disent maintenant le même nombre, aussi avec l'IA."
 "0.6.12":
   one: "HouseMind règle une trentaine de petits agacements : une lumière qui s'éteignait trop tôt, des rideaux qui restaient fermés, un chauffage qui baissait à cause d'une porte intérieure, et Vesta qui te comprenait mal."
   list:

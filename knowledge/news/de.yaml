@@ -1,5 +1,12 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.6.13":
+  one: "Unter Vesta steht jetzt besser, wie viele Personen zu Hause sind, auch wenn ihr schlaft oder zusammensitzt."
+  list:
+    - "HouseMind zählt die Räume, in denen im selben Moment jemand ist, auch den Flur und die Garage, wenn dort ein Präsenzsensor hängt. Draußen zählt nie mit."
+    - "Solange keine Außentür aufgeht, bleibt die Zahl stehen. Nachts fiel sie früher auf 1 zurück, weil ein Sensor oft nicht sieht, wer still liegt."
+    - "Sagt ein Sensor selbst, wie viele Personen er sieht, nimmt HouseMind diese Zahl."
+    - "Der Bildschirm und Vesta nennen jetzt dieselbe Zahl, auch mit KI."
 "0.6.12":
   one: "HouseMind löst gut dreißig kleine Ärgernisse: Licht, das zu früh ausging, Vorhänge, die zu blieben, eine Heizung, die wegen einer Innentür herunterging, und Vesta, die dich falsch verstand."
   list:

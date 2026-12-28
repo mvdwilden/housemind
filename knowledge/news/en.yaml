@@ -1,5 +1,12 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.6.13":
+  one: "Below Vesta it now says better how many people are home, also when you sleep or sit together."
+  list:
+    - "HouseMind counts the rooms where someone is at the same moment, also the hall and the garage when there is a presence sensor. Outside never counts."
+    - "As long as no outside door opens, the number stays. At night it used to fall back to 1, because a sensor often does not see who lies still."
+    - "When a sensor itself says how many people it sees, HouseMind uses that number."
+    - "The screen and Vesta now say the same number, also with AI."
 "0.6.12":
   one: "HouseMind solves over thirty small annoyances: light that went off too soon, curtains that stayed closed, heating that went down because of an inside door, and Vesta misunderstanding you."
   list:

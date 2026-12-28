@@ -204,6 +204,7 @@ from housemind.support import diagnostics
 from housemind.world.calendar import day_type, time_bucket, weekend
 from housemind.world.climate import Temperatures
 from housemind.world.daylight_sense import seed as daylight_from_history
+from housemind.world.heads import PeopleWords
 from housemind.world.house_mode import HouseMode
 from housemind.world.taps import WATER_TAP
 from housemind.world.world import World, WorldState
@@ -367,6 +368,7 @@ class HouseMind(
         self.orb = Orb(self)  # one road for every sentence to her (E10.43, B-535)
         self.assist_exposed: set[str] | None = None  # what Assist may control (E10.44)
         self._own_names = OwnNames()  # integrations where people type the names (E12.9)
+        self._people_words = PeopleWords()  # what a sensor that counts people is called (E3.54)
         self._everyday: frozenset[str] = frozenset()  # words that are no name (E12.23) …
         self._nobody: frozenset[str] = frozenset()  # … and those an account may be called
         self._also_names: frozenset[str] = frozenset()  # words that are a first name too
@@ -3892,13 +3894,16 @@ class HouseMind(
             rooms[room].setdefault("climate", {}).update(
                 {k: round(sum(v) / len(v), 1) for k, v in values.items()}
             )
+        home, at_least = self.world.people_shown(snap.now)
         facts: dict[str, Any] = {
             "house_mode": snap.mode.value,
             "day_type": snap.day_type.value,
             "local_time": snap.local.strftime("%H:%M"),
-            "residents_home": snap.residents_home,
+            "residents_home": home,  # the same number as on the screen (E3.54)
             "rooms": rooms,
         }
+        if at_least:
+            facts["perhaps_more_home"] = True
         if of_question := appliances.named_facts(self, question):
             facts["named"] = of_question  # what the question names is there, also when off (E10.59)
         if self.energy is not None and self.energy.setup.has_any:
@@ -3942,7 +3947,8 @@ class HouseMind(
         ]  # general text from the Help and manual, nothing of the house (E10.27)
         said = " ".join(text for _, text in conversation.turns) if conversation else ""
         house = {**self.house_facts(f"{question} {said}"), **await self.ai_memory(lang, user_id)}
-        if who is not None and who.home and house["residents_home"] == 1:
+        alone = house["residents_home"] == 1 and "perhaps_more_home" not in house
+        if who is not None and who.home and alone:
             house["only_you_home"] = True  # who is seen in a room is who asks (E10.60)
         numbered = list(self.rules.rules[:AI_MEMORY_MAX])  # as the AI gets them (E12.20)
         answer = await self.ai.ask(
