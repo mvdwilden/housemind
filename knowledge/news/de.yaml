@@ -1,5 +1,12 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.6.15":
+  one: "HouseMind meldet kein Leck mehr, wenn das Wasser von vor eurem Weggehen war, und eine offene Tür im Haus zählt nicht mehr mit."
+  list:
+    - "Wasser zählt erst als Leck ab dem Moment, in dem das Haus leer ist oder schläft. Läuft wirklich ein Hahn weiter, hörst du das weiterhin nach einer halben Stunde."
+    - "Die Benachrichtigung über Wasser, das weiterläuft, bleibt stehen, bis es aufhört. Früher verschwand sie, wenn das Haus aufwachte."
+    - "Eine offene Tür der Toilette, eines Schlafzimmers oder eines anderen Raums im Haus gibt keine Benachrichtigung mehr, wenn alle weg sind, bei Regen oder vor dem Schlafen. Ein Fenster oder eine Außentür schon."
+    - "Auch der Alarm, der nachts von selbst angeht, wartet nicht mehr auf so eine Tür im Haus."
 "0.6.14":
   one: "Sprichst du länger mit Vesta, scrollt nur das Gespräch; Vesta, das Haus, ihre Antwort und die Tasten bleiben stehen."
   list:

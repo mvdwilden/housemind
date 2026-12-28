@@ -1,5 +1,12 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.6.15":
+  one: "HouseMind ne signale plus de fuite quand l'eau datait d'avant votre départ, et une porte ouverte à l'intérieur ne compte plus."
+  list:
+    - "L'eau ne compte comme fuite qu'à partir du moment où la maison est vide ou dort. Si un robinet coule vraiment, tu l'apprends toujours après une demi-heure."
+    - "La notification sur l'eau qui continue de couler reste jusqu'à ce que ça s'arrête. Avant, elle disparaissait quand la maison se réveillait."
+    - "Une porte ouverte à l'intérieur, comme celle des toilettes ou d'une chambre, ne donne plus de notification quand tout le monde est absent, quand il pleut ou avant de dormir. Une fenêtre ou une porte extérieure, si."
+    - "L'alarme qui s'active d'elle-même la nuit n'attend plus non plus une telle porte à l'intérieur."
 "0.6.14":
   one: "Quand tu parles plus longtemps avec Vesta, seule la conversation défile ; Vesta, la maison, sa réponse et les boutons restent en place."
   list:

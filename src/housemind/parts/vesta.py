@@ -198,7 +198,8 @@ class VestaPart(Part):
         async def notifications(self) -> list[dict[str, Any]]: ...
         async def open_proposals(self) -> list[Proposal]: ...
 
-        openings: set[str]
+        @property
+        def openings_out(self) -> set[str]: ...
 
         def paused_until(self) -> datetime | None: ...
 
@@ -341,7 +342,7 @@ class VestaPart(Part):
             self.world.states,
             {},
             set(),
-            self.openings,
+            self.openings_out,
             not_lamps=self.world.status_led_ids,
             is_lamp=self.is_lamp,
         )
@@ -429,7 +430,7 @@ class VestaPart(Part):
             self.world.states,
             self.area_roles,
             occupied,
-            self.openings,
+            self.openings_out,
             not_lamps=self.world.status_led_ids,
             is_lamp=self.is_lamp,
         )

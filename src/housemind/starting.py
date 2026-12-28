@@ -526,7 +526,8 @@ class Start:
         water.load(await hm.db.get_setting("water"))
         tz = ZoneInfo(hm.config.time_zone if hm.config else "UTC")
         now = hm.clock.now()
-        water.update(hm.world.states, now, now.astimezone(tz).date().isoformat())
+        day = now.astimezone(tz).date().isoformat()
+        water.update(hm.world.states, now, day, hm.world.modes.mode.value)
         hm.water = water
 
     async def stop(self) -> None:

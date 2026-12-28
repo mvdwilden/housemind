@@ -494,6 +494,12 @@ class HAChangesPart(Part):
             self.world.sleep_watch.bed_words = tuple(daily_words(self.languages, "bed"))
             self.world.index_sleep()
 
+    @property
+    def openings_out(self) -> set[str]:
+        """The windows and doors that leave the house open (E9.32): a door from one room to the
+        next does not. A door of which nobody can tell counts: rather once too often."""
+        return self.openings - self.doors_inside
+
     def _way_out(self) -> frozenset[str]:
         """The doors people may leave the house by (E3.31): of its openings the doors, not a
         window, nor the door of a bedroom, a bathroom or a toilet."""

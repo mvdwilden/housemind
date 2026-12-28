@@ -1,5 +1,12 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.6.15":
+  one: "HouseMind meldt geen lek meer als het water van vóór jullie vertrek was, en een open deur binnen in huis telt niet meer mee."
+  list:
+    - "Water telt pas als lek vanaf het moment dat het huis leeg is of slaapt. Blijft er echt een kraan lopen, dan hoor je dat nog steeds na een half uur."
+    - "De melding over water dat blijft lopen, blijft staan tot het stopt. Eerst verdween ze als het huis wakker werd."
+    - "Een open deur van de wc, een slaapkamer of een andere ruimte binnen geeft geen bericht meer als iedereen weg is, bij regen of voor het slapen. Een raam of buitendeur wel."
+    - "Het alarm dat ’s nachts vanzelf aangaat, wacht ook niet meer op zo'n deur binnen."
 "0.6.14":
   one: "Praat je langer met Vesta, dan schuift alleen het gesprek; Vesta, het huis, haar antwoord en de knoppen blijven staan."
   list:

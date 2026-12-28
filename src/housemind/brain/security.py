@@ -438,7 +438,7 @@ def _unsafe(hm: HouseMind, snapshot: WorldState, moment: str) -> bool:
                 return True
         return False
     return snapshot.mode is not HouseMode.SLEEP or any(
-        (s := hm.world.states.get(e)) is not None and s.state == "on" for e in hm.openings
+        (s := hm.world.states.get(e)) is not None and s.state == "on" for e in hm.openings_out
     )
 
 
@@ -1066,7 +1066,7 @@ def test_arming(
         if hm.world.modes.maybe_someone:
             return "test.arm.phoneless", values
         return "test.arm.self_away", values  # once no sensor saw anyone for ten minutes
-    if any((s := states.get(e)) is not None and s.state == "on" for e in hm.openings):
+    if any((s := states.get(e)) is not None and s.state == "on" for e in hm.openings_out):
         return "test.arm.open", values
     return "test.arm.self_night", values
 

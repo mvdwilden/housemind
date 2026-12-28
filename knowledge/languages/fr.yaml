@@ -1840,7 +1840,7 @@ ui:
       works_valve: "D'après son nom, c'est peut-être le robinet principal de l'eau. Ne dis « C'est juste » que si l'eau est vraiment coupée quand il est fermé dans Home Assistant. HouseMind le ferme alors en cas de fuite. D'ici là, il reste ouvert."
       works_gas: "D'après son nom, c'est peut-être le robinet de gaz de la maison. Si tu dis « C'est juste », HouseMind le ferme en cas de fuite de gaz. D'ici là, il reste ouvert."
       leads_out_yes: "Son nom ne dit pas si cette porte mène dehors ou à une autre pièce. Tant que tu n'as pas répondu, HouseMind ne baisse pas le chauffage quand elle est ouverte."
-      leads_out_no: "Vous avez dit que cette porte mène à une autre pièce. Quand elle est ouverte, le chauffage reste comme il est."
+      leads_out_no: "Vous avez dit que cette porte mène à une autre pièce. Quand elle est ouverte, le chauffage reste comme il est, et tu ne reçois pas de notification quand tout le monde est absent."
       senses_yes: "D'après son nom, il voit les personnes, mais Home Assistant ne dit pas de quel type il s'agit. C'est pourquoi la lumière ne s'allume pas encore avec lui. Quand il se sera allumé un moment puis éteint quelques fois, HouseMind l'utilisera de lui-même. Si tu dis « C'est juste », ce sera tout de suite."
       senses_no: "Vous avez dit que ce n'est pas un capteur qui voit les personnes. HouseMind n'en fait rien."
       button_yes: "Home Assistant ne dit pas ce que c'est, et cela lance une automatisation comme le ferait un bouton au mur. Tant que tu n'as pas dit « C'est juste » ou « Pas juste », cette automatisation reste active et HouseMind ne touche pas à ces appareils."

@@ -1840,7 +1840,7 @@ ui:
       works_valve: "By its name this may be the main water tap. Only say ‘That's right’ if the water really shuts when it is closed in Home Assistant. Then HouseMind closes it at a leak. Until then it stays open."
       works_gas: "By its name this may be the gas tap of the house. If you say ‘That's right’, HouseMind closes it at a gas leak. Until then it stays open."
       leads_out_yes: "Its name does not say whether this door leads outside or to another room. Until you answer, HouseMind does not lower the heating when it is open."
-      leads_out_no: "You said this door leads to another room. When it is open, the heating stays as it is."
+      leads_out_no: "You said this door leads to another room. When it is open, the heating stays as it is, and you get no notification about it when everyone is away."
       senses_yes: "By its name this sees people, but Home Assistant does not say what kind it is. That is why no light goes on by it yet. Once it goes on for a while and off again a few times, HouseMind uses it by itself. If you say ‘That's right’, it does so at once."
       senses_no: "You said this is no sensor that sees people. HouseMind does nothing with it."
       button_yes: "Home Assistant does not say what this is, and it starts an automation the way a button on the wall does. Until you say ‘That's right’ or ‘Not right’, that automation stays on and HouseMind leaves those devices alone."

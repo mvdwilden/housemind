@@ -245,7 +245,7 @@ SHORT_PAUSE = 60
 # The highest level for someone who is not an administrator, unless an administrator chose
 # otherwise (QA 3, gat 3).
 RESIDENT_TOP_LEVEL = house_settings.default("resident_top_level")
-OPENINGS = {"door", "window", "opening", "garage_door"}
+LEFT_OPEN = "open_when_away:"  # one notice per window or outside door (E9.32)
 # HouseMind's domains and the Home Assistant domains they cover (the chips, E4.1, E4.33).
 DOMAINS = {"lighting": ("light",), "covers": ("cover",), "climate": ("climate",)}
 # A heat pump's own report of what HouseMind set may come this much later (E7.3).
@@ -1433,7 +1433,7 @@ class HouseMind(
         states = self.world.states
         asleep = snapshot.mode is HouseMode.SLEEP
         open_now = []
-        for entity_id in sorted(self.openings):
+        for entity_id in sorted(self.openings_out):
             state = states.get(entity_id)
             if state is None or state.state != "on":
                 continue
@@ -1847,14 +1847,23 @@ class HouseMind(
         ):
             await self._resolve("water_valve_closed")  # someone opened it again
         before = self.water.day
-        self.water.update(self.world.states, snapshot.now, snapshot.local.date().isoformat())
+        self.water.update(
+            self.world.states,
+            snapshot.now,
+            snapshot.local.date().isoformat(),
+            snapshot.mode.value,
+        )
         if before is not None and before != self.water.day:
             await self.db.set_setting("water", self.water.to_json())
         params = self.skill_params.get("water_leak_flow", {})
-        if not self.water.suspect(snapshot.mode.value, params):
-            await self._resolve("water_running")
+        running = self.water.suspect(params)
+        if running is None:
+            # It stays until the water stops: the house waking up, or somebody coming home, does
+            # not take it away (E9.30).
+            if self.water.stopped():
+                await self._resolve("water_running")
             return
-        minutes = round(self.water.running_for().total_seconds() / 60)
+        minutes = round(running.total_seconds() / 60)
         if "water_running" not in self._raised:
             await self._raise(
                 Kind.IMPORTANT,
@@ -2828,17 +2837,18 @@ class HouseMind(
         return True
 
     async def _security_checks(self, snapshot: WorldState) -> None:
-        """Security in R1: report, never act (E10.9). Open doors/windows while nobody is home."""
+        """Security in R1: report, never act (E10.9). What is open to the outside while nobody
+        is home; a door inside the house may stay open (E9.32)."""
         assert self.world is not None
-        away = snapshot.mode.value in ("away", "vacation")
-        for entity in self.model.entities.values():
-            if entity.domain != "binary_sensor" or entity.device_class not in OPENINGS:
-                continue
-            if entity.entity_id not in self.openings:
-                continue  # an appliance's or car's door is not the house left open
-            topic = f"open_when_away:{entity.entity_id}"
-            state = self.world.states.get(entity.entity_id)
-            if away and state is not None and state.state == "on":
+        left_open: set[str] = set()
+        if snapshot.mode.value in ("away", "vacation"):
+            for entity_id in sorted(self.openings_out):
+                entity = self.model.entities.get(entity_id)
+                state = self.world.states.get(entity_id)
+                if entity is None or state is None or state.state != "on":
+                    continue
+                topic = f"{LEFT_OPEN}{entity_id}"
+                left_open.add(topic)
                 if topic not in self._raised:
                     await self._raise(
                         Kind.IMPORTANT,
@@ -2848,7 +2858,8 @@ class HouseMind(
                         snapshot,
                         concerns="away",
                     )
-            else:
+        for topic in self._tracked(LEFT_OPEN):
+            if topic not in left_open:
                 await self._resolve(topic)
         if snapshot.guests_unconfirmed:
             if "guests_unconfirmed" not in self._raised:

@@ -1840,7 +1840,7 @@ ui:
       works_valve: "Dem Namen nach kann das der Haupthahn für das Wasser sein. Sag nur ‚Stimmt‘, wenn das Wasser wirklich zu ist, sobald er in Home Assistant geschlossen ist. Dann schließt HouseMind ihn bei einem Leck. Bis dahin bleibt er offen."
       works_gas: "Dem Namen nach kann das der Gashahn des Hauses sein. Sagst du ‚Stimmt‘, dann schließt HouseMind ihn bei einem Gasleck. Bis dahin bleibt er offen."
       leads_out_yes: "Am Namen ist nicht zu sehen, ob diese Tür nach draußen führt oder in einen anderen Raum. Bis du antwortest, senkt HouseMind die Heizung nicht, wenn sie offen steht."
-      leads_out_no: "Ihr habt gesagt, dass diese Tür in einen anderen Raum führt. Steht sie offen, bleibt die Heizung, wie sie ist."
+      leads_out_no: "Ihr habt gesagt, dass diese Tür in einen anderen Raum führt. Steht sie offen, bleibt die Heizung, wie sie ist, und du bekommst darüber keine Benachrichtigung, wenn alle weg sind."
       senses_yes: "Dem Namen nach sieht das Menschen, aber Home Assistant sagt nicht, welche Art es ist. Deshalb geht das Licht danach noch nicht an. Geht es ein paar Mal kurz an und wieder aus, benutzt HouseMind es von selbst. Sagst du ‚Stimmt‘, dann sofort."
       senses_no: "Ihr habt gesagt, dass das kein Sensor ist, der Menschen sieht. HouseMind macht damit nichts."
       button_yes: "Home Assistant sagt nicht, was das ist, und es startet eine Automatisierung so, wie es ein Taster an der Wand tut. Bis du ‚Stimmt‘ oder ‚Stimmt nicht‘ sagst, bleibt diese Automatisierung an, und HouseMind lässt diese Geräte in Ruhe."

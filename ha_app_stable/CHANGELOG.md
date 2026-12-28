@@ -13,6 +13,15 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.6.15 – 28-12-2026
+
+HouseMind no longer reports a leak when the water was from before you left, and an open door inside the house no longer counts.
+
+- Water only counts as a leak from the moment the house is empty or asleep. When a tap really keeps running, you still hear so after half an hour.
+- The notification about water that keeps running stays until it stops. It used to go away when the house woke up.
+- An open door of the toilet, a bedroom or another room inside no longer gives a notification when everyone is away, with rain or before bed. A window or outside door does.
+- The alarm that goes on by itself at night no longer waits for such a door inside either.
+
 ## 0.6.14 – 28-12-2026
 
 When you talk longer with Vesta, only the conversation scrolls; Vesta, the house, her answer and the buttons stay in place.

@@ -1839,7 +1839,7 @@ ui:
       works_valve: "Aan de naam te zien kan dit de hoofdkraan van het water zijn. Zeg alleen ‘Klopt’ als het water echt dicht gaat wanneer hij in Home Assistant dicht is. Dan draait HouseMind hem bij een lek dicht. Tot dan blijft hij open."
       works_gas: "Aan de naam te zien kan dit de gaskraan van het huis zijn. Zeg je ‘Klopt’, dan draait HouseMind hem bij een gaslek dicht. Tot dan blijft hij open."
       leads_out_yes: "Aan de naam is niet te zien of deze deur naar buiten gaat of naar een andere ruimte. Tot je antwoordt, zet HouseMind de verwarming niet lager als hij openstaat."
-      leads_out_no: "Jullie zeiden dat deze deur naar een andere ruimte gaat. Staat hij open, dan blijft de verwarming zoals hij is."
+      leads_out_no: "Jullie zeiden dat deze deur naar een andere ruimte gaat. Staat hij open, dan blijft de verwarming zoals hij is, en krijg je er geen bericht over als iedereen weg is."
       senses_yes: "Aan de naam te zien ziet dit mensen, maar Home Assistant zegt niet wat voor soort het is. Daarom gaat het licht er nog niet op aan. Gaat het een paar keer even aan en weer uit, dan gebruikt HouseMind het vanzelf. Zeg je ‘Klopt’, dan meteen."
       senses_no: "Jullie zeiden dat dit geen sensor is die mensen ziet. HouseMind doet er niets mee."
       button_yes: "Home Assistant zegt niet wat dit is, en het start een automatisering zoals een knop aan de muur dat doet. Tot je ‘Klopt’ of ‘Klopt niet’ zegt, blijft die automatisering aan en blijft HouseMind van die apparaten af."

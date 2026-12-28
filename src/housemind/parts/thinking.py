@@ -304,7 +304,10 @@ class ThinkingPart(Part):
         def load_schemes(self, only_if_changed: bool = False) -> bool: ...
 
         model: HouseModel
-        openings: set[str]
+
+        @property
+        def openings_out(self) -> set[str]: ...
+
         paths: Paths
         proposals: Proposals
         recent: dict[int, Recent]
@@ -891,7 +894,7 @@ class ThinkingPart(Part):
                 self.world.states,
                 {},
                 set(),
-                self.openings,
+                self.openings_out,
                 not_lamps=self.world.status_led_ids,
                 is_lamp=self.is_lamp,
             )
