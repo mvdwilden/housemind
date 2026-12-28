@@ -404,6 +404,7 @@ ui:
     why_ask: "Why?" # a button under her question: why she asks (E10.18)
     answer_hint: "Tap me and say your answer"  # beside her own question (E10.56)
     choices: "Choices" # the group of her choices, for a screen reader (E10.18)
+    conversation: "The conversation"  # what was said before (E10.56)
     choice: # the choices after a tap without an AI (E10.18)
       status: "How is the house?"
       todo: "Is there anything I need to do?"

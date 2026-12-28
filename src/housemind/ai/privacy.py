@@ -551,6 +551,11 @@ class Labels:
     def _no_person(self, word: str) -> bool:
         return word.casefold() in self.nobody or all(w in self.nobody for w in plain(word).split())
 
+    def person(self, name: str) -> str | None:
+        """The label of somebody by their whole name; None for an account that is nobody."""
+        low = name.strip().casefold()
+        return next((label for n, label in self.people if n.casefold() == low), None)
+
     def called(self, name: str) -> list[str]:
         """The words of a name that are a person's: "Anna" and "Berg" of "Anna van der Berg", none
         of "Acme Tablet". Never its small words: with "van" as somebody's name, "the lamps of

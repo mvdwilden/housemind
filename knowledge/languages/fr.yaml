@@ -404,6 +404,7 @@ ui:
     why_ask: "Pourquoi ?" # a button under her question: why she asks (E10.18)
     answer_hint: "Touche-moi et dis ta réponse"  # beside her own question (E10.56)
     choices: "Choix" # the group of her choices, for a screen reader (E10.18)
+    conversation: "La conversation"  # what was said before (E10.56)
     choice: # the choices after a tap without an AI (E10.18)
       status: "Comment va la maison ?"
       todo: "Dois-je encore faire quelque chose ?"

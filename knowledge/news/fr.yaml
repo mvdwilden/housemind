@@ -1,5 +1,12 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.6.14":
+  one: "Quand tu parles plus longtemps avec Vesta, seule la conversation défile ; Vesta, la maison, sa réponse et les boutons restent en place."
+  list:
+    - "Le dernier message est toujours visible. Fais défiler vers le haut pour relire."
+    - "Ce que tu viens de demander s'affiche tout de suite, même pendant que Vesta réfléchit."
+    - "Sur un téléphone, tout tient dans la fenêtre : les choix sont sur une ligne que tu fais glisser."
+    - "Demande « qui suis-je » avec l'IA, et Vesta t'appelle par ton nom. Ton nom lui-même ne part pas à l'IA."
 "0.6.13":
   one: "Sous Vesta, on voit mieux combien de personnes sont à la maison, aussi quand vous dormez ou êtes assis ensemble."
   list:

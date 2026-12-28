@@ -1,5 +1,12 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.6.14":
+  one: "Sprichst du länger mit Vesta, scrollt nur das Gespräch; Vesta, das Haus, ihre Antwort und die Tasten bleiben stehen."
+  list:
+    - "Die neueste Nachricht ist immer im Bild. Scrolle nach oben, um nachzulesen."
+    - "Was du gerade gefragt hast, steht jetzt sofort da, auch während Vesta noch nachdenkt."
+    - "Auf einem Telefon passt alles ins Fenster: Die Auswahl steht in einer Reihe, die du zur Seite wischst."
+    - "Fragst du mit KI ‚wer bin ich‘, nennt Vesta dich beim Namen. Dein Name selbst geht nicht an die KI."
 "0.6.13":
   one: "Unter Vesta steht jetzt besser, wie viele Personen zu Hause sind, auch wenn ihr schlaft oder zusammensitzt."
   list:

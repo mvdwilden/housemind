@@ -3947,6 +3947,8 @@ class HouseMind(
         ]  # general text from the Help and manual, nothing of the house (E10.27)
         said = " ".join(text for _, text in conversation.turns) if conversation else ""
         house = {**self.house_facts(f"{question} {said}"), **await self.ai_memory(lang, user_id)}
+        if who is not None and (you := self.ai.labels.person(who.name)) is not None:
+            house["you_talk_to"] = you  # "Wie ben ik?": the name itself stays home (E10.60)
         alone = house["residents_home"] == 1 and "perhaps_more_home" not in house
         if who is not None and who.home and alone:
             house["only_you_home"] = True  # who is seen in a room is who asks (E10.60)

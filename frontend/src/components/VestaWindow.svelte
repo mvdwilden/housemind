@@ -107,6 +107,14 @@
   // Five bars: your voice while she listens, hers while she speaks.
   const bars = $derived(meter(listening ? vesta.level : voice / 8, now));
   const last = $derived([...vesta.turns].reverse().find((turn) => turn.who === "vesta"));
+  // What was said before her words of now: it scrolls by itself, with the newest in sight, while
+  // she, the room and her answer stay where they are (E10.56). What you just asked is in it at
+  // once, also while she still thinks.
+  const before = $derived(vesta.turns.filter((turn) => turn !== last));
+  let log = $state<HTMLElement | null>(null);
+  $effect(() => {
+    if (before.length) log?.scrollTo({ top: 0 }); // it is laid out from the bottom: 0 is the newest
+  });
   // An emergency shows also while she thinks.
   const shown = $derived(
     (vesta.phase === "thinking" || vesta.phase === "hearing") && orb !== "emergency" ? "thinking" : orb,
@@ -289,17 +297,20 @@
         {:else if vesta.noMic}
           <p class="hint">{t("ui.mic.short")}</p>
         {/if}
-        {#if vesta.turns.length > 1}
+      </div>
+      {#if before.length}
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div class="log" role="log" aria-live="off" aria-label={t("ui.vesta.conversation")} tabindex="0" bind:this={log}>
           <ol class="turns">
-            {#each vesta.turns.slice(0, -1) as turn, i (i)}
+            {#each before as turn, i (i)}
               <li class:you={turn.who === "you"}>
                 <strong>{turn.who === "you" ? t("ui.vesta.you") : name}</strong>
                 {turn.who === "you" ? `“${turn.text}”` : turn.text}
               </li>
             {/each}
           </ol>
-        {/if}
-      </div>
+        </div>
+      {/if}
     </section>
 
     <!-- Typing is always there, also while she listens: a tap in the field stops her listening,
@@ -363,7 +374,9 @@
   .buttons .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
   .modes { display: flex; flex-wrap: wrap; gap: 8px; }
   .mode { min-height: 46px; padding: 0 18px; border-radius: 23px; border: 1.5px solid var(--edge); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; font-size: calc(15px * var(--text-scale)); }
-  .turns { list-style: none; margin: 4px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+  /* The conversation: laid out from the bottom, so the newest words are in sight by themselves. */
+  .log { min-width: 0; margin: 0 18px; border-top: 1px solid var(--line); outline-offset: -2px; }
+  .turns { list-style: none; margin: 0 0 auto; padding: 12px 0; display: flex; flex-direction: column; gap: 6px; }
   .turns li { align-self: flex-start; max-width: 88%; padding: 8px 14px; border-radius: 16px 16px 16px 5px; background: var(--raised); font-size: calc(15px * var(--text-scale)); overflow-wrap: anywhere; }
   .turns li.you { align-self: flex-end; border-radius: 16px 16px 5px 16px; background: transparent; border: 1px solid var(--line); font-style: italic; }
   .turns strong { display: block; font-size: calc(12px * var(--text-scale)); color: var(--muted); font-style: normal; }
@@ -385,6 +398,30 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .seconds { display: none; margin: 0; font-size: calc(14px * var(--text-scale)); }
 
+  /* High enough to keep her, the room and her answer in place: only the conversation scrolls.
+     On a lower screen – a phone on its side – the window scrolls as a whole. */
+  @media (min-height: 600px), (min-width: 840px) and (min-height: 480px) {
+    .window { overflow: hidden; grid-template-rows: auto minmax(0, 1fr) auto; }
+    .about { min-height: 0; }
+    .talk { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+    .about:has(.log) .talk { flex-grow: 0; }
+    .log { flex: 1 1000 auto; min-height: 92px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column-reverse; }
+  }
+  /* A phone: her choices on one row each to swipe, so they and the talk both fit; on a smaller
+     phone she and the room are smaller too, from the start, so nothing jumps while you talk. */
+  @media (max-width: 839.98px) and (min-height: 600px) {
+    .window:has(.log) { height: min(900px, 100dvh - 24px); } /* it does not grow line by line */
+    .picture { height: 140px; }
+    .about:has(.log) .modes { flex: none; flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px; padding: 0 18px; scrollbar-width: none; }
+    .about:has(.log) .mode { flex: none; }
+  }
+  @media (max-width: 839.98px) and (min-height: 600px) and (max-height: 799.98px) {
+    .picture { height: 100px; }
+    .orb :global(button) { zoom: 0.4; }
+    .about:has(.log) .talk { gap: 8px; padding: 10px 18px 12px; }
+    .log { min-height: 76px; }
+  }
+
   /* With room: Vesta on the left, the room on the right (the administrator's choice). */
   @media (min-width: 840px) and (min-height: 480px) {
     .window { width: min(1120px, 100%); height: min(680px, 100dvh - 24px); overflow: hidden; border-radius: 36px; grid-template-columns: minmax(270px, 32%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
@@ -393,17 +430,18 @@
     .orb { margin: -20px 0; }
     .orb :global(button) { zoom: 1; }
     .status { font-size: calc(23px * var(--text-scale)); }
-    .about { grid-area: 1 / 2 / 3 / 3; overflow: auto; }
+    .about { grid-area: 1 / 2 / 3 / 3; }
     .type { grid-area: 2 / 1; margin: 8px 22px 24px; background: light-dark(var(--surface), rgba(10, 14, 25, 0.55)); }
     .picture { height: clamp(150px, 43%, 300px); }
     .where { left: 30px; font-size: calc(15px * var(--text-scale)); }
-    .talk { flex: 1; gap: 16px; padding: 20px 32px 28px; }
+    .talk { gap: 16px; padding: 20px 32px 28px; }
+    .about:has(.log) .talk { padding-bottom: 18px; }
+    .log { margin: 0 32px 16px; }
     .window:not(.pictured) .talk { padding-top: 84px; }
     .subtitle { font-size: calc(27px * var(--text-scale)); }
     .subtitle.long { font-size: calc(19px * var(--text-scale)); }
     .buttons { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: auto; }
     .buttons button { min-height: 60px; padding: 8px 18px; border-radius: 20px; font-size: calc(17px * var(--text-scale)); }
-    .turns { margin-top: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
     .meter, .time { display: none; }

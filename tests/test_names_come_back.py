@@ -292,6 +292,8 @@ async def test_the_answer_says_who_and_what_and_a_choice_still_counts(tmp_path: 
 
 
 async def test_alone_at_home_the_ai_knows_it_is_you(tmp_path: Path) -> None:
+    """Who asks is known: "Wie ben ik?" is answered with the name, which itself stays home
+    (28-12-2026: "een naam heb ik niet voor je"). And alone at home, who is seen is "you"."""
     hm, clock, ha = await start(tmp_path)
     assert hm.world is not None
     for entity_id in [e for e in hm.world.states if e.startswith("person.")][1:]:
@@ -299,13 +301,19 @@ async def test_alone_at_home_the_ai_knows_it_is_you(tmp_path: Path) -> None:
         ha.states[entity_id] = hm.world.states[entity_id] = gone
     person = hm._people[0]
     hm._people[0] = replace(person, home=True)
-    fake = FakeAI([{"answer": "Jij bent in de woonkamer."}])
+    hm.world.heads.clear()
+    assert hm.world.people_shown(clock.now()) == (1, False)
+    who = hm.ai.labels.person(person.name)
+    assert who is not None
+    fake = FakeAI([{"answer": f"Jij bent {who}."}, {"answer": "Geen idee."}])
     await enable(hm, fake)
-    if hm.world.snapshot(clock.now()).residents_home != 1:
-        pytest.skip("the demo house has another way to count")
-    await hm.ask("Waar ben ik?", "nl", person.user_id)
+    said = await hm.ask("Wie ben ik?", "nl", person.user_id)
     data = json.loads(fake.sent[0][1].removeprefix("<data>\n").removesuffix("\n</data>"))
-    assert data["house"]["only_you_home"] is True and person.name not in fake.sent[0][1]
+    assert data["house"]["only_you_home"] is True and data["house"]["you_talk_to"] == who
+    assert person.name not in fake.sent[0][1] and said["message"] == f"Jij bent {person.name}."
+    await hm.ask("Wie ben ik?", "nl", None)  # a wall tablet: nobody in particular
+    data = json.loads(fake.sent[1][1].removeprefix("<data>\n").removesuffix("\n</data>"))
+    assert "you_talk_to" not in data["house"] and "only_you_home" not in data["house"]
     await hm.stop()
 
 

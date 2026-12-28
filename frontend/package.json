@@ -1,7 +1,7 @@
 {
   "name": "housemind-frontend",
   "private": true,
-  "version": "0.6.13",
+  "version": "0.6.14",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,7 +16,7 @@
     "svelte": "^5.20.0",
     "svelte-check": "^4.1.0",
     "typescript": "^5.7.0",
-    "vite": "^6.1.0",
+    "vite": "^6.4.6",
     "vitest": "^4.1.12"
   },
   "dependencies": {

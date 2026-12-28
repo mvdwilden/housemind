@@ -1113,6 +1113,7 @@ class AIService:
             'you cannot see that one. When the house has "only_you_home", nobody else who '
             "lives here is home: who is seen in a room is most likely the person you talk to, "
             "so say 'you', not 'someone'. "
+            '"you_talk_to" is who asks: name them by it when they ask who they are. '
             "When the person asks the home to do something – also politely, as 'can you …', "
             'or with a slip of the tongue – put every action in "do" as {device, action, data}, '
             "e.g. light.turn_off, cover.close_cover, climate.set_temperature with "

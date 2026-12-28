@@ -403,6 +403,7 @@ ui:
     why_ask: "Waarom?" # a button under her question: why she asks (E10.18)
     answer_hint: "Tik op mij en zeg je antwoord"  # beside her own question (E10.56)
     choices: "Keuzes" # the group of her choices, for a screen reader (E10.18)
+    conversation: "Het gesprek"  # what was said before (E10.56)
     choice: # the choices after a tap without an AI (E10.18)
       status: "Hoe is het in huis?"
       todo: "Moet ik nog iets doen?"

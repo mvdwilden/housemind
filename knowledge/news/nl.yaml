@@ -1,5 +1,12 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.6.14":
+  one: "Praat je langer met Vesta, dan schuift alleen het gesprek; Vesta, het huis, haar antwoord en de knoppen blijven staan."
+  list:
+    - "Het nieuwste bericht is altijd in beeld. Schuif omhoog om terug te lezen."
+    - "Wat jij net vroeg, staat er nu meteen, ook terwijl Vesta nog nadenkt."
+    - "Op een telefoon past alles in het venster: de keuzes staan op één rij, die je opzij veegt."
+    - "Vraag je met AI ‘wie ben ik’, dan noemt Vesta je bij je naam. Je naam zelf gaat niet naar de AI."
 "0.6.13":
   one: "Onder Vesta staat nu beter hoeveel mensen er thuis zijn, ook als jullie slapen of bij elkaar zitten."
   list:

@@ -1,5 +1,12 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
+"0.6.14":
+  one: "When you talk longer with Vesta, only the conversation scrolls; Vesta, the house, her answer and the buttons stay in place."
+  list:
+    - "The newest message is always in sight. Scroll up to read back."
+    - "What you just asked now shows at once, also while Vesta is still thinking."
+    - "On a phone everything fits in the window: the choices are in one row that you swipe sideways."
+    - "Ask ‘who am I’ with AI, and Vesta calls you by your name. Your name itself does not go to the AI."
 "0.6.13":
   one: "Below Vesta it now says better how many people are home, also when you sleep or sit together."
   list:
