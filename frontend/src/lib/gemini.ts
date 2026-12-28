@@ -5,6 +5,7 @@ import type { HouseSettings } from "./types";
 type Gemini = NonNullable<HouseSettings["gemini"]>;
 export interface GeminiConfig extends Pick<Gemini, "enabled" | "voice" | "monthlyBudget"> {
   talk: boolean; // a flowing conversation too (E10.52)
+  names: boolean; // first names go along, so she says them (E10.51)
   forget: boolean; // the key goes at Bewaren
 }
 
@@ -12,6 +13,7 @@ export const geminiConfig = (kept: Gemini | undefined): GeminiConfig => ({
   enabled: kept?.enabled ?? false, voice: kept?.voice ?? "", monthlyBudget: kept?.monthlyBudget ?? 10, forget: false,
   // Chosen along with the voice in a house that has neither yet: one yes for both.
   talk: kept?.enabled ? (kept.talk ?? false) : true,
+  names: kept?.names ?? false, // never chosen beforehand: names are somebody's own
 });
 
 /** The command that keeps it; without a key typed, the one that is there stays. */

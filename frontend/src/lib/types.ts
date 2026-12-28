@@ -837,6 +837,8 @@ export interface HouseSettings {
     consent: boolean;
     talk?: boolean; // a flowing conversation too (E10.52)
     talkConsent?: boolean; // … with a yes of its own (E15.12)
+    names?: boolean; // first names aloud (E10.51)
+    namesConsent?: boolean; // … again with a yes of its own (E15.12)
     status: string; // why she speaks as she does now
     spent: number;
     budget: number;

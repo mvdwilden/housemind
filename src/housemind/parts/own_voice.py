@@ -34,6 +34,8 @@ LOCKS_TOGETHER = 3  # up to this many locks, every combination of locked doors i
 TROUBLES = ("key", "free")
 # The one question about talking freely, to a house that had the voice before it could (E15.12).
 TALK_TOPIC, TALK_SETTING = "voice_talk", "gemini_talk_asked"
+# And the one about first names, after that one: never two at a time.
+NAMES_TOPIC, NAMES_SETTING = "voice_names", "gemini_names_asked"
 
 
 # -- which voice -----------------------------------------------------------------------------
@@ -204,6 +206,37 @@ async def _ask_talk(hm: HouseMind, snapshot: WorldState) -> None:
     )
 
 
+async def answer_names(hm: HouseMind, user_id: str | None, yes: bool) -> None:
+    """The administrator's yes or no: may a first name go to Google in what she says aloud."""
+    await names_asked(hm)
+    if hm.gemini.on:
+        await hm.gemini.allow_names(user_id, yes)
+        await look(hm)  # a warning with a name in it can be recorded now
+
+
+async def names_asked(hm: HouseMind) -> None:
+    await hm.db.set_setting(NAMES_SETTING, True)
+    await hm._resolve(NAMES_TOPIC)
+
+
+async def _ask_names(hm: HouseMind, snapshot: WorldState) -> None:
+    """She says "someone" where a name belongs, for in sound it cannot be put back (E15.12):
+    may first names go along? Asked once."""
+    if hm.gemini.config.names or TALK_TOPIC in hm._raised or NAMES_TOPIC in hm._raised:
+        return
+    if await hm.db.get_setting(NAMES_SETTING) or not hm.ai.labels.people:
+        return
+    await hm._raise(
+        Kind.IMPORTANT,
+        NAMES_TOPIC,
+        "notify.voice_names",
+        {},
+        snapshot,
+        concerns="admins",
+        actions=(("yes", "notify.answer.yes"), ("no", "notify.answer.no")),
+    )
+
+
 async def look(hm: HouseMind) -> None:
     """Every quarter of an hour, and when something was chosen: the voices Google has (once a
     week), and the warnings for an emergency recorded as the house is now."""
@@ -235,10 +268,12 @@ async def notices(hm: HouseMind, snapshot: WorldState) -> None:
         elif trouble != reason and topic in hm._raised:
             await hm._resolve(topic)
     if not hm.gemini.on:
-        if TALK_TOPIC in hm._raised:
-            await hm._resolve(TALK_TOPIC)
+        for topic in (TALK_TOPIC, NAMES_TOPIC):
+            if topic in hm._raised:
+                await hm._resolve(topic)
         return
     await _ask_talk(hm, snapshot)
+    await _ask_names(hm, snapshot)
     state, _, _ = await hm.gemini.budget_state()
     topic = f"voice_budget_{state}:{snapshot.local:%Y-%m}"
     if state in ("warn", "empty") and topic not in hm._raised:

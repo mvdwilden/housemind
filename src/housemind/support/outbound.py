@@ -78,7 +78,8 @@ FLOWS = (
     ),
     Flow(
         "voice",
-        "each sentence Vesta says aloud, without people's names, to Google Gemini to be spoken; "
+        "each sentence Vesta says aloud, without people's names – first names only after a yes "
+        "of its own –, to Google Gemini to be spoken; "
         "the warnings for an emergency once, beforehand (E15.12)",
         "only after an administrator filled in a key from Google and said yes",
         "House settings › Vesta › Voice from Google Gemini",
@@ -93,7 +94,7 @@ FLOWS = (
     Flow(
         "conversation",
         "while somebody talks freely with Vesta: what they say, as sound, and what she answers, "
-        "without people's names, to Google Gemini (E10.52, E15.12)",
+        "with first names only after a yes of its own, to Google Gemini (E10.52, E15.12)",
         "only after a yes of its own from an administrator, and only after a tap on her",
         "House settings › Vesta › Voice from Google Gemini, or My preferences › Talk freely",
         ("housemind.ai.live",),

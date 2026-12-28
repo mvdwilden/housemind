@@ -1117,6 +1117,7 @@ def notice_item(
         "battery_remote",
         "battery_calibrate",
         own_voice.TALK_TOPIC,
+        own_voice.NAMES_TOPIC,
     ):
         if not admin:
             return None
@@ -2340,6 +2341,8 @@ async def gemini_view(hm: HouseMind, lang: str) -> dict[str, Any]:
         "consent": config.consent_at is not None,
         "talk": config.talk,  # a flowing conversation too, with a yes of its own (E10.52)
         "talkConsent": config.talk_at is not None,
+        "names": config.names,  # first names aloud, again with a yes of its own (E15.12)
+        "namesConsent": config.names_at is not None,
         "status": await own_voice.status(hm),
         "spent": round(spent, 2),
         "budget": budget,

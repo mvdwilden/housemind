@@ -1,5 +1,13 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.6.11":
+  one: "Vesta dit de nouveau simplement comment quelqu'un ou quelque chose s'appelle, au lieu de « quelqu'un »."
+  list:
+    - "Avec la voix de Google Gemini, Vesta disait très souvent « quelqu'un », même au milieu d'une phrase. La cause était un nom de famille avec un petit mot dedans, comme « de » ou « la ». C'est réparé."
+    - "Tu veux aussi entendre les prénoms ? Alors ils doivent aller chez Google. HouseMind demande une fois à un administrateur si c'est possible. Les noms de famille ne partent jamais. Sans oui, les noms restent à la maison."
+    - "Ce que l'IA écrit pour Vesta retrouve les vrais noms à la maison : « la chambre d'Anna » au lieu de « chambre 1 », aussi pour les appareils que l'IA ne peut pas connaître."
+    - "Les mots de tous les jours, comme jour, soleil et maison, ne partent plus vers l'IA comme un secret. Vesta comprend donc mieux tes questions."
+    - "Avec l'IA, le résumé du matin ressemble de nouveau à une langue normale. L'IA refusait toujours cette phrase."
 "0.6.10":
   one: "HouseMind ne dit plus qu'une machine est en marche quand son compteur de courant ne bouge plus, et distingue vide et presque vide."
   list:

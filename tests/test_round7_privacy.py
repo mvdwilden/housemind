@@ -82,5 +82,5 @@ def test_a_name_the_integration_gave_stays_a_plain_word_in_a_question() -> None:
         == "Zet de lichten in de garage_1 aan."
     )
     assert (
-        labels.pseudonymise("Is er iets op de Camera Achtertuin?") == "Is er iets op de [device]?"
+        labels.pseudonymise("Is er iets op de Camera Achtertuin?") == "Is er iets op de device_1?"
     )

@@ -1,5 +1,13 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.6.11":
+  one: "Vesta zegt weer gewoon hoe iemand of iets heet, in plaats van ‘iemand’."
+  list:
+    - "Met de stem van Google Gemini zei Vesta heel vaak ‘iemand’, ook midden in een zin: ‘de lampen iemand de keuken’. Dat kwam door een achternaam met ‘van’ of ‘der’ erin. Dat is hersteld."
+    - "Wil je ook voornamen horen? Dan moeten die mee naar Google. HouseMind vraagt een beheerder één keer of dat mag. Achternamen gaan nooit mee. Zonder ja blijven namen in huis."
+    - "Wat de AI voor Vesta schrijft, krijgt in huis weer de echte namen: ‘de slaapkamer van Anna’ in plaats van ‘slaapkamer 1’, en ook van apparaten die de AI niet mag kennen."
+    - "Gewone woorden als dag, zon en thuis gaan niet meer als geheim naar de AI. Vesta begrijpt je vragen daardoor beter."
+    - "De ochtendbriefing klinkt met AI weer als gewone taal. De AI weigerde die zin steeds."
 "0.6.10":
   one: "HouseMind zegt niet meer dat een machine bezig is als de stroommeter stilstaat, en maakt verschil tussen op en bijna op."
   list:

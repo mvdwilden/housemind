@@ -8,7 +8,6 @@ import logging
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from housemind.ai.privacy import LABEL
 from housemind.brain import icons
 from housemind.brain.appliances import COOKING, TOPICS, Appliance, Appliances, load_book, words_of
 from housemind.brain.notify import Kind, in_quiet
@@ -173,7 +172,7 @@ def named_facts(hm: HouseMind, question: str) -> dict[str, dict[str, Any]]:
     assert hm.world is not None
     labels = hm.ai.labels
     out: dict[str, dict[str, Any]] = {}
-    for label in LABEL.findall(labels.pseudonymise(question)):
+    for label in labels.named_in(question):
         entity_id = labels.entity_id(label)
         entity = hm.model.entities.get(entity_id or "")
         if entity is None or label in out:

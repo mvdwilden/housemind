@@ -127,3 +127,32 @@ async def test_talking_freely_has_a_yes_of_its_own(
         await playwright.expect(sheet.locator(".head")).to_contain_text("Bewaard.")
         assert hm.gemini.on and not hm.gemini.talks
         await browser.close()
+
+
+async def test_first_names_have_a_yes_of_their_own(
+    served: tuple[Served, HouseMind],  # noqa: F811
+) -> None:
+    """The tick is off, also with the voice on. Ticked and kept, only the question about first
+    names shows; until the yes no name goes out (E10.51, E15.12)."""
+    server, hm = served
+    hm.gemini.make = FakeTalker()
+    await hm.gemini.configure(VoiceConfig(enabled=True), KEY)
+    await own_voice.turned_on(hm, None)
+    async with playwright.async_playwright() as p:
+        browser = await p.chromium.launch()
+        page = await _page(browser, server, 1280)
+        sheet = await _open(page, HOUSE, "Vesta")
+        part = sheet.locator('[data-section="gemini"]')
+        tick = part.get_by_label("Ook voornamen uitspreken")
+        await playwright.expect(tick).not_to_be_checked()
+        await tick.click()
+        await _save(sheet).click()
+        agree = part.get_by_role("button", name="Ik ga akkoord")
+        await playwright.expect(agree).to_be_visible()
+        await playwright.expect(part).to_contain_text("Mogen voornamen mee naar Google")
+        await playwright.expect(part).not_to_contain_text("ook jullie stem naar Google?")
+        assert hm.gemini.on and not hm.gemini.says_names
+        await agree.click()
+        await playwright.expect(agree).to_have_count(0)
+        assert hm.gemini.says_names and not hm.gemini.talks
+        await browser.close()

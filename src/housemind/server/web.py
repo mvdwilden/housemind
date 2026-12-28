@@ -1706,6 +1706,11 @@ class Session:
                 return await self._refuse("ui.admin_only")
             await own_voice.answer_talk(self.hm, self.user_id, action == "yes")  # E15.12
             return True
+        if topic == own_voice.NAMES_TOPIC and action in ("yes", "no"):
+            if not await self._admin():
+                return await self._refuse("ui.admin_only")
+            await own_voice.answer_names(self.hm, self.user_id, action == "yes")  # E15.12
+            return True
         if topic == "care_consent" and action in ("yes", "no"):
             return await self.hm.answer_care(self.user_id, action == "yes")  # their own (M-8)
         if topic == "vacation_suggestion" and action in ("yes", "no"):
@@ -2176,10 +2181,13 @@ class Session:
             voice=(str(raw.get("voice") or "")[:80] or None),
             monthly_budget=budget,
             talk=raw.get("talk") is True if "talk" in raw else gemini.config.talk,
+            names=raw.get("names") is True if "names" in raw else gemini.config.names,
         )
         await gemini.configure(config, key or None, forget=data.get("forget") is True)
         if "talk" in raw:
             await own_voice.talk_asked(self.hm)  # chosen here: no question about it any more
+        if "names" in raw:
+            await own_voice.names_asked(self.hm)
         await own_voice.look(self.hm)
         return True
 

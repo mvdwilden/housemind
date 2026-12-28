@@ -95,8 +95,8 @@ async def test_a_command_is_still_a_command(tmp_path: Path) -> None:
 
 
 async def test_what_an_ai_gets_of_what_you_name(tmp_path: Path) -> None:
-    """A question only an AI understands: the name stays home, and with its number goes what it
-    is, its room and how it is – so it never says that the oven is not there."""
+    """A question only an AI understands: the word "oven" is nobody's name and stays (E12.23), and
+    with it goes what it is, its room and how it is – so it never says that it is not there."""
     hm, _clock, _ha = await start(tmp_path)
     fake = FakeAI([{"answer": "Ja, met de oven kan dat.", "about_house": True}])
     await enable(hm, fake)
@@ -104,7 +104,7 @@ async def test_what_an_ai_gets_of_what_you_name(tmp_path: Path) -> None:
     system, user, _ = fake.sent[-1]
     data = json.loads(user.split("<data>", 1)[1].rsplit("</data>", 1)[0])
     (label, facts), *more = data["house"]["named"].items()
-    assert not more and label in data["question"] and "oven" not in data["question"].lower()
+    assert not more and hm.ai.labels.entity_id(label) and "de oven" in data["question"]
     assert facts == {"exists": True, "room": facts["room"], "what": "oven", "state": "off"}
     assert facts["room"] in data["house"]["rooms"]
     assert "never say that it is not there" in system

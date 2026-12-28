@@ -37,7 +37,7 @@ from urllib.parse import urlsplit
 import jsonschema
 
 from housemind.ai.keystore import KeyStore
-from housemind.ai.privacy import DATA_RULE, Labels, as_data
+from housemind.ai.privacy import DATA_RULE, LEFT_OUT, Book, Labels, as_data
 from housemind.ai.providers import (
     CUT_OFF,
     DEFAULT_MODELS,
@@ -773,7 +773,9 @@ class AIService:
             and (purpose, model) not in self._formless
         )
         if shaped:
-            result = await self.provider.complete(system, user, model, _room(purpose), form=form)  # type: ignore[call-arg]
+            result = await self.provider.complete(  # type: ignore[call-arg]
+                system, user, model, _room(purpose), form=_form(form)
+            )
         else:
             result = await self.provider.complete(system, user, model, _room(purpose))
         log_id = await self._log(purpose, model, user, result, system)
@@ -1023,7 +1025,8 @@ class AIService:
         """A question to the AI, waited for at most 20 seconds (E10.19): after that Vesta
         answers herself, and what the AI still says is only logged. ``on_partial`` gets her
         answer as it is written, in plain names."""
-        partial = _Partial(self.labels, local_names, on_partial) if on_partial else None
+        book = Book()  # what is left out of this question comes back in its answer (E12.23)
+        partial = _Partial(self.labels, local_names, on_partial, book) if on_partial else None
         work = asyncio.ensure_future(
             self._answer(
                 question,
@@ -1035,6 +1038,7 @@ class AIService:
                 conversation,
                 lookups,
                 partial,
+                book,
             )
         )
         try:
@@ -1060,26 +1064,29 @@ class AIService:
         conversation: dict[str, Any] | None,
         lookups: Sequence[Lookup],
         partial: _Partial | None,
+        book: Book,
     ) -> AskAnswer:
         """The question as asked (names as labels, E15.4), the house facts and at most three
         pieces of the Help and manual – general text, nothing of the house (E10.27, B-95). With
         the conversation so far – her open question, the last sentences and what it was about,
         also as labels – and to the stronger model: Vesta with an AI is free and smart (E10.18,
         B-232, E12.19). An AI that can look things up gets the lookups too (E12.18)."""
-        data: dict[str, Any] = {"question": self.labels.pseudonymise(question), "house": house}
+        labels = self.labels  # the same ones out and back, whatever changes meanwhile
+        data: dict[str, Any] = {"question": labels.pseudonymise(question, book), "house": house}
         asked = (conversation or {}).get("asked")
         if conversation:
             data["conversation"] = {
                 "turns": [
-                    {"who": str(turn["who"]), "text": self.labels.pseudonymise(str(turn["text"]))}
+                    # Hers too: she may have said back a number of the question before.
+                    {"who": str(turn["who"]), "text": labels.pseudonymise(str(turn["text"]), book)}
                     for turn in conversation.get("turns", [])
                 ],
             }
             if isinstance(asked, dict):
                 data["conversation"]["asked"] = {
                     "kind": str(asked["kind"]),
-                    "text": self.labels.pseudonymise(str(asked["text"])),
-                    "choices": [self.labels.pseudonymise(str(c)) for c in asked["choices"]],
+                    "text": labels.pseudonymise(str(asked["text"]), book),
+                    "choices": [labels.pseudonymise(str(c), book) for c in asked["choices"]],
                 }
             about = self._about(conversation.get("about"))
             if about:
@@ -1097,12 +1104,15 @@ class AIService:
             "house, warm, human and short, with now and then a dry joke – never with something "
             f"important. Speak with {form}, in the language with code '{language}'. Answer "
             "first, in at most two short whole sentences (three only when asked to tell more), "
-            "using only the facts in the data, in plain words: never a device id, a label like "
-            "light_3, a brand, or a status light, and no opening like 'I looked it up'. "
+            "using only the facts in the data, in plain words: never a device id, a brand, or a "
+            "status light, and no opening like 'I looked it up'. A room, a device or a person of "
+            "the data you name by its label only – the home says the real name. "
             'What the question itself names is in "named", if anything: it is in this home, '
             "also when it is off or the home never works it, so never say that it is not there; "
-            "'what' says what it is. A name left out as [device] or [name] is there too: say "
-            "that you cannot see that one. "
+            "'what' says what it is. What is called device_1 or name_1 is there too: say that "
+            'you cannot see that one. When the house has "only_you_home", nobody else who '
+            "lives here is home: who is seen in a room is most likely the person you talk to, "
+            "so say 'you', not 'someone'. "
             "When the person asks the home to do something – also politely, as 'can you …', "
             'or with a slip of the tongue – put every action in "do" as {device, action, data}, '
             "e.g. light.turn_off, cover.close_cover, climate.set_temperature with "
@@ -1202,9 +1212,17 @@ class AIService:
             )
         change = parsed.get("rule_change")
         rule = self._rule(change["rule"], question) if change else None
-        text = self.labels.restore(str(parsed["answer"]), local_names)
-        choices = tuple(self.labels.restore(str(c), local_names) for c in parsed.get("choices", []))
+        text = labels.restore(str(parsed["answer"]), local_names, book)
+        if labels.unreadable(text):
+            return AskAnswer(ok=False, reason="bad_answer")  # a label of no house (E10.60)
+        choices = tuple(
+            labels.restore(str(c), local_names, book) for c in parsed.get("choices", [])
+        )
+        # One of her own choices, as it was before it went out (E12.23).
+        sent = data["conversation"]["asked"]["choices"] if isinstance(asked, dict) else []
         reply = str(parsed.get("reply") or "")
+        if reply in sent and isinstance(asked, dict):
+            reply = str(asked["choices"][sent.index(reply)])
         return AskAnswer(
             ok=True,
             text=text,
@@ -1213,7 +1231,7 @@ class AIService:
             about_house=bool(parsed.get("about_house", True)),
             section=str(parsed.get("section") or ""),
             reply=reply if isinstance(asked, dict) and reply in asked["choices"] else "",
-            choices=tuple(c for c in choices if not LABEL.search(c)),
+            choices=tuple(c for c in choices if not labels.unreadable(c)),
             rule_change=(
                 RuleChange(int(change["number"]), rule, bool(change.get("keep_other_days")))
                 if change and rule is not None
@@ -1237,10 +1255,11 @@ class AIService:
             out |= {"action": str(about["action"]), "done": bool(about.get("done"))}
         return out
 
-    async def general(self, question: str, language: str) -> AskAnswer:
+    async def general(self, question: str, language: str, local_names: Any) -> AskAnswer:
         """A general question from Assist (E10.23, E12.8): only the question goes along – no
         house data, names or history – and the answer can never operate anything."""
-        data = {"question": self.labels.pseudonymise(question)}
+        labels, book = self.labels, Book()
+        data = {"question": labels.pseudonymise(question, book)}
         instruction = (
             "Answer this general question in at most three short sentences, in the language "
             f"with code '{language}'. Do not ask for personal details. "
@@ -1257,7 +1276,10 @@ class AIService:
         answer = parsed.get("answer")
         if not isinstance(answer, str) or not answer.strip() or len(answer) > 1200:
             return AskAnswer(ok=False, reason="bad_answer")
-        return AskAnswer(ok=True, text=answer.strip(), about_house=False)
+        text = labels.restore(answer.strip(), local_names, book)
+        if labels.unreadable(text):
+            return AskAnswer(ok=False, reason="bad_answer")
+        return AskAnswer(ok=True, text=text, about_house=False)
 
     # -- Vesta's words (E10.8, B-79) ----------------------------------------------------
 
@@ -1270,12 +1292,14 @@ class AIService:
     ) -> str | None:
         """Vesta's line in more human words: only the chosen messages go along, with labels
         instead of names (E15.4). The answer may not add a device, a place or a person, and
-        is short; anything else gives None – then Vesta uses her own words."""
+        is short, and names everyone the messages name; anything else gives None – then Vesta
+        uses her own words."""
+        labels = self.labels
         sent = [
             {
                 "kind": m["kind"],
                 "important": bool(m.get("important")),
-                "facts": {k: self.labels.pseudonymise(str(v)) for k, v in m["facts"].items()},
+                "facts": {k: labels.own_words(str(v)) for k, v in m["facts"].items()},
             }
             for m in messages
         ]
@@ -1300,8 +1324,10 @@ class AIService:
             return None
         if set(LABEL.findall(text)) - known:
             return None  # a device, place or person that was not in the messages
-        restored = self.labels.restore(text.strip(), local_names)
-        return None if LABEL.search(restored) or "[device]" in restored else restored
+        told = " ".join(v for m in sent for v in m["facts"].values())
+        if labels.people_in(told) - labels.people_in(text):
+            return None  # it made "someone" of a person (E10.60)
+        return self.plain(text, local_names, labels)
 
     # -- learning and explaining in words (E12.14, design 50.3) ----------------------
 
@@ -1313,8 +1339,7 @@ class AIService:
         number the sentences do not have, or with a place or device that is not in them, is not
         used (E4.6). Per room label: (the story with labels, the story in plain names)."""
         sent = {
-            label: [self.labels.pseudonymise(line) for line in lines]
-            for label, lines in rooms.items()
+            label: [self.labels.own_words(line) for line in lines] for label, lines in rooms.items()
         }
         instruction = (
             "You help HouseMind, the assistant of a home, tell the people who live there what it "
@@ -1350,7 +1375,7 @@ class AIService:
         """The weekly report in plain words (E12.14): the AI gets the report's sentences – and
         the stories of the rooms where something was learned (E12.14) – and writes one short
         paragraph. Every number comes from the core; a number of its own and it is not used."""
-        sent = [self.labels.pseudonymise(line) for line in sentences]
+        sent = [self.labels.own_words(line) for line in sentences]
         data: dict[str, Any] = {"sentences": sent}
         if habits:
             data["learned_per_room"] = habits
@@ -1406,7 +1431,7 @@ class AIService:
         asked. A person decides. Per rule: the rule, and why in plain names."""
         data = {
             "learned_per_room": {
-                label: [self.labels.pseudonymise(line) for line in lines]
+                label: [self.labels.own_words(line) for line in lines]
                 for label, lines in learned.items()
             },
             "house_rules": [self.labels.pseudonymise(rule) for rule in rules],
@@ -1477,8 +1502,7 @@ class AIService:
             return None
         if set(LABEL.findall(text)) - set(LABEL.findall(source)) - allowed:
             return None
-        restored = self.labels.restore(text, local_names)
-        return None if LABEL.search(restored) or "[device]" in restored else restored
+        return self.plain(text, local_names)
 
     # -- reading the house (H5.3, E12.13, B-344 – B-346) ------------------------------------
 
@@ -1869,13 +1893,14 @@ class AIService:
             out[key] = {**answer, "pick": pick}  # anything else: not sure
         return Found(out, log_id)
 
-    def plain(self, text: Any, local_names: Any) -> str | None:
-        """An AI's sentence for a person: labels back to the local names; None when it is no
-        text or a label is left that is not of this house."""
+    def plain(self, text: Any, local_names: Any, labels: Labels | None = None) -> str | None:
+        """An AI's sentence for a person: labels back to the real names; None when it is no
+        text or something is left that a person cannot read (E10.60)."""
         if not isinstance(text, str) or not text.strip():
             return None
-        restored = self.labels.restore(text.strip(), local_names)
-        return None if LABEL.search(restored) or "[device]" in restored else restored
+        labels = labels or self.labels
+        restored = labels.restore(text.strip(), local_names)
+        return None if labels.unreadable(restored) else restored
 
 
 class _Partial:
@@ -1883,8 +1908,8 @@ class _Partial:
     words, labels back to plain names – never a label that is not of this house – and quiet
     once the answer is there or the 20 seconds are over."""
 
-    def __init__(self, labels: Labels, local_names: Any, out: OnText) -> None:
-        self.labels, self.local_names, self.out = labels, local_names, out
+    def __init__(self, labels: Labels, local_names: Any, out: OnText, book: Book) -> None:
+        self.labels, self.local_names, self.out, self.book = labels, local_names, out, book
         self.written = ""
         self.said = ""
         self.quiet = False
@@ -1898,8 +1923,8 @@ class _Partial:
         if self.quiet or not found or " " not in found.strip():
             return
         words = found[: found.rstrip().rfind(" ")].strip()  # the last word may not be whole
-        plain = self.labels.restore(words, self.local_names)
-        left = LABEL.search(plain)
+        plain = self.labels.restore(words, self.local_names, self.book)
+        left = LABEL.search(plain) or LEFT_OUT.search(plain)
         if left is not None:
             plain = plain[: left.start()].rstrip()
         plain = plain[:1].upper() + plain[1:]

@@ -13,6 +13,16 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.6.11 – 28-12-2026
+
+Vesta simply says again what someone or something is called, instead of ‘someone’.
+
+- With the voice from Google Gemini, Vesta said ‘someone’ very often, also in the middle of a sentence. A surname with a small word in it, such as ‘van’ or ‘de’, was the cause. That is fixed.
+- Do you want to hear first names too? Then those have to go to Google. HouseMind asks an administrator once whether that is all right. Surnames never go along. Without a yes, names stay at home.
+- What the AI writes for Vesta gets the real names back at home: ‘the bedroom of Anna’ instead of ‘bedroom 1’, also for devices the AI may not know.
+- Everyday words such as day, sun and home no longer go to the AI as a secret. That is why Vesta understands your questions better.
+- With AI, the morning briefing sounds like ordinary language again. The AI kept refusing that sentence.
+
 ## 0.6.10 – 28-12-2026
 
 HouseMind no longer says that a machine is running when its power meter stands still, and tells empty from nearly empty.

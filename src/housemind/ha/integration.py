@@ -18,9 +18,11 @@ from typing import TYPE_CHECKING, Any, cast
 from zoneinfo import ZoneInfo
 
 from housemind import __version__
+from housemind.ai.privacy import Book
 from housemind.ai.service import AIService
 from housemind.brain import setting_up
 from housemind.brain.conversation import Asked, Conversation, choice, plain
+from housemind.brain.names import PlainNames
 from housemind.brain.proposals import Answer, Proposals
 from housemind.brain.rules import HouseRule
 from housemind.brain.talk import (
@@ -605,10 +607,9 @@ class IntegrationLink:
         """Not about the house: only with the administrator's permission (E10.23, E12.8)."""
         setting = await self.db.get_setting("assist_forward", "off")
         if setting == "ai" and self.ai.status() == "on":
-            answer = await self.ai.general(text, lang)
+            answer = await self.ai.general(text, lang, PlainNames(self.names, lang))
             if answer.ok:
-                labels = self.ai.labels
-                return labels.people_back(labels.restore(answer.text, self.names))
+                return answer.text
         elif isinstance(setting, str) and setting.startswith("agent:"):
             agent = setting[6:]
             if agent not in self.forward_agents():
@@ -618,11 +619,14 @@ class IntegrationLink:
             # Only the question goes along, without names, addresses or codes – as to HouseMind's
             # own AI (E12.8, E15.4); in the answer they are back.
             labels = self.ai.labels
-            question = labels.pseudonymise(text)
+            book = Book()
+            question = labels.pseudonymise(text, book)
             reply = await self.ha.converse(agent, question, lang)
             await self.ai.log_forward(agent, question, reply)
             if reply:
-                return labels.people_back(labels.restore(reply, self.names))
+                reply = labels.restore(reply, PlainNames(self.names, lang), book)
+                if not labels.unreadable(reply):
+                    return reply
         if setting == "off" and not spoken:
             # On screen: where to turn it on – in her own group of the house settings.
             return self.languages.text(lang, "talk.general_off", name=self.vesta_name(lang))

@@ -1,5 +1,13 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.6.11":
+  one: "Vesta sagt wieder einfach, wie jemand oder etwas heißt, statt ‚jemand‘."
+  list:
+    - "Mit der Stimme von Google Gemini sagte Vesta sehr oft ‚jemand‘, auch mitten im Satz. Schuld war ein Nachname mit einem kleinen Wort darin, etwa ‚von‘ oder ‚der‘. Das ist behoben."
+    - "Möchtest du auch Vornamen hören? Dann müssen die mit zu Google. HouseMind fragt einen Verwalter einmal, ob das in Ordnung ist. Nachnamen gehen nie mit. Ohne Ja bleiben Namen im Haus."
+    - "Was die KI für Vesta schreibt, bekommt im Haus wieder die echten Namen: ‚das Schlafzimmer von Anna‘ statt ‚Schlafzimmer 1‘, auch bei Geräten, die die KI nicht kennen darf."
+    - "Alltägliche Wörter wie Tag, Sonne und Zuhause gehen nicht mehr als Geheimnis an die KI. Deshalb versteht Vesta deine Fragen besser."
+    - "Die Morgenübersicht klingt mit KI wieder wie normale Sprache. Die KI lehnte diesen Satz immer ab."
 "0.6.10":
   one: "HouseMind sagt nicht mehr, dass eine Maschine läuft, wenn der Strommesser stillsteht, und unterscheidet leer von fast leer."
   list:

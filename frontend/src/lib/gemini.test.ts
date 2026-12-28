@@ -7,10 +7,12 @@ describe("Vesta's voice from Google Gemini (E10.50)", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("starts with what is kept, and never takes the key away by itself", () => {
-    expect(geminiConfig(KEPT)).toEqual({ enabled: true, voice: "v", monthlyBudget: 12, forget: false, talk: false });
+    expect(geminiConfig(KEPT)).toEqual({ enabled: true, voice: "v", monthlyBudget: 12, forget: false, talk: false, names: false });
     expect(geminiConfig({ ...KEPT, talk: true }).talk).toBe(true);
     expect(geminiConfig(undefined).enabled).toBe(false);
     expect(geminiConfig(undefined).talk).toBe(true); // chosen along with it, one yes for both
+    expect(geminiConfig({ ...KEPT, names: true }).names).toBe(true);
+    expect(geminiConfig(undefined).names).toBe(false); // names are never chosen beforehand
   });
 
   it("sends a key only when one was typed", () => {

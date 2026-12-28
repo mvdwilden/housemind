@@ -414,6 +414,18 @@ class Names:
             return " ".join(words)
         return " ".join(w.lower() if self.ordinary(w) or w.isupper() else w for w in words)
 
+    def _no_names(self, words: list[str], lexicon: Lexicon) -> list[str]:
+        """Without the people in it, and without the "van" that belonged to a name: "Kamer van
+        Tom" is "kamer", never "kamer van" (28-12-2026)."""
+        own: list[str] = []
+        for word in words:
+            if not self._person(word):
+                own.append(word)
+                continue
+            while own and own[-1].lower() in (*_NOT_NAMES, *lexicon.fillers):
+                own.pop()
+        return own
+
     def _room_words(self, area_id: str | None, lexicon: Lexicon) -> list[str]:
         """A room's words: without a person's name ("Slaapkamer Anna" → slaapkamer), unless
         another room would then sound the same – then "slaapkamer van Anna"."""
@@ -421,7 +433,7 @@ class Names:
         if area is None:
             return []
         every = self.tokens(area.name, lexicon, people=True)
-        own = [w for w in every if not self._person(w)]
+        own = self._no_names(every, lexicon)
         names = [w for w in every if self._person(w)]
         if not own:
             return every
@@ -430,9 +442,7 @@ class Names:
             for other in self.model.areas.values():
                 if other.id == area.id:
                     continue
-                theirs = [
-                    w for w in self.tokens(other.name, lexicon, people=True) if not self._person(w)
-                ]
+                theirs = self._no_names(self.tokens(other.name, lexicon, people=True), lexicon)
                 if self._shown(theirs, lexicon).lower() == key:
                     return [*own, lexicon.of, *names] if lexicon.of else every
         return own

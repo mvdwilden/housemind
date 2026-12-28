@@ -36,10 +36,14 @@ from housemind.ai.lookups import HouseLookups
 from housemind.ai.privacy import (
     Labels,
     OwnNames,
+    also_names,
     device_facts,
+    everyday_words,
     is_safe_entity,
+    label_words,
     load_own_names,
     names_in_rooms,
+    nobody_words,
     words_of,
 )
 from housemind.ai.providers import OnText
@@ -173,7 +177,7 @@ from housemind.ha.integration import FOREVER, IntegrationLink
 from housemind.ha.websocket import line_lost
 from housemind.i18n.catalog import Languages, load_languages
 from housemind.knowledge import updates
-from housemind.knowledge.area_roles import PASSING_ROLES, SLEEPING_ROLES
+from housemind.knowledge.area_roles import PASSING_ROLES, ROLE_ORDER, SLEEPING_ROLES
 from housemind.knowledge.catalog import Catalog, Step
 from housemind.knowledge.compat import Compatibility, load_compatibility
 from housemind.knowledge.labels import load_label_hints
@@ -397,6 +401,10 @@ class HouseMind(
         self.orb = Orb(self)  # one road for every sentence to her (E10.43, B-535)
         self.assist_exposed: set[str] | None = None  # what Assist may control (E10.44)
         self._own_names = OwnNames()  # integrations where people type the names (E12.9)
+        self._everyday: frozenset[str] = frozenset()  # words that are no name (E12.23) …
+        self._nobody: frozenset[str] = frozenset()  # … and those an account may be called
+        self._also_names: frozenset[str] = frozenset()  # words that are a first name too
+        self._label_words: dict[str, tuple[str, ...]] = {}  # what a kind of room is called
         self.library = Library()  # the Help and the manual, for her answers (E10.26, B-94)
         self.news: dict[str, dict[str, dict[str, Any]]] = {}  # what is new, per level (E18.6)
         self.settings_catalog: dict[str, Any] = {}  # where each setting is (E10.25)
@@ -813,6 +821,10 @@ class HouseMind(
         await self._start_part("cooking", self._cooking_roles, needed=True)
         self.scene_specs = load_start_scenes([p / "scenes" for p in self.paths.knowledge])
         self._own_names = load_own_names(self.paths.knowledge)
+        self._everyday = everyday_words(self.languages)
+        self._nobody = nobody_words(self.languages)
+        self._also_names = also_names(self.languages)
+        self._label_words = label_words(self.languages, ROLE_ORDER)
         self._ai_task_words = _speech_engines(self.paths.knowledge, "ai_tasks.yaml")  # E12.4
         self._scene_words = scene_words(self.languages, self.scene_specs)
         await self._start_part("scenes", self._load_scenes)
@@ -3495,6 +3507,8 @@ class HouseMind(
             await self.answer_calendar(code == "yes")
         elif topic == own_voice.TALK_TOPIC and code in ("yes", "no"):
             await own_voice.answer_talk(self, None, code == "yes")
+        elif topic == own_voice.NAMES_TOPIC and code in ("yes", "no"):
+            await own_voice.answer_names(self, None, code == "yes")
         elif topic == "care_consent" and code in ("yes", "no"):
             row = await self.db.fetchone(
                 "SELECT concerns FROM notifications WHERE id = ?", (int(notification_id),)
@@ -4349,34 +4363,38 @@ class HouseMind(
         await self._house_changed()
 
     async def _refresh_labels(self) -> None:
-        users = await self.ha.users()
+        # An account Home Assistant or an integration made itself is nobody (E12.23).
+        users = [u for u in await self.ha.users() if not u.system_generated]
         # Names an administrator added for people not in HA: children, family, a neighbour.
         others = [str(n) for n in await self.setting("private_names") or []]
         # Names in room names, like "Slaapkamer Sophie", are names too (QA 2, B-174).
         others += names_in_rooms(self.model, self.languages)
+        linked: set[str] = set()  # accounts of a person in Home Assistant
         if self.world is not None:
-            others += [
-                str(s.attributes.get("friendly_name") or "")
-                for e, s in self.world.states.items()
-                if e.startswith("person.")
-            ]
-        people = [u.name for u in users] + others  # every name stays home (E15.4)
-        self.ai.labels = Labels.build(
-            self.model,
-            self.area_roles,
-            people,
-            words_of(self.languages),
-            tuple(daily_words(self.languages, "street_ends")),
-            self._own_names,
-        )
-        self._labels_built = True
+            persons = [s for e, s in self.world.states.items() if e.startswith("person.")]
+            others += [str(s.attributes.get("friendly_name") or "") for s in persons]
+            linked = {str(s.attributes.get("user_id") or "") for s in persons}
         brands = {
             d.id: {w.lower() for w in f"{d.manufacturer or ''} {d.model or ''}".split() if w}
             for d in self.model.devices.values()
         }
-        # Who lives here, for plain names: no accounts HA made itself, such as a tablet's.
-        residents = [u.name for u in users if not u.system_generated] + others
-        self.names.reset(residents, brands)  # the house or who lives there changed (E10.7)
+        # Every name of a person stays home (E15.4); of a tablet's account, only what is a name.
+        self.ai.labels = Labels.build(
+            self.model,
+            self.area_roles,
+            [u.name for u in users if u.id in linked] + others,
+            words_of(self.languages),
+            tuple(daily_words(self.languages, "street_ends")),
+            self._own_names,
+            accounts=[u.name for u in users if u.id not in linked],
+            everyday=self._everyday,
+            nobody=self._nobody.union(*brands.values()),
+            also_names=self._also_names,
+            words=self._label_words,
+        )
+        self._labels_built = True
+        # Who lives here, for plain names (E10.7): the house or who lives there changed.
+        self.names.reset([u.name for u in users] + others, brands)
 
     def house_facts(self, question: str = "", also: tuple[str, ...] = ()) -> dict[str, Any]:
         """A short, neutral snapshot of the house for one AI question (E15.4: no history),
@@ -4501,6 +4519,8 @@ class HouseMind(
         ]  # general text from the Help and manual, nothing of the house (E10.27)
         said = " ".join(text for _, text in conversation.turns) if conversation else ""
         house = {**self.house_facts(f"{question} {said}"), **await self.ai_memory(lang, user_id)}
+        if who is not None and who.home and house["residents_home"] == 1:
+            house["only_you_home"] = True  # who is seen in a room is who asks (E10.60)
         numbered = list(self.rules.rules[:AI_MEMORY_MAX])  # as the AI gets them (E12.20)
         answer = await self.ai.ask(
             question,
@@ -4594,7 +4614,7 @@ class HouseMind(
         tz = ZoneInfo(self.config.time_zone if self.config else "UTC")
         rules = [rule_text(r, lang, self.languages, self.model) for r in self.rules.rules]
         if rules:
-            out["house_rules"] = [labels.pseudonymise(r) for r in rules[:AI_MEMORY_MAX]]
+            out["house_rules"] = [labels.own_words(r) for r in rules[:AI_MEMORY_MAX]]
         notices: list[dict[str, Any]] = []
         later: list[dict[str, str]] = []
         for note in await self.notifications():
@@ -4606,7 +4626,7 @@ class HouseMind(
             if concerns.startswith("user:") and concerns[5:] != who.user_id:
                 continue
             params = json.loads(str(note["params"]) or "{}")
-            text = labels.pseudonymise(
+            text = labels.own_words(
                 notice_text(self.languages, lang, str(note["text_key"]), params)
             )
             hidden = (
@@ -4627,7 +4647,7 @@ class HouseMind(
         choices: dict[str, Any] = {}
         muted = self.router.muted()
         shown = [
-            labels.pseudonymise(
+            labels.own_words(
                 self.languages.text(lang, str(m["text_key"]), **(m.get("params") or {}))
             )
             for m in muted.values()

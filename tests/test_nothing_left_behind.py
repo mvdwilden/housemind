@@ -239,8 +239,8 @@ async def test_another_assistant_gets_the_question_without_names(
     monkeypatch.setattr(hm, "forward_agents", lambda: ["conversation.cloud"])
     await hm.db.set_setting("assist_forward", "agent:conversation.cloud")
     reply = await hm._forward(f"Verzin iets voor a@b.nl en {who}", "nl")
-    assert asked == ["Verzin iets voor [email] en resident_1"]
-    assert reply == f"Leuk voor {who}"
+    assert asked == ["Verzin iets voor email_1 en resident_1"]
+    assert reply == f"Leuk voor {who}"  # two of them are called that: the whole name
     await hm.stop()
 
 

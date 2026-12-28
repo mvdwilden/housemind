@@ -107,6 +107,11 @@ class VoiceConfig:
     talk: bool = False
     talk_at: str | None = None
     talk_by: str | None = None
+    # First names aloud (E10.51): in sound a name cannot be put back, so Google has to get it.
+    # Again a yes of its own (E15.12).
+    names: bool = False
+    names_at: str | None = None
+    names_by: str | None = None
 
     @classmethod
     def from_dict(cls, raw: Any) -> VoiceConfig:
@@ -161,14 +166,19 @@ def without_names(
     someones: str,
     rooms: Mapping[str, str],
     also: Iterable[str] = (),
+    first: bool = False,
 ) -> str:
     """The sentence as Google gets it (E10.51): no names of people. In the name of a room or a
     device the person's part is left out ("Slaapkamer Sophie" – "Slaapkamer"), called to someone
     it goes ("Goedemorgen, Sophie"), and elsewhere it is ``someone``, or ``someones``.
     ``rooms``: what to say for a room that has only a person's name ("de Sophie"). ``also``:
-    the names of who HouseMind talks to, as they are written here."""
-    parts = [p for n in also for p in (n, *n.split()) if len(p) > 1 and not p.isdigit()]
+    the names of who HouseMind talks to, as they are written here. ``first``: an administrator
+    said yes to first names, so those go along; a surname never does (E15.12)."""
+    parts = [p for n in also for p in labels.called(n)]
     people = list(dict.fromkeys([*(n for n, _ in labels.people if n.strip()), *parts]))
+    if first:
+        text, said_aloud = _first_only(text, people)
+        people = [n for n in people if n.casefold() not in said_aloud]
     people.sort(key=len, reverse=True)  # "Sophie de Vries" before "Sophie"
     if not people:
         return text
@@ -198,9 +208,16 @@ def without_names(
         if any(p.fullmatch(name) for p in patterns):
             the = rf"(?i)(?<!\w)((?:{_THE})\s+){re.escape(name)}(?!\w)"
             text = _in_place(the, word, text)
+    # "de slaapkamer van Sophie", as Vesta says it with more than one: the room itself is enough.
+    said_as = {w.casefold() for name, role in rooms.items() for w in f"{name} {role}".split()}
+    said_as -= {n.casefold() for n in people}
+    whose = "|".join(re.escape(w) for w in sorted(said_as, key=len, reverse=True) if len(w) > 2)
+    of = r"(?:van\s+|von\s+|of\s+|de\s+|d['’])"
     for name, pattern in zip(people, patterns, strict=True):
         said = re.escape(name)
         flags = pattern.flags & re.IGNORECASE
+        if whose:
+            text = _in_place(rf"(?i)(?<!\w)({whose})\s+{of}{said}(?!\w)", "", text)
         text = re.sub(rf",\s*{said}(?=\s*(?:[.,!?…]|$))", "", text, flags=flags)
         text = re.sub(rf"(?:(?<=^)|(?<=[.!?…]\s)){said},\s*", "", text, flags=flags)
         text = pattern.sub(lambda m: someones if m.group(1) else someone, text)
@@ -209,6 +226,19 @@ def without_names(
     # Two parts of one name next to each other: said once.
     text = re.sub(rf"(?<!\w){re.escape(someone)}(?:\s+{re.escape(someone)})+", someone, text)
     return " ".join(s[:1].upper() + s[1:] for s in sentences(text))
+
+
+def _first_only(text: str, people: Iterable[str]) -> tuple[str, set[str]]:
+    """The sentence with first names only – "Anna van der Berg" is "Anna" –, and those names."""
+    firsts: set[str] = set()
+    whole = [n for n in people if len(n.split()) > 1]
+    for name in sorted(whole, key=len, reverse=True):
+        first = name.split()[0]
+        firsts.add(first.casefold())
+        text = re.sub(rf"(?i)(?<!\w){re.escape(name)}(?!\w)", lambda m, f=first: f, text)  # type: ignore[misc]
+    parts = {p.casefold() for n in whole for p in n.split()[1:]}
+    # A name on its own is a first name, unless it is the surname of somebody.
+    return text, firsts | ({n.casefold() for n in people if len(n.split()) == 1} - parts)
 
 
 class Talker(Protocol):
@@ -476,13 +506,14 @@ class GeminiVoice:
         await self._in_trouble(None)
 
     async def consent(self, user_id: str | None, yes: bool) -> None:
-        """The yes to what was asked: reading aloud, and the conversation when that was chosen
-        along with it. A no turns all of it off."""
+        """The yes to what was asked: reading aloud, and the conversation and first names when
+        those were chosen along with it. A no turns all of it off."""
         self.config.consent_at = self.clock.now().isoformat() if yes else None
         self.config.consent_by = user_id if yes else None
         if not yes:
             self.config.enabled = False
         self._talk(user_id, yes and self.config.talk)
+        self._names(user_id, yes and self.config.names)
         await self.db.set_setting(SETTING, asdict(self.config))
         if not yes:
             await self.quiet()
@@ -497,18 +528,34 @@ class GeminiVoice:
         self.config.talk_at = self.clock.now().isoformat() if yes else None
         self.config.talk_by = user_id if yes else None
 
+    async def allow_names(self, user_id: str | None, yes: bool) -> None:
+        """The yes or no to first names in what she says aloud (E15.12)."""
+        self._names(user_id, yes)
+        await self.db.set_setting(SETTING, asdict(self.config))
+
+    def _names(self, user_id: str | None, yes: bool) -> None:
+        self.config.names = yes
+        self.config.names_at = self.clock.now().isoformat() if yes else None
+        self.config.names_by = user_id if yes else None
+
     async def forget(self, user_id: str) -> None:
         """“Vergeet mij”: who said yes is not kept, that somebody did is (E15.6)."""
         config = self.config
-        if user_id in (config.consent_by, config.talk_by):
+        if user_id in (config.consent_by, config.talk_by, config.names_by):
             config.consent_by = None if config.consent_by == user_id else config.consent_by
             config.talk_by = None if config.talk_by == user_id else config.talk_by
+            config.names_by = None if config.names_by == user_id else config.names_by
             await self.db.set_setting(SETTING, asdict(config))
 
     @property
     def talks(self) -> bool:
         """May someone's voice go to Google in a conversation: chosen, and with its own yes."""
         return self.on and self.config.talk and self.config.talk_at is not None
+
+    @property
+    def says_names(self) -> bool:
+        """May a first name go to Google in what she says: chosen, and with its own yes."""
+        return self.config.names and self.config.names_at is not None
 
     @property
     def on(self) -> bool:
@@ -664,7 +711,8 @@ class GeminiVoice:
     # -- reading aloud (E10.51) ------------------------------------------------------------
 
     def plain(self, text: str, language: str) -> str:
-        """What Google gets of a sentence: without names of people."""
+        """What Google gets of a sentence: without names of people, or with first names only
+        after an administrator's yes to those (E15.12)."""
         lang = language.split("-")[0].lower()
         labels = self.labels()
         if labels is None:
@@ -680,6 +728,7 @@ class GeminiVoice:
             self.word(lang, "say.someones"),
             rooms,
             self.people(),
+            self.says_names,
         )
 
     async def say(self, text: str, language: str, voice: str | None = None) -> Take:
@@ -884,7 +933,7 @@ class GeminiVoice:
             await asyncio.to_thread(self._drop, {p.name for p in paths.values()})
             for sentence, path in paths.items():
                 # A warning says exactly which room: one with a person's name in it is not
-                # recorded, for that name stays in the house. Her ordinary voice says it.
+                # recorded while that name stays in the house. Her ordinary voice says it.
                 if path.is_file() or self.plain(sentence, language) != sentence:
                     continue
                 await self._may()
