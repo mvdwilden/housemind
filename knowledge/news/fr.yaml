@@ -1,6 +1,6 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
-"0.7.2":
+"0.7.3":
   one: "Tu peux maintenant aussi appeler Vesta, dans l'app iPhone de HouseMind. L'app elle-même est encore en test."
   list:
     - "Touche le téléphone au-dessus de la conversation et parle librement avec elle. Cela marche si votre Vesta a une voix de Google et que parler librement est activé."

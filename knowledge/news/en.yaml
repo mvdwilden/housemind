@@ -1,6 +1,6 @@
 # What is new, per version (E18.6): one sentence for Informed, a short list for Involved and
 # Expert. Plain language, no brand names.
-"0.7.2":
+"0.7.3":
   one: "You can now call Vesta too, in the iPhone app of HouseMind. The app itself is still being tested."
   list:
     - "Tap the telephone above the conversation and talk freely with her. That works when your Vesta has a voice from Google and talking freely is on."

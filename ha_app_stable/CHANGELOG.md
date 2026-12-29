@@ -13,7 +13,7 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
-## 0.7.2 – 29-12-2026
+## 0.7.3 – 29-12-2026
 
 You can now call Vesta too, in the iPhone app of HouseMind. The app itself is still being tested.
 

@@ -109,9 +109,23 @@ class Handset:
         return [m["text"] for _, m in sorted(self.messages.items()) if m["tone"] == "note"]
 
 
+class Words:
+    """She asks the same thing in five ways, and chooses one each time. A test says which one, so
+    that it never depends on chance."""
+
+    def __init__(self, which: int) -> None:
+        self.which = which
+
+    def choice(self, options: list[int]) -> int:
+        return options[self.which % len(options)]
+
+
+ALL_WORDS = pytest.mark.parametrize("words", range(5))
+
+
 @asynccontextmanager
 async def ringing(
-    tmp_path: Path, talk: bool = True, **line: Any
+    tmp_path: Path, talk: bool = True, words: int = 2, **line: Any
 ) -> AsyncIterator[tuple[HouseMind, Any, FakeLine, Handset, Ring]]:
     """The demo house with the voice and the conversation on, and a phone that is signed in.
     ``Ring`` gives another line: of this phone, or of another one of the same person."""
@@ -122,6 +136,7 @@ async def ringing(
     await own_voice.turned_on(hm, WHO)
     await settled(hm)
     hm.activated = True
+    hm._vesta_rng = Words(words)  # type: ignore[assignment]
     google.said.clear()
     ha.calls.clear()
     follows: list[asyncio.Task[None]] = []
@@ -638,14 +653,15 @@ async def test_a_late_answer_of_the_first_call_leaves_the_second_alone(tmp_path:
         await phone.until(lambda: line.answers)
 
 
-@pytest.mark.parametrize("words", ["Ja", "Ja, ben je er nog?"])
+@pytest.mark.parametrize("yes", ["Ja", "Ja, ben je er nog?"])
+@ALL_WORDS
 async def test_what_came_while_the_line_was_away_is_said_first(
-    tmp_path: Path, words: str, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, yes: str, words: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Nobody heard her question yet: a “ja” from before she says it, or at its first word,
     answers nothing."""
     monkeypatch.setattr(live, "REACTS_S", 0.2)
-    async with ringing(tmp_path) as (hm, ha, line, phone, another):
+    async with ringing(tmp_path, words=words) as (hm, ha, line, phone, another):
         await lights_on(ha)
         await phone.call()
         await phone.answered()
@@ -663,17 +679,17 @@ async def test_what_came_while_the_line_was_away_is_said_first(
         await back.call(phone.n, again=True)
         line_open = lambda: "open" in back.states  # noqa: E731
         await back.until(line_open)
-        line.back(Heard(words))  # said while the line came back
+        line.back(Heard(yes))  # said while the line came back
         await back.until(lambda: len(line.told) > told)
         assert line.told[told] == question
-        line.back(Asks("early", words))
+        line.back(Asks("early", yes))
         await back.until(lambda: line.answers)
         assert ha.calls == []
-        if words == "Ja":
+        if yes == "Ja":
             line.keeps_quiet = False
             line.back(Said(question), Sound(SOUND), TurnOver())
             await back.until(lambda: back.states[-1] == "listening")
-            await asyncio.sleep(len(SOUND) / module.VOICE_SECOND)  # until they heard it
+            await asyncio.sleep(len(SOUND) / module.VOICE_SECOND + 0.5)  # until they heard it
             line.person("Ja")
             await back.until(lambda: ha.calls)
 
@@ -912,13 +928,14 @@ async def a_long_answer(hm: HouseMind) -> None:
     hm.orb.answer = at_length  # type: ignore[method-assign]
 
 
+@ALL_WORDS
 @pytest.mark.parametrize("sound", [0, 1])
 async def test_a_yes_before_she_came_to_her_question(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sound: int
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, words: int, sound: int
 ) -> None:
     """“Ja, ja”, while she still says what comes before it – or before anything was heard."""
     monkeypatch.setattr(live, "REACTS_S", 0.1)
-    async with ringing(tmp_path) as (hm, ha, line, phone, _another):
+    async with ringing(tmp_path, words=words) as (hm, ha, line, phone, _another):
         await lights_on(ha)
         await a_long_answer(hm)
         await phone.call()
@@ -940,12 +957,13 @@ async def test_a_yes_before_she_came_to_her_question(
         await phone.until(lambda: ha.calls)
 
 
+@ALL_WORDS
 async def test_a_yes_that_was_given_is_never_refused_twice(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, words: int
 ) -> None:
     """A second question is still looked up when the line falls away and comes back."""
     monkeypatch.setattr(live, "REACTS_S", 0.05)
-    async with ringing(tmp_path) as (hm, ha, line, phone, another):
+    async with ringing(tmp_path, words=words) as (hm, ha, line, phone, another):
         await lights_on(ha)
         await phone.call()
         await phone.answered()
@@ -1132,13 +1150,14 @@ async def test_google_hears_nothing_after_housemind_stops(tmp_path: Path) -> Non
 # -- a fourth look: heard is heard ---------------------------------------------------------------
 
 
-@pytest.mark.parametrize("words", ["Ja", "Ja, ben je er nog?"])
+@pytest.mark.parametrize("yes", ["Ja", "Ja, ben je er nog?"])
+@ALL_WORDS
 async def test_a_question_that_went_into_a_dead_line_was_not_heard(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, words: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, yes: str, words: int
 ) -> None:
     """The line died without a word; her question went into it, and the clock ran on."""
     monkeypatch.setattr(live, "REACTS_S", 0.05)
-    async with ringing(tmp_path) as (_hm, ha, line, phone, another):
+    async with ringing(tmp_path, words=words) as (_hm, ha, line, phone, another):
         await lights_on(ha)
         await phone.call()
         await phone.answered()
@@ -1149,7 +1168,7 @@ async def test_a_question_that_went_into_a_dead_line_was_not_heard(
         await asyncio.sleep(1.5)  # by the clock she said all of it
         back, told = await another(), len(line.told)
         await back.call(phone.n, again=True)
-        line.person(words)
+        line.person(yes)
         await back.until(lambda: len(line.told) > told or len(line.answers) > 1)
         await asyncio.sleep(0.1)
         assert ha.calls == [] and question in [*line.told[told:], *(a for _, a in line.answers[1:])]
@@ -1158,12 +1177,13 @@ async def test_a_question_that_went_into_a_dead_line_was_not_heard(
         await back.until(lambda: ha.calls)
 
 
+@ALL_WORDS
 async def test_a_question_that_was_never_said_is_not_heard_with_something_else(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, words: int
 ) -> None:
     """They talked on, so it only came on the screen; then she said how warm it is."""
     monkeypatch.setattr(live, "REACTS_S", 0.0)
-    async with ringing(tmp_path) as (hm, ha, line, phone, _another):
+    async with ringing(tmp_path, words=words) as (hm, ha, line, phone, _another):
         await lights_on(ha)
         await phone.call()
         await phone.answered()
@@ -1183,11 +1203,12 @@ async def test_a_question_that_was_never_said_is_not_heard_with_something_else(
         assert ha.calls == [] and "?" in line.answers[1][1]
 
 
+@ALL_WORDS
 async def test_who_is_quick_is_not_refused_twice(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, words: int
 ) -> None:
     monkeypatch.setattr(live, "REACTS_S", 0.1)
-    async with ringing(tmp_path) as (hm, ha, line, phone, _another):
+    async with ringing(tmp_path, words=words) as (hm, ha, line, phone, _another):
         await lights_on(ha)
         await a_long_answer(hm)
         await phone.call()
@@ -1266,12 +1287,13 @@ async def test_two_questions_with_the_same_key_are_two(
             assert talk.was_heard()
 
 
+@ALL_WORDS
 async def test_how_far_behind_a_slow_phone_is(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, words: int
 ) -> None:
     """Talking through her when only the first second and a half got there."""
     monkeypatch.setattr(live, "REACTS_S", 0.0)
-    async with ringing(tmp_path) as (hm, ha, line, phone, _another):
+    async with ringing(tmp_path, words=words) as (hm, ha, line, phone, _another):
         await lights_on(ha)
         await a_long_answer(hm)
         await phone.call()
