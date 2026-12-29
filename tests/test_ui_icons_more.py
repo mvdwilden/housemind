@@ -96,7 +96,7 @@ async def test_energy_check_up_and_test_show_their_devices(
         assert await page.evaluate(COUNT, ".card .title .ic svg") >= 1
 
         # Test het huis: the room's icon, and per line the device it would move.
-        await page.locator("header .corner").get_by_role("button", name=t("tabs.test")).click()
+        await page.locator("nav.side .foot").get_by_role("button", name=t("tabs.test")).click()
         panel = page.locator("aside.play-column")
         await panel.get_by_role("heading", name=t("tabs.test")).wait_for(timeout=5000)
         await panel.locator("select").select_option("living")

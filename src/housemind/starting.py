@@ -73,7 +73,7 @@ from housemind.knowledge.compat import load_compatibility
 from housemind.knowledge.loader import load_catalog
 from housemind.knowledge.reading import left_out
 from housemind.memory.database import MigrationError, why_not
-from housemind.parts import appliances, own_voice
+from housemind.parts import appliances, own_voice, testing_phone
 from housemind.safety.emergency import EmergencyReactions
 from housemind.safety.gate import (
     GateState,
@@ -442,6 +442,9 @@ class Start:
         # 'Was dat goed?' left the app with the thumbs (B-505): one still open from before the
         # update closes, also on the phones it reached (so after the people are known);
         # nothing else of the house changes.
+        # A message of Test het huis is over after a minute, also when HouseMind stopped meanwhile.
+        for topic in [t for t in hm._raised if t.startswith(testing_phone.TESTS)]:
+            await hm._resolve(topic)
         for topic in [t for t in hm._raised if t.startswith("thumbs:")]:
             await hm._resolve(topic)
         hm.compatibility = load_compatibility(hm.paths.knowledge)

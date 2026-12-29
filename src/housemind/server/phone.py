@@ -25,14 +25,15 @@ from urllib.parse import unquote
 
 from aiohttp import WSCloseCode, WSMsgType, web
 
+from housemind.brain import looking, security
 from housemind.brain.chat import QUESTION, Button, Message
 from housemind.brain.conversation import KEEP
 from housemind.brain.proposals import Answer
+from housemind.parts import testing_phone
 from housemind.server import views
 from housemind.server.bridge import PREFIX, authorised
 from housemind.server.calling import Talk
 from housemind.server.web import APP_KEY, MAX_PER_SECOND, QUESTIONS, SESSIONS_KEY, Session
-from housemind.world.house_mode import HouseMode
 
 if TYPE_CHECKING:
     from housemind.runtime import HouseMind
@@ -268,6 +269,7 @@ class Phone(Session):
         self._tapped: set[int] = set()  # messages whose button is being done now
         self._taps: dict[str, asyncio.Future[bool]] = {}  # … by the number the phone gave it
         self._busy = 0  # how many things someone said that she still works on
+        self._asked_on: Line | None = None  # the phone of what she answers now
         self._ring: Ring | None = None  # who calls her now
         self._was: Ring | None = None  # … and the one before, for as long as that is heard
         self._picks_up = asyncio.Lock()  # one call after the other
@@ -306,35 +308,24 @@ class Phone(Session):
         line = await views.status_line(self.hm, self.lang)
         orb = self.hm.orb_state(thinking=False, admin=viewer.is_admin, level=viewer.level)
         cameras = [{"id": key, "name": name} for key, (_, name) in self.cameras().items()]
+        ring = security.rings_for(self.hm, self.user_id, self.lang, viewer.is_admin)
         return {
             "line": line,
             "orb": orb,
             "name": self.hm.vesta_name(self.lang),
             "cameras": cameras,
             "call": self.calling.allowed(),
+            **({"ring": ring} if ring is not None else {}),  # somebody at the door (E11.67)
         }
 
     # -- the cameras (E11.61) -----------------------------------------------------------------
 
     def cameras(self) -> dict[str, tuple[str, str]]:
-        """Which cameras this person may look at now, and what each is called: outside always;
-        inside only an administrator, while everyone is away or the alarm goes off. A camera of
-        which HouseMind does not know that it hangs outside, counts as inside."""
-        hm, viewer = self.hm, self.viewer
-        if hm.world is None or hm.router is None or viewer is None or hm.cameras is None:
+        """Which cameras this person may look at now, and what each is called."""
+        if self.viewer is None:
             return {}
-        nobody = hm.world.modes.mode in (HouseMode.AWAY, HouseMode.VACATION)
-        inside = viewer.is_admin and (nobody or bool(hm.security.going))
-        found = {}
-        for entity in hm.cameras.places():
-            area = hm.model.area_of(entity.entity_id)
-            outside = area is not None and hm.area_roles.get(area.id) == "outside"
-            state = hm.world.states.get(entity.entity_id)
-            if (outside or inside) and state is not None and state.available:
-                # A number that says nothing: the app gets no ids of Home Assistant (E11.59).
-                key = hm.router.signer.sign(entity.entity_id).rpartition("|")[2]
-                found[key] = (entity.entity_id, entity.name or (area.name if area else ""))
-        return found
+        may = looking.may_see(self.hm, self.viewer.is_admin)
+        return {c.key: (c.entity_id, c.name) for c in may}
 
     async def _look(self, line: Line, key: Any) -> None:
         """One picture; the app asks for the next when it has this one, so a slow connection is
@@ -353,6 +344,13 @@ class Phone(Session):
             message["jpeg"] = base64.b64encode(picture).decode()
         with suppress(ConnectionError):
             line.send(message)
+
+    def _open_camera(self, key: str) -> None:
+        """Asked for: the picture opens at once, on the phone where it was asked (B-754)."""
+        line = self._asked_on or (self._ring.line if self._ring is not None else None)
+        if line is not None and line in self.chat.lines and line.looking:
+            with suppress(ConnectionError):
+                line.send({"type": "show", "camera": key})
 
     async def toast(self, *_: Any) -> None:
         """What HouseMind did is in the Logboek; the conversation is about what is said."""
@@ -383,7 +381,12 @@ class Phone(Session):
         if undo := message.get("undo"):
             ids = ",".join(str(int(n)) for n in undo)
             buttons.append(Button(UNDO + ids, self.hm.languages.text(self.lang, "ui.undo")))
-        number = self.chat.add(self.user_id, str(message["text"]), buttons=buttons, tag=tag)
+        camera = str(message.get("camera") or "")
+        number = self.chat.add(
+            self.user_id, str(message["text"]), buttons=buttons, tag=tag, camera=camera
+        )
+        if camera:
+            self._open_camera(camera)
         push = self.chat.push
         if push is not None and push.reaches(self.user_id) and not self.calling.active:
             # Whoever put the phone away meanwhile, gets her answer as a notice (E11.65).
@@ -670,14 +673,14 @@ class Phone(Session):
     async def _do(self, line: Line, data: dict[str, Any]) -> None:
         ok = False
         try:
-            ok = await (self._say(data) if data["type"] == "say" else self._tap(data))
+            ok = await (self._say(line, data) if data["type"] == "say" else self._tap(data))
         except Exception:
             _LOGGER.exception("A phone's %s failed", data.get("type"))
             await self._refuse("ui.went_wrong")
         with suppress(ConnectionError):  # gone: it asks again when it is back
             line.send({"type": "done", "n": data.get("n"), "ok": ok})
 
-    async def _say(self, data: dict[str, Any]) -> bool:
+    async def _say(self, line: Line, data: dict[str, Any]) -> bool:
         text, client, sound = data.get("text"), data.get("n"), data.get("sound")
         if not isinstance(client, str) or not 8 <= len(client) <= 64:
             return False
@@ -700,7 +703,11 @@ class Phone(Session):
         try:
             async with self.turn:
                 self.chat.tell(self.user_id, {"type": "writing", "text": ""})
-                await self._heard(text.strip(), False)
+                self._asked_on = line
+                try:
+                    await self._heard(text.strip(), False)
+                finally:
+                    self._asked_on = None  # what comes after this was said in a call
         except asyncio.CancelledError:
             raise  # HouseMind stops: not done, and the phone will see that (``Chat.load``)
         except Exception:
@@ -819,6 +826,9 @@ class Phone(Session):
             done = await self.on_notification({"id": int(notice), "action": code})
         if done:
             await self.chat.picked(message, label)
+            if topic.startswith(testing_phone.TOPIC):  # of Test het huis (E17.15)
+                said = self.hm.languages.text(self.lang, "test.phone.tapped")
+                self.chat.add(self.user_id, said, tone="note")
         return done
 
 

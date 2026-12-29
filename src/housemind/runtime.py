@@ -174,7 +174,7 @@ from housemind.knowledge.themes import Schemes, load_schemes, signature
 from housemind.knowledge.words import has_word
 from housemind.memory import forgetting, snapshots
 from housemind.memory.database import LOGBOOK_DAYS, Database
-from housemind.parts import appliances, own_voice, phone_app
+from housemind.parts import appliances, own_voice, phone_app, testing_phone
 from housemind.parts.automations import AutomationsPart
 from housemind.parts.daylight import DaylightPart
 from housemind.parts.emergencies import EmergenciesPart
@@ -2925,7 +2925,9 @@ class HouseMind(
             return  # answered already, here or elsewhere: once is enough (E10.32)
         topic = str(row["topic"])
         await self.router.acknowledged_topic(topic, None)  # answered: not ignored
-        if topic.startswith("proposal:") and code in {a.value for a in Answer}:
+        if topic.startswith(testing_phone.TOPIC):
+            await testing_phone.answered(self, topic)  # it was a test (E17.15)
+        elif topic.startswith("proposal:") and code in {a.value for a in Answer}:
             await self.answer(int(topic.split(":", 1)[1]), Answer(code), None)
         elif topic == "vacation_suggestion" and code in ("yes", "no"):
             await self.answer_vacation(code == "yes", None)

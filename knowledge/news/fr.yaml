@@ -1,5 +1,15 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.7.4":
+  one: "L'aide et les réglages sont maintenant dans le menu à gauche et s'ouvrent comme une page. Et dans l'app iPhone, tu vois qui sonne."
+  list:
+    - "L'Aide, la Visite, Tester la maison, les Paramètres de la maison et Mes préférences sont maintenant en bas du menu à gauche. Sur un téléphone, ce sont toujours de petits boutons en haut à droite."
+    - "Ils s'ouvrent comme une page, avec le menu à côté. Plus aucune fenêtre ne couvre ton écran."
+    - "Quelqu'un sonne alors que l'app iPhone est ouverte ? Tu vois tout de suite l'image de la sonnette."
+    - "Dis dans l'app « montre-moi l'allée » ou « qui est à la porte ? », et l'image s'ouvre. Aussi pendant un appel."
+    - "Quand tout le monde est absent, chaque coup de sonnette te donne une notification, avec un son et avec l'image. C'est vrai aussi sans l'app iPhone."
+    - "Tester la maison a un téléphone dessiné. Il montre le message qui viendrait dans cette situation, avec les boutons et pour qui il est."
+    - "Avec « Envoyer sur mon téléphone », tu reçois ce message pour de vrai, toi et personne d'autre, comme test. Les boutons ne font alors rien."
 "0.7.3":
   one: "Tu peux maintenant aussi appeler Vesta, dans l'app iPhone de HouseMind. L'app elle-même est encore en test."
   list:

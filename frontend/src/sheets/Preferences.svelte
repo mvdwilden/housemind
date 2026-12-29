@@ -23,15 +23,18 @@
     onkept: () => void; // 'Bewaard.' for what only this device keeps
     onabout: () => void;
     focus?: string | null; // a part to open, when Vesta offered it (E10.25)
+    onunsaved?: (open: boolean) => void; // something is changed and not kept: ask before another page
     myData?: MyData; // "Mijn gegevens" (E15.6), when asked for
   }
-  let { snap, t, send, onkept, onabout, focus = null, myData }: Props = $props();
+  let { snap, t, send, onkept, onabout, focus = null, myData, onunsaved }: Props = $props();
   let forgetting = $state(false);
 
   // What you change is a draft over what is kept, until Bewaren; closing keeps nothing.
   type Prefs = Snapshot["prefs"];
   interface Kept { level: number; prefs: Prefs; scheme: string; textSize: string; aloud: boolean; kiosk: boolean; tablet: string }
   const draft = new Draft<Kept>();
+  $effect(() => onunsaved?.(draft.open));
+  $effect(() => () => onunsaved?.(false));
   // Blocked storage gives what is usual, and holds for this visit.
   let aloud = $state(voiceWanted(storage()));
   let kiosk = $state(kioskWanted(storage() ?? undefined));

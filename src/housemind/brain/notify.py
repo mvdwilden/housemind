@@ -122,7 +122,27 @@ NO_LONGER_SENT = ("maintenance:lux_blind:",)
 def kind_key(topic: str) -> str:
     """What "Later" and "Niet meer tonen" are about (E10.40): every camera line together, or
     the message's own subject – this door, this camera's sound."""
+    if is_ring(topic):
+        return ":".join(topic.split(":")[:3])  # the doorbell there
     return ALL_CAMERAS if topic == CAMERA_BUNDLE else topic
+
+
+def ring_topic(area_id: str | None, bell: str) -> str:
+    """Somebody at the door while nobody is home: a message of its own per doorbell (B-752). It
+    begins with the name its line in the camera message had, so what somebody switched off or put
+    off stays so (``kind_key``)."""
+    return f"{part_key({'area': area_id, 'kind': 'doorbell'})}:{bell}"
+
+
+def is_ring(topic: str) -> bool:
+    return topic.startswith("camera:") and topic.split(":")[2:3] == ["doorbell"]
+
+
+def camera_key(signer: Signer, push: Mapping[str, str]) -> str:
+    """The camera a message is about, as the phone app knows it: a number that says nothing
+    (E11.59). Empty without one."""
+    camera = push.get("url", "").removeprefix("entityId:")
+    return signer.sign(camera).rpartition("|")[2] if camera.startswith("camera.") else ""
 
 
 def later_until(choice: Any, now: datetime, local: datetime) -> datetime:
@@ -437,6 +457,8 @@ class NotificationRouter:
         """ "muted" when the house switched this message off, "later" when this person put it
         off; the camera message only when none of its lines is wanted."""
         state = self._off(user_id, kind_key(topic), now)
+        if state is None and is_ring(topic):
+            return self._off(user_id, ALL_CAMERAS, now)
         if state is not None or topic != CAMERA_BUNDLE:
             return state
         parts = params.get("parts") or []
@@ -884,7 +906,8 @@ class NotificationRouter:
             message = notice_text(self.languages, lang, going.text_key, params, skip)
             loud = kind is Kind.EMERGENCY and not quiet
             if self.chat is not None:
-                self.chat.renew(topic, person.user_id, message, told=loud)
+                camera = camera_key(self.signer, self._push.get(notification_id, {}))
+                self.chat.renew(topic, person.user_id, message, told=loud, camera=camera)
             if loud:
                 self._again(topic, person.user_id, title)
             if delivered[person.user_id] != "push":
@@ -1202,7 +1225,8 @@ class NotificationRouter:
             urgent_one = kind is Kind.EMERGENCY
             number, push = None, self._phone_app(person, urgent_one)
             if self.chat is not None and (push or self.chat.uses(person.user_id)):
-                number = self._in_chat(person, kind, topic, message, actions, signed, links)
+                camera = camera_key(self.signer, own)
+                number = self._in_chat(person, kind, topic, message, actions, signed, links, camera)
             channel = "push" if person.notify_services else "app"
             if push is None or number is None:
                 sends += self._by_ha(person, title, message, data)
@@ -1333,12 +1357,13 @@ class NotificationRouter:
         actions: tuple[tuple[str, str], ...],
         signed: tuple[tuple[str, str], ...],
         links: tuple[tuple[str, str], ...],
+        camera: str = "",
     ) -> int:
         """The same message in the phone app, with the same buttons (E11.60) – not one that only
         opens a page of HouseMind: the app has none. Of an address only a telephone number."""
         assert self.chat is not None
         if (there := self.chat.about(topic, person.user_id)) is not None:
-            self.chat.renew(topic, person.user_id, message, told=True)
+            self.chat.renew(topic, person.user_id, message, told=True, camera=camera)
             return there  # it was told before, and is still open: one message (B-720)
         here = [s for (code, _), s in zip(actions, signed, strict=True) if code not in OPENS]
         return self.chat.add(
@@ -1350,6 +1375,7 @@ class NotificationRouter:
                 *(Button("", label, uri) for uri, label in links if uri.startswith("tel:")),
             ],
             tag=topic,
+            camera=camera,
         )
 
     async def _told(self, notification_id: int, delivered: dict[str, str], local: datetime) -> None:

@@ -70,6 +70,8 @@ steps.{off,left_alone} tabs.{home,energy} tabs_short.* talk.know.part.* talk.kno
 talk.know.work.* talk.know.{have,done,doing} ui.parts.does.*
 talk.mode_name.*
 talk.mode_* talk.settings.* talk.words.* test.play.state.{done,back,kept,left} test.pretend.*
+orb.words.{show,camera,bell,outside,at_door,look_fill} phone.camera.*
+test.phone.tone.* test.phone.who.* test.phone.{gone,no_phone,not_active}
 ui.about_facts.*_label ui.automations.group.* ui.automations.state.* ui.automations.take_over.*
 ui.camera.kind.* ui.day.camera.* ui.day.{light,cover,climate}
 ui.devices.camera.{event,binary,count} ui.devices.group.{zigbee2mqtt,zha,hue,deconz,ha}

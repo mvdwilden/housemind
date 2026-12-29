@@ -54,6 +54,7 @@ from housemind.brain.notify import (
     ALL_CAMERAS,
     CAMERA_BUNDLE,
     INFO_KEEP,
+    is_ring,
     kind_key,
     notice_text,
     part_key,
@@ -85,6 +86,7 @@ from housemind.knowledge.roles import EntityRole, entity_role
 from housemind.memory.database import KEEP_DAYS, KEEP_LONGER, LOGBOOK_DAYS
 from housemind.parts import appliances, own_voice, phone_app
 from housemind.parts.proof import PROOF_KEYS, READY
+from housemind.parts.testing_phone import TESTS
 from housemind.runtime import DOMAINS, LEVELS, RESIDENT_TOP_LEVEL, HouseMind
 from housemind.safety.gate import ANSWERED_BY, ASKED, Decision, Layer, Outcome
 from housemind.server.living_house import living_house, weather_text
@@ -1193,6 +1195,8 @@ def _mute_choices(
     """ "Niet meer tonen" (E10.40, E10.42): for a plain message its own subject; for the cameras
     each line – "een voertuig bij Tuin" – or all of them. And what of it can be shown again."""
     assert hm.router is not None
+    if topic.startswith(TESTS):
+        return {}  # of Test het huis: over in a minute, and nothing to switch off (E17.15)
     t = hm.languages.text
     muted = hm.router.muted()
     if topic == CAMERA_BUNDLE:
@@ -1209,6 +1213,10 @@ def _mute_choices(
         ]
         every: dict[str, Any] = {"text_key": "notify.camera.mute.all", "params": {}}
         choices.append({"key": ALL_CAMERAS, "text": t(lang, every["text_key"]), "label": every})
+    elif is_ring(topic):
+        bell, where = "notify.camera.mute.doorbell", {"where": params.get("where")}
+        own = {"text_key": bell, "params": where}
+        choices = [{"key": kind_key(topic), "text": t(lang, bell, **where), "label": own}]
     else:
         own = {"text_key": text_key, "params": params}
         choices = [

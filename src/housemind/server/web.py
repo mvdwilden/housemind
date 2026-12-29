@@ -42,7 +42,7 @@ from housemind.brain.voice import Moment
 from housemind.core.degrees import typed
 from housemind.demo.play import Busy, Locked, Play
 from housemind.kept import REPLACED_TOPIC
-from housemind.parts import appliances, own_voice, phone_app
+from housemind.parts import appliances, own_voice, phone_app, testing_phone
 from housemind.runtime import DOMAINS, HouseMind
 from housemind.safety.gate import Decision, Layer
 from housemind.server import bridge, manual, views
@@ -1316,6 +1316,8 @@ class Session:
         extra["area"] = topic.area_id if topic is not None and topic is not before else None
         if isinstance(reply.get("more"), dict):
             extra["more"] = reply["more"]  # Lees meer: the part of the manual or Help (E10.26)
+        if reply.get("camera"):
+            extra["camera"] = reply["camera"]  # to look at, in the phone app (B-754)
         if reply.get("via_ai"):
             extra["ai"] = True  # a small "via AI" under her words (E10.27)
         offer = reply.get("open")
@@ -1681,6 +1683,10 @@ class Session:
                 await self._answered_ask(
                     str(asked["key"]), ANSWER_SAYS.get(str(action), "ask_later")
                 )
+        if topic.startswith(testing_phone.TOPIC) and str(action).startswith(testing_phone.ANSWER):
+            await testing_phone.answered(self.hm, topic)  # it was a test (E17.15)
+            await self._tell("test.phone.tapped")
+            return True
         if topic.startswith("automation:") and action in ("yes", "no", "later"):
             if not await self._admin():
                 return await self._refuse("ui.admin_only")
@@ -2747,6 +2753,13 @@ class Session:
             if said is not None:
                 self._answered = True
                 await self.send({"type": "saved", "text": said, "brief": False})
+        elif do == "phone" and self.test_area is not None:
+            # Stuur naar mijn telefoon (E17.15): only to whoever tests.
+            why = await self.hm.test_phone(
+                self.lang, self.test_area, self.test_chosen, self.user_id
+            )
+            if why is not None:
+                await self._problem(why)
         elif do in ("keep", "back") and isinstance(data.get("id"), int):
             if do == "keep":
                 await self.hm.test_play_keep(int(data["id"]))  # Laat zo
@@ -2866,7 +2879,7 @@ class Session:
         return True
 
     async def _send_test(self) -> None:
-        view = self.hm.test_view(self.lang, self.test_area, self.test_chosen)
+        view = self.hm.test_view(self.lang, self.test_area, self.test_chosen, self.user_id)
         self.test_area = view["area"]
         await self.send({"type": "data", "what": "test", "data": view})
 

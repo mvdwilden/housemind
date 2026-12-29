@@ -145,7 +145,11 @@
     style:--deep={look.deep}
     use:trap
     onclick={(e) => e.stopPropagation()}
-    onkeydown={(e) => e.key === "Escape" && onclose()}
+    onkeydown={(e) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault(); // it was for this window, not for the page under it
+      onclose();
+    }}
   >
     <!-- Close and her voice: big enough to see and to hit at a glance (B-379). -->
     <button class="close" aria-label={t("ui.close")} onclick={onclose}>

@@ -21,9 +21,8 @@ export function tabsFor(level: number, energy: boolean, admin = false): string[]
   return tabs.filter((tab) => energy || tab !== "energy");
 }
 
-/** The tabs in the menu. Where Test het huis opens as a column on the right – a browser on a
- * wide screen – it is a small round button at the top right instead, beside Help (the
- * administrator's wish, 14-11-2026, E17.4); elsewhere, and on a phone, it stays in the menu. */
-export function menuTabs(tabs: string[], testAside: boolean): string[] {
-  return testAside ? tabs.filter((tab) => tab !== "test") : tabs;
+/** The tabs in the menu. Where the menu stands on the left, Test het huis is one of the items at
+ * its foot, with Help and the settings (E11.2); on a phone, without that foot, it is a tab. */
+export function menuTabs(tabs: string[], atTheFoot: boolean): string[] {
+  return atTheFoot ? tabs.filter((tab) => tab !== "test") : tabs;
 }

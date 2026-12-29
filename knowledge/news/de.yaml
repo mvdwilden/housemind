@@ -1,5 +1,15 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.7.4":
+  one: "Hilfe und Einstellungen stehen jetzt links im Menü und öffnen sich als Seite. Und in der iPhone-App siehst du, wer klingelt."
+  list:
+    - "Hilfe, Tour, Haus testen, Hauseinstellungen und Meine Einstellungen stehen jetzt unten im Menü links. Auf einem Telefon bleiben es kleine Knöpfe oben rechts."
+    - "Sie öffnen sich als Seite, mit dem Menü daneben. Es legt sich kein Fenster mehr über deinen Bildschirm."
+    - "Klingelt jemand, während du die iPhone-App offen hast, siehst du sofort das Bild der Türklingel."
+    - "Sag in der App „zeig mir die Einfahrt“ oder „wer steht vor der Tür?“, und das Bild geht auf. Auch beim Telefonieren."
+    - "Sind alle weg, bekommst du bei jedem Klingeln eine eigene Benachrichtigung, mit Ton und mit dem Bild. Das gilt auch ohne die iPhone-App."
+    - "„Haus testen“ hat ein gezeichnetes Telefon. Darauf steht die Nachricht, die in dieser Situation käme, mit den Knöpfen und für wen sie ist."
+    - "Mit „An mein Telefon schicken“ bekommst du diese Nachricht wirklich, nur du und als Test. Die Knöpfe tun dann nichts."
 "0.7.3":
   one: "Du kannst Vesta jetzt auch anrufen, in der iPhone-App von HouseMind. Die App selbst wird noch getestet."
   list:

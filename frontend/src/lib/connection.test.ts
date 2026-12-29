@@ -187,3 +187,29 @@ describe("a try to connect that hangs", () => {
     expect(Socket.all).toHaveLength(1);
   });
 });
+
+describe("Vesta's window", () => {
+  const choices = [{ id: "house", text: "How is the house?", kind: "tap" }];
+
+  it("closed before she answered stays closed, and a new tap opens it", () => {
+    const { conn, socket } = connected();
+    conn.send({ type: "orb_tap" });
+    conn.closeVesta();
+    socket.say({ type: "say", text: "What can I do for you?", choices, listen: true });
+    vi.advanceTimersByTime(10_000);
+    expect(conn.vesta.open).toBe(false);
+    expect(conn.listening).toBe(false);
+    conn.send({ type: "orb_tap" });
+    socket.say({ type: "say", text: "What can I do for you?", choices });
+    expect(conn.vesta.open).toBe(true);
+  });
+
+  it("closed after she answered opens for a yes or no question", () => {
+    const { conn, socket } = connected();
+    conn.send({ type: "orb_tap" });
+    socket.say({ type: "say", text: "What can I do for you?", choices });
+    conn.closeVesta();
+    socket.say({ type: "say", text: "Shall I keep this rule?", confirm: "token" });
+    expect(conn.vesta.open).toBe(true);
+  });
+});

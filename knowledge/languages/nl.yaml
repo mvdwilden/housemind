@@ -66,6 +66,13 @@ orb:
     small: "verder, de, het, een, 't, in, van, voor, bij, te, en, of, met, eens, even, maar, ook, nu, alsjeblieft, alstublieft, aub, mij, me, mijn, onze, ons, jullie, hier, daar, er, dit, dat, die, deze, ze, kamer, ruimte, verdieping, huis, weer, dan, nog, meteen, gelijk, direct, snel, helemaal, volledig, iets, wat, beetje, stukje, heel, erg, zo, toch, allemaal, allebei, beide, gewoon, vesta, housemind, hey, hé, hoi, hallo, ok, oké, stand, helderheid, sterkte, temperatuur, je, jij, u, we, wij, ik, wil, zou, zal, mag, kun, kan, moet, mogen, willen, gaan, gaat, worden, zijn, is, zetten, doen, maken, laten, draaien, zorg, dank, dankjewel, bedankt, tegelijk, samen, ervoor, eruit, erin, eraf, graag, kunnen, jou, uw, hebben, dankuwel, alvast, lekker, 's, wel, zij, elkaar, jouw, hem, haar, vind, vinden, ziezo, eentje, door, echt, precies, gauw, rustig, aanlaten, uitlaten, kamers, ruimtes, ruimten, misschien, eventueel, hoor, nou, effe, effen, svp, ajb, joh, schat, lieverd, eerst, al, eh, uh, uhm, ehm, hè, he, dus, zeg, hartelijk"
     and: "en, maar, dan, daarna"  # between two things in one sentence
     article: "de, het, een, 't"
+    # Looking at a camera (E11.61): “laat de oprit zien”, “wie staat er voor de deur?”.
+    show: "laat … zien, laat zien, laten zien, ik wil … zien, wil ik … zien, mag ik … zien, kan ik … zien, kunnen we … zien, toon, bekijk, bekijken"
+    camera: "camera, camera's, camera’s, cameraatje, camerabeeld, camerabeelden, beeld van, beelden van, het beeld, beeld, beelden, livebeeld, livebeelden, geef beeld van, geef me beeld van, geef mij beeld van"
+    bell: "deurbel, deurbelcamera, voordeur, deurcamera, bel"
+    outside: "buiten, buitenkant, rondom het huis, rond het huis, om het huis"
+    at_door: "wie staat er voor de deur, wie staat er aan de deur, wie staat er bij de deur, wie staat er voor de voordeur, wie staat er bij de voordeur, wie is er aan de deur, wie is er bij de deur, wie belt er aan, wie belt er nu aan, wie belde er aan, wie heeft er aangebeld, wie heeft er net aangebeld, staat er iemand voor de deur, staat er iemand aan de deur, is er iemand aan de deur"
+    look_fill: "de, het, een, 't, die, dat, van, bij, op, in, naar, voor, eens, even, nu, nog, weer, live, maar, mij, me, ons, mijn, onze, alle, er, hier, daar, alsjeblieft, alstublieft, aub, boven, onder, achter, naast, aan de, ruimte, kamer, hey, hé, hoi, hallo, dag, oké, ok, dank je, dank u, dankjewel, bedankt, wel"  # words around it that say nothing about which camera
     warmth: "temperatuur, graden, warmte"  # then it is about the heating
     doors: "deur, deuren, voordeur, achterdeur, tuindeur, buitendeur, garagedeur, garage, poort, hek"
     # A word for every lamp, curtain … of a place; another word (leeslamp, spots) names one (E10.43).
@@ -285,7 +292,7 @@ ui:
     start: "Rondleiding"
     welcome:
       title: "Welkom"
-      text: "Ik ben {name}, de stem van dit huis. In een minuut laat ik je zien waar alles staat. Je kunt de rondleiding altijd overslaan en later opnieuw doen met het kompas rechtsboven."
+      text: "Ik ben {name}, de stem van dit huis. In een minuut laat ik je zien waar alles staat. Je kunt de rondleiding altijd overslaan en later opnieuw doen met het kompas, naast het vraagteken."
     vesta:
       title: "Dit ben ik"
       text: "Mijn kleur laat zien wat ik doe. Tik op mij en ik vraag wat ik voor je kan doen; houd me vast om me even op pauze te zetten."
@@ -327,7 +334,7 @@ ui:
       text: "Als beheerder vind je hier de Huisinstellingen: mijn naam en stem, de AI en meer."
     done:
       title: "Klaar"
-      text: "Dat was het. Vraag me gerust iets; de rondleiding vind je terug bij het kompas rechtsboven."
+      text: "Dat was het. Vraag me gerust iets; de rondleiding vind je terug bij het kompas, naast het vraagteken."
     more:
       title: "Er is iets bij"
       text: "Je ziet nu meer dan eerst. Wil je zien wat er nu bij is?"
@@ -459,6 +466,9 @@ ui:
   # One Bewaren for a whole window (E5.18, audit P2-46).
   save_first: "Wat je hier verandert, geldt pas na Bewaren."
   unsaved: "Nog niet bewaard"
+  leave_text: "Je hebt hier iets veranderd en nog niet bewaard."  # another page while something is changed (E5.18)
+  leave_back: "Terug"
+  leave_go: "Weg zonder bewaren"
   # What did not arrive, or went wrong here (audit P2-43).
   went_wrong: "Dat ging niet goed. Probeer het nog eens."
   not_sent: "Geen verbinding. Dit is niet aangekomen. Doe het straks opnieuw."
@@ -2804,12 +2814,16 @@ tabs:
   tidy: "Check-up"  # its own page for an administrator on Expert (E14.1)
   test: "Test het huis"  # Test het huis, for an administrator on Expert (E17.4)
 tabs_short: # on a phone, under the icon (E11.2)
+  help: "Help"
+  tour: "Rondleiding"
+  settings: "Instellingen"
+  preferences: "Voorkeuren"
   home: "Huis"
   logbook: "Logboek"
   energy: "Energie"
   brain: "Brein"
   tidy: "Check-up"
-  test: "Testen"
+  test: "Test"
 pause:
   admin_longer: "Langer dan een uur pauzeren kan alleen een beheerder. Ik pauzeer een uur."
   longer_note: "Langer dan een uur kan een beheerder."
@@ -3723,6 +3737,18 @@ phone:  # the phone app (E11.58)
   over: "Die vraag is voorbij. Vraag het gerust opnieuw."
   app_too_old: "Deze app is te oud voor de HouseMind die thuis draait. Werk de app bij."
   push_test: "Dit is een proefmelding. Zie je haar op je telefoon, dan werkt het."
+  ring:  # somebody at the door, while someone is home (E11.67)
+    one: "Er is aangebeld om {at} ({where})."
+    other: "Er is {count} keer aangebeld, het laatst om {at} ({where})."
+  ring_now: "Er wordt aangebeld · {where}"
+  ring_test: "Test: er wordt aangebeld · {where}"  # of Test het huis (E17.15)
+  camera:  # what she says when somebody wants to see one (E11.61)
+    here: "Hier is het beeld: {name}."
+    inside: "Een camera binnen laat ik alleen zien als er niemand thuis is, of als het alarm afgaat."
+    silent: "Deze camera geeft nu geen beeld: {name}."
+    none: "Ik heb hier geen camera om te laten zien."
+    not_there: "Daar heb ik geen camera om te laten zien. Wel hier: {names}."
+    where: "Camerabeeld laat ik alleen zien in de iPhone-app van HouseMind. In Home Assistant zelf kan het ook."
   notice_over: "Voorbij: {text}"
   notice_closed: "Of dit voorbij is, weet ik niet zeker. Kijk zelf. Het ging om: {text}"
   called: "Gebeld: {long}"  # after a call with Vesta (E11.66)
@@ -4255,7 +4281,7 @@ help:
     q5: Er gebeurde iets wat ik niet wilde.
     a5: Zet het gewoon zelf terug. HouseMind merkt dat, blijft er even af en leert ervan.
     q6: Ik wil meer zien.
-    a6: "Tik rechtsboven op het poppetje, Mijn voorkeuren, en kies bij Over mij een ander niveau."
+    a6: "Tik linksonder (op een telefoon rechtsboven) op het poppetje, Mijn voorkeuren, en kies bij Over mij een ander niveau."
     q7: "Kan HouseMind me wekken?"
     a7: "Ja, als er een wekker op je telefoon staat: dan gaat het licht in de slaapkamer vooraf langzaam aan en wordt het alvast warm. Zonder wekker blijft het licht uit; alleen de verwarming houdt dan rekening met de tijd dat je meestal opstaat."
     q8: "Kan ik met HouseMind praten?"
@@ -4267,11 +4293,11 @@ help:
     q11: "Wie is {name}?"
     a11: "{name} is de stem van je huis. Tik op haar: ze vraagt wat ze voor je kan doen. Wat ze zegt, staat er ook als tekst. Bij Mijn voorkeuren kies je of ze je of u zegt, en of ze hardop praat."
     q12: "Kan ik de rondleiding nog eens doen?"
-    a12: "Ja. Tik rechtsboven op het kompas, ‘Rondleiding’: {name} laat je opnieuw zien waar alles staat. Kies je een hoger niveau, dan laat ze vanzelf zien wat er nieuw is. Met ‘Overslaan’ stop je meteen."
+    a12: "Ja. Tik linksonder (op een telefoon rechtsboven) op het kompas, ‘Rondleiding’: {name} laat je opnieuw zien waar alles staat. Kies je een hoger niveau, dan laat ze vanzelf zien wat er nieuw is. Met ‘Overslaan’ stop je meteen."
     q13: "Hoe ver is HouseMind?"
     a13: "Vraag het {name}: ‘Hoe ver ben je?’ of ‘Hoe ver ben je met de verlichting?’. Ze zegt per onderdeel hoe ver HouseMind is en wat er nog nodig is, en laat het je zien als je wilt."
     q14: "Kan ik andere kleuren kiezen?"
-    a14: "Ja. Tik rechtsboven op het poppetje (Mijn voorkeuren), kies Dit apparaat en dan een Kleurenschema, zoals Licht, Hoog contrast of Nacht. Dat geldt alleen voor dit apparaat; de kleuren van {name} blijven hetzelfde."
+    a14: "Ja. Tik linksonder (op een telefoon rechtsboven) op het poppetje (Mijn voorkeuren), kies Dit apparaat en dan een Kleurenschema, zoals Licht, Hoog contrast of Nacht. Dat geldt alleen voor dit apparaat; de kleuren van {name} blijven hetzelfde."
     q15: "Krijg ik een bericht als er iets mis is?"
     a15: "Bij nood, zoals rook of een lekkage, krijg je een bericht op je telefoon, ook ’s nachts, tenzij je nee zei. Zei je bij Mijn voorkeuren ja op berichten bij gevaar, dan ook bij iets onveiligs, zoals een open deur terwijl niemand thuis is."
     q16: "Wat bewaart HouseMind over mij?"
@@ -4324,7 +4350,7 @@ help:
     q20: "Hoe zie ik hoe ver HouseMind is?"
     a20: "Op Huis staat ‘Klaar voor autonomie?’: per onderdeel, zoals Verlichting, één zin over hoe ver HouseMind is en wat er nog nodig is. Je kunt het ook {name} vragen: ‘Hoe ver ben je?’. HouseMind verdient elke stap zelf."
     q21: "Waar staan Help en de Huisinstellingen?"
-    a21: "Rechtsboven, op elk scherm: het vraagteken is Help, met de handleiding, het kompas is de Rondleiding, het tandwiel is Huisinstellingen (alleen voor beheerders) en het poppetje is Mijn voorkeuren. Korte berichtjes, zoals ‘Bewaard’, staan even naast die knoppen."
+    a21: "Linksonder, onderaan het menu, op elke pagina; op een telefoon rechtsboven. Het vraagteken is Help, met de handleiding, het kompas is de Rondleiding, het tandwiel zijn de Huisinstellingen (alleen voor beheerders) en het poppetje is Mijn voorkeuren. Ze openen als pagina, met het menu ernaast. Korte berichten, zoals ‘Bewaard’, staan even rechtsboven."
     q22: "Leert HouseMind ook van wat er al gebeurde?"
     a22: "Ja. Na je ja op leren leest HouseMind één keer wat Home Assistant bewaarde, meestal 10 dagen. Dat blijft in huis en brengt iets hooguit tot Voorstellen. In Huisinstellingen staan ‘Leer ook van de historie in Home Assistant’ en ‘Opnieuw inlezen’."
     q23: "Wat staat er in Logboek?"
@@ -4490,7 +4516,7 @@ help:
     q26: "Wat zie ik bij Netwerk?"
     a26: "Kies bij Huis › Ruimtes ‘Netwerk’. {name} staat in het midden, met haar woord eronder; om haar heen de ruimtes, met hun apparaten als stipjes. Doet HouseMind iets, dan stroomt twintig seconden een lijn van de ruimte via {name} naar het apparaat: ‘stroomt nu’. Eronder blijft staan wat het laatst deed, met de tijd en ‘Waarom?’. Vraagt HouseMind iets, dan blijft een stippellijn staan zolang de vraag open is: ‘wacht op jou’. Eronder staan de vraag en ‘Doe het’ en ‘Nu niet’. Staat AI aan, dan zie je een gestippelde ring om {name}: de AI denkt mee, maar beslist niet. Wijs een stip aan en je ziet welk apparaat het is; een groep, zoals bij Apparaten, is één stip voor al zijn apparaten."
     q27: "Hoe test ik HouseMind in mijn eigen huis?"  # Test het huis (E17.4)
-    a27: "Tik als beheerder op Expert rechtsboven op het kolfje, ‘Test het huis’; op een telefoon is het de tab ‘Testen’. Kies een ruimte, en bij ‘Speel het na’ wat er gebeurt, zoals iemand die in het donker binnenkomt of de avond. HouseMind laat dan zien wat het zou doen, en per regel hoe dat in het echt gaat: zelf doen, eerst vragen, alleen meekijken, of niet en waarom. Er schakelt nog niets. Met ‘Doe het echt’ doet HouseMind het echt in je huis: de lamp gaat aan, het gordijn dicht, en in het netwerk stroomt de lijn. Na een minuut zet het alles terug, tenzij je ‘Laat zo’ kiest; met ‘Zet terug’ gaat het meteen. Zegt een huisregel nee, stuurt een automatisering het apparaat, of kan het niet terug, dan doet de test het niet, en staat de reden erbij. Avond neemt het licht van die avond mee: in november is dat donker. Met ‘Loop zelf rond’ staat een onderdeel even op Autonoom met de echte sensoren, en loop je zelf door de ruimte. Onder ‘Wat er net gebeurde’ zie je wat HouseMind besloot, welke controle nee zei, en hoe snel het ging. Wat je test, telt niet mee voor het leren. Staat er dat iemand het apparaat met de hand bediende, dan deed iemand dat net zelf; even weg uit het netwerk telt daar niet voor."
+    a27: "Tik als beheerder op Expert linksonder op het kolfje, ‘Test het huis’; op een telefoon is het de tab ‘Testen’. Kies een ruimte, en bij ‘Speel het na’ wat er gebeurt, zoals iemand die in het donker binnenkomt of de avond. HouseMind laat dan zien wat het zou doen, en per regel hoe dat in het echt gaat: zelf doen, eerst vragen, alleen meekijken, of niet en waarom. Er schakelt nog niets. Op een getekende telefoon zie je welk bericht er zou komen; met ‘Stuur naar mijn telefoon’ krijg je het echt, alleen jij en als test. Met ‘Doe het echt’ doet HouseMind het echt in je huis: de lamp gaat aan, het gordijn dicht, en in het netwerk stroomt de lijn. Na een minuut zet het alles terug, tenzij je ‘Laat zo’ kiest; met ‘Zet terug’ gaat het meteen. Zegt een huisregel nee, stuurt een automatisering het apparaat, of kan het niet terug, dan doet de test het niet, en staat de reden erbij. Avond neemt het licht van die avond mee: in november is dat donker. Met ‘Loop zelf rond’ staat een onderdeel even op Autonoom met de echte sensoren, en loop je zelf door de ruimte. Onder ‘Wat er net gebeurde’ zie je wat HouseMind besloot, welke controle nee zei, en hoe snel het ging. Wat je test, telt niet mee voor het leren. Staat er dat iemand het apparaat met de hand bediende, dan deed iemand dat net zelf; even weg uit het netwerk telt daar niet voor."
     q28: "Hoe stel ik de standen van een lamp in?"  # Standen voor lampen (E5.11)
     a28: "Elke lamp dimt anders: 40% is bij de ene lamp nog fel en bij de andere al schemer. Daarom heeft elke lamp vier standen: Gedimd, Normaal, Helder en Maximaal. Kies als beheerder op Expert in Brein het tabje Apparaten en entiteiten, en tik bij een lamp op ‘Standen’. Zet bovenaan ‘Standen gebruiken’ aan: dan geldt altijd wat je hier instelt, ook de minuten tot uit, wat HouseMind ook leerde. Staat hij uit, dan kiest HouseMind zelf, zoals hij leerde. Schuif per stand naar het percentage dat bij die lamp goed voelt, en kies de kleur: die volgt het dagritme, of je zet hem vast van warm tot wit. Met ‘Proef’ gaat de lamp zelf naar die stand. Zolang het venster open is, blijft HouseMind van de lamp af. Met ‘Klaar’ of als je het venster sluit, staat hij weer zoals hij was. Tik op ‘Bewaren’: dat geldt alleen voor deze lamp. Onder de schakelaar kies je ook ‘Altijd aan’ of ‘Altijd uit’: HouseMind houdt de lamp dan aan, of doet hem nooit zelf aan. HouseMind praat daarna in standen: ‘Mag ik de eetkamer op Gedimd zetten?’"
 daily_words:
@@ -4885,6 +4911,7 @@ test:  # Test het huis (E17.4, E17.5, E17.8, E17.9, E17.10, E17.11, E17.12, desi
     day: "Dag"
     evening: "Avond"
     night: "Nacht"
+    ring: "Er wordt aangebeld"
     alarm: "Het alarm gaat af"  # E17.7
     smoke: "Rook"
     co: "Koolmonoxide"
@@ -4914,6 +4941,31 @@ test:  # Test het huis (E17.4, E17.5, E17.8, E17.9, E17.10, E17.11, E17.12, desi
     self_away: "Ik zet het alarm ({name}) zelf op {mode}, zodra tien minuten geen sensor iemand zag. Dat mag van jullie."
     self_night: "Ik zet het alarm ({name}) zelf op {mode}. Dat mag van jullie."
     open: "Er staat nog een raam of buitendeur open: ik vraag eerst of het alarm ({name}) op {mode} mag."
+  phone:  # what would come on a phone (E17.15)
+    title: "Op je telefoon"
+    none: "Er komt geen bericht."
+    switched_off: "Er komt geen bericht: dit staat uit, of is uitgesteld met Later."
+    tone:
+      emergency: "Nood"
+      important: "Belangrijk"
+      learning: "Vraag"
+      info: "Bericht"
+    who:
+      everyone: "Dit krijgt iedereen."
+      home: "Dit krijgt iedereen die thuis is."
+      room: "Dit krijgt wie in deze ruimte is. Weet ik dat niet, dan iedereen die thuis is."
+      quiet: "Dit staat zonder geluid in de iPhone-app. De bel gaat al."
+    look: "Bekijk het beeld"
+    send: "Stuur naar mijn telefoon"
+    after: "Alleen jij krijgt dit, met ‘Test:’ ervoor. De knoppen doen niets, en na een minuut is het voorbij."
+    sent: "Gestuurd. Kijk op je telefoon."
+    no_phone: "Ik ken nog geen telefoon van je. Meld je op je telefoon aan in de app van Home Assistant of van HouseMind."
+    demo: "In een demohuis stuur ik niets naar je telefoon."
+    gone: "In deze situatie komt er geen bericht."
+    not_active: "Dit kan zodra HouseMind aanstaat."
+    message: "Test: {text}"
+    button: "Test"
+    tapped: "Dit was een test. Er is niets gedaan."
   happened:
     title: "Wat er net gebeurde"
     none: "Hier gebeurde de laatste tijd niets."

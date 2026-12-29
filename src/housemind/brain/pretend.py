@@ -38,6 +38,7 @@ EMERGENCIES = {
     "frost": Emergency.FROST,
 }
 ALARM = "alarm"  # the alarm in use goes off (E17.7): every room, when the house has one
+RING = "ring"  # somebody rings, in the room of the doorbell (E17.6)
 # Only one of each group at a time: choosing one takes the other away.
 GROUPS: tuple[tuple[str, ...], ...] = (PEOPLE, BED, LIGHT, WARMTH, ("away", "home"), PARTS)
 # Choices that contradict each other (E17.6): choosing one takes the others away, both ways.
@@ -48,8 +49,9 @@ CONFLICTS: dict[str, tuple[str, ...]] = {
     "out_of_bed": ("away",),
     "sleep": ("away",),
     # The alarm going off and an emergency are each their own test (E17.7).
-    ALARM: tuple(EMERGENCIES),
-    **{key: (ALARM,) for key in EMERGENCIES},
+    ALARM: (*EMERGENCIES, RING),
+    **{key: (ALARM, RING) for key in EMERGENCIES},
+    RING: (ALARM, *EMERGENCIES),
 }
 # A moment that belongs to each part of the day: its own half hour counts for what was learned.
 AT = {"morning": time(7, 30), "day": time(13, 0), "evening": time(20, 0), "night": time(23, 30)}
@@ -69,6 +71,7 @@ class Room:
     temperature: tuple[str, ...] = ()  # sensors and thermostats that measure the room
     emergencies: dict[str, str] = field(default_factory=dict)  # key → its sensor
     sleep: str = "none"  # a bedroom's sign of someone sleeping: "bed", "room" or "none"
+    bell: bool = False  # the doorbell, or its camera
 
 
 def _usable(entity: Entity) -> bool:
@@ -131,6 +134,7 @@ def available(room: Room, persons: bool, alarm: bool = False) -> list[str]:
         out += AIR
     if room.temperature:
         out += WARMTH
+    out += [RING] if room.bell else []
     out += HOUSE if persons else ("sleep",)
     out += PARTS
     out += [ALARM] if alarm else []

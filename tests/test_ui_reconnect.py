@@ -232,7 +232,7 @@ async def test_a_message_above_a_window_is_reached_with_the_keyboard(served: Ser
         browser = await p.chromium.launch()
         page = await _open(browser, served)
         await page.wait_for_selector("nav button", timeout=10000)
-        await page.get_by_role("button", name="Mijn voorkeuren").click()
+        await page.locator("button.dock-pause").click()
         dialog = page.get_by_role("dialog")
         await dialog.wait_for()
         session = next(iter(served.app[SESSIONS_KEY]))

@@ -128,7 +128,8 @@ async def _timed_click(page: Any, button: Any, settled: str) -> tuple[float, flo
 
 
 async def _close(page: Any, t: Any) -> None:
-    while await page.locator("[role=dialog]").count():
+    # A window, or a page of its own beside the menu: Help and the settings (E11.2).
+    while await page.locator("[role=dialog], [data-page]").count():
         await page.get_by_role("button", name=t("nl", "ui.close")).first.click()
         await page.wait_for_timeout(50)
 
@@ -209,15 +210,17 @@ async def test_every_screen_on_every_level(house: tuple[str, HouseMind]) -> None
                                 continue
                             mine = t("nl", "ui.my_preferences")
                             await page.get_by_role("button", name=mine, exact=True).first.click()
-                            await page.wait_for_selector("[role=dialog]")
-                            button = page.get_by_role("dialog").get_by_role(
+                            await page.wait_for_selector("[data-page]")
+                            button = page.locator("[data-page]").get_by_role(
                                 "button", name=name, exact=True
                             )
                             if not await button.count():
                                 await _close(page, t)
                                 continue
                         tap, switch = await _timed_click(
-                            page, button.first, "() => document.querySelector('[role=dialog]')"
+                            page,
+                            button.first,
+                            "() => document.querySelector('[role=dialog], [data-page]')",
                         )
                         timings.append(
                             {

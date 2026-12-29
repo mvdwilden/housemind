@@ -39,8 +39,9 @@ AGAIN_S = 30.0  # the disk did not take it: once more after this
 # Home Assistant app again (design 179.5).
 IN_USE = timedelta(days=7)
 QUESTION = "q:"  # a question of Vesta herself in this conversation
+RING = "ring:"  # somebody at the door, while someone is home (E11.67)
 
-_COLUMNS = "id, rev, at, user_id, mine, tone, text, buttons, picked, state, tag, client"
+_COLUMNS = "id, rev, at, user_id, mine, tone, text, buttons, picked, state, tag, client, camera"
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +68,7 @@ class Message:
     state: str = ""  # of theirs: arrived, done, lost; of HouseMind: "" (open), answered, over
     tag: str = ""  # what it is about, to change it later: a notice's topic or her question
     client: str = ""  # the number the phone gave it
+    camera: str = ""  # the camera it is about, as the app knows it: to look at from here (B-753)
 
     @property
     def open(self) -> bool:
@@ -84,7 +86,7 @@ class Message:
         }
         if self.buttons:
             out["buttons"] = [_button(b) for b in self.buttons]
-        for key in ("picked", "state", "client"):
+        for key in ("picked", "state", "client", "camera"):
             if value := getattr(self, key):
                 out[key] = value
         return out
@@ -93,7 +95,7 @@ class Message:
         return (
             *(self.id, self.rev, self.at, self.user_id, int(self.mine), self.tone, self.text),
             json.dumps([_button(b) for b in self.buttons]),
-            *(self.picked, self.state, self.tag, self.client),
+            *(self.picked, self.state, self.tag, self.client, self.camera),
         )
 
 
@@ -116,6 +118,7 @@ def _message(row: Any) -> Message:
         state=str(row["state"]),
         tag=str(row["tag"]),
         client=str(row["client"]),
+        camera=str(row["camera"]),
     )
 
 
@@ -172,6 +175,8 @@ class Chat:
         for message in [*self._messages.values()]:
             if message.state == "arrived":
                 self._change(message.id, state="lost")
+            elif message.open and message.tag.startswith(RING):
+                self._change(message.id, state="over", camera="")  # nobody stands there any more
 
     # -- who uses it ----------------------------------------------------------------------
 
@@ -255,9 +260,12 @@ class Chat:
         tone: str = "normal",
         buttons: Iterable[Button] = (),
         tag: str = "",
+        camera: str = "",
     ) -> int:
         """One more message of HouseMind. It is with the phones before anything is written."""
-        number = self._new(user_id, text, tone=tone, buttons=tuple(buttons), tag=tag).id
+        number = self._new(
+            user_id, text, tone=tone, buttons=tuple(buttons), tag=tag, camera=camera
+        ).id
         if tone == "emergency":
             self._urgent(user_id, text)
         return number
@@ -362,15 +370,24 @@ class Chat:
         for message in [m for m in self._messages.values() if m.open and m.tag == tag]:
             if sure and self.push is not None:
                 self.push.sure.add(message.id)
-            self._change(message.id, buttons=(), state="over")
+            self._change(message.id, buttons=(), state="over", camera="")
 
-    def renew(self, tag: str, user_id: str, text: str, told: bool = False) -> None:
+    def close_all(self, kind: str) -> None:
+        """Everything of this kind (the beginning of a tag) is over."""
+        for tag in {m.tag for m in self._messages.values() if m.open and m.tag.startswith(kind)}:
+            self.close(tag)
+
+    def renew(
+        self, tag: str, user_id: str, text: str, told: bool = False, camera: str = ""
+    ) -> None:
         """The same message with new facts ("3 keer iemand op de oprit"). ``told``: whoever
-        calls this sends its notice again too, with its sound."""
+        calls this sends its notice again too, with its sound. ``camera``: the one that saw
+        something last."""
         for message in [m for m in self._messages.values() if m.open and m.tag == tag]:
             if message.user_id == user_id:
                 new = message.text != text[:TEXT_MAX]
-                self._change(message.id, quiet=told, text=text[:TEXT_MAX])
+                own = {"camera": camera} if camera else {}
+                self._change(message.id, quiet=told, text=text[:TEXT_MAX], **own)
                 if new and told and message.tone == "emergency":
                     self._urgent(user_id, text)
 
@@ -480,7 +497,7 @@ class Chat:
     async def _save(self) -> None:
         while self._unsaved:
             now = [self._messages[i] for i in sorted(self._unsaved) if i in self._messages]
-            marks = ",".join("?" * 12)
+            marks = ",".join("?" * 13)
             sql = f"INSERT OR REPLACE INTO chat({_COLUMNS}) VALUES({marks})"
 
             def write(conn: sqlite3.Connection, now: list[Message] = now, sql: str = sql) -> None:

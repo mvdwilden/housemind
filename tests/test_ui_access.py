@@ -89,7 +89,9 @@ async def test_a_window_holds_the_keyboard_and_gives_it_back(
     house: tuple[str, HouseMind],  # noqa: F811
 ) -> None:
     """H-14: Tab left every sheet and focus did not come back after closing; Vesta's window
-    got no focus. Now the focus goes in, Tab stays inside, and Escape gives it back."""
+    got no focus. Now the focus goes in, Tab stays inside, and Escape gives it back. The settings
+    are a page beside the menu (E11.2): the focus goes there too, Tab goes on to the rest of the
+    screen, never into the page behind it, and Escape gives it back."""
     url, hm = house
     t = hm.languages.text
     async with playwright.async_playwright() as p:
@@ -98,15 +100,26 @@ async def test_a_window_holds_the_keyboard_and_gives_it_back(
         opener = page.get_by_role("button", name=t("nl", "ui.my_preferences"), exact=True).first
         await opener.focus()
         await page.keyboard.press("Enter")
-        await page.wait_for_selector("[role=dialog]")
+        await page.wait_for_selector("[data-page]")
+        assert await page.evaluate("() => !!document.activeElement.closest('[data-page]')")
         for _ in range(40):
             await page.keyboard.press("Tab")
+            assert not await page.evaluate("() => !!document.activeElement.closest('.scroller')")
+        await page.keyboard.press("Escape")
+        await page.wait_for_selector("[data-page]", state="detached")
+        await page.wait_for_function(
+            "(el) => el === document.activeElement", arg=await opener.element_handle()
+        )
+        # The pause window holds it: Tab goes round inside, and it comes back.
+        opener = page.locator("button.dock-pause")
+        await opener.focus()
+        await page.keyboard.press("Enter")
+        await page.wait_for_selector("[role=dialog]")
+        for key in ["Tab"] * 40 + ["Shift+Tab"] * 5:
+            await page.keyboard.press(key)
             assert await page.evaluate("() => !!document.activeElement.closest('[role=dialog]')"), (
                 "Tab left the window"
             )
-        for _ in range(5):
-            await page.keyboard.press("Shift+Tab")
-            assert await page.evaluate("() => !!document.activeElement.closest('[role=dialog]')")
         await page.keyboard.press("Escape")
         await page.wait_for_selector("[role=dialog]", state="detached")
         assert await opener.evaluate("(el) => el === document.activeElement")
@@ -120,8 +133,8 @@ async def test_a_window_holds_the_keyboard_and_gives_it_back(
 async def test_the_manual_is_its_own_page_in_help(house: tuple[str, HouseMind]) -> None:  # noqa: F811
     """E18.8: the formatted manual, the same page as online, opens in Help with numbered
     chapters and its own menu, its scripts allowed by the CSP (no bypass here) – at once, the
-    Help is the manual (E11.4). Groter gives the whole screen, Kleiner the window; Lees meer
-    under Vesta's answer goes to its part; Escape inside the manual closes the window. On a
+    Help is the manual (E11.4). Groter gives the whole screen, Kleiner the page beside the menu (E11.2); Lees meer
+    under Vesta's answer goes to its part; Escape inside the manual closes it. On a
     phone no Groter and no new window, and nothing runs out of the window (M-19)."""
     url, hm = house
     t = hm.languages.text
@@ -136,7 +149,7 @@ async def test_the_manual_is_its_own_page_in_help(house: tuple[str, HouseMind]) 
         await page.goto(url)
         await page.wait_for_selector(".orb", timeout=10000)
         await page.get_by_role("button", name=t("nl", "ui.help"), exact=True).first.click()
-        frame = await (await page.wait_for_selector("[role=dialog] iframe")).content_frame()
+        frame = await (await page.wait_for_selector("[data-page] iframe")).content_frame()
         await frame.wait_for_selector("section#wat h2")
         number = await frame.evaluate(
             "() => getComputedStyle(document.querySelector('section#wat h2'), '::before').content"
@@ -157,26 +170,26 @@ async def test_the_manual_is_its_own_page_in_help(house: tuple[str, HouseMind]) 
         )
         theme = "() => document.documentElement.getAttribute('data-theme')"
         assert await frame.evaluate(theme) == await page.evaluate(theme)
-        sheet = page.locator("[role=dialog]")
+        sheet = page.locator("[data-page]")
         await page.get_by_role("button", name=t("nl", "ui.manual.larger")).click()
         whole = await sheet.bounding_box()
         assert whole and whole["width"] >= 1279 and whole["height"] >= 859, whole
         await page.get_by_role("button", name=t("nl", "ui.manual.smaller")).click()
         window = await sheet.bounding_box()
-        assert window and window["width"] <= 762, window
+        assert window and 640 <= window["width"] <= 1280 - 230, window  # beside the menu
         assert await page.get_by_role("button", name=t("nl", "ui.manual.apart")).count() == 1
         await frame.locator("section#wat p").first.click()
         await page.keyboard.press("Escape")
-        await page.wait_for_selector("[role=dialog]", state="detached")
+        await page.wait_for_selector("[data-page]", state="detached")
         # Lees meer under Vesta's answer, asked in the manual's own box: the manual at that part.
         await page.get_by_role("button", name=t("nl", "ui.help"), exact=True).first.click()
         await page.locator("#help-ask").fill("Hoe praat ik terug met Vesta?")
         await page.locator("#help-ask").press("Enter")
         await page.get_by_role("button", name=t("nl", "ui.vesta.more")).first.click()
         await page.wait_for_function(
-            "() => (document.querySelector('[role=dialog] iframe')?.getAttribute('src') || '').includes('#')"
+            "() => (document.querySelector('[data-page] iframe')?.getAttribute('src') || '').includes('#')"
         )
-        element = await page.wait_for_selector("[role=dialog] iframe")
+        element = await page.wait_for_selector("[data-page] iframe")
         part = (await element.get_attribute("src") or "").partition("#")[2]
         assert part
         frame = await element.content_frame()
@@ -188,13 +201,13 @@ async def test_the_manual_is_its_own_page_in_help(house: tuple[str, HouseMind]) 
         for width in (390, 1000):
             page = await _page(browser, url, "user-2", (width, 800))
             await page.get_by_role("button", name=t("nl", "ui.help"), exact=True).first.click()
-            await page.wait_for_selector("[role=dialog] iframe")
+            await page.wait_for_selector("[data-page] iframe")
             larger = page.get_by_role("button", name=t("nl", "ui.manual.larger"))
             apart = page.get_by_role("button", name=t("nl", "ui.manual.apart"))
             assert await larger.count() == (1 if width >= 900 else 0), width
             assert await apart.count() == (0 if width < 640 else 1), width
             sizes = await page.evaluate(
-                """() => { const body = document.querySelector('[role=dialog] .body');
+                """() => { const body = document.querySelector('[data-page] .body');
                 const frame = body.querySelector('iframe').getBoundingClientRect();
                 return [body.scrollWidth, body.clientWidth, frame.right, body.getBoundingClientRect().right]; }"""
             )
@@ -216,7 +229,7 @@ async def test_help_is_the_manual_with_her_box_and_the_tour_has_its_own_button(
         browser = await _browser(p)
         page = await _page(browser, url, "user-2", (1280, 860))
         await page.get_by_role("button", name=t("nl", "ui.help"), exact=True).first.click()
-        sheet = page.get_by_role("dialog")
+        sheet = page.locator("[data-page]")
         await sheet.locator("iframe").wait_for()
         assert await sheet.get_by_role("heading", name=t("nl", "ui.manual.title")).count() == 1
         assert await sheet.locator("#help-ask").is_visible()
@@ -228,7 +241,7 @@ async def test_help_is_the_manual_with_her_box_and_the_tour_has_its_own_button(
         assert await sheet.locator("dl, dd").count() == 0
         assert await sheet.get_by_role("button", name=t("nl", "ui.tour.start")).count() == 0
         await page.keyboard.press("Escape")
-        await page.wait_for_selector("[role=dialog]", state="detached")
+        await page.wait_for_selector("[data-page]", state="detached")
         await page.get_by_role("button", name=t("nl", "ui.tour.start"), exact=True).first.click()
         tip = page.locator(".tip[role=dialog]")
         await tip.wait_for()
@@ -240,9 +253,9 @@ async def test_help_is_the_manual_with_her_box_and_the_tour_has_its_own_button(
         assert await page.locator("#tour-title").inner_text() == title
         await page.wait_for_timeout(500)  # after the scroll
         spot = await page.locator(".tour .spot").bounding_box()
-        both = await page.locator("header .pair").bounding_box()
+        both = await page.locator("nav.side .two").bounding_box()
         assert spot and both and spot["width"] >= both["width"] + 15, (spot, both)
-        assert both["width"] >= 2 * 40, both  # Help and the tour, side by side
+        assert both["height"] >= 2 * 40, both  # Help and the tour, under each other
         await page.context.close()
         await browser.close()
 
@@ -336,9 +349,9 @@ async def test_fields_dots_and_her_shape_stand_out(house: tuple[str, HouseMind])
             await page.get_by_role(
                 "button", name=t("nl", "ui.house_settings"), exact=True
             ).first.click()
-            await page.wait_for_selector("[role=dialog] select")
+            await page.wait_for_selector("[data-page] select")
             weak = await page.evaluate(
-                """() => [...document.querySelectorAll('[role=dialog] input:not([type=checkbox]):not([type=radio]):not([type=range]), [role=dialog] select, [role=dialog] textarea')]
+                """() => [...document.querySelectorAll('[data-page] input:not([type=checkbox]):not([type=radio]):not([type=range]), [data-page] select, [data-page] textarea')]
                 .filter(f => f.getClientRects().length)
                 .map(f => { const s = getComputedStyle(f);
                   const edge = parseFloat(s.borderTopWidth) ? f : f.parentElement;

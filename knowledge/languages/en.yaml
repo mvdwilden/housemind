@@ -67,6 +67,13 @@ orb:
     small: "the, a, an, in, of, for, at, by, and, or, with, just, now, please, me, my, our, us, here, there, it, this, that, these, those, them, room, floor, house, home, again, then, right, away, quickly, fully, completely, bit, little, very, so, too, also, both, vesta, housemind, hey, hi, hello, ok, okay, level, brightness, temperature, you, we, i, want, would, like, should, shall, must, be, is, are, get, let, have, thanks, thank, can, could, may, need, to, will, do, any, own, everyone, i'd, i’d, him, her, his, your, yours, some, all of, only, really, quite, back, one, ones, a little, straight, immediately, quick, over, does, im, i'm, i’m, let's, let’s, s, rooms, maybe, perhaps, possibly, we're, we’re, gonna, go, much, buddy, dear, darling, honey, mate, um, uh, er, already, hey there, as well"
     and: "and, but, then"  # between two things in one sentence
     article: "the, a, an, my, our"
+    # Looking at a camera (E11.61): “laat de oprit zien”, “wie staat er voor de deur?”.
+    show: "show me, show, let me see, can i see, could i see, may i see, i want to see, i would like to see, i'd like to see, i’d like to see, view, look at, have a look at, take a look at, pull up"
+    camera: "camera, cameras, camera feed, camera image, camera picture, picture of, picture from, pictures of, live picture, live image, live view, video, footage"
+    bell: "doorbell, doorbell camera, door camera, front door, bell"
+    outside: "outside, outdoors, outdoor, around the house"
+    at_door: "who is at the door, who's at the door, who’s at the door, who is at the front door, who's at the front door, who’s at the front door, who is ringing, who's ringing, who’s ringing, who rang, who rang the bell, who rang the doorbell, who just rang, is there someone at the door, is there somebody at the door, is someone at the door, is somebody at the door"
+    look_fill: "the, a, an, that, this, of, from, at, on, in, to, by, over, above, under, behind, beside, near, just, now, again, live, me, us, my, our, all, please, room, there, here, hey, hi, hello, ok, okay, thanks, thank you, very much, a lot"  # words around it that say nothing about which camera
     warmth: "temperature, degrees, warmth"  # then it is about the heating
     doors: "door, doors, front door, back door, garden door, garage door, garage, gate, gates"
     # A word for every lamp, curtain … of a place; another word (leeslamp, spots) names one (E10.43).
@@ -286,7 +293,7 @@ ui:
     start: "Tour"
     welcome:
       title: "Welcome"
-      text: "I'm {name}, the voice of this home. In a minute I'll show you where everything is. You can always skip the tour and take it again later with the compass at the top right."
+      text: "I'm {name}, the voice of this home. In a minute I'll show you where everything is. You can always skip the tour and take it again later with the compass, beside the question mark."
     vesta:
       title: "This is me"
       text: "My colour shows what I'm doing. Tap me and I'll ask what I can do for you; hold me to pause me for a while."
@@ -328,7 +335,7 @@ ui:
       text: "As an administrator you find the House settings here: my name and voice, the AI and more."
     done:
       title: "Done"
-      text: "That's it. Feel free to ask me anything; you'll find the tour again behind the compass at the top right."
+      text: "That's it. Feel free to ask me anything; you'll find the tour again behind the compass, beside the question mark."
     more:
       title: "Something new"
       text: "You now see more than before. Do you want to see what's new?"
@@ -460,6 +467,9 @@ ui:
   # One Bewaren for a whole window (E5.18, audit P2-46).
   save_first: "What you change here only counts after Save."
   unsaved: "Not saved yet"
+  leave_text: "You changed something here and did not save it yet."  # another page while something is changed (E5.18)
+  leave_back: "Back"
+  leave_go: "Leave without saving"
   # What did not arrive, or went wrong here (audit P2-43).
   went_wrong: "That went wrong. Please try again."
   not_sent: "No connection. This did not arrive. Please do it again in a moment."
@@ -2805,6 +2815,10 @@ tabs:
   tidy: "Check-up"  # its own page for an administrator on Expert (E14.1)
   test: "Test the house"  # Test het huis, for an administrator on Expert (E17.4)
 tabs_short: # on a phone, under the icon (E11.2)
+  help: "Help"
+  tour: "Tour"
+  settings: "Settings"
+  preferences: "Preferences"
   home: "Home"
   logbook: "Logbook"
   energy: "Energy"
@@ -3727,6 +3741,18 @@ phone:  # the phone app (E11.58)
   over: "That question has passed. Feel free to ask again."
   app_too_old: "This app is too old for the HouseMind at home. Please update the app."
   push_test: "This is a test notice. If you see it on your phone, it works."
+  ring:  # somebody at the door, while someone is home (E11.67)
+    one: "Someone rang the doorbell at {at} ({where})."
+    other: "Someone rang the doorbell {count} times, the last time at {at} ({where})."
+  ring_now: "Someone is at the door · {where}"
+  ring_test: "Test: someone is at the door · {where}"  # of Test het huis (E17.15)
+  camera:  # what she says when somebody wants to see one (E11.61)
+    here: "Here is the picture: {name}."
+    inside: "I only show a camera inside when nobody is home, or when the alarm goes off."
+    silent: "This camera gives no picture now: {name}."
+    none: "I have no camera to show here."
+    not_there: "I have no camera to show there. I do here: {names}."
+    where: "I only show the picture of a camera in the HouseMind app for iPhone. It works in Home Assistant itself too."
   notice_over: "Over: {text}"
   notice_closed: "Whether this is over, I am not sure. Look for yourself. It was about: {text}"
   called: "Call: {long}"  # after a call with Vesta (E11.66)
@@ -4259,7 +4285,7 @@ help:
     q5: Something happened that I did not want.
     a5: Just change it back yourself. HouseMind notices this, leaves it alone for a while and learns from it.
     q6: I want to see more.
-    a6: "Tap the person at the top right, My preferences, and choose another level under About me."
+    a6: "Tap the person at the bottom left (on a phone at the top right), My preferences, and choose another level under About me."
     q7: "Can HouseMind wake me up?"
     a7: "Yes, when your phone has an alarm set: the bedroom light comes on slowly beforehand and the room gets warm. Without an alarm the light stays off; only the heating then takes the time you usually get up into account."
     q8: "Can I talk to HouseMind?"
@@ -4271,11 +4297,11 @@ help:
     q11: "Who is {name}?"
     a11: "{name} is the voice of your house. Tap her: she asks what she can do for you. What she says is always shown as text too. In My preferences you choose whether she speaks aloud."
     q12: "Can I take the tour again?"
-    a12: "Yes. Tap the compass at the top right, ‘Tour’: {name} shows you again where everything is. When you choose a higher level, she shows you by herself what is new. ‘Skip’ stops it at once."
+    a12: "Yes. Tap the compass at the bottom left (on a phone at the top right), ‘Tour’: {name} shows you again where everything is. When you choose a higher level, she shows you by herself what is new. ‘Skip’ stops it at once."
     q13: "How far along is HouseMind?"
     a13: "Ask {name}: ‘How far are you?’ or ‘How far are you with the lighting?’. She tells you per part how far HouseMind is and what is still needed, and shows you if you like."
     q14: "Can I choose other colours?"
-    a14: "Yes. Tap the person at the top right (My preferences), choose This device and then a Colour scheme, such as Light, High contrast or Night. It only applies to this device; {name}'s colours stay the same."
+    a14: "Yes. Tap the person at the bottom left (on a phone at the top right) (My preferences), choose This device and then a Colour scheme, such as Light, High contrast or Night. It only applies to this device; {name}'s colours stay the same."
     q15: "Do I get a message when something is wrong?"
     a15: "In an emergency, such as smoke or a leak, you get a message on your phone, also at night, unless you said no. If you said yes in My preferences to messages about danger, you also get one for something unsafe, like an open door while nobody is home."
     q16: "What does HouseMind keep about me?"
@@ -4328,7 +4354,7 @@ help:
     q20: "How do I see how far HouseMind is?"
     a20: "On Home you'll find ‘Ready for autonomy?’: per part, such as Lighting, one sentence about how far HouseMind is and what is still needed. You can also ask {name}: ‘How far are you?’. HouseMind earns every step itself."
     q21: "Where are Help and the House settings?"
-    a21: "At the top right, on every screen: the question mark is Help, with the manual, the compass is the Tour, the gear is House settings (administrators only) and the person is My preferences. Short messages, such as ‘Saved’, show next to those buttons for a moment."
+    a21: "At the bottom left, at the foot of the menu, on every page; on a phone at the top right. The question mark is Help, with the manual, the compass is the Tour, the gear is House settings (administrators only) and the person is My preferences. They open as a page, with the menu beside it. Short messages, such as ‘Saved’, show at the top right for a moment."
     q22: "Does HouseMind also learn from what already happened?"
     a22: "Yes. After your yes to learning, HouseMind reads once what Home Assistant kept, usually 10 days. It stays in the house and brings something to Propose at most. In House settings you'll find ‘Also learn from the history in Home Assistant’ and ‘Read again’."
     q23: "What is in Logbook?"
@@ -4494,7 +4520,7 @@ help:
     q26: "What do I see under Network?"
     a26: "Under Home › Rooms, choose ‘Network’. {name} stands in the middle, with her word under her; around her are the rooms, with their devices as small dots. When HouseMind does something, a line flows for twenty seconds from the room through {name} to the device: ‘flowing now’. Under it stays what it did last, with the time and ‘Why?’. When HouseMind asks something, a dotted line stays for as long as the question is open: ‘waiting for you’. Under it are the question and ‘Do it’ and ‘Not now’. When AI is on, you see a dotted ring around {name}: the AI thinks along, but never decides. Point at a dot to see which device it is; a group, as in Devices, is one dot for all its devices."
     q27: "How do I test HouseMind in my own house?"  # Test het huis (E17.4)
-    a27: "As an administrator on Expert, tap the flask at the top right, ‘Test the house’; on a phone it is the tab ‘Test’. Choose a room, and under ‘Play it out’ what happens, such as someone coming in in the dark, or the evening. HouseMind then shows what it would do, and per line how that goes for real: do it itself, ask first, only watch, or not and why. Nothing is switched yet. With ‘Do it for real’ HouseMind really does it in your house: the lamp goes on, the curtain closes, and the line flows in the network. After a minute it puts everything back, unless you choose ‘Keep it’; with ‘Put back’ it goes at once. If a house rule says no, an automation steers the device, or it cannot go back, the test does not do it, and the reason is shown. Evening brings the light of that evening: in November it is dark. With ‘Walk around yourself’ a part is on Autonomous for a while with the real sensors, and you walk through the room yourself. Under ‘What just happened’ you see what HouseMind decided, which check said no, and how fast it was. What you test does not count for learning. If it says someone operated the device by hand, someone just did that themselves; a moment off the network does not count."
+    a27: "As an administrator on Expert, tap the flask at the bottom left, ‘Test the house’; on a phone it is the tab ‘Test’. Choose a room, and under ‘Play it out’ what happens, such as someone coming in in the dark, or the evening. HouseMind then shows what it would do, and per line how that goes for real: do it itself, ask first, only watch, or not and why. Nothing is switched yet. A drawn phone shows which message would come; with ‘Send to my phone’ you really get it, only you and as a test. With ‘Do it for real’ HouseMind really does it in your house: the lamp goes on, the curtain closes, and the line flows in the network. After a minute it puts everything back, unless you choose ‘Keep it’; with ‘Put back’ it goes at once. If a house rule says no, an automation steers the device, or it cannot go back, the test does not do it, and the reason is shown. Evening brings the light of that evening: in November it is dark. With ‘Walk around yourself’ a part is on Autonomous for a while with the real sensors, and you walk through the room yourself. Under ‘What just happened’ you see what HouseMind decided, which check said no, and how fast it was. What you test does not count for learning. If it says someone operated the device by hand, someone just did that themselves; a moment off the network does not count."
     q28: "How do I set the levels of a lamp?"  # Standen voor lampen (E5.11)
     a28: "Every lamp dims differently: 40% is still bright on one lamp and dusk on another. That is why every lamp has four levels: Dimmed, Normal, Bright and Full. As an administrator on Expert, open the Devices and entities tab in Brain, and tap ‘Levels’ at a lamp. Switch on ‘Use levels’ at the top: then what you set here always counts, the minutes until off too, whatever HouseMind learned. If it is off, HouseMind chooses by itself, as it learned. Move each level to the percentage that feels right on that lamp, and choose its colour: it follows the day's rhythm, or you fix it from warm to white. With ‘Try’ the lamp itself goes to that level. While the window is open, HouseMind leaves the lamp alone. With ‘Done’ or when you close the window, it is back as it was. Tap ‘Save’: that is only for this lamp. Under the switch you can also choose ‘Always on’ or ‘Always off’: HouseMind then keeps the lamp on, or never turns it on itself. HouseMind then speaks in levels: ‘Shall I set the dining room to Dimmed?’"
 daily_words:
@@ -4889,6 +4915,7 @@ test:  # Test the house (E17.4, E17.5, E17.8, E17.9, E17.10, E17.11, E17.12, des
     day: "Day"
     evening: "Evening"
     night: "Night"
+    ring: "Someone rings the doorbell"
     alarm: "The alarm goes off"  # E17.7
     smoke: "Smoke"
     co: "Carbon monoxide"
@@ -4918,6 +4945,31 @@ test:  # Test the house (E17.4, E17.5, E17.8, E17.9, E17.10, E17.11, E17.12, des
     self_away: "I switch the alarm ({name}) to {mode} myself, once no sensor saw anyone for ten minutes. You said I may."
     self_night: "I switch the alarm ({name}) to {mode} myself. You said I may."
     open: "A window or outside door is still open: I first ask whether the alarm ({name}) may go to {mode}."
+  phone:  # what would come on a phone (E17.15)
+    title: "On your phone"
+    none: "No message comes."
+    switched_off: "No message comes: this is switched off, or put off with Later."
+    tone:
+      emergency: "Emergency"
+      important: "Important"
+      learning: "Question"
+      info: "Message"
+    who:
+      everyone: "Everyone gets this."
+      home: "Everyone who is home gets this."
+      room: "Whoever is in this room gets this. If I do not know that, everyone who is home."
+      quiet: "This is in the iPhone app, without a sound. The bell rings already."
+    look: "Look at the picture"
+    send: "Send to my phone"
+    after: "Only you get this, with ‘Test:’ in front. The buttons do nothing, and after a minute it is over."
+    sent: "Sent. Look at your phone."
+    no_phone: "I do not know a phone of yours yet. Sign in on your phone, in the app of Home Assistant or of HouseMind."
+    demo: "In a demo house I send nothing to your phone."
+    gone: "In this situation no message comes."
+    not_active: "This works as soon as HouseMind is on."
+    message: "Test: {text}"
+    button: "Test"
+    tapped: "This was a test. Nothing was done."
   happened:
     title: "What just happened"
     none: "Nothing happened here lately."

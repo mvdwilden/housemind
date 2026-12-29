@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import { isTop, trap } from "../lib/focus";
+  import { arrive, isTop, noneOpen, trap } from "../lib/focus";
 
   interface Props {
     title: string;
@@ -13,16 +13,19 @@
     foot?: Snippet; // short messages at the foot of the sheet, never over it (E11.3, B-107)
     brief?: Snippet; // "Bewaard" as plain text in the head, next to Close (E11.25)
     over?: boolean; // a window on top of another sheet: above it, and it alone closes on Escape
+    page?: boolean; // no window but a page of its own, beside the menu (E11.2): Help, the settings
   }
 
-  let { title, closeLabel, onclose, wide = false, full = false, whole = false, children, foot, brief, over = false }: Props = $props();
+  let { title, closeLabel, onclose, wide = false, full = false, whole = false, children, foot, brief, over = false, page = false }: Props = $props();
   let me = $state<HTMLElement>();
+  const enter = (node: HTMLElement, all: boolean): { update?: (all: boolean) => void; destroy: () => void } => (page ? arrive(node, all) : trap(node));
+  const mine = (): boolean => (page && !whole ? noneOpen() : isTop(me));
 </script>
 
-<svelte:window onkeydown={(e) => e.key === "Escape" && isTop(me) && onclose()} />
+<svelte:window onkeydown={(e) => e.key === "Escape" && !e.defaultPrevented && mine() && onclose()} />
 
-<div class="bg" class:over role="presentation" onclick={onclose}></div>
-<div class="sheet" class:wide class:full class:whole class:over bind:this={me} role="dialog" aria-modal="true" aria-label={title} tabindex="-1" use:trap>
+{#if !page}<div class="bg" class:over role="presentation" onclick={onclose}></div>{/if}
+<div class="sheet" class:wide class:full class:whole class:over class:page bind:this={me} role={page ? "region" : "dialog"} aria-modal={page ? undefined : "true"} aria-label={title} tabindex="-1" data-page={page ? "" : undefined} use:enter={whole}>
   <div class="head">
     <h2>{title}</h2>
     {#if brief}<span class="side">{@render brief()}</span>{/if}
@@ -57,5 +60,15 @@
   @media (min-width: 900px) {
     .sheet { top: 50%; bottom: auto; transform: translateY(-50%); border-radius: 22px; border: 1px solid var(--line); }
   }
+  /* A page of its own (E11.2): over the page it takes the place of, beside the menu. */
+  .sheet.page:not(.whole) {
+    position: absolute; inset: 0; z-index: 2; max-width: none; max-height: none; transform: none;
+    border: none; border-radius: 0; padding-bottom: 0; background: var(--ink);
+  }
+  .page:not(.whole) .head, .page:not(.whole) .body, .page:not(.whole) .foot { width: 100%; max-width: 900px; margin: 0 auto; }
+  .page.full:not(.whole) .head, .page.full:not(.whole) .body { max-width: none; }
+  .page .head { padding-top: 18px; }
+  .page h2 { font-size: calc(22px * var(--text-scale)); }
+  .page :global(.save) { border-radius: 0; background: var(--ink); margin-top: auto; } /* at the foot, also of a short page */
   .sheet.whole { inset: 0; max-width: none; max-height: none; transform: none; border-radius: 0; border: none; }
 </style>

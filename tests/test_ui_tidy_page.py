@@ -168,7 +168,7 @@ async def test_the_check_up_is_a_page_in_the_menu_only_on_expert(
         await page.context.close()
 
         # The administrator on Betrokken: not in the menu, not in House settings, but
-        # 'Bekijken' on its message opens it in a window of its own.
+        # 'Bekijken' on its message opens it as a page of its own.
         await _level(hm, ADMIN, 3)
         page = await page_for(ADMIN, 1280, 900)
         assert name not in [m["text"] for m in await page.evaluate(MENU)]

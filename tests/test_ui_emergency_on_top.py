@@ -109,7 +109,7 @@ async def test_smoke_shows_above_whatever_is_open(
         browser = await p.chromium.launch()
         page = await _page(browser, url, level, width)
         await page.get_by_role("button", name=what).first.click()
-        window = page.get_by_role("dialog").first
+        window = page.locator("[role=dialog], [data-page]").first
         await playwright.expect(window).to_be_visible()
         assert await page.locator(DANGER).count() == 0
         await _smoke(hm, ha, True)

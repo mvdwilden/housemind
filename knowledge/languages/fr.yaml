@@ -67,6 +67,13 @@ orb:
     small: "le, la, les, l', l’, un, une, des, du, de, d', d’, dans, en, pour, avec, et, ou, chez, moi, me, m', nous, mon, ma, mes, notre, nos, ici, là, ça, ce, cette, ces, il, elle, pièce, chambre, maison, étage, encore, alors, maintenant, tout de suite, vite, complètement, un peu, peu, très, aussi, deux, les deux, juste, vesta, housemind, salut, bonjour, ok, d'accord, niveau, luminosité, température, tu, je, vous, on, veux, voudrais, doit, dois, peux, est, sont, être, faire, fais, merci, s'il, plaît, te, allez, voulons, aimerais, avoir, ait, soit, que, qu'elle, y, leur, vos, ton, ta, tes, votre, donc, bien, seulement, lui, sa, son, ses, tien, mien, celle, celui, ceux, celles, cela, tout à fait, veuillez, voudrait, aux, au, sur, s'il te plaît, s'il vous plaît, faut, qu', qu’, j', j’, c', c’, s', s’, t', t’, n'est-ce, pièces, chambres, peut-être, beaucoup, stp, svp, chéri, chérie, bon, ben, euh, sommes, suis, d'une, d’une, d'un, d’un"
     and: "et, mais, puis"  # between two things in one sentence
     article: "le, la, les, l', l’, un, une, des, du, mon, ma, mes"
+    # Looking at a camera (E11.61): “laat de oprit zien”, “wie staat er voor de deur?”.
+    show: "montre-moi, montre moi, montre, montrer, affiche-moi, affiche, afficher, fais-moi voir, fais voir, je veux voir, je voudrais voir, j'aimerais voir, j’aimerais voir, je peux voir, puis-je voir, est-ce que je peux voir, peux-tu me montrer, tu peux me montrer, on peut voir"
+    camera: "caméra, caméras, camera, cameras, image de, images de, l'image, l’image, image, images, vidéo, vidéos"
+    bell: "sonnette, interphone, visiophone, porte d'entrée, porte d’entrée"
+    outside: "dehors, extérieur, extérieure, extérieures, à l'extérieur, à l’extérieur, l'extérieur, l’extérieur, autour de la maison"
+    at_door: "qui est à la porte, qui est devant la porte, qui est à la porte d'entrée, qui est à la porte d’entrée, qui sonne, qui sonne à la porte, qui a sonné, qui vient de sonner, y a-t-il quelqu'un à la porte, y a-t-il quelqu’un à la porte, il y a quelqu'un à la porte, il y a quelqu’un à la porte, est-ce qu'il y a quelqu'un à la porte"
+    look_fill: "le, la, les, l', l’, un, une, des, du, de, d', d’, à, au, aux, sur, dans, en, devant, derrière, sous, près, chez, maintenant, encore, en direct, moi, nous, mon, ma, mes, notre, nos, toutes, tous, s'il te plaît, s'il vous plaît, s’il te plaît, s’il vous plaît, pièce, là, ici, me, m', m’, salut, hey, ok, d'accord, merci, beaucoup"  # words around it that say nothing about which camera
     warmth: "température, degrés, chaleur"  # then it is about the heating
     doors: "porte, portes, porte d'entrée, porte de garage, garage, portail, barrière"
     # A word for every lamp, curtain … of a place; another word (leeslamp, spots) names one (E10.43).
@@ -286,7 +293,7 @@ ui:
     start: "Visite"
     welcome:
       title: "Bienvenue"
-      text: "Je suis {name}, la voix de cette maison. En une minute, je te montre où tout se trouve. Tu peux toujours passer la visite et la refaire plus tard avec la boussole en haut à droite."
+      text: "Je suis {name}, la voix de cette maison. En une minute, je te montre où tout se trouve. Tu peux toujours passer la visite et la refaire plus tard avec la boussole, à côté du point d'interrogation."
     vesta:
       title: "C'est moi"
       text: "Ma couleur montre ce que je fais. Touche-moi et je te demande ce que je peux faire pour toi ; maintiens-moi pour une pause."
@@ -328,7 +335,7 @@ ui:
       text: "Si tu administres la maison, tu trouves ici les Paramètres de la maison : mon nom et ma voix, l'IA et plus."
     done:
       title: "Terminé"
-      text: "C'est tout. N'hésite pas à me demander quelque chose ; tu retrouves la visite derrière la boussole en haut à droite."
+      text: "C'est tout. N'hésite pas à me demander quelque chose ; tu retrouves la visite derrière la boussole, à côté du point d'interrogation."
     more:
       title: "Du nouveau"
       text: "Tu vois maintenant plus qu'avant. Tu veux voir ce qui est nouveau ?"
@@ -460,6 +467,9 @@ ui:
   # One Bewaren for a whole window (E5.18, audit P2-46).
   save_first: "Ce que tu changes ici compte seulement après Enregistrer."
   unsaved: "Pas encore enregistré"
+  leave_text: "Tu as changé quelque chose ici, et ce n'est pas encore enregistré."  # another page while something is changed (E5.18)
+  leave_back: "Retour"
+  leave_go: "Quitter sans enregistrer"
   # What did not arrive, or went wrong here (audit P2-43).
   went_wrong: "Quelque chose n’a pas marché. Essaie encore une fois."
   not_sent: "Pas de connexion. Ceci n’est pas arrivé. Refais-le dans un instant."
@@ -2805,6 +2815,10 @@ tabs:
   tidy: "Check-up"  # its own page for an administrator on Expert (E14.1)
   test: "Tester la maison"  # Test het huis, for an administrator on Expert (E17.4)
 tabs_short: # on a phone, under the icon (E11.2)
+  help: "Aide"
+  tour: "Visite"
+  settings: "Paramètres"
+  preferences: "Préférences"
   home: "Maison"
   logbook: "Journal"
   energy: "Énergie"
@@ -3727,6 +3741,18 @@ phone:  # the phone app (E11.58)
   over: "Cette question est passée. Tu peux la reposer."
   app_too_old: "Cette app est trop ancienne pour le HouseMind de la maison. Mets l'app à jour."
   push_test: "C'est une notification d'essai. Si tu la vois sur ton téléphone, tout fonctionne."
+  ring:  # somebody at the door, while someone is home (E11.67)
+    one: "On a sonné à {at} ({where})."
+    other: "On a sonné {count} fois, la dernière à {at} ({where})."
+  ring_now: "On sonne · {where}"
+  ring_test: "Test : on sonne · {where}"  # of Test het huis (E17.15)
+  camera:  # what she says when somebody wants to see one (E11.61)
+    here: "Voici l'image : {name}."
+    inside: "Je ne montre une caméra à l'intérieur que si personne n'est à la maison, ou si l'alarme se déclenche."
+    silent: "Cette caméra ne donne pas d'image pour l'instant : {name}."
+    none: "Je n'ai pas de caméra à montrer ici."
+    not_there: "Je n'ai pas de caméra à montrer là-bas. Mais ici, oui : {names}."
+    where: "Je ne montre l'image d'une caméra que dans l'app HouseMind pour iPhone. Dans Home Assistant même, c'est possible aussi."
   notice_over: "Terminé : {text}"
   notice_closed: "Je ne suis pas sûr que ce soit terminé. Vérifie toi-même. Il s'agissait de : {text}"
   called: "Appel : {long}"  # after a call with Vesta (E11.66)
@@ -4259,7 +4285,7 @@ help:
     q5: "Il s'est passé quelque chose que je ne voulais pas."
     a5: "Remets simplement les choses comme avant toi-même. HouseMind le remarque, n'y touche plus pendant un moment et en tient compte."
     q6: "Je veux en voir plus."
-    a6: "Touche la personne en haut à droite, Mes préférences, et choisis un autre niveau sous À propos de moi."
+    a6: "Touche la personne en bas à gauche (sur un téléphone, en haut à droite), Mes préférences, et choisis un autre niveau sous À propos de moi."
     q7: "HouseMind peut-il me réveiller ?"
     a7: "Oui, si un réveil est réglé sur ton téléphone : la lumière de la chambre s'allume doucement avant et la pièce est chauffée. Sans réveil, la lumière reste éteinte ; seul le chauffage tient alors compte de l'heure à laquelle tu te lèves d'habitude."
     q8: "Puis-je parler à HouseMind ?"
@@ -4271,11 +4297,11 @@ help:
     q11: "Qui est {name} ?"
     a11: "{name} est la voix de ta maison. Touche-la : elle te demande ce qu'elle peut faire pour toi. Ce qu'elle dit s'affiche toujours aussi en texte. Dans Mes préférences, tu choisis si elle te dit tu ou vous, et si elle parle à voix haute."
     q12: "Puis-je refaire la visite ?"
-    a12: "Oui. Touche la boussole en haut à droite, ‘Visite’ : {name} te montre à nouveau où tout se trouve. Si tu choisis un niveau plus élevé, elle te montre d'elle-même ce qui est nouveau. ‘Passer’ arrête tout de suite."
+    a12: "Oui. Touche la boussole en bas à gauche (sur un téléphone, en haut à droite), ‘Visite’ : {name} te montre à nouveau où tout se trouve. Si tu choisis un niveau plus élevé, elle te montre d'elle-même ce qui est nouveau. ‘Passer’ arrête tout de suite."
     q13: "Où en est HouseMind ?"
     a13: "Demande à {name} : ‘Où en es-tu ?’ ou ‘Où en es-tu avec l'éclairage ?’. Elle te dit par domaine où en est HouseMind et ce qu'il manque encore, et te le montre si tu veux."
     q14: "Puis-je choisir d'autres couleurs ?"
-    a14: "Oui. Touche la personne en haut à droite (Mes préférences), choisis Cet appareil puis un Jeu de couleurs, comme Clair, Contraste élevé ou Nuit. Cela ne vaut que pour cet appareil ; les couleurs de {name} restent les mêmes."
+    a14: "Oui. Touche la personne en bas à gauche (sur un téléphone, en haut à droite) (Mes préférences), choisis Cet appareil puis un Jeu de couleurs, comme Clair, Contraste élevé ou Nuit. Cela ne vaut que pour cet appareil ; les couleurs de {name} restent les mêmes."
     q15: "Est-ce que je reçois un message quand quelque chose ne va pas ?"
     a15: "En cas d'urgence, comme de la fumée ou une fuite, tu reçois un message sur ton téléphone, même la nuit, sauf si tu as dit non. Si tu as dit oui dans Mes préférences aux messages en cas de danger, tu en reçois aussi pour une chose risquée, comme une porte ouverte quand personne n'est là."
     q16: "Que garde HouseMind sur moi ?"
@@ -4328,7 +4354,7 @@ help:
     q20: "Où vois-je où en est HouseMind ?"
     a20: "Dans Maison, tu trouves ‘Prêt pour l'autonomie ?’ : par domaine, comme Éclairage, une phrase sur où en est HouseMind et ce qu'il manque encore. Tu peux aussi demander à {name} : « Où en es-tu ? ». HouseMind gagne chaque étape lui-même."
     q21: "Où se trouvent l'Aide et les Paramètres de la maison ?"
-    a21: "En haut à droite, sur chaque écran : le point d'interrogation, c'est l'Aide avec le manuel, la boussole la Visite, la roue dentée les Paramètres de la maison (pour les administrateurs) et la personne Mes préférences. Les messages courts, comme ‘Enregistré’, s'affichent un instant à côté de ces boutons."
+    a21: "En bas à gauche, en bas du menu, sur chaque page ; sur un téléphone, en haut à droite. Le point d'interrogation, c'est l'Aide avec le manuel, la boussole la Visite, la roue dentée les Paramètres de la maison (pour les administrateurs) et la personne Mes préférences. Ils s'ouvrent comme une page, avec le menu à côté. Les messages courts, comme ‘Enregistré’, s'affichent un instant en haut à droite."
     q22: "HouseMind apprend-il aussi de ce qui s'est déjà passé ?"
     a22: "Oui. Après ton oui à l'apprentissage, HouseMind lit une fois ce que Home Assistant a gardé, en général 10 jours. Tout reste dans la maison et amène quelque chose au plus jusqu'à Proposer. Dans les Paramètres de la maison, tu trouves ‘Apprendre aussi de l'historique de Home Assistant’ et ‘Relire’."
     q23: "Qu'y a-t-il dans le Journal ?"
@@ -4494,7 +4520,7 @@ help:
     q26: "Que vois-je sous Réseau ?"
     a26: "Sous Maison › Pièces, choisis ‘Réseau’. {name} est au milieu, avec son mot en dessous ; autour d'elle, les pièces, avec leurs appareils en petits points. Quand HouseMind fait quelque chose, une ligne circule vingt secondes de la pièce à l'appareil en passant par {name} : ‘circule maintenant’. En dessous reste ce qu'il a fait en dernier, avec l'heure et ‘Pourquoi ?’. Quand HouseMind demande quelque chose, une ligne pointillée reste tant que la question est ouverte : ‘t'attend’. En dessous, la question avec ‘Fais-le’ et ‘Pas maintenant’. Si l'IA est activée, tu vois un anneau en pointillés autour de {name} : l'IA réfléchit avec, mais ne décide jamais. Pointe un point pour voir de quel appareil il s'agit ; un groupe, comme dans Appareils, est un seul point pour tous ses appareils."
     q27: "Comment tester HouseMind dans ma propre maison ?"  # Test het huis (E17.4)
-    a27: "En tant qu'administrateur en Expert, touche la fiole en haut à droite, ‘Tester la maison’ ; sur un téléphone, c'est l'onglet ‘Tester’. Choisis une pièce, et sous ‘Rejouer’ ce qui se passe, par exemple quelqu'un qui entre dans le noir, ou le soir. HouseMind montre alors ce qu'il ferait, et pour chaque ligne comment cela irait pour de vrai : le faire lui-même, demander d'abord, seulement observer, ou non et pourquoi. Rien n'est encore commandé. Avec ‘Le faire pour de vrai’, HouseMind le fait vraiment dans ta maison : la lampe s'allume, le rideau se ferme, et la ligne circule dans le réseau. Après une minute, il remet tout, sauf si tu choisis ‘Laisser ainsi’ ; avec ‘Remettre’, c'est tout de suite. Si une règle de la maison dit non, si une automatisation pilote l'appareil, ou si cela ne peut pas revenir, le test ne le fait pas, et la raison est indiquée. Le soir apporte la lumière de ce soir-là : en novembre, il fait nuit. Avec ‘Fais le tour toi-même’, un domaine passe un moment en Autonome avec les vrais capteurs, et tu traverses toi-même la pièce. Sous ‘Ce qui vient de se passer’, tu vois ce que HouseMind a décidé, quel contrôle a dit non, et à quelle vitesse. Ce que tu testes ne compte pas pour l'apprentissage. S'il est dit que quelqu'un a utilisé l'appareil à la main, quelqu'un vient de le faire lui-même ; une courte absence du réseau ne compte pas."
+    a27: "En tant qu'administrateur en Expert, touche la fiole en bas à gauche, ‘Tester la maison’ ; sur un téléphone, c'est l'onglet ‘Tester’. Choisis une pièce, et sous ‘Rejouer’ ce qui se passe, par exemple quelqu'un qui entre dans le noir, ou le soir. HouseMind montre alors ce qu'il ferait, et pour chaque ligne comment cela irait pour de vrai : le faire lui-même, demander d'abord, seulement observer, ou non et pourquoi. Rien n'est encore commandé. Un téléphone dessiné montre quel message viendrait ; avec ‘Envoyer sur mon téléphone’, tu le reçois pour de vrai, toi et personne d'autre, comme test. Avec ‘Le faire pour de vrai’, HouseMind le fait vraiment dans ta maison : la lampe s'allume, le rideau se ferme, et la ligne circule dans le réseau. Après une minute, il remet tout, sauf si tu choisis ‘Laisser ainsi’ ; avec ‘Remettre’, c'est tout de suite. Si une règle de la maison dit non, si une automatisation pilote l'appareil, ou si cela ne peut pas revenir, le test ne le fait pas, et la raison est indiquée. Le soir apporte la lumière de ce soir-là : en novembre, il fait nuit. Avec ‘Fais le tour toi-même’, un domaine passe un moment en Autonome avec les vrais capteurs, et tu traverses toi-même la pièce. Sous ‘Ce qui vient de se passer’, tu vois ce que HouseMind a décidé, quel contrôle a dit non, et à quelle vitesse. Ce que tu testes ne compte pas pour l'apprentissage. S'il est dit que quelqu'un a utilisé l'appareil à la main, quelqu'un vient de le faire lui-même ; une courte absence du réseau ne compte pas."
     q28: "Comment régler les niveaux d’une lampe ?"  # Standen voor lampen (E5.11)
     a28: "Chaque lampe varie autrement : 40 % est encore fort sur une lampe et déjà pénombre sur une autre. C’est pourquoi chaque lampe a quatre niveaux : Tamisé, Normal, Vif et Maximal. En tant qu’administrateur en Expert, ouvre dans Cerveau l’onglet Appareils et entités, et touche ‘Niveaux’ à côté d’une lampe. Active en haut ‘Utiliser les niveaux’ : ce que tu règles ici compte alors toujours, les minutes avant l’extinction aussi, quoi que HouseMind ait appris. S’il est désactivé, HouseMind choisit lui-même, comme il l’a appris. Règle chaque niveau sur le pourcentage qui convient à cette lampe, et choisis sa couleur : elle suit le rythme du jour, ou tu la fixes, du chaud au blanc. Avec ‘Essayer’, la lampe elle-même passe à ce niveau. Tant que la fenêtre est ouverte, HouseMind laisse la lampe tranquille. Avec ‘Terminé’ ou quand tu fermes la fenêtre, elle est de nouveau comme elle était. Touche ‘Enregistrer’ : cela ne vaut que pour cette lampe. Sous l’interrupteur, tu peux aussi choisir ‘Toujours allumée’ ou ‘Toujours éteinte’ : HouseMind garde alors la lampe allumée, ou ne l’allume jamais lui-même. HouseMind parle ensuite en niveaux : ‘Puis-je mettre la salle à manger sur Tamisé ?’"
 daily_words:
@@ -4889,6 +4915,7 @@ test:  # Tester la maison (E17.4, E17.5, E17.8, E17.9, E17.10, E17.11, E17.12, d
     day: "Journée"
     evening: "Soir"
     night: "Nuit"
+    ring: "On sonne à la porte"
     alarm: "L'alarme se déclenche"  # E17.7
     smoke: "Fumée"
     co: "Monoxyde de carbone"
@@ -4918,6 +4945,31 @@ test:  # Tester la maison (E17.4, E17.5, E17.8, E17.9, E17.10, E17.11, E17.12, d
     self_away: "J'active moi-même l'alarme ({name}) en {mode}, dès qu'aucun capteur n'a vu personne pendant dix minutes. Vous me l'avez permis."
     self_night: "J'active moi-même l'alarme ({name}) en {mode}. Vous me l'avez permis."
     open: "Une fenêtre ou une porte extérieure est encore ouverte : je demande d'abord si l'alarme ({name}) peut passer en {mode}."
+  phone:  # what would come on a phone (E17.15)
+    title: "Sur ton téléphone"
+    none: "Aucun message ne vient."
+    switched_off: "Aucun message ne vient : c'est désactivé, ou reporté avec Plus tard."
+    tone:
+      emergency: "Urgence"
+      important: "Important"
+      learning: "Question"
+      info: "Message"
+    who:
+      everyone: "Tout le monde le reçoit."
+      home: "Tous ceux qui sont à la maison le reçoivent."
+      room: "La personne dans cette pièce le reçoit. Si je ne le sais pas, tous ceux qui sont à la maison."
+      quiet: "C'est dans l'app iPhone, sans son. La sonnette sonne déjà."
+    look: "Voir l'image"
+    send: "Envoyer sur mon téléphone"
+    after: "Tu es la seule personne à le recevoir, avec ‘Test :’ devant. Les boutons ne font rien, et après une minute c'est fini."
+    sent: "Envoyé. Regarde ton téléphone."
+    no_phone: "Je ne connais pas encore de téléphone à toi. Connecte-toi sur ton téléphone, dans l'app de Home Assistant ou de HouseMind."
+    demo: "Dans une maison de démo, je n'envoie rien sur ton téléphone."
+    gone: "Dans cette situation, aucun message ne vient."
+    not_active: "C'est possible dès que HouseMind est activé."
+    message: "Test : {text}"
+    button: "Test"
+    tapped: "C'était un test. Rien n'a été fait."
   happened:
     title: "Ce qui vient de se passer"
     none: "Rien ne s'est passé ici ces derniers temps."

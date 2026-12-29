@@ -448,4 +448,6 @@ MIGRATIONS: list[list[str]] = [
         "CREATE INDEX IF NOT EXISTS chat_tag ON chat(tag)",
         "CREATE INDEX IF NOT EXISTS chat_at ON chat(at)",
     ],
+    # 31 -> 32: a message can be about a camera, to look at from there (B-753, design 182.2).
+    ["ALTER TABLE chat ADD COLUMN camera TEXT NOT NULL DEFAULT ''"],
 ]

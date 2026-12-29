@@ -13,6 +13,18 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.7.4 – 29-12-2026
+
+Help and the settings are now in the menu on the left and open as a page. And in the iPhone app you see who rings the doorbell.
+
+- Help, the Tour, Test the house, House settings and My preferences are now at the foot of the menu on the left. On a phone they stay small buttons at the top right.
+- They open as a page, with the menu beside it. No window lies over your screen any more.
+- When someone rings while you have the iPhone app open, you see the picture of the doorbell at once.
+- Ask in the app ‘show me the driveway’ or ‘who is at the door?’, and the picture opens. Also during a call.
+- When everyone is away, every ring gives you a notification of its own, with a sound and with the picture. That also holds without the iPhone app.
+- Test the house has a drawn phone. It shows the message that would come in that situation, with the buttons and who it is for.
+- With ‘Send to my phone’ you really get that message, only you and as a test. The buttons then do nothing.
+
 ## 0.7.3 – 29-12-2026
 
 You can now call Vesta too, in the iPhone app of HouseMind. The app itself is still being tested.

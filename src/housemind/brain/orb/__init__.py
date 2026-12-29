@@ -460,8 +460,10 @@ class Orb:
         now = hm.clock.now()
         memory = self._memory(conversation)
         # Setting a step and a house rule: read back, then yes or no (E4.25, E4.30).
-        from housemind.brain import stepwish
+        from housemind.brain import looking, stepwish
 
+        if (seen := looking.answer(hm, text, lang, user_id, channel)) is not None:
+            return seen  # "laat de oprit zien" (E11.61)
         wish = stepwish.find(hm, text, lang)
         if wish is not None:
             if not wish["found"]:

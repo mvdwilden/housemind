@@ -7,6 +7,7 @@
   // a minute (E17.5). While that runs, the play takes the place of the list. Loop zelf rond is
   // the testkwartier (E17.8). What just happened in the room follows the house (E17.9).
   import DeviceIcon from "../components/DeviceIcon.svelte";
+  import TestPhone from "../components/TestPhone.svelte";
   import type { TestView } from "../lib/types";
   import type { T } from "../lib/ui";
 
@@ -84,6 +85,9 @@
           {#if past}{@render played(past)}{/if}
         {/if}
       </section>
+    {/if}
+    {#if !view.blocked && view.phone}
+      <TestPhone phone={view.phone} {demo} {t} onsend={() => test({ do: "phone" })} />
     {/if}
     {#if !view.blocked}
       <section aria-labelledby="test-quarter">

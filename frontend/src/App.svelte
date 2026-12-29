@@ -61,6 +61,13 @@
 
   type SheetName = "none" | "preferences" | "pause" | "help" | "settings" | "about" | "room" | "readiness" | "orb" | "tidy" | "show";
   let sheet = $state<SheetName>("none");
+  // What the buttons at the foot of the menu open is a page of its own, no window over the page
+  // (E11.2, the administrator's wish, 29-12-2026): the menu stays, and any tab goes on from there.
+  const PAGES: readonly SheetName[] = ["help", "settings", "preferences", "about", "readiness", "tidy"];
+  const paged = $derived(PAGES.includes(sheet));
+  let pausing = $state(false); // Pauze over such a page, which stays (E11.2)
+  let unsaved = $state(false); // on that page something is changed and not kept yet (E5.18)
+  let leaving = $state<(() => void) | null>(null); // where to, while HouseMind asks about that
   // A window of Brein itself is open (Standen, Temperaturen): "Bewaard." and short messages go
   // into it, as into the windows here (E11.3, E11.25).
   let innerSheet = $state(false);
@@ -85,9 +92,20 @@
   // her one calm screen. Not on a screen that is too low for it, a phone on its side.
   let across = $state(0); // how wide the page itself is, beside the menu and a column
   let high = $state(800);
+  // The menu stands on the left where there is room for it: with words beside the icons, or as a
+  // narrow strip on a tablet held upright. Elsewhere, on a phone, the tabs are at the bottom.
+  let broad = $state(1024);
+  const sided = $derived(level >= 2 && broad >= 900);
+  const railed = $derived(level >= 2 && !sided && broad >= 600 && high >= 640);
+  // Help, the tour, Test het huis and the settings are items at the foot of that menu, with their
+  // word (E11.2, the administrator's wish, 29-12-2026); on a phone, which has no menu there, small
+  // buttons at the top.
+  const calmMenu = $derived(level === 1 && broad >= 600 && high >= 640); // beside her buttons, never over them
+  const lowSlim = $derived(railed || (calmMenu && broad < 1000));
+  const lowLeft = $derived(sided || railed || calmMenu);
   const house = $derived(snap?.livingHouse ?? null);
   const scene = $derived(sceneOf(house, new Date().getHours()));
-  const roomy = $derived(across >= 700);
+  const roomy = $derived(across >= 640);
   const hero = $derived(Boolean(house) && level >= 2 && activeTab === "home" && high >= 560);
   const calmHouse = $derived(Boolean(house) && level === 1 && high >= 560);
   // With room, the house fills the picture, down to the car before it: the cards lie over what is
@@ -141,19 +159,15 @@
     }, Math.max(0, playAt + 1500 - Date.now()));
     return () => clearTimeout(timer);
   });
-  function playHelp(): void {
-    helpFocus = { kind: "manual", id: "speel-het-huis" };
-    open("help");
-  }
+  const playHelp = (): void => openHelp({ kind: "manual", id: "speel-het-huis" });
 
   // Test het huis (E17.4, B-388): for an administrator on Expert. On a wide screen in a browser
   // it is a column right of the main screen, like Speel het huis (it takes that column's place
-  // while open), opened with a small round button at the top right (the administrator's wish,
-  // 14-11-2026); elsewhere – a phone, a narrower window, the Home Assistant app – it is a page of
+  // while open), opened from the foot of the menu (E11.2); elsewhere – a phone, a narrower window, the Home Assistant app – it is a page of
   // its own in the menu.
   const testAside = $derived(wide && inBrowser);
-  const testButton = $derived(testAside && tabs.includes("test"));
-  const menu = $derived(menuTabs(tabs, testAside));
+  const testItem = $derived(tabs.includes("test"));
+  const menu = $derived(menuTabs(tabs, testAside || lowLeft));
   let testOpen = $state(false);
   const testShown = $derived((testOpen && testAside) || activeTab === "test");
   // The window grew wide while the page was open: the column takes it over.
@@ -165,12 +179,21 @@
   });
   function pickTab(tab: string): void {
     if (tab === "test" && testAside) testOpen = !testOpen;
-    else activeTab = tab;
+    else leave(() => goTo(tab));
   }
-  function testHelp(): void {
-    helpFocus = { kind: "manual", id: "test-het-huis" };
-    open("help");
+  function goTo(tab: string): void {
+    if (paged) closeHelp();
+    conn.said = null;
+    activeTab = tab;
   }
+  /** Another page than the one that is open. What was changed on it and not kept is never gone
+   * without a word (E5.18): HouseMind asks first. Close and Escape on the page itself are that
+   * choice already. */
+  function leave(go: () => void): void {
+    if (paged && unsaved) leaving = go;
+    else go();
+  }
+  const testHelp = (): void => openHelp({ kind: "manual", id: "test-het-huis" });
   // The panel follows the house: again when the house changed – at most every 1.5 s.
   let testAt = 0;
   $effect(() => {
@@ -232,13 +255,14 @@
     if (offer.sheet === "settings" && !snap?.user.isAdmin) return;
     if (offer.section === "tidy" || offer.section === "naming" || offer.section?.startsWith("tidy:")) {
       // At the tab the message is about (E14.15); the overview of the day keeps the person's.
-      showTidy(tidyTabFor(offer.section));
-      if (offer.section === "naming") spot("naming"); // Namen en indeling on that page (E14.3)
+      // Namen en indeling is a part of that page (E14.3).
+      showTidy(tidyTabFor(offer.section), offer.section === "naming" ? "naming" : null);
       return;
     }
-    open(offer.sheet === "settings" ? "settings" : "preferences");
-    focusSection = offer.section;
-    spot(offer.section);
+    open(offer.sheet === "settings" ? "settings" : "preferences", () => {
+      focusSection = offer.section;
+      spot(offer.section);
+    });
   };
 
   function spot(section: string, tries = 12): void {
@@ -257,24 +281,27 @@
   }
 
   // "Klaar voor autonomie?" (E4.27): in Brein from level 3, else as a sheet – lit up for a moment.
-  function showReadiness(section = "readiness"): void {
+  const showReadiness = (section = "readiness"): void => leave(() => toReadiness(section));
+  function toReadiness(section: string): void {
     if (tabs.includes("brain")) {
+      goTo("brain");
       sheet = "none";
-      activeTab = "brain";
       brainTab = tabFor(section) ?? brainTab; // its own tab in Brein (E11.42, B-316)
       brainFocus = section; // a line inside the tab, such as a room in Wat ik weet (E11.48)
-    } else open("readiness");
+    } else show("readiness");
     spot(section.split(":")[0]);
   }
 
   // Home Assistant netjes (E14.1, B-363): a page of its own in the menu for an administrator on
   // Expert; on the other levels 'Bekijken' on one of its messages opens it as a sheet.
-  function showTidy(tab: TidyTab | null = null): void {
+  const showTidy = (tab: TidyTab | null = null, part: string | null = null): void => leave(() => toTidy(tab, part));
+  function toTidy(tab: TidyTab | null, part: string | null): void {
     tidyTab = tab ?? tidyTab;
     if (tabs.includes("tidy")) {
+      goTo("tidy");
       sheet = "none";
-      activeTab = "tidy";
-    } else open("tidy");
+    } else show("tidy");
+    if (part) spot(part);
   }
 
   // Brein in tabs (E11.42, B-316): the tab this person had open last, also on another device.
@@ -302,17 +329,23 @@
   let big = $state(false); // the manual on the whole screen (E18.8)
   let shownTheme = $state<string | null>(null);
   let largeText = $state(false);
+  /** Close or Escape on a page. */
+  function closePage(): void {
+    conn.said = null;
+    // Over HouseMind is opened from Mijn voorkeuren, and goes back there.
+    if (sheet === "about") open("preferences");
+    else closeHelp();
+  }
   function closeHelp(): void {
     sheet = "none";
+    pausing = false;
     helpFocus = null;
     big = false;
   }
   // Pauze… or Help among Vesta's choices (E10.18).
   conn.onchoose = (what) => open(what === "help" ? "help" : "pause");
-  conn.onread = (more) => {
-    helpFocus = { kind: more.kind, id: more.id };
-    open("help");
-  };
+  conn.onread = (more) => openHelp({ kind: more.kind, id: more.id });
+  const openHelp = (focus: HelpFocus): void => open("help", () => (helpFocus = focus));
 
   // The tour (E11.5): once per person and level, after the introduction, when nothing else is
   // open; never on a wall tablet. Its own button beside Help starts it again in full (E11.4).
@@ -330,7 +363,7 @@
   const layers: Layers = $derived({
     emergency: snap?.orb === "emergency",
     vesta: conn.vesta.open,
-    sheet: sheet !== "none" || innerSheet,
+    sheet: (sheet !== "none" && !paged) || (paged && big) || pausing || leaving !== null || (innerSheet && !paged),
     introduction: Boolean(snap?.onboarding.person),
     tour: touring !== null,
     notices: notices.length,
@@ -363,7 +396,7 @@
   // says besides, such as a leak, comes here when something is open.
   let windows = $state(0); // every window that is open, wherever it is drawn
   $effect(() => watchOpen((count) => (windows = count)));
-  const cardShown = $derived(Boolean(snap?.tablet) || (headerSeen && (level === 1 || activeTab === "home")));
+  const cardShown = $derived(Boolean(snap?.tablet) || (headerSeen && !paged && (level === 1 || activeTab === "home")));
   const dangers = $derived(
     (covered(layers, Boolean(snap?.safeMode) || setupPending) || windows > 0 || !cardShown) && !snap?.tablet?.alarm
       ? (snap?.notifications ?? []).filter((n) => n.kind === "emergency")
@@ -388,7 +421,7 @@
   $effect(() => {
     if (!snap || touring || snap.tablet) return;
     const seen = snap.prefs.tour ?? [];
-    const due = tourDue({ level, seen, tablet: false, introducing: Boolean(snap.onboarding.person) || setupPending, busy: topLayer(layers) !== null });
+    const due = tourDue({ level, seen, tablet: false, introducing: Boolean(snap.onboarding.person) || setupPending, busy: topLayer(layers) !== null || paged });
     if (!due) return;
     const steps = tourFor(level, snap.user.isAdmin, seen);
     const quiet = lastNoticeAt === null ? 0 : lastNoticeAt + TOUR_QUIET_MS - Date.now();
@@ -404,8 +437,10 @@
     conn.send({ type: "set_pref", key: "tour", value: toured(level, snap?.prefs.tour ?? []) });
   }
   function startTour(): void {
-    sheet = "none";
-    touring = tourFor(level, Boolean(snap?.user.isAdmin), [], true);
+    leave(() => {
+      closeHelp();
+      touring = tourFor(level, Boolean(snap?.user.isAdmin), [], true);
+    });
   }
   // Her voice for a text of the tour or the introduction, when it is on for this device.
   function readAloud(key: string): void {
@@ -477,8 +512,23 @@
     vestaWasOpen = open;
   });
 
-  function open(name: SheetName): void {
+  function open(name: SheetName, then?: () => void): void {
+    if (name === "pause" && paged) {
+      pausing = true; // the page under it stays, with what was changed on it
+      return;
+    }
+    const go = (): void => {
+      show(name);
+      then?.();
+    };
+    if (name === sheet) go();
+    else leave(go);
+  }
+  function show(name: SheetName): void {
     sheet = name;
+    pausing = false;
+    helpFocus = null;
+    big = false;
     focusSection = null;
     conn.said = null;
     if (name === "readiness") conn.get("readiness");
@@ -491,6 +541,12 @@
       conn.get("tidy");
       conn.get("naming");
     }
+  }
+
+  const named = (shown: string, name: string): string => (name.toLowerCase().includes(shown.toLowerCase()) ? name : `${shown}, ${name}`);
+  function titleOf(name: SheetName): string {
+    if (name === "room" && liveRoom) return liveRoom.name;
+    return name === "help" ? t("ui.manual.title") : t(`ui.sheet.${name}`);
   }
 
   function talk(text: string): boolean {
@@ -510,7 +566,19 @@
 
   function pause(minutes: number | null, domain: string | null): void {
     conn.send({ type: "pause", minutes, domain });
-    sheet = "none";
+    if (pausing) pausing = false;
+    else sheet = "none";
+  }
+
+  // Kept meanwhile (Bewaren on a slow line): then there is nothing to ask any more.
+  $effect(() => {
+    if (leaving && !unsaved) goOn();
+  });
+  function goOn(): void {
+    const go = leaving;
+    leaving = null;
+    unsaved = false;
+    go?.();
   }
 
   function whyNot(entity: string): void {
@@ -518,7 +586,7 @@
   }
 </script>
 
-<svelte:window bind:innerHeight={high} />
+<svelte:window bind:innerHeight={high} bind:innerWidth={broad} />
 
 {#if snap?.safeMode}
   <!-- After a failed update (E13.13): only this screen; the emergency reactions keep working. -->
@@ -546,35 +614,38 @@
     </Sheet>
   {/if}
 {:else}
-<div class="app" class:carefree={level === 1} class:wide-nav={level >= 2}>
+<div class="app" class:carefree={level === 1} class:sided class:railed>
   {#if !snap}
     <main class="loading" aria-busy="true"><p>HouseMind…</p></main>
   {:else}
-    {#if level >= 2}
-      <!-- On a computer the tabs are on the left: icon and word, like the tab bar (E11.2). -->
+    {#if sided || railed}
+      <!-- Where there is room the menu is on the left: icon and word, like the tab bar, and at its
+           foot Help, the tour, Test het huis and the settings (E11.2). -->
       <nav class="side" data-tour="tabs" aria-label={t("ui.menu")}>
         <span class="brand">{t("app.name")}</span>
         {#each menu as tab (tab)}
-          <button data-tour="tab-{tab}" aria-current={activeTab === tab ? "page" : undefined} onclick={() => pickTab(tab)}
+          <button data-tour="tab-{tab}" aria-current={activeTab === tab && !paged ? "page" : undefined} onclick={() => pickTab(tab)}
             aria-label={tab === "logbook" && openNotices ? `${t(`tabs.${tab}`)}, ${openNotices}` : undefined}>
-            <Icon name={tab} /><span class="label">{t(`tabs.${tab}`)}</span>
+            <Icon name={tab} /><span class="label">{t(`${railed ? "tabs_short" : "tabs"}.${tab}`)}</span>
             {#if tab === "logbook" && openNotices}<span class="count">{openNotices}</span>{/if}
           </button>
         {/each}
+        <div class="foot">{@render items(railed)}</div>
       </nav>
     {/if}
 
     <div class="column" class:roomy class:calm-house={calmHouse} bind:clientWidth={across} style:--sky-words={scene.words} style:--sky-veil={scene.veil} style:--sky-ground={scene.ground} style:--sky-accent={skyAccent}>
-      {#if calmHouse}
+      {#if calmHouse && !paged}
         <div class="backdrop" class:whole={demoBelow && high < 800} data-scene><LivingHouse {scene} fit={{ top: demoBelow && high < 1000 ? -860 : -589, bottom: 840 }} vesta={look.color} did={house?.did} /><div class="veil"></div></div>
       {/if}
       <!-- The page scrolls in its own area above Vraag Vesta and the tabs: nothing ever lies
            half under them (redesign step 3; WCAG 2.5.8 and 2.4.11). -->
       <!-- Scrolled down, the header is out of sight: the confirmation stays at the top right. -->
-      {#if briefShown && noticesAt === "screen" && !headerSeen}{@render brief(true)}{/if}
-      <div class="scroller" bind:this={scroller}>
-      <!-- The same header on every screen and device: Vesta, Help, the tour, House settings,
-           My preferences (E11.2, B-108, E11.4). -->
+      {#if briefShown && noticesAt === "screen" && !headerSeen && !paged}{@render brief(true)}{/if}
+      <div class="stage">
+      <div class="scroller" class:behind={paged} inert={paged} bind:this={scroller}>
+      <!-- The same header on every screen and device: Vesta – and on a phone, without a menu on the
+           left, also Help, the tour, House settings and My preferences (E11.2, B-108, E11.4). -->
       <div class="top" class:hero>
       {#if hero}
         <div class="picture" data-scene><LivingHouse {scene} fit={heroFit} vesta={look.color} {t} numbers={roomy ? 1.1 : 0} did={house?.did} /><div class="veil"></div></div>
@@ -619,21 +690,7 @@
         {/if}
         <div class="corner" bind:this={header}>
           {#if briefShown && noticesAt === "screen" && headerSeen}{@render brief()}{/if}
-          <!-- Help opens the manual; beside it the tour, lit up together in the tour (E11.4). -->
-          <span class="pair" data-tour="help">
-            <button class="round" aria-label={t("ui.help")} title={t("ui.help")} onclick={() => open("help")}><Icon name="help" size={20} /></button>
-            <button class="round" aria-label={t("ui.tour.start")} title={t("ui.tour.start")} onclick={startTour}><Icon name="tour" size={20} /></button>
-          </span>
-          {#if testButton}
-            <!-- Test het huis on a wide screen in a browser: the column on the right opens and
-                 closes here; lit while it is open (E17.4, the administrator's wish). -->
-            <button class="round" aria-label={t("tabs.test")} title={t("tabs.test")} aria-pressed={testOpen}
-              onclick={() => pickTab("test")}><Icon name="test" size={20} /></button>
-          {/if}
-          {#if snap.user.isAdmin}
-            <button class="round" data-tour="settings" aria-label={t("ui.house_settings")} title={t("ui.house_settings")} onclick={() => open("settings")}><Icon name="settings" size={20} /></button>
-          {/if}
-          <button class="round" data-tour="prefs" aria-label={t("ui.my_preferences")} title={t("ui.my_preferences")} onclick={() => open("preferences")}><Icon name="person" size={20} /></button>
+          {#if !lowLeft}{@render buttons()}{/if}
         </div>
       </header>
       </div>
@@ -710,6 +767,15 @@
         </main>
       {/if}
       </div>
+      {#if paged && !snap.onboarding.person}
+        {#key sheet}
+          <Sheet page title={titleOf(sheet)} closeLabel={t("ui.close")} full={sheet === "help"} whole={sheet === "help" && big} onclose={closePage}
+            foot={noticesAt === "sheet" && big && notices.length ? noticeStack : undefined}
+            brief={briefShown && (noticesAt === "screen" || big) ? brief : undefined}>{@render inside()}</Sheet>
+        {/key}
+      {/if}
+      </div>
+      {#if level === 1 && lowLeft}<div class="low side" class:slim={lowSlim} class:behind={paged} inert={paged}>{@render items(lowSlim)}</div>{/if}
       {#if level >= 2}
         <!-- Talking goes through Vesta (E10.15, B-111): one button opens her window, where you
              talk or type; earlier conversations are in Logboek. -->
@@ -721,15 +787,17 @@
           <!-- Pause with one tap on every level, also with a keyboard (QA 2, H-13; E4.33). -->
           <button class="dock-pause" data-tour="pause" aria-pressed={snap.paused.active} onclick={() => open("pause")}>{t("ui.pause")}</button>
         </div>
+        {#if !sided && !railed}
         <nav class="tabs" data-tour="tabs" aria-label={t("ui.menu")} style:--cols={menu.length}>
           {#each menu as tab (tab)}
-            <button data-tour="tab-{tab}" aria-current={activeTab === tab ? "page" : undefined} onclick={() => pickTab(tab)}
+            <button data-tour="tab-{tab}" aria-current={activeTab === tab && !paged ? "page" : undefined} onclick={() => pickTab(tab)}
               aria-label={tab === "logbook" && openNotices ? `${t(`tabs_short.${tab}`)}, ${openNotices}` : undefined}>
               <span class="icon"><Icon name={tab} />{#if tab === "logbook" && openNotices}<span class="count">{openNotices}</span>{/if}</span>
               <span class="label">{t(`tabs_short.${tab}`)}</span>
             </button>
           {/each}
         </nav>
+        {/if}
       {/if}
     </div>
 
@@ -745,23 +813,39 @@
       <aside class="play-column" aria-label={t("play.open")}>
         <Play view={conn.data.play as PlayView | undefined} live={demo} language={snap.language} {t} send={(m) => conn.send(m)}
           onhelp={playHelp} onreadiness={() => showReadiness()}
-          onlogbook={tabs.includes("logbook") ? () => (activeTab = "logbook") : undefined} />
+          onlogbook={tabs.includes("logbook") ? () => pickTab("logbook") : undefined} />
       </aside>
     {/if}
 
+    {#if pausing && paged}
+      <Sheet over title={titleOf("pause")} closeLabel={t("ui.close")} onclose={() => (pausing = false)}
+        foot={noticesAt === "sheet" && notices.length ? noticeStack : undefined}><PauseSheet {snap} {t} onpause={pause} /></Sheet>
+    {/if}
+    {#if leaving}
+      <Sheet over title={t("ui.unsaved")} closeLabel={t("ui.close")} onclose={() => (leaving = null)}>
+        <p class="leave">{t("ui.leave_text")}</p>
+        <div class="leave-row">
+          <button class="pill stay" onclick={() => (leaving = null)}>{t("ui.leave_back")}</button>
+          <button class="pill" onclick={goOn}>{t("ui.leave_go")}</button>
+        </div>
+      </Sheet>
+    {/if}
     {#if snap.onboarding.person}
       <Sheet title={t("ui.intro.title")} closeLabel={t("ui.intro.later")} onclose={() => conn.send({ type: "set_pref", key: "onboarded", value: true })}>
         <Onboarding {snap} settings={conn.data.settings as HouseSettings | undefined} {t} send={(m) => conn.send(m)} get={(w) => conn.get(w)}
           onread={readAloud} onspeak={canListen() ? (step) => void conn.listenFor(step) : undefined}
           heard={conn.introHeard} listening={conn.introListening} />
       </Sheet>
-    {:else if sheet !== "none"}
-      <Sheet title={sheet === "room" && liveRoom ? liveRoom.name : sheet === "help" ? t("ui.manual.title") : t(`ui.sheet.${sheet}`)} closeLabel={t("ui.close")} wide={sheet === "settings" || sheet === "preferences" || sheet === "tidy" || sheet === "help"}
-        full={sheet === "help"} whole={sheet === "show" || (sheet === "help" && big)} onclose={() => { conn.said = null; closeHelp(); }}
+    {:else if sheet !== "none" && !paged}
+      <Sheet title={titleOf(sheet)} closeLabel={t("ui.close")} whole={sheet === "show"} onclose={() => { conn.said = null; closeHelp(); }}
         foot={noticesAt === "sheet" && notices.length ? noticeStack : undefined}
-        brief={briefShown && noticesAt === "sheet" ? brief : undefined}>
+        brief={briefShown && noticesAt === "sheet" ? brief : undefined}>{@render inside()}</Sheet>
+    {/if}
+  {/if}
+  {#snippet inside()}
+    {#if snap}
         {#if sheet === "preferences"}
-          <Preferences {snap} {t} send={(m, answered) => conn.send(m, answered)} onkept={() => conn.kept(t("ui.saved"))} onabout={() => open("about")} focus={focusSection}
+          <Preferences {snap} {t} send={(m, answered) => conn.send(m, answered)} onkept={() => conn.kept(t("ui.saved"))} onabout={() => open("about")} focus={focusSection} onunsaved={(on) => (unsaved = on)}
             myData={conn.data.my_data as MyData | undefined} />
         {:else if sheet === "pause"}
           <PauseSheet {snap} {t} onpause={pause} />
@@ -776,7 +860,7 @@
             integration={conn.data.integration as IntegrationView | undefined}
             muted={conn.data.muted as { key: string; text: string }[] | undefined}
             {level} lang={snap.language} {t} send={(m, answered) => conn.send(m, answered)} onkept={() => conn.kept(t("ui.saved"))} get={(w) => conn.get(w)} onreadiness={() => showReadiness()}
-            onknowledge={() => showReadiness("knowledge")} focus={focusSection} />
+            onknowledge={() => showReadiness("knowledge")} focus={focusSection} onunsaved={(on) => (unsaved = on)} />
         {:else if sheet === "tidy"}
           <TidyGroup tidy={conn.data.tidy as TidyView | undefined} naming={conn.data.naming as NamingView | undefined} lang={snap.language} {t} send={(m) => conn.send(m)}
             tab={tidyTab} ontab={pickTidyTab} />
@@ -793,9 +877,44 @@
         {:else if sheet === "room" && liveRoom}
           <RoomSheet room={liveRoom} {t} {level} onwhynot={whyNot} why={conn.why} send={(m) => conn.send(m)} />
         {/if}
-      </Sheet>
     {/if}
-  {/if}
+  {/snippet}
+  <!-- At the foot of the menu, as the items above them. ``short``: under the icon, on a narrow strip. -->
+  {#snippet items(short: boolean)}
+    {#if snap}
+      <div class="two" data-tour="help">
+        {@render item("help", short ? t("tabs_short.help") : t("ui.help"), t("ui.help"), () => open("help"), sheet === "help")}
+        {@render item("tour", short ? t("tabs_short.tour") : t("ui.tour.start"), t("ui.tour.start"), startTour, false)}
+      </div>
+      {#if testItem}
+        <!-- On a wide screen in a browser it opens and closes the column on the right, and is lit
+             while that is open (E17.4); elsewhere it is a page. -->
+        <button data-tour="tab-test" aria-label={named(t(short ? "tabs_short.test" : "tabs.test"), t("tabs.test"))} aria-pressed={testAside ? testOpen : undefined} aria-current={!testAside && activeTab === "test" && !paged ? "page" : undefined}
+          onclick={() => pickTab("test")}><Icon name="test" /><span class="label">{t(short ? "tabs_short.test" : "tabs.test")}</span></button>
+      {/if}
+      {#if snap.user.isAdmin}
+        <div data-tour="settings">{@render item("settings", short ? t("tabs_short.settings") : t("ui.house_settings"), t("ui.house_settings"), () => open("settings"), sheet === "settings")}</div>
+      {/if}
+      <div data-tour="prefs">{@render item("person", short ? t("tabs_short.preferences") : t("ui.my_preferences"), t("ui.my_preferences"), () => open("preferences"), sheet === "preferences" || sheet === "about")}</div>
+    {/if}
+  {/snippet}
+  <!-- Its name for a screen reader begins with the word you see, for who works by voice. -->
+  {#snippet item(icon: string, shown: string, name: string, act: () => void, here: boolean)}
+    <button aria-label={named(shown, name)} aria-current={here ? "page" : undefined} onclick={act}><Icon name={icon} /><span class="label">{shown}</span></button>
+  {/snippet}
+  {#snippet buttons()}
+    {#if snap}
+      <!-- Help opens the manual; beside it the tour, lit up together in the tour (E11.4). -->
+      <span class="pair" data-tour="help">
+        <button class="round" aria-label={t("ui.help")} title={t("ui.help")} aria-current={sheet === "help" ? "page" : undefined} onclick={() => open("help")}><Icon name="help" size={20} /></button>
+        <button class="round" aria-label={t("ui.tour.start")} title={t("ui.tour.start")} onclick={startTour}><Icon name="tour" size={20} /></button>
+      </span>
+      {#if snap.user.isAdmin}
+        <button class="round" data-tour="settings" aria-label={t("ui.house_settings")} title={t("ui.house_settings")} aria-current={sheet === "settings" ? "page" : undefined} onclick={() => open("settings")}><Icon name="settings" size={20} /></button>
+      {/if}
+      <button class="round" data-tour="prefs" aria-label={t("ui.my_preferences")} title={t("ui.my_preferences")} aria-current={sheet === "preferences" || sheet === "about" ? "page" : undefined} onclick={() => open("preferences")}><Icon name="person" size={20} /></button>
+    {/if}
+  {/snippet}
   <!-- One stack for every short message (they go away by themselves): on the screen, at the
        foot of an open sheet, or waiting while Vesta's window, the introduction or the tour is
        open – never over something else (E11.3). -->
@@ -861,6 +980,8 @@
   .app { position: relative; height: 100vh; height: 100dvh; display: flex; overflow: hidden; }
   .column { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .scroller.behind { visibility: hidden; } /* it keeps its place, for when the page over it goes */
   .scroller { position: relative; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
   header { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px 6px; max-width: var(--page); width: 100%; margin: 0 auto; }
   /* The living house (E11.54): on Huis the page starts with it. On a phone Vesta and her words are
@@ -916,7 +1037,7 @@
   h1 .word { text-align: left; display: inline-flex; align-items: center; gap: 8px; padding: 0; border: none; background: none; font: inherit; color: inherit; letter-spacing: inherit; cursor: pointer; min-height: 32px; }
   .line { margin: 0; color: var(--muted); font-size: calc(15px * var(--text-scale)); }
   .round { flex: none; width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--edge); background: var(--surface); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
-  .round[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--raised); box-shadow: inset 0 0 0 1px var(--accent); }
+  .round[aria-current="page"] { color: var(--accent); border-color: var(--accent); background: var(--raised); box-shadow: inset 0 0 0 1px var(--accent); }
   .loading { flex: 1; display: grid; place-items: center; color: var(--muted); }
   .calm { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; text-align: center; }
   .calm h1 { font-size: calc(30px * var(--text-scale)); justify-content: center; }
@@ -952,16 +1073,29 @@
   .tabs .icon .count { position: absolute; top: -6px; left: 14px; }
   .tabs .label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tabs button[aria-current="page"] { color: var(--accent); font-weight: 600; }
-  .side { display: none; }
-  @media (min-width: 900px) {
-    .wide-nav .side { display: flex; flex-direction: column; gap: 4px; width: 230px; flex: none; padding: 18px 12px; border-right: 1px solid var(--line); background: var(--surface); overflow-y: auto; }
-    .wide-nav .tabs { display: none; }
-    .side .brand { font-family: var(--font-display); font-weight: 600; font-size: calc(20px * var(--text-scale)); padding: 4px 14px 16px; }
-    .side button { text-align: left; min-height: 46px; padding: 0 14px; border-radius: 14px; border: none; background: none; color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: 12px; }
-    .side .label { flex: 1; min-width: 0; }
-    .side button[aria-current="page"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
-    .side button[aria-current="page"] .count { background: var(--on-accent); color: var(--accent); }
-  }
+  .side { display: flex; flex-direction: column; gap: 4px; width: 230px; flex: none; padding: 18px 12px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); border-right: 1px solid var(--line); background: var(--surface); overflow-y: auto; }
+  .side .brand { font-family: var(--font-display); font-weight: 600; font-size: calc(20px * var(--text-scale)); padding: 4px 14px 16px; }
+  .side button { position: relative; flex: none; width: 100%; font: inherit; text-align: left; min-height: 46px; padding: 0 14px; border-radius: 14px; border: none; background: none; color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: 12px; }
+  .side .label { flex: 1; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+  .side button[aria-current="page"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .side button[aria-pressed="true"] { background: var(--raised); color: var(--accent); font-weight: 600; } /* its column is open */
+  .side button[aria-current="page"] .count { background: var(--on-accent); color: var(--accent); }
+  /* At the foot of the menu (E11.2). */
+  .side .foot { margin-top: auto; padding-top: 24px; }
+  .side .foot, .side .two { display: flex; flex-direction: column; gap: 4px; }
+  /* A tablet held upright: a narrow strip, with the word under the icon. */
+  .railed .side { width: 96px; padding: 14px 6px; align-items: stretch; }
+  .railed .side .brand { display: none; }
+  :is(.railed .side, .low.slim) button { flex-direction: column; justify-content: center; gap: 4px; min-height: 60px; padding: 6px 2px; font-size: calc(12px * var(--text-scale)); }
+  :is(.railed .side, .low.slim) .label { flex: none; max-width: 100%; text-align: center; line-height: 1.2; }
+  .railed .side .count { position: absolute; top: 4px; right: 14px; }
+  /* Ontzorgd has no menu: the same items at the bottom left of its one calm screen. */
+  .low.side { position: absolute; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: auto; padding: 6px; border: 1px solid var(--line); border-radius: 18px; }
+  .low.slim { left: 8px; width: 92px; padding: 4px; }
+  .low.behind { visibility: hidden; }
+  .leave { margin: 0; line-height: 1.45; }
+  .leave-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .leave-row .stay { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
   header.with-demo { flex-wrap: wrap; row-gap: 8px; }
   .demo { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: calc(14px * var(--text-scale)); margin-right: auto; }
   :is(header.stacked, header.demo-below) .demo { order: 3; flex-basis: 100%; }

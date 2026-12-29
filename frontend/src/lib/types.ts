@@ -552,6 +552,16 @@ export interface PlayView {
  * by a hand, steered by something else, not at all, or an emergency. */
 export type TestKind = "auto" | "ask" | "watch" | "hand" | "other" | "not" | "emergency";
 
+// The drawn phone of Test het huis (E17.15): what would come in the chosen situation.
+export interface TestPhone {
+  name: string;
+  messages: { tone: "emergency" | "important" | "learning" | "info"; title: string; text: string; buttons: string[]; camera: boolean; who: string }[];
+  none: string | null;
+  send: boolean; // there is a message, and a phone of whoever tests
+  why: string | null; // … or why not
+  sent: string | null; // on their phone now, for a minute
+}
+
 export interface TestView {
   rooms: { id: string; name: string; icon?: string }[];
   area: string | null;
@@ -568,6 +578,7 @@ export interface TestView {
   nothing: string | null;
   happened: { id: number; at: string; text: string; outcome: string; check: string | null; ms: number | null; test: boolean }[];
   blocked: string | null; // an emergency now: no testing (E17.12)
+  phone?: TestPhone | null;
 }
 
 export interface DeviceRow extends IconLook {

@@ -54,20 +54,29 @@ from __future__ import annotations
 
 import json
 import logging
+import sqlite3
 from collections.abc import Coroutine
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from housemind.brain import alarm_reaction, house_settings
+from housemind.brain import alarm_reaction, house_settings, looking
 from housemind.brain.cameras import CameraIndex, CameraWords, Detection, load_camera_words
+from housemind.brain.chat import RING
 from housemind.brain.levels import white
-from housemind.brain.notify import CAMERA_BUNDLE, CAMERA_BUNDLE_KEY, Kind, bundle_lines
+from housemind.brain.notify import (
+    CAMERA_BUNDLE,
+    CAMERA_BUNDLE_KEY,
+    Kind,
+    bundle_lines,
+    camera_key,
+    ring_topic,
+)
 from housemind.core.model import Entity, Source, State, StateChange
 from housemind.core.waiting import together
 from housemind.knowledge.catalog import ValueRange
 from housemind.knowledge.matcher import recognise
-from housemind.safety.emergency import EMERGENCY_LOST_AFTER, Emergency
+from housemind.safety.emergency import ALARMS, EMERGENCY_LOST_AFTER, Emergency
 from housemind.safety.gate import ActionRequest, Decision, Layer, Outcome
 from housemind.safety.hard_limits import OPENER_ROLES, PROTECTED_COVER_CLASSES
 from housemind.safety.reaction import EVERYTHING_WAIT_S, FIRST_WORD_S
@@ -139,10 +148,26 @@ class Window:
 
 
 @dataclass(slots=True)
+class Rung:
+    """Somebody rang (E11.67): the phone app shows it for a minute, and one message tells it."""
+
+    at: datetime
+    where: str
+    camera: str | None
+    topic: str = ""  # whoever switched it off or put it off, does not see it (E10.40)
+    count: int = 1  # within ten minutes: the same message
+    test: bool = False  # of Test het huis (E17.15)
+
+
+@dataclass(slots=True)
 class Watch:
     words: CameraWords = field(default_factory=CameraWords)
     windows: dict[str, Window] = field(default_factory=dict)  # topic → its window
     doorbell: tuple[str | None, datetime] | None = None  # camera, when it rang
+    rung: Rung | None = None  # the same for the phone app, and longer
+    rung_test: dict[str, Rung] = field(default_factory=dict)  # person → only on their phone
+    # Test het huis (E17.15): person → until when the message on their phone stays.
+    told_test: dict[str, datetime] = field(default_factory=dict)
     lit: dict[str, datetime] = field(default_factory=dict)  # outside lamp → last person
     lit_area: dict[str, str | None] = field(default_factory=dict)  # outside lamp → where seen
     seen: dict[str, datetime] = field(default_factory=dict)  # camera → last person
@@ -633,21 +658,25 @@ async def on_detection(hm: HouseMind, detection: Detection) -> None:
     w.last[same] = now
     if before is not None and (now - before).total_seconds() < w.words.same_seconds:
         return  # the camera reported it twice: as an event and as a sensor
-    await hm.db.execute(
-        "INSERT INTO detections(at, kind, area_id, camera) VALUES(?,?,?,?)",
-        (now.isoformat(), kind, detection.area_id, detection.camera),
-    )
-    if kind == "motion":
-        return
     snapshot = hm.world.look(now)
     away = snapshot.residents_home == 0 and snapshot.mode in AWAY_MODES
+    if kind == "doorbell":  # the door itself waits for no disk (B-749)
+        w.doorbell = (detection.camera, now)  # every wall tablet in kiosk mode (E9.24)
+        _rang(hm, detection, snapshot, away)
+    try:
+        await hm.db.execute(
+            "INSERT INTO detections(at, kind, area_id, camera) VALUES(?,?,?,?)",
+            (now.isoformat(), kind, detection.area_id, detection.camera),
+        )
+    except sqlite3.Error as why:  # a full disk is no reason to say nothing
+        _LOGGER.warning("What a camera saw could not be kept: %s", why)
+    if kind == "motion":
+        return
     asleep = snapshot.mode is HouseMode.SLEEP
     if kind == "person" and detection.camera:
         w.seen[detection.camera] = now
     if kind == "person" and not inside and detection.area_id and snapshot.outside_dark:
         await _outside_light(hm, detection, snapshot)
-    if kind == "doorbell":
-        w.doorbell = (detection.camera, now)  # every wall tablet in kiosk mode (E9.24)
     if kind in ("person", "vehicle", "doorbell"):
         if away:
             await _message(hm, detection, snapshot, Kind.IMPORTANT, image=True, concerns="away")
@@ -670,6 +699,9 @@ async def on_detection(hm: HouseMind, detection: Detection) -> None:
 
 
 _NEVER = datetime.min
+RING_SAME = timedelta(minutes=1)  # twice right after each other: the same visitor (B-752)
+DANGER_FIRST = timedelta(minutes=15)  # so long nothing opens over an emergency (E11.67)
+RING_SHOWN = timedelta(minutes=1)  # so long the phone app opens the picture by itself (B-749)
 
 
 def _where(hm: HouseMind, detection: Detection) -> str:
@@ -692,21 +724,29 @@ async def _message(
     """One message per camera per ten minutes; another detection updates it. While nobody
     is home all cameras together are one message (E9.21)."""
     assert hm.router is not None
-    if concerns == "away" and detection.kind in ("person", "vehicle", "doorbell"):
+    if concerns == "away" and detection.kind in ("person", "vehicle"):
         await _camera_bundle(hm, detection, snapshot, kind, image=image)
         return
     w = hm.security
     now = detection.at
     group = "glass" if detection.kind == "glass" else "camera"
     topic = f"{group}:{detection.camera or detection.entity_id}"
-    if detection.kind not in ("person", "vehicle", "doorbell", "glass"):
+    ring = detection.kind == "doorbell"
+    if ring:
+        topic = ring_topic(detection.area_id, detection.camera or detection.entity_id)
+    elif detection.kind not in ("person", "vehicle", "glass"):
         topic += f":{detection.kind}"  # a package or a sound: a message of its own
     key = f"notify.camera.{detection.kind}"
     local = now.astimezone(snapshot.local.tzinfo)
     window = w.windows.get(topic)
     minutes = timedelta(minutes=w.words.window_minutes)
     info = kind is Kind.INFO
-    if window is not None and topic in hm._raised and (info or now - window.start < minutes):
+    # Somebody at the door is told every time, with its sound (B-752); twice right after each
+    # other is the same visitor.
+    same = now - window.last < RING_SAME if ring and window else info
+    if not same and not ring and window is not None:
+        same = now - window.start < minutes
+    if window is not None and topic in hm._raised and same:
         window.count += 1
         window.last = now
         params = {"where": _where(hm, detection), "count": window.count, "at": f"{local:%H:%M}"}
@@ -715,19 +755,88 @@ async def _message(
         await hm.router.refresh(topic, params, hm._people, now, snapshot.local)
         _describe_soon(hm, topic, detection)
         return
-    if topic in hm._raised:
-        await hm._resolve(topic)  # ten minutes later: a new message
-    w.windows[topic] = Window(now, now, 1, key, info, concerns == "away")
+    if ring and same and window is not None:
+        window.count, window.last = window.count + 1, now
+        return  # the same visitor, and somebody closed it already
+    if topic in hm._raised or ring:
+        # Ten minutes later: a new message. And somebody who closed the ring before this one
+        # ("Ik kijk ernaar") did not close the next visitor.
+        await hm._resolve(topic)
+    count = window.count + 1 if ring and window is not None else 1  # since everyone left
+    w.windows[topic] = Window(now, now, count, key, info, concerns == "away")
     camera = detection.camera
     push: dict[str, str] = {}
     if camera and image:
         push["image"] = f"/api/camera_proxy/{camera}"
     if camera:
         push["url"] = f"entityId:{camera}"  # a tap opens the camera in Home Assistant
-    params = {"where": _where(hm, detection), "count": 1, "at": f"{local:%H:%M}"}
+    params = {"where": _where(hm, detection), "count": count, "at": f"{local:%H:%M}"}
     w.described.pop(camera or "", None)  # a new message: what was seen before is old
     await hm._raise(kind, topic, key, params, snapshot, concerns, (), safety, push)
     _describe_soon(hm, topic, detection)
+
+
+def _rang(hm: HouseMind, detection: Detection, snapshot: WorldState, away: bool) -> None:
+    """Somebody rings (E11.67, B-749 – B-751): whoever has the phone app open sees the door, and
+    while someone is home one quiet message tells it in the conversation. The bell itself makes
+    the sound; while nobody is home it is a notice (E9.24)."""
+    w, now, where = hm.security, detection.at, _where(hm, detection)
+    before = w.rung
+    again = (
+        before is not None
+        and (before.where, before.camera) == (where, detection.camera)
+        and now - before.at < timedelta(minutes=w.words.window_minutes)
+    )
+    count = before.count + 1 if again and before is not None else 1
+    bell = detection.camera or detection.entity_id
+    tag, topic = f"{RING}{bell}", ring_topic(detection.area_id, bell)
+    w.rung = Rung(now, where, detection.camera, topic, count)
+    if away or not hm.activated or hm.router is None:
+        return
+    if not again:
+        hm.chat.close(tag)
+    at = f"{now.astimezone(snapshot.local.tzinfo):%H:%M}"
+    camera = camera_key(hm.router.signer, {"url": f"entityId:{detection.camera or ''}"})
+    for person in hm._people:
+        if not hm.chat.uses(person.user_id) or hm.router.hidden(person.user_id, topic, {}, now):
+            continue
+        lang = hm.languages.resolve(person.language)
+        text = hm.languages.text(lang, "phone.ring", count=count, at=at, where=where)
+        if hm.chat.about(tag, person.user_id) is not None:
+            hm.chat.renew(tag, person.user_id, text, camera=camera)
+        else:
+            hm.chat.add(person.user_id, text, tag=tag, camera=camera)
+
+
+def _danger_first(hm: HouseMind, now: datetime) -> bool:
+    """No picture opens by itself: during smoke, CO, gas and a break-in, and in the first quarter
+    of an hour of any other emergency. After that somebody at the door may well be the help."""
+    if hm.status.emergency in ALARMS or hm.security.going:
+        return True
+    began = [since for kind, _, since in hm._raised.values() if kind is Kind.EMERGENCY]
+    return any(now - since < DANGER_FIRST for since in began)
+
+
+def rings_for(hm: HouseMind, user_id: str, lang: str, admin: bool) -> dict[str, str] | None:
+    """What the app of this person shows by itself now: somebody at the door, with the camera
+    there – for a minute, so also on a phone that is only opened then. Nothing without a camera
+    this person may see: then it is only in the conversation. Nor what they switched off or put
+    off, and nothing lies over an emergency that is new."""
+    now, router = hm.clock.now(), hm.router
+    if router is None or not hm.activated or _danger_first(hm, now):
+        return None
+    found = [r for r in (hm.security.rung, hm.security.rung_test.get(user_id)) if r is not None]
+    found = [r for r in found if timedelta() <= now - r.at < RING_SHOWN and r.camera]
+    found = [r for r in found if r.test or not router.hidden(user_id, r.topic, {}, now)]
+    if not found:
+        return None
+    rung = max(found, key=lambda r: r.at)
+    camera = next((c for c in looking.may_see(hm, admin) if c.entity_id == rung.camera), None)
+    if camera is None:
+        return None
+    key = "phone.ring_test" if rung.test else "phone.ring_now"
+    text = hm.languages.text(lang, key, where=rung.where)
+    return {"id": rung.at.isoformat(), "camera": camera.key, "text": text}
 
 
 async def _camera_bundle(
@@ -1080,6 +1189,70 @@ def test_message(hm: HouseMind) -> tuple[str, dict[str, Any], dict[str, str]] | 
     camera = _alarm_camera(hm, alarm, hm.clock.now())
     push = {"image": f"/api/camera_proxy/{camera}", "url": f"entityId:{camera}"} if camera else {}
     return "notify.alarm.test", {"name": _name(hm, alarm)}, push
+
+
+def test_alarm_told(
+    hm: HouseMind,
+) -> tuple[dict[str, Any], dict[str, str], str | None] | None:
+    """What everyone reads when the alarm goes off (E17.15), without anything being done: the
+    values of the message, its buttons and its camera."""
+    alarm = the_alarm(hm)
+    if alarm is None or hm.gate is None:
+        return None
+    now = hm.clock.now()
+    camera = _alarm_camera(hm, alarm, now)
+    would = [hm.gate.evaluate(r) for r in _alarm_requests(hm, f"alarm:{alarm}", now, alarm)]
+    params = {"name": _name(hm, alarm), "done": _alarm_done(hm, would)}
+    return params, alarm_reaction.links(hm, "burglary", camera, alarm), camera
+
+
+@dataclass(frozen=True, slots=True)
+class Bell:
+    where: str
+    camera: str | None
+    topic: str
+
+
+def test_bell(hm: HouseMind, area_id: str) -> Bell | None:
+    """The doorbell that belongs to this room, by the bell itself or by its camera (B-756)."""
+    if hm.cameras is None:
+        return None
+    for source in sorted(hm.cameras.sources.values(), key=lambda s: s.entity_id):
+        if "doorbell" not in (source.kind, source.default, *source.kinds):
+            continue
+        looks = hm.model.area_of(source.camera) if source.camera else None
+        if area_id not in (source.area_id, looks.id if looks else None):
+            continue
+        place = Detection("doorbell", source.entity_id, source.camera, source.area_id, _NEVER)
+        topic = ring_topic(source.area_id, source.camera or source.entity_id)
+        return Bell(_where(hm, place), source.camera, topic)
+    return None
+
+
+def test_ring(hm: HouseMind, user_id: str, where: str, camera: str | None) -> None:
+    """Somebody at the door on the phone of whoever tests, and nowhere else (B-757)."""
+    hm.security.rung_test[user_id] = Rung(hm.clock.now(), where, camera, test=True)
+
+
+def test_arm_told(
+    hm: HouseMind, moment: str, picture: WorldState, states: dict[str, State]
+) -> tuple[str, dict[str, Any], bool] | None:
+    """The message about the alarm when everyone left or the house goes to sleep (E9.10, E9.11):
+    its text, its values, and whether it asks for a yes or no. None: no message."""
+    language = hm._language()
+    found, alarm = test_arming(hm, moment, picture, states, language), the_alarm(hm)
+    if found is None or alarm is None:
+        return None
+    said, how = found[0].removeprefix("test.arm."), _arm_choice(hm, alarm, moment)
+    params = {"name": _name(hm, alarm)}
+    if said.startswith("self_"):
+        mode = hm.languages.text(language, f"ui.logbook.alarm.mode.{how}")
+        return f"notify.alarm.self_{moment}", {**params, "mode": mode}, False
+    if said == "code":
+        return f"notify.alarm.arm_{how}_code", params, False
+    if said in ("ask", "open", "phoneless"):
+        return f"notify.alarm.arm_{how}", params, True
+    return None
 
 
 def _units(hm: HouseMind, entity_id: str) -> int:
@@ -1605,6 +1778,11 @@ async def tick(hm: HouseMind, snapshot: WorldState) -> None:
         await read_use(hm)  # an alarm came or went: which are in use? (E9.10)
     if "alarm_choice" in hm._raised and the_alarm(hm) is not None:
         await hm._resolve("alarm_choice")  # it became clear by itself
+    if snapshot.residents_home > 0:
+        # Told while nobody was home, before HouseMind started again: it is over now.
+        for topic in [t for t in hm._raised if t.startswith("camera:") and t not in w.windows]:
+            if hm._raised[topic][1] == "away":
+                await hm._resolve(topic)
     for topic, window in list(w.windows.items()):
         quiet = now - window.last
         if topic.startswith("emergency:"):
@@ -1651,6 +1829,9 @@ async def tick(hm: HouseMind, snapshot: WorldState) -> None:
     if w.doorbell is not None and now - w.doorbell[1] > timedelta(seconds=w.words.doorbell_seconds):
         w.doorbell = None
         await hm._notify()  # the window on the tablets closes
+    if w.rung is not None and now - w.rung.at >= timedelta(minutes=w.words.window_minutes):
+        hm.chat.close_all(RING)  # nobody stands there any more
+        w.rung = None
     await _suggest_arming(hm, snapshot)
     await alarm_reaction.tick(hm, snapshot)  # the warning again, the reminder (E9.16, E9.18)
 

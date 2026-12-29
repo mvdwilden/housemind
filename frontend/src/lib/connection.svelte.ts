@@ -95,6 +95,7 @@ export class Connection {
   private unasked = false; // she listens after her own question: only an answer to it counts (B-614)
   private saying = false; // her voice is on its way, or playing: the microphone waits (B-613)
   listening = $state(false); // the microphone is open: Vesta listens (E10.16)
+  private dropped = false; // her window was closed before she answered the tap
   vesta = $state<VestaWindow>({ ...CLOSED });
   private insecureShown = false;
   private pendingAsk: VestaAsk | null = null; // a question waiting until the person is ready (E10.28)
@@ -244,6 +245,11 @@ export class Connection {
         const heard = typeof message.heard === "string" ? message.heard : undefined;
         const ask = (message.ask as VestaAsk | undefined) ?? null; // her open question (E10.18)
         const choices = (message.choices as VestaChoice[] | undefined) ?? null;
+        // Closed again before she said a word: then her "what can I do?" does not open it anew,
+        // nor the microphone. A question of hers stays in the notifications.
+        const late = this.dropped && !confirm && (ask !== null || choices !== null || message.listen === true);
+        this.dropped = false;
+        if (late) break;
         const own = (voice && !confirm && tabletArea()) || confirm || message.window === true || !!ask || !!choices;
         if (own && !this.vesta.open) {
           // On a wall tablet she always speaks in the window; a yes or no question and her "why"
@@ -426,6 +432,7 @@ export class Connection {
     }
     if (message.type === "talk" || message.type === "orb_tap") {
       unlockVoice(); // still inside the tap: her voice may play from now on
+      this.dropped = false;
       this.waiting = true;
       if (this.waitTimer) clearTimeout(this.waitTimer);
       this.waitTimer = setTimeout(() => this.stopWaiting(), 20000); // E10.19: at most 20 s
@@ -798,6 +805,7 @@ export class Connection {
   }
 
   closeVesta(): void {
+    this.dropped = this.vesta.open && this.waiting;
     this.atField = false;
     this.endTalk(true);
     if (this.vesta.ask) this.send({ type: "ask_closed", key: this.vesta.ask.key }); // stays in Notifications

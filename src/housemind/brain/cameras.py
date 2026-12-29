@@ -305,6 +305,18 @@ class CameraIndex:
         ]
         return sorted(main, key=lambda e: e.name)
 
+    def bells(self) -> frozenset[str]:
+        """The cameras of a doorbell: on the same device as what rings. A camera that only hangs
+        in the same room is not (design 182.1): it may be one inside."""
+        devices = {
+            entity.device_id
+            for source in self.sources.values()
+            if "doorbell" in (source.kind, source.default, *source.kinds)
+            and (entity := self.model.entities.get(source.entity_id)) is not None
+            and entity.device_id
+        }
+        return frozenset(e.entity_id for e in self.places() if e.device_id in devices)
+
     # -- what a camera follows (level 4, E9.25) -------------------------------------------
 
     def follows(self, camera: str) -> list[tuple[str, str]]:

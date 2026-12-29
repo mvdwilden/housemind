@@ -47,7 +47,7 @@ from housemind.brain.skills import acts_as, quiet_copy
 from housemind.brain.undo import Asked, as_left, ask_too, dump_way, read_way, way_back
 from housemind.core.model import Source, State, StateChange, daypart
 from housemind.knowledge.matcher import recognise
-from housemind.parts import Part
+from housemind.parts import Part, testing_phone
 from housemind.safety.emergency import ALARMS
 from housemind.safety.gate import ActionRequest, Decision, Layer, Outcome
 
@@ -197,7 +197,11 @@ class TestingPart(Part):
         room = room_of(self.model, area_id, found or (lambda entity_id: None), sleep, area_for)
         # What measures the room as HouseMind knows it – not an oven's or a socket's own
         # temperature in the same room (E4.19).
-        return replace(room, temperature=tuple(self.temperatures.sources(area_id)))
+        return replace(
+            room,
+            temperature=tuple(self.temperatures.sources(area_id)),
+            bell=security.test_bell(self._hm, area_id) is not None,
+        )
 
     def _test_persons(self) -> list[str]:
         return sorted(e for e in self.model.entities if e.startswith("person."))
@@ -212,10 +216,12 @@ class TestingPart(Part):
         """The situations of Doe alsof after a tap (E17.5)."""
         return choose(chosen, key, on, self._test_allowed(self._test_room(area_id)))
 
-    def test_view(self, lang: str, area_id: str | None, chosen: list[str]) -> dict[str, Any]:
+    def test_view(
+        self, lang: str, area_id: str | None, chosen: list[str], user_id: str | None = None
+    ) -> dict[str, Any]:
         """Everything for the panel (E17.4): the rooms, what the chosen room measures now, the
-        situations it can have, what HouseMind would do in the chosen one, and what just
-        happened there."""
+        situations it can have, what HouseMind would do in the chosen one, what would come on a
+        phone then (E17.15), and what just happened there."""
         assert self.world is not None
         lang = self.languages.resolve(lang)
         t = self.languages.text
@@ -234,6 +240,7 @@ class TestingPart(Part):
             "nothing": None,
             "happened": [],
             "blocked": None,
+            "phone": None,
             "plays": [],
             "quarter": {"parts": [], "minutes": list(QUARTER_MINUTES), "standard": QUARTER_DEFAULT},
             "anyRunning": False,
@@ -257,7 +264,8 @@ class TestingPart(Part):
             out["blocked"] = t(lang, "test.alarm")  # the emergency reactions rule (E17.12)
             return out
         # Without a situation: what HouseMind would do now – also something to play (E17.5).
-        out["lines"] = self._test_pretend(lang, area_id, room, chosen)
+        out["lines"], told = self._test_pretend(lang, area_id, room, chosen)
+        out["phone"] = testing_phone.view(self._hm, lang, told, user_id)
         if not out["lines"]:
             out["nothing"] = t(lang, "test.pretend.nothing" if chosen else "ui.simulate.nothing")
         return out
@@ -357,9 +365,10 @@ class TestingPart(Part):
 
     def _test_pretend(
         self, lang: str, area_id: str, room: Room, chosen: list[str]
-    ) -> list[dict[str, Any]]:
+    ) -> tuple[list[dict[str, Any]], list[testing_phone.Told]]:
         """Doe alsof (E17.5, B-389): what HouseMind would do in this situation and what the
-        gate says now and on Autonomous. Nothing is switched, kept, learned or said."""
+        gate says now and on Autonomous, and what a phone would get (E17.15). Nothing is
+        switched, kept, learned or said."""
         assert self.world is not None and self.gate is not None and self.skills is not None
         assert self.learning is not None and self.explainer is not None
         t = self.languages.text
@@ -376,11 +385,13 @@ class TestingPart(Part):
         lines: list[dict[str, Any]] = []
         elsewhere = 0
         if emergency is None and ALARM in chosen:
-            return self._test_alarm_lines(lang, area_id)  # E17.7
+            told = testing_phone.told(self._hm, area_id, room, chosen, picture, states, ())
+            return self._test_alarm_lines(lang, area_id), told  # E17.7
         if emergency is not None and self.emergencies is not None:
             requests = self.emergencies.requests_for(
                 EMERGENCIES[emergency], room.emergencies[emergency], area_id, states
             )
+            would = [self.gate.evaluate(r) for r in requests]
             here = []
             for request in requests:
                 area = self.model.area_of(request.entity_id)
@@ -394,6 +405,7 @@ class TestingPart(Part):
         else:
             twin = quiet_copy(self.skills, self.learning)
             requests = twin.evaluate(picture, states, rooms=[area_id])
+            would = [self.gate.evaluate(r) for r in requests]
         for request in requests:
             lines.append(self._test_line(lang, request, tryable=emergency is None))
         if emergency is None:
@@ -406,7 +418,8 @@ class TestingPart(Part):
                     self._test_note(lang, t(lang, "test.emergency.house", count=elsewhere))
                 )
             lines.append(self._test_note(lang, t(lang, "test.emergency.notify")))
-        return lines
+        told = testing_phone.told(self._hm, area_id, room, chosen, picture, states, would)
+        return lines, told
 
     def _test_note(
         self, lang: str, text: str, real: str = "test.real.emergency", skip: str = ""
@@ -632,6 +645,19 @@ class TestingPart(Part):
             return self.languages.text(lang, "test.try.no_way_back")
         asked = replace(request, layer=Layer.TEST, created_at=self.clock.now())
         return self.explainer.why_not(self.gate.evaluate(asked), lang)
+
+    async def test_phone(
+        self, lang: str, area_id: str, chosen: list[str], user_id: str | None
+    ) -> str | None:
+        """'Stuur naar mijn telefoon' (E17.15): what the drawn phone shows first, for real and
+        only to whoever tests. Returns what to say when it could not."""
+        if self._hm.status.emergency in ALARMS:
+            return self.languages.text(lang, "test.alarm")
+        room = self._test_room(area_id)
+        chosen = [k for k in self._test_allowed(room) if k in chosen]
+        _, told = self._test_pretend(lang, area_id, room, chosen)
+        why = await testing_phone.send(self._hm, told, user_id)
+        return self.languages.text(lang, why) if why is not None else None
 
     async def test_play(
         self, lang: str, area_id: str, chosen: list[str], user_id: str | None
@@ -1338,6 +1364,7 @@ class TestingPart(Part):
             self.gate.state.tests.clear()
             self.gate.state.testing_until.clear()
         self._beside(self.db.execute("UPDATE tests SET back = '' WHERE back != ''"), "test-halt")
+        self._beside(testing_phone.stop(self._hm), "test-messages")
 
     def test_running(self, lang: str) -> list[dict[str, Any]]:
         """The testkwartieren that run, for the bar at the top (E17.8)."""

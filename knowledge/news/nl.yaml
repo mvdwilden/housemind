@@ -1,5 +1,15 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.7.4":
+  one: "Help en de instellingen staan nu links in het menu en openen als gewone pagina. En in de iPhone-app zie je wie er aanbelt."
+  list:
+    - "Help, de Rondleiding, Test het huis, Huisinstellingen en Mijn voorkeuren staan nu onderaan het menu links. Op een telefoon blijven het kleine knoppen rechtsboven."
+    - "Ze openen als pagina, met het menu ernaast. Er komt geen venster meer over je scherm."
+    - "Belt iemand aan terwijl je de iPhone-app open hebt, dan zie je meteen het beeld van de deurbel."
+    - "Vraag in de app ‘laat de oprit zien’ of ‘wie staat er voor de deur?’, en het beeld gaat open. Ook tijdens het bellen."
+    - "Is iedereen weg, dan krijg je elke keer dat er wordt aangebeld een eigen melding, met geluid en met het beeld. Dat geldt ook zonder de iPhone-app."
+    - "Test het huis heeft een getekende telefoon. Daarop staat het bericht dat er in die situatie zou komen, met de knoppen en voor wie het is."
+    - "Met ‘Stuur naar mijn telefoon’ krijg je dat bericht echt, alleen jij en als test. De knoppen doen dan niets."
 "0.7.3":
   one: "Je kunt Vesta nu ook bellen, in de iPhone-app van HouseMind. De app zelf wordt nog getest."
   list:

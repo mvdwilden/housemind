@@ -63,7 +63,7 @@ async def _page(browser: Any, served: Served, width: int = 1280, height: int = 9
 
 
 async def _open(page: Any, window: str, group: str = "") -> Any:
-    sheet = page.get_by_role("dialog", name=window)
+    sheet = page.get_by_role("region", name=window, exact=True)
     if not await sheet.count():
         await page.get_by_role("button", name=window, exact=True).first.click()
     if group:

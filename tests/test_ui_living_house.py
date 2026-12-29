@@ -126,7 +126,10 @@ async def test_huis_looks_like_its_design(tmp_path: Path) -> None:
     "Wat ik bedacht" has at most two lines, each with a mark and why."""
     async with _served(tmp_path) as (url, _), playwright.async_playwright() as p:
         browser = await p.chromium.launch()
-        for size in ((1750, 950), (1570, 860), (1024, 768), (820, 1180), (768, 1024)):
+        for size in (
+            *((1750, 950), (1570, 860), (1024, 768), (820, 1180), (768, 1024)),
+            (744, 1133),  # beside the narrow menu of a tablet held upright (E11.2)
+        ):
             page = await _page(browser, url, 2, size)
             await page.wait_for_selector(".picture [data-window='living']", state="attached")
             picture = await page.locator(".top.hero").bounding_box()

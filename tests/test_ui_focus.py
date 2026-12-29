@@ -23,9 +23,11 @@ pytestmark = [
 
 # What has the keyboard, and whether its edge can be seen: a line of its own of two pixels or
 # more, or around the bar it is in.
+# The manual is a page in a page: Tab goes on into it, and there it has edges of its own.
 EDGE = """() => {
-  const el = document.activeElement;
-  if (!el || el === document.body) return null;
+  let el = document.activeElement;
+  if (el?.tagName === 'IFRAME') el = el.contentDocument?.activeElement;
+  if (!el || el.tagName === 'BODY') return null;
   const line = (x) => { const s = getComputedStyle(x);
     return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2; };
   const bar = (x) => x && getComputedStyle(x).boxShadow !== 'none' && x.matches(':focus-within');
@@ -85,7 +87,7 @@ async def test_every_stop_of_the_keyboard_can_be_seen(house: tuple[str, HouseMin
         browser = await _browser(p)
         page = await _page(browser, url, "user-4", (1280, 900))
         dark: dict[str, list[str]] = {}
-        for tab in await page.locator("nav button:visible").all():
+        for tab in await page.locator("nav.side > button:visible").all():
             name = await tab.inner_text()
             await tab.click()
             await page.wait_for_timeout(300)
@@ -95,7 +97,7 @@ async def test_every_stop_of_the_keyboard_can_be_seen(house: tuple[str, HouseMin
             if not await opener.count():
                 continue
             await opener.click()
-            await page.wait_for_selector("[role=dialog]")
+            await page.wait_for_selector("[data-page]")
             dark[key] = await _walk(page, 45)
             await page.keyboard.press("Escape")
         await page.locator("button.orb").first.click()

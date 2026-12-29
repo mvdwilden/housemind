@@ -39,8 +39,9 @@
     onreadiness?: () => void; // "Bekijk hoe ver HouseMind is" (E4.27)
     onknowledge?: () => void; // Wat HouseMind van je huis weet, in Brein (E11.48)
     focus?: string | null; // a part to open, when Vesta offered it (E10.25)
+    onunsaved?: (open: boolean) => void; // something is changed and not kept: ask before another page
   }
-  let { settings: stored, energy: storedEnergy = null, preview, integration: storedLink, muted, level, lang, t, send, onkept, get, onreadiness, onknowledge, focus = null }: Props = $props();
+  let { settings: stored, energy: storedEnergy = null, preview, integration: storedLink, muted, level, lang, t, send, onkept, get, onreadiness, onknowledge, focus = null, onunsaved }: Props = $props();
 
   const herName = $derived(stored?.vesta?.name ?? "Vesta"); // as kept, not as being typed
 
@@ -48,6 +49,8 @@
   // closing it without Bewaren keeps nothing.
   interface Kept { settings: HouseSettings; energy: EnergySettingsView | null; link: IntegrationView | undefined; ai: AiConfig; aiKey: string; gemini: GeminiConfig; geminiKey: string; phoneApp: PhoneAppForm }
   const draft = new Draft<Kept>();
+  $effect(() => onunsaved?.(draft.open));
+  $effect(() => () => onunsaved?.(false));
   const kept = $derived(stored ? { settings: stored, energy: storedEnergy, link: storedLink, ai: aiConfig(stored.ai), aiKey: "", gemini: geminiConfig(stored.gemini), geminiKey: "", phoneApp: phoneAppForm(stored.phoneApp) } : null);
   const shown = $derived(kept ? draft.over(kept) : null);
   const settings = $derived(shown?.settings);
