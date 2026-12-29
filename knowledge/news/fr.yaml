@@ -1,5 +1,14 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.7.2":
+  one: "Tu peux maintenant aussi appeler Vesta, dans l'app iPhone de HouseMind. L'app elle-même est encore en test."
+  list:
+    - "Touche le téléphone au-dessus de la conversation et parle librement avec elle. Cela marche si votre Vesta a une voix de Google et que parler librement est activé."
+    - "Ce que vous dites est aussi dans la conversation, avec les boutons en dessous. Tu peux toucher ou répondre."
+    - "Si la connexion coupe un instant, l'appel reprend tout seul. Si tu ne dis rien pendant une demi-minute, elle raccroche."
+    - "En cas d'urgence, l'appel s'arrête tout de suite et ton téléphone lit l'avertissement à voix haute."
+    - "Tu parles librement avec Vesta sur un écran ou la tablette murale ? Un « oui » ne compte maintenant que si tu as pu entendre ou lire sa question. Si tu le dis trop tôt, elle repose la question."
+    - "À part cela, rien ne change pour toi sans l'app iPhone."
 "0.7.1":
   one: "Les notifications peuvent maintenant aussi arriver dans l'app iPhone de HouseMind quand elle est fermée. L'app elle-même est encore en test."
   list:

@@ -141,6 +141,9 @@ class Chat:
         self.push: PhonePush | None = None  # a notice while the app is closed (E11.65)
         # Told when someone is forgotten: what else is kept of their conversation goes too.
         self.on_forget: list[Callable[[str], None]] = []
+        # Told of every new emergency, and of new facts that are told aloud: who is on the phone
+        # with Vesta hears it at once (E11.66).
+        self.on_emergency: list[Callable[[str, str], None]] = []
         self._messages: dict[int, Message] = {}
         self._last = self._rev = 0
         self._claimed: dict[tuple[str, str], None] = {}  # numbers of phones, seen lately
@@ -254,7 +257,21 @@ class Chat:
         tag: str = "",
     ) -> int:
         """One more message of HouseMind. It is with the phones before anything is written."""
-        return self._new(user_id, text, tone=tone, buttons=tuple(buttons), tag=tag).id
+        number = self._new(user_id, text, tone=tone, buttons=tuple(buttons), tag=tag).id
+        if tone == "emergency":
+            self._urgent(user_id, text)
+        return number
+
+    def _urgent(self, user_id: str, text: str) -> None:
+        for told in self.on_emergency:
+            try:
+                told(user_id, text)
+            except Exception:  # never in the way of the emergency itself, or of who comes next
+                _LOGGER.exception("An emergency could not be told in a call")
+
+    def said(self, user_id: str, text: str) -> int:
+        """What someone said in a call: she is answering it already."""
+        return self._new(user_id, text, mine=True, state="done").id
 
     def _new(self, user_id: str, text: str, **rest: Any) -> Message:
         self._last += 1
@@ -352,7 +369,10 @@ class Chat:
         calls this sends its notice again too, with its sound."""
         for message in [m for m in self._messages.values() if m.open and m.tag == tag]:
             if message.user_id == user_id:
+                new = message.text != text[:TEXT_MAX]
                 self._change(message.id, quiet=told, text=text[:TEXT_MAX])
+                if new and told and message.tone == "emergency":
+                    self._urgent(user_id, text)
 
     def about(self, tag: str, user_id: str) -> int | None:
         """The newest open message of this person about this."""

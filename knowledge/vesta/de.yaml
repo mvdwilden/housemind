@@ -492,13 +492,13 @@ goodbye:
   je:
     - "Gern geschehen, bis gleich."
     - "Gut, du weißt, wo du mich findest."
-    - "Prima, tippe einfach wieder, wenn du etwas möchtest."
+    - "Prima, melde dich einfach wieder, wenn du etwas möchtest."
     - "In Ordnung, bis später."
     - "Gern geschehen, ich bin da, wenn du mich brauchst."
   u:
     - "Gern geschehen, bis gleich."
     - "Gut, Sie wissen, wo Sie mich finden."
-    - "Prima, tippen Sie einfach wieder, wenn Sie etwas möchten."
+    - "Prima, melden Sie sich einfach wieder, wenn Sie etwas möchten."
     - "In Ordnung, bis später."
     - "Gern geschehen, ich bin da, wenn Sie mich brauchen."
 

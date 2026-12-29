@@ -291,7 +291,7 @@ goodbye:
   je:
     - "You're welcome, talk to you soon."
     - "Good, you know where to find me."
-    - "Fine, just tap again when you want something."
+    - "Fine, just ask again when you want something."
     - "All right, until later."
     - "You're welcome, I'm here when you need me."
 

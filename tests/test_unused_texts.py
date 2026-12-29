@@ -48,7 +48,7 @@ notify.sunscreen_out.{wind,wet}
 notify.left_out.part_{energy,speech,water,scenes,link,daylight,history} notify.link.*
 notify.maintenance.{battery,battery_pct,offline,offline_safety,filter,lux_blind,problem}
 notify.maintenance.{problem_danger,battery_safety,battery_safety_pct}
-notify.phone_push.{key,environment}
+notify.phone_push.{key,environment} phone.call_over.*
 notify.outside_* notify.tidy.found.* notify.tidy.update_*
 notify.title.{emergency,important,learning} notify.voice_{key,free,budget_warn,budget_empty}
 notify.{emergency,heard}_* orb.clause.*_*

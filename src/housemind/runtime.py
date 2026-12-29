@@ -399,6 +399,7 @@ class HouseMind(
         # The emergency way of their own (parts/emergencies.py): what goes on per sensor, and
         # what was told last.
         self._urgent: dict[str, asyncio.Task[Any]] = {}
+        self._forgot: dict[str, int] = {}  # how often someone was forgotten since the start
         self._urgent_seen: dict[str, State] = {}
         # What each emergency message said was done, to set right when it was not (E9.8).
         self._told_done: dict[str, tuple[Emergency, dict[str, Any], list[Decision]]] = {}
@@ -2738,6 +2739,7 @@ class HouseMind(
         if row is None:
             return False
         care = CareSettings.from_json(await self.db.get_setting("care"))
+        self._forgot[user_id] = self._forgot.get(user_id, 0) + 1
         await self.chat.forget(user_id)  # the phone app first: nothing of it comes after
         await self.db.transaction(lambda conn: forgetting.forget(conn, user_id))
         await self.db.checkpoint()  # and out of the file, not only out of sight
@@ -3640,6 +3642,7 @@ class HouseMind(
         ``here``: the room of the wall tablet or voice satellite it was said to."""
         self.status.thinking_until = self.clock.now() + timedelta(seconds=30)
         self.status.answering = True
+        asked_by = (user_id, self._forgot.get(user_id or ""))
         self._refresh_orb()
         await self._notify()
         try:
@@ -3648,7 +3651,7 @@ class HouseMind(
                 text, lang, level, user_id, channel, conversation, on_partial, here=here
             )
             assert reply is not None
-            await self._keep_talk(text, str(reply.get("text", "")), user_id, channel, here)
+            await self._keep_talk(text, str(reply.get("text", "")), asked_by, channel, here)
             return reply
         finally:
             self._show_thinking(answering=True)
@@ -3667,18 +3670,28 @@ class HouseMind(
         """Only what she understands for sure, without an AI (E10.18, B-230) – or None: while
         her question is open, the rest is no answer without an AI."""
         lang = self.languages.resolve(language)
+        asked_by = (user_id, self._forgot.get(user_id or ""))
         reply = await self.orb.answer(
             text, lang, level, user_id, channel, conversation, None, sure=True, here=here
         )
         if reply is not None:
-            await self._keep_talk(text, str(reply.get("text", "")), user_id, channel, here)
+            await self._keep_talk(text, str(reply.get("text", "")), asked_by, channel, here)
         return reply
 
     async def _keep_talk(
-        self, question: str, answer: str, user_id: str | None, channel: str, place: str | None
+        self,
+        question: str,
+        answer: str,
+        asked_by: tuple[str | None, int | None],
+        channel: str,
+        place: str | None,
     ) -> None:
         """Every conversation, also through Assist, a voice satellite or the wall tablet, with
-        where it was, for the Logboek (E11.57)."""
+        where it was, for the Logboek (E11.57). Not when who asked it was forgotten meanwhile
+        (E15.6): nothing of them comes after that."""
+        user_id, forgot = asked_by
+        if self._forgot.get(user_id or "") != forgot:
+            return
         await self.db.execute(
             "INSERT INTO conversations(at, user_id, question, answer, channel, place)"
             " VALUES(?,?,?,?,?,?)",

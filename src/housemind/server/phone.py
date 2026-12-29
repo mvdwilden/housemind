@@ -5,6 +5,9 @@ To HouseMind a phone is a screen like any other: the same conversation with Vest
 safety gate, the same Logboek. What it may do is a short list – talk, answer, look back, look at
 a camera – whatever a phone sends (B-723). What a screen shows in a window becomes a message in
 the conversation (``brain/chat.py``), and that is all the app gets.
+
+Somebody can also call her (E11.66, design 181): the same flowing conversation as on a screen
+(``server/calling.py``), with its sound in pieces over this line.
 """
 
 from __future__ import annotations
@@ -14,7 +17,9 @@ import base64
 import binascii
 import json
 import logging
+from collections.abc import Coroutine
 from contextlib import suppress
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from urllib.parse import unquote
 
@@ -25,6 +30,7 @@ from housemind.brain.conversation import KEEP
 from housemind.brain.proposals import Answer
 from housemind.server import views
 from housemind.server.bridge import PREFIX, authorised
+from housemind.server.calling import Talk
 from housemind.server.web import APP_KEY, MAX_PER_SECOND, QUESTIONS, SESSIONS_KEY, Session
 from housemind.world.house_mode import HouseMode
 
@@ -44,6 +50,26 @@ SOUNDS_PER_SECOND = 100  # a minute that was spoken comes at once, in pieces of 
 SOUND_MIN = 16_000 * 2 // 4  # less than a quarter second: nothing was said
 UNDO = "undo:"
 PLACES_MAX = 20  # per line
+VOICE = "voice"
+VOICE_SECOND = 24_000 * 2  # of her voice: 24 kHz, 16 bits, one channel
+VOICE_PIECE = VOICE_SECOND // 2  # at once, so messages go in between
+VOICE_AHEAD_S = 3.0  # what she says goes at most this long before it is heard (B-739)
+VOICE_UNDERWAY = VOICE_SECOND * 3 // 2  # … and at most this much that the phone did not get yet
+SPEECH_MAX = 16_000 * 2 * 2  # two seconds of what someone says, in one piece
+LATE_S = 10.0  # so much longer than she still talks, the word that it is over waits
+RESUME_S = 20.0  # a call whose line fell away can go on within this (B-744)
+CALL = ("call", "voice", "quiet", "hush", "hangup", "heard")
+WHY = (
+    "busy",
+    "lost",
+    "long",
+    "budget",
+    "off",
+    "elsewhere",
+    "away",
+)  # it ended and nobody asked it to
+AT_ONCE = ("off", "elsewhere", "emergency")  # not even her last words come before these
+READS_S = 60.0  # so long the phone may still be reading a warning aloud
 PHONES_KEY = web.AppKey("phones", dict[str, "Phone"])
 
 
@@ -61,6 +87,15 @@ class Line:
         self.sounds: dict[str, bytearray] = {}  # being spoken in now; never kept, gone with it
         self.looks = False  # a picture is on its way
         self._row: asyncio.Queue[dict[str, Any]] = asyncio.Queue(WAITING)
+        self._voice = bytearray()  # of her in a call, not sent yet
+        self._then: list[dict[str, Any]] = []  # what comes after that: the call is over
+        self._call = ""  # the number the phone gave that call
+        self._sent = self._got = 0  # bytes of her voice in it: sent, and there
+        self._turn = 0  # goes up when she is hushed: what still waits of before, is left out
+        self._counts = 0  # … and when the phone counts anew
+        self._limit: asyncio.TimerHandle | None = None  # her last words do not wait for ever
+        self._sent_until = 0.0  # so long she talks with what was sent (event loop time)
+        self._speaks: asyncio.TimerHandle | None = None  # the next piece of it
         self._ends = False
         self._writer = asyncio.create_task(self._write(), name="housemind-phone")
 
@@ -73,6 +108,91 @@ class Line:
             self._writer.cancel()
             raise ConnectionError("this phone does not read") from None
 
+    def voice(self, pcm: bytes, call: str) -> None:
+        """Her voice in a call. It comes faster than it is heard: what waits, waits here, and
+        never holds up a message (B-739)."""
+        self.on_call(call)
+        self._voice += pcm
+        if self._speaks is None:
+            self._speak()
+
+    def on_call(self, call: str) -> None:
+        """Which call it is now. Nothing of another one is heard in it."""
+        if call != self._call:
+            self.hush()
+            self._call = call
+            self.again()
+
+    def again(self) -> None:
+        """A new call, or the same one over a new line: the phone counts anew."""
+        self._counts += 1
+        self._sent = self._got = 0
+
+    def heard(self, call: str, there: int) -> None:
+        """The phone says how much of her voice it got: the next may go (B-739)."""
+        if call == self._call and self._got < there <= self._sent:
+            self._got = there
+            if self._speaks is None:
+                self._speak()
+
+    @property
+    def still_talks(self) -> float:
+        """For how many seconds she is still heard, with what waits and what was sent."""
+        ahead = self._sent_until - asyncio.get_running_loop().time()
+        underway = (self._sent - self._got) / VOICE_SECOND
+        return max(0.0, ahead, underway) + len(self._voice) / VOICE_SECOND
+
+    def after_voice(self, message: dict[str, Any]) -> None:
+        """The last word of a call does not pass what she still says."""
+        if self._voice:
+            self._then.append(message)
+            if self._limit is None:  # a phone that does not say what it got hears this too
+                loop = asyncio.get_running_loop()
+                self._limit = loop.call_later(self.still_talks + LATE_S, self.hush)
+        else:
+            self.send(message)
+
+    def _speak(self) -> None:
+        self._speaks = None
+        loop = asyncio.get_running_loop()
+        if not self._voice or self._ends or self._writer.done():
+            return
+        if self._sent - self._got >= VOICE_UNDERWAY:
+            return  # a slow connection: on with it when the phone got what is under way
+        ahead = self._sent_until - loop.time()
+        if ahead <= VOICE_AHEAD_S:
+            part = bytes(self._voice[:VOICE_PIECE])
+            del self._voice[:VOICE_PIECE]
+            self._sent += len(part)
+            self._sent_until = max(self._sent_until, loop.time()) + len(part) / VOICE_SECOND
+            pcm = base64.b64encode(part).decode()
+            with suppress(ConnectionError):
+                ours = (self._turn, self._counts, len(part))  # not for the phone
+                self.send({"type": VOICE, "n": self._call, "pcm": pcm, "ours": ours})
+                if not self._voice:
+                    self._last_words()
+            ahead = VOICE_AHEAD_S  # the next one after what is in the row by now
+        self._speaks = loop.call_later(max(0.0, ahead - VOICE_AHEAD_S), self._speak)
+
+    def _last_words(self) -> None:
+        then, self._then = self._then, []
+        if self._limit is not None:
+            self._limit.cancel()
+            self._limit = None
+        for message in then:
+            self.send(message)
+
+    def hush(self) -> None:
+        """What she was still going to say is not heard any more."""
+        self._voice.clear()
+        self._turn += 1
+        self._sent_until = 0.0
+        if self._speaks is not None:
+            self._speaks.cancel()
+            self._speaks = None
+        with suppress(ConnectionError):
+            self._last_words()
+
     def close(self) -> None:
         """After what is still on its way to it."""
         self._ends = True
@@ -82,6 +202,10 @@ class Line:
     async def _write(self) -> None:
         try:
             while not self.ws.closed and (message := await self._row.get()):
+                turn, counts, size = message.pop("ours", (self._turn, 0, 0))
+                if turn != self._turn:  # hushed while it waited
+                    self._sent -= size if counts == self._counts else 0
+                    continue
                 await self.ws.send_json(message)
         except (ConnectionError, RuntimeError):
             pass  # it went away; what it missed, it asks when it is back
@@ -90,16 +214,38 @@ class Line:
                 await self.ws.close(code=WSCloseCode.TRY_AGAIN_LATER)
 
     def gone(self) -> None:
+        for timer in (self._speaks, self._limit):
+            if timer is not None:
+                timer.cancel()
         self._writer.cancel()
 
 
+class Ring:
+    """One call of one phone (E11.66): from the tap to her last word."""
+
+    def __init__(self, line: Line, number: str) -> None:
+        self.line = line
+        self.number = number  # the phone gave it
+        self.phone = line.phone
+        self.began: datetime | None = None  # since when they talk
+        self.away: datetime | None = None  # since when its line is gone: it may come back
+        self.heard_until = 0.0  # over, but what was sent is still heard (event loop time)
+        self.unheard: list[str] = []  # what she said while its line was away
+        self.knows = ""  # her open question, when they heard it before that
+        self.warnings: list[str] = []  # what is wrong at home, that this phone has to say
+
+
 class _NoScreen:
-    """There is no screen: what is said goes to the conversation, phone or no phone."""
+    """There is no screen: what is said goes to the conversation, phone or no phone. Only the
+    sound of a call goes to the phone that called."""
 
     closed = False
+    phone: Phone
 
     async def send_json(self, message: dict[str, Any]) -> None: ...
-    async def send_bytes(self, data: bytes) -> None: ...
+    async def send_bytes(self, data: bytes) -> None:
+        self.phone.sounds(data)
+
     async def close(self, **_: Any) -> None: ...
 
 
@@ -109,9 +255,12 @@ class Phone(Session):
     after that: whoever locks the phone for a moment can still say yes."""
 
     by_herself = False  # what Vesta says of her own accord comes as a notice, once (E11.60)
+    shows = None  # who calls has the phone at an ear, or in a pocket
 
     def __init__(self, app: web.Application, user_id: str, name: str | None) -> None:
-        super().__init__(app, _NoScreen(), user_id, name)  # type: ignore[arg-type]
+        nowhere = _NoScreen()
+        nowhere.phone = self
+        super().__init__(app, nowhere, user_id, name)  # type: ignore[arg-type]
         self.trusted_local = False  # only who Home Assistant says is an administrator
         self.chat = self.hm.chat
         self._state: dict[str, Any] = {}
@@ -119,6 +268,14 @@ class Phone(Session):
         self._tapped: set[int] = set()  # messages whose button is being done now
         self._taps: dict[str, asyncio.Future[bool]] = {}  # … by the number the phone gave it
         self._busy = 0  # how many things someone said that she still works on
+        self._ring: Ring | None = None  # who calls her now
+        self._was: Ring | None = None  # … and the one before, for as long as that is heard
+        self._picks_up = asyncio.Lock()  # one call after the other
+        self._picking: Ring | None = None
+        self._resumes: asyncio.TimerHandle | None = None  # until then it can still go on
+        self._opening: Ring | None = None  # whom her first words are for
+        self._ended_why: dict[str, str] = {}  # calls that are over, and why
+        self._forgotten = False  # nothing is written about them any more (E15.6)
 
     def _channel(self) -> str:
         return "phone"
@@ -126,6 +283,11 @@ class Phone(Session):
     def stop(self) -> None:
         for task in [*self._doing]:
             task.cancel()
+
+    def _beside(self, doing: Coroutine[Any, Any, Any]) -> None:
+        task = asyncio.create_task(doing, name="housemind-phone-do")
+        self._doing.add(task)
+        task.add_done_callback(self._ended)
 
     # -- from HouseMind, as messages ----------------------------------------------------------
 
@@ -136,6 +298,8 @@ class Phone(Session):
         if state != self._state:
             self._state = state
             self.chat.tell(self.user_id, {"type": "state", **state})
+        if self.calling.active and not state["call"]:
+            self.calling.hear(b"")  # not agreed any more: that ends it at once (E15.12)
 
     async def state(self) -> dict[str, Any]:
         viewer = self.viewer or await self.refresh()
@@ -147,6 +311,7 @@ class Phone(Session):
             "orb": orb,
             "name": self.hm.vesta_name(self.lang),
             "cameras": cameras,
+            "call": self.calling.allowed(),
         }
 
     # -- the cameras (E11.61) -----------------------------------------------------------------
@@ -193,6 +358,8 @@ class Phone(Session):
         """What HouseMind did is in the Logboek; the conversation is about what is said."""
 
     async def send(self, message: dict[str, Any]) -> None:
+        if self._forgotten:
+            return
         kind = message.get("type")
         if kind == "say":
             self._said(message)
@@ -200,6 +367,8 @@ class Phone(Session):
             self.chat.tell(self.user_id, {"type": "writing", "text": message["text"]})
         elif kind == "saved" and message.get("problem"):
             self.chat.add(self.user_id, str(message["text"]), tone="note")
+        elif kind == "live":
+            self._call_is(str(message["state"]), str(message.get("reason") or ""))
 
     def _said(self, message: dict[str, Any]) -> None:
         """What she says, with her question's buttons under it. One question at a time: the
@@ -216,15 +385,272 @@ class Phone(Session):
             buttons.append(Button(UNDO + ids, self.hm.languages.text(self.lang, "ui.undo")))
         number = self.chat.add(self.user_id, str(message["text"]), buttons=buttons, tag=tag)
         push = self.chat.push
-        if push is not None and push.reaches(self.user_id):
+        if push is not None and push.reaches(self.user_id) and not self.calling.active:
             # Whoever put the phone away meanwhile, gets her answer as a notice (E11.65).
             push.soon(push.notice(number, self.hm.vesta_name(self.lang)))
 
     async def _offer_ask(self, viewer: views.Viewer) -> None:
         """Her questions come as messages of their own, by the rules for a phone."""
 
-    async def _voice(self, text: str, asks: bool = False) -> None:
-        """In the conversation she is read, not heard."""
+    async def voice_of_answer(self, text: str, asks: bool = False) -> None:
+        """She is heard in a call only; in the conversation she is read."""
+
+    def _tap_choices(self, viewer: views.Viewer) -> tuple[str, ...]:
+        """Not what opens a window of HouseMind: the app has none."""
+        return tuple(c for c in super()._tap_choices(viewer) if c in ("status", "todo"))
+
+    # -- a call (E11.66, design 181) ----------------------------------------------------------
+
+    @property
+    def can_talk(self) -> bool:
+        return True
+
+    def there(self) -> bool:
+        return self._ring is not None and self._ring is self._picking
+
+    def spoke(self, words: str) -> None:
+        if not self._forgotten:
+            self.chat.said(self.user_id, words)
+
+    def unheard(self, text: str, talk: Talk) -> None:
+        if self._ring is not None and talk.owner is self._ring:
+            self._ring.unheard.append(text)
+
+    def behind(self) -> float:
+        # Not less than what never arrived, however long ago it should have been heard: a line
+        # may be dead without anybody knowing.
+        talk, ring = self.calling.talk, self._ring
+        if talk is None or ring is None or not (left := ring.line.still_talks):
+            return 0.0
+        return max(0.0, left - talk.call.ends_in)
+
+    def still_there(self) -> bool:
+        return self._opening is None or self._opening is self._ring
+
+    def sounds(self, pcm: bytes) -> None:
+        if self._ring is not None and self._ring.away is None:
+            self._ring.line.voice(pcm, self._ring.number)
+
+    def on_call(self, line: Line, data: dict[str, Any]) -> None:
+        """What a phone says about a call; only the phone that called has a say in it."""
+        kind, number, ring = data["type"], _which_call(data), self._ring
+        if kind == "call":
+            self._rings(line, number, data.get("again") is True)
+        elif kind == "heard":
+            if isinstance(there := data.get("bytes"), int):
+                line.heard(number, there)
+        elif ring is None or ring.number != number or ring.phone != line.phone:
+            return  # of a call that is over
+        elif kind == "hangup":
+            ring.line.hush()
+            self._over(ring)
+        elif line is not ring.line:
+            return
+        elif kind == "voice":
+            with suppress(binascii.Error, ValueError, TypeError):
+                pcm = base64.b64decode(data.get("pcm") or "", validate=True)
+                self.calling.hear(pcm[: min(len(pcm), SPEECH_MAX) & ~1])
+        elif kind == "quiet":
+            self.calling.quiet()
+        elif kind == "hush":
+            self._beside(self.calling.hush())
+
+    def _rings(self, line: Line, number: str, again: bool) -> None:
+        """Somebody calls her. What is known of it, is known at once: whatever comes after this,
+        such as that they hang up, is about this call."""
+        ring, was = self._ring, self._was
+        mine = (number, line.phone)
+        on = again and ring is not None and (ring.number, ring.phone) == mine
+        if again and not on and (ring is not None or number in self._ended_why):
+            # It was over before the phone knew; perhaps for something it never heard, because
+            # its line was dead already.
+            old = Ring(line, number)
+            if was is not None and was.warnings and (was.number, was.phone) == mine:
+                self._warn(old, was.warnings)
+            else:
+                self._word(old, "over", self._ended_why.get(number, "elsewhere"))
+            return
+        if not on:
+            if ring is not None and ring.line is not line:
+                self._ends(ring, "elsewhere")  # one conversation at a time
+            elif ring is not None:
+                self._over(ring)
+            ring = self._ring = Ring(line, number)
+        assert ring is not None
+        if on:
+            self._leaves(ring)
+        ring.line, ring.away = line, None  # goes on where they were, when it was away (B-744)
+        self._stays()
+        line.on_call(number)
+        line.again()
+        if ring.warnings:
+            self._warn(ring, ring.warnings)
+        else:
+            self._beside(self._pick_up(ring, on))
+
+    async def _pick_up(self, ring: Ring, on: bool) -> None:
+        """She picks up with what matters now, as after a tap on a screen."""
+        async with self._picks_up:
+            if self._ring is not ring or ring.away is not None:
+                return
+            viewer = await self.refresh()
+            if not self.calling.allowed():
+                self._ends(ring, "off")
+                return
+            self._picking = ring
+            up = await self.calling.pick_up()
+            if up and self.calling.talk is not None:
+                self.calling.talk.owner = ring
+                self.calling.talk.knows(ring.knows)
+            if self._ring is not ring or ring.away is not None:
+                self._let_go()
+                return
+            if not up:
+                self._ends(ring, "busy")
+                return
+            ring.began = ring.began or self.hm.clock.now()
+        if self.turn.locked():  # still busy with what was asked before
+            self._word(ring, "thinking")
+        async with self.turn:
+            if self._ring is not ring or ring.away is not None:
+                return
+            if on:
+                await self._goes_on(ring)
+                return
+            self._opening = ring
+            try:
+                await self._opens(viewer, None)
+            finally:
+                self._opening = None
+
+    async def _goes_on(self, ring: Ring) -> None:
+        """What nobody heard, because the line was away: her answer, and her question."""
+        said, ring.unheard = ring.unheard, []
+        asked = self.talking.current(self.hm.clock.now())
+        talk = self.calling.talk
+        if asked is not None and talk is not None and not talk.was_heard():
+            if (question := self.calling.plain(asked.text)) not in " ".join(said):
+                said.append(question)
+        if said:
+            await self.calling.tell(" ".join(said))
+        else:
+            await self.send({"type": "live", "state": "listening"})
+
+    def _leaves(self, ring: Ring) -> None:
+        """Its line went away, or was dead for a while: what they heard until now, they know."""
+        if (talk := self.calling.talk) is not None and talk.owner is ring:
+            ring.knows = talk.question
+        self._let_go()
+
+    def _let_go(self) -> None:
+        """The line to Google closes; from now on nothing comes over it."""
+        if self.calling.talk is not None:
+            self._beside(self.calling.talk.let_go())
+
+    def _word(self, ring: Ring, state: str, reason: str = "", **extra: Any) -> None:
+        word: dict[str, Any] = {"type": "call", "n": ring.number, "state": state, **extra}
+        if reason:
+            word["reason"] = reason
+            if reason in WHY:
+                word["text"] = self.hm.languages.text(self.lang, f"phone.call_over.{reason}")
+        with suppress(ConnectionError):
+            if state == "over" and reason not in AT_ONCE:
+                ring.line.after_voice(word)
+            else:
+                ring.line.send(word)
+
+    def _call_is(self, state: str, reason: str) -> None:
+        """How the conversation is, from ``Calling``."""
+        ring = self._ring
+        if ring is None or ring.away is not None:
+            return
+        if state == "over":
+            self._ends(ring, reason)
+            return
+        if state == "hush":
+            ring.line.hush()
+        self._word(ring, state, reason)
+
+    def _ends(self, ring: Ring, reason: str, **extra: Any) -> None:
+        """Not asked for by the phone: it hears why."""
+        if reason in AT_ONCE:
+            ring.line.hush()
+        self._word(ring, "over", reason, **extra)
+        loop = asyncio.get_running_loop()
+        heard = READS_S if reason == "emergency" else ring.line.still_talks + 1.0
+        ring.heard_until = loop.time() + heard
+        self._ended_why[ring.number] = reason
+        self._over(ring)
+
+    def _stays(self) -> None:
+        if self._resumes is not None:
+            self._resumes.cancel()
+            self._resumes = None
+
+    def _over(self, ring: Ring) -> None:
+        """How long it was, as the last word of it in the conversation."""
+        if self._ring is not ring:
+            return
+        self._stays()
+        self._ring, self._was = None, ring
+        self._ended_why.setdefault(ring.number, "done")
+        while len(self._ended_why) > 20:
+            del self._ended_why[next(iter(self._ended_why))]
+        self._let_go()
+        if ring.began is not None and not self._forgotten:
+            until = ring.away or self.hm.clock.now()
+            seconds = int((until - ring.began).total_seconds())
+            long = f"{seconds // 60}:{seconds % 60:02}"
+            text = self.hm.languages.text(self.lang, "phone.called", long=long)
+            self.chat.add(self.user_id, text, tone="note")
+
+    def line_gone(self, line: Line) -> None:
+        """The phone that called went away: it may be back in a moment."""
+        ring = self._ring
+        if ring is None or line is not ring.line or ring.away is not None:
+            return
+        self._leaves(ring)
+        ring.away = self.hm.clock.now()
+        if ring.began is None:
+            self._over(ring)  # they never talked
+        else:
+            loop = asyncio.get_running_loop()
+            self._resumes = loop.call_later(RESUME_S, self._stayed_away, ring)
+
+    def _stayed_away(self, ring: Ring) -> None:
+        self._ended_why[ring.number] = "away"
+        self._over(ring)
+
+    def warn(self, text: str) -> None:
+        """Smoke, water, gas or a burglar while somebody is on the phone with her: nothing waits
+        for Google any more, and the phone itself says it aloud (B-746)."""
+        ring, was = self._ring, self._was
+        if ring is None and was is not None:
+            # Her last words are still heard, or the warning before this one.
+            now = asyncio.get_running_loop().time()
+            ring = was if now < was.heard_until else None
+        if ring is None:
+            return
+        ring.warnings.append(text)
+        if ring.away is None:  # else it is the first thing they hear when the line is back
+            self._warn(ring, [text])
+
+    def _warn(self, ring: Ring, texts: list[str]) -> None:
+        self._ends(ring, "emergency", text=" ".join(texts), language=self.lang)
+
+    def stops(self) -> None:
+        """HouseMind stops: how long it was is still written."""
+        if self._ring is not None:
+            self._over(self._ring)
+
+    def forgotten(self) -> None:
+        """'Vergeet mij': the call is over, and nothing is said about it any more."""
+        self._forgotten = True
+        self.stop()
+        self.calling.forget()
+        if self._ring is not None:
+            self._ring.line.hush()
+            self._ends(self._ring, "done")
 
     # -- from the phone -------------------------------------------------------------------
 
@@ -234,9 +660,7 @@ class Phone(Session):
             doing = self._look(line, data.get("camera"))
         else:
             doing = self._do(line, data)
-        task = asyncio.create_task(doing, name="housemind-phone-do")
-        self._doing.add(task)
-        task.add_done_callback(self._ended)
+        self._beside(doing)
 
     def _ended(self, task: asyncio.Task[None]) -> None:
         self._doing.discard(task)
@@ -448,6 +872,11 @@ def _about_the_phone(phone: Phone, line: Line, data: dict[str, Any]) -> None:
         push.tells(phone.user_id, line.phone, data["push"])
 
 
+def _which_call(data: dict[str, Any]) -> str:
+    """The number a phone gave a call: what is still under way of the one before, is not heard."""
+    return str(data.get("n") or "")[:64]
+
+
 def _which(data: dict[str, Any]) -> str:
     """Which phone of this person: a number the app made for itself."""
     phone = data.get("phone")
@@ -467,7 +896,7 @@ async def _read(phone: Phone, line: Line, ws: web.WebSocketResponse) -> None:
         now = asyncio.get_running_loop().time()
         if now - window >= 1:
             window, counts = now, [0, 0]
-        spoken = kind == "sound"
+        spoken = kind in ("sound", VOICE)
         counts[spoken] += 1
         if counts[spoken] > (SOUNDS_PER_SECOND if spoken else MAX_PER_SECOND):
             # A person taps a few times a second; more is a script. It hears that this one did
@@ -485,6 +914,8 @@ async def _read(phone: Phone, line: Line, ws: web.WebSocketResponse) -> None:
             phone.soon(line, data)
         elif kind == "sound":
             phone.sound(line, data)
+        elif kind in CALL:
+            phone.on_call(line, data)
         elif kind == "older":
             before = data.get("before")
             if isinstance(before, int) and before > 0:
@@ -533,6 +964,7 @@ async def line(request: web.Request) -> web.WebSocketResponse:
     finally:
         hm.chat.lines.discard(this)
         this.gone()
+        phone.line_gone(this)
         if not ws.closed:
             await ws.close()
         if not _connected(hm, user_id):
@@ -562,17 +994,23 @@ def routes(app: web.Application) -> None:
         phone = phones.pop(user_id, None)
         if phone is not None:
             app[SESSIONS_KEY].discard(phone)
-            phone.stop()
+            phone.forgotten()
+
+    def emergency(user_id: str, text: str) -> None:
+        if (phone := phones.get(user_id)) is not None:
+            phone.warn(text)
 
     async def stop(_: web.Application) -> None:
         """HouseMind stops: the phones hear it at once and come back by themselves, as a screen
         does; stopping waits for none of them."""
         for phone in phones.values():
             phone.stop()
+            phone.stops()  # after that: what it still has to do, it does
         for one in [*hm.chat.lines]:
             one.close()
 
     hm.chat.on_forget.append(forgotten)
+    hm.chat.on_emergency.append(emergency)
     app.on_shutdown.append(stop)
     app.router.add_get(f"{PREFIX}phone", line)
 

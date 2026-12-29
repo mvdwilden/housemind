@@ -47,7 +47,7 @@ async def test_forgotten_everywhere_also_in_the_file(tmp_path: Path) -> None:
         "INSERT INTO people(user_id, display_name, level, consents, created) VALUES(?,?,4,'{}',?)",
         (GONE, "Bewoner Twee", now),
     )
-    await hm._keep_talk(SECRET, "Goed.", GONE, "app", None)
+    await hm._keep_talk(SECRET, "Goed.", (GONE, None), "app", None)
     await hm.set_admin_step("lighting", "observe", GONE)
     await hm.set_parts({"ventilation": "off"}, GONE, True)
     lamp = next(e for e in hm.model.entities if e.startswith("light."))

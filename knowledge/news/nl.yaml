@@ -1,5 +1,14 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.7.2":
+  one: "Je kunt Vesta nu ook bellen, in de iPhone-app van HouseMind. De app zelf wordt nog getest."
+  list:
+    - "Tik op de telefoon boven het gesprek en praat vrij met haar. Dat kan als jullie Vesta een stem van Google heeft en vrij praten aan staat."
+    - "Wat jullie zeggen, staat ook in het gesprek, met de knoppen eronder. Je mag tikken of antwoorden."
+    - "Valt de verbinding even weg, dan gaat het bellen vanzelf verder. Zeg je een halve minuut niets, dan hangt ze op."
+    - "Bij nood stopt het bellen meteen en leest je telefoon de waarschuwing voor."
+    - "Praat je vrij met Vesta op een scherm of de wandtablet? Een ‘ja’ telt nu pas als je haar vraag kon horen of lezen. Zeg je het te vroeg, dan vraagt ze het nog eens."
+    - "Verder verandert er zonder de iPhone-app niets voor jou."
 "0.7.1":
   one: "Meldingen kunnen nu ook in de iPhone-app van HouseMind komen, als die dicht is. De app zelf wordt nog getest."
   list:

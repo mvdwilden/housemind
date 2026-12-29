@@ -1,5 +1,14 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.7.2":
+  one: "Du kannst Vesta jetzt auch anrufen, in der iPhone-App von HouseMind. Die App selbst wird noch getestet."
+  list:
+    - "Tippe auf das Telefon über dem Gespräch und sprich frei mit ihr. Das geht, wenn eure Vesta eine Stimme von Google hat und freies Sprechen an ist."
+    - "Was ihr sagt, steht auch im Gespräch, mit den Tasten darunter. Du kannst tippen oder antworten."
+    - "Bricht die Verbindung kurz ab, geht der Anruf von selbst weiter. Sagst du eine halbe Minute nichts, legt sie auf."
+    - "Bei einem Notfall endet der Anruf sofort, und dein Telefon liest die Warnung vor."
+    - "Sprichst du frei mit Vesta, auf einem Bildschirm oder dem Wandtablet? Ein ‚Ja‘ zählt jetzt erst, wenn du ihre Frage hören oder lesen konntest. Sagst du es zu früh, fragt sie noch einmal."
+    - "Sonst ändert sich ohne die iPhone-App für dich nichts."
 "0.7.1":
   one: "Meldungen können jetzt auch in die iPhone-App von HouseMind kommen, wenn sie zu ist. Die App selbst wird noch getestet."
   list:

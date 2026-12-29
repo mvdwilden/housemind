@@ -65,8 +65,8 @@ FLOWS = (
     ),
     Flow(
         "phone",
-        "the conversation of whoever signed in to the phone app, over the house's own Home "
-        "Assistant address to their phone (E11.59, E11.62)",
+        "the conversation of whoever signed in to the phone app, and the sound of a call with "
+        "Vesta, over the house's own Home Assistant address to their phone (E11.59, E11.66)",
         "only after someone signs in with the app",
         "sign out in the app, or take the phone off the list in Home Assistant › your profile",
         ("housemind.server.phone",),
@@ -124,7 +124,8 @@ FLOWS = (
         "conversation",
         "while somebody talks freely with Vesta: what they say, as sound, and what she answers, "
         "with first names only after a yes of its own, to Google Gemini (E10.52, E15.12)",
-        "only after a yes of its own from an administrator, and only after a tap on her",
+        "only after a yes of its own from an administrator, and only after a tap on her, or when "
+        "somebody calls her in the phone app",
         "House settings › Vesta › Voice from Google Gemini, or My preferences › Talk freely",
         ("housemind.ai.live",),
         {

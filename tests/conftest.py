@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from housemind.ai import live
 from housemind.knowledge.catalog import Catalog
 from housemind.knowledge.loader import load_catalog
 from housemind.runtime import HouseMind
@@ -34,3 +35,10 @@ def answers_in_time(monkeypatch: pytest.MonkeyPatch) -> None:
     (E16.1). The pretended devices answer at once, but a busy computer may take longer: so the
     order of things in a test never depends on that. tests/test_silent_lamp.py tests the wait."""
     monkeypatch.setattr(gate, "ANSWER_S", 20.0)
+
+
+@pytest.fixture(autouse=True)
+def talks_without_pauses(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Somebody can answer her question only once they heard it, and the sound of it takes its
+    time. The pretended people hear everything at once; test_phone_calls.py tests that time."""
+    monkeypatch.setattr(live, "REACTS_S", -600.0)

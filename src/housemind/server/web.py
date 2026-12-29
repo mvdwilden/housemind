@@ -20,6 +20,7 @@ from typing import Any
 from aiohttp import WSCloseCode, WSMsgType, web
 
 from housemind import __version__
+from housemind.ai.live import about_from
 from housemind.ai.service import TASKS as AI_TASKS
 from housemind.ai.service import AIConfig
 from housemind.ai.voice import VoiceUnavailable, key_like
@@ -45,7 +46,7 @@ from housemind.parts import appliances, own_voice, phone_app
 from housemind.runtime import DOMAINS, HouseMind
 from housemind.safety.gate import Decision, Layer
 from housemind.server import bridge, manual, views
-from housemind.server.calling import Calling
+from housemind.server.calling import Calling, Talk, which
 from housemind.server.logbook import logbook, period_of
 from housemind.server.naming_view import naming_view
 from housemind.server.others import by_others
@@ -222,6 +223,9 @@ class Session:
     """One open screen of one person."""
 
     by_herself = True  # what Vesta says of her own accord shows here (E10.10)
+    # What she asks stands here to be read as well: so many seconds later somebody did. None: they
+    # have to hear it.
+    shows: float | None = 1.0
 
     def __init__(
         self, app: web.Application, ws: web.WebSocketResponse, user_id: str, name: str | None
@@ -279,6 +283,29 @@ class Session:
         # The lamps whose Standen window is open on this screen (E5.17): let go when it closes.
         self._naming_items: list[dict[str, Any]] = []  # a long 'Doe maar' comes in parts
         self.holding: set[str] = set()
+
+    @property
+    def can_talk(self) -> bool:
+        """Somebody can speak to her here."""
+        return self.mic
+
+    def there(self) -> bool:
+        """Is there still somebody at the other end of a conversation."""
+        return not self.ws.closed
+
+    def spoke(self, words: str) -> None:
+        """What somebody said in a conversation; a screen shows it with her answer."""
+
+    def unheard(self, text: str, talk: Talk) -> None:
+        """Her answer to something said in a conversation that was over by then: it is read."""
+
+    def behind(self) -> float:
+        """How many seconds later than HouseMind thinks, she is heard here."""
+        return 0.0
+
+    def still_there(self) -> bool:
+        """Is who tapped on her, or called her, still waiting for her first words?"""
+        return True
 
     async def refresh(self) -> views.Viewer:
         viewer = await views.load_viewer(self.hm, self.user_id, self.name, self.trusted_local)
@@ -977,6 +1004,10 @@ class Session:
         await self.calling.hang_up()  # a tap: a new conversation
         live = data.get("live") is True and self.calling.allowed()
         line_open = asyncio.create_task(self.calling.pick_up()) if live else None
+        await self._opens(viewer, line_open)
+
+    async def _opens(self, viewer: views.Viewer, line_open: asyncio.Task[bool] | None) -> None:
+        """Her first words after a tap, or when she picks up the phone."""
         choices = not self._ai_on()
         line = await self.hm.vesta_line(
             self.user_id,
@@ -984,13 +1015,12 @@ class Session:
             viewer.is_admin,
             self.lang,
             Moment.TAP,
-            listen=self.mic,
-            offer=self.mic,  # she can listen here: first "what can I do for you?"
+            listen=self.can_talk,
+            offer=self.can_talk,  # she can listen here: first "what can I do for you?"
             choices=choices,
         )
         now = self.hm.clock.now()
-        self.talking.end()  # a tap: a new conversation (E10.16)
-        self.tap_notice = None
+        asked: Asked | None = None
         actions = await self.hm.proposal_actions(line.question) if line.question else None
         extra: dict[str, Any] = {}
         notice = await self._notice_said(line.said)
@@ -1003,7 +1033,6 @@ class Session:
                 proposal=line.question,
                 **await self.hm.ask_about(line.question, None),
             )
-            self.talking.ask(asked, now)
             extra["ask"] = self._ask_message(asked)
         elif notice is not None:
             # A notice she mentions is her question, with its own answers (E10.41, B-280).
@@ -1016,13 +1045,16 @@ class Session:
                 notification=notice_id,
                 **await self.hm.ask_about(None, notice_id),
             )
-            self.talking.ask(asked, now)
-            self.tap_notice = asked.key
             extra["ask"] = self._ask_message(asked)
         elif line.choices:
             asked = Asked("choices", "choices", self._tap_choices(viewer), line.text)
-            self.talking.ask(asked, now)
             extra["choices"] = self._choices(asked)
+        if not self.still_there():
+            return  # hung up meanwhile: nothing is asked of nobody
+        self.talking.end()  # a tap: a new conversation (E10.16)
+        self.tap_notice = asked.key if asked is not None and asked.notification else None
+        if asked is not None:
+            self.talking.ask(asked, now)
         else:
             self.talking.said("vesta", line.text, now)
         # Then she listens for a few seconds (E10.16), also for her choices (E10.18).
@@ -1052,6 +1084,9 @@ class Session:
             return
         if not self.calling.allowed() or not await self.calling.pick_up():
             await self._in_steps(now=True)
+        elif (talk := self.calling.talk) is not None:
+            asked = self.talking.current(self.hm.clock.now())
+            talk.knows(which(asked) if asked is not None else "")  # it stands in her window
 
     async def on_live_end(self, data: dict[str, Any]) -> None:
         """Stop, silence, or typing instead of talking."""
@@ -1063,15 +1098,16 @@ class Session:
     async def on_live_hush(self, data: dict[str, Any]) -> None:
         await self.calling.hush()
 
-    def answers_it(self, words: str, asked: Asked) -> bool:
-        return self._answer_in(words, asked) is not None
+    def answer_in(self, words: str, asked: Asked) -> tuple[str, bool] | None:
+        return self._answer_in(words, asked)
 
     async def ask_again(self, asked: Asked, words: str) -> None:
-        """Her open question once more, with its buttons."""
+        """Her open question once more, with its buttons, and what it is about; not everything
+        she said before that."""
         self.talking.said("you", words, self.hm.clock.now())
-        name = self.hm.vesta_name(self.lang)
-        await self.say(asked.text, voice=name, heard=words, **self._keep(asked))
-        await self._voice(asked.text)
+        name, text = self.hm.vesta_name(self.lang), asked.text[about_from(asked.text) :]
+        await self.say(text, voice=name, heard=words, **self._keep(asked))
+        await self._voice(text)
 
     async def answered(self, words: str) -> None:
         """What was said over the line: the same way as everything said or typed to her. A

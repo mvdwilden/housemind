@@ -13,6 +13,17 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.7.2 – 29-12-2026
+
+You can now call Vesta too, in the iPhone app of HouseMind. The app itself is still being tested.
+
+- Tap the telephone above the conversation and talk freely with her. That works when your Vesta has a voice from Google and talking freely is on.
+- What you both say is in the conversation too, with the buttons under it. You may tap or answer.
+- If the connection falls away for a moment, the call goes on by itself. If you say nothing for half a minute, she hangs up.
+- In an emergency the call stops at once and your phone reads the warning aloud.
+- Do you talk freely with Vesta on a screen or the wall tablet? A ‘yes’ now only counts once you could hear or read her question. If you say it too soon, she asks again.
+- Apart from that, nothing changes for you without the iPhone app.
+
 ## 0.7.1 – 29-12-2026
 
 Notifications can now also come to HouseMind's own iPhone app while it is closed. The app itself is still being tested.

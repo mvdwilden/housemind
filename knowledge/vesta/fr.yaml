@@ -492,13 +492,13 @@ goodbye:
   je:
     - "Avec plaisir, à tout à l'heure."
     - "Très bien, tu sais où me trouver."
-    - "Parfait, appuie de nouveau quand tu veux quelque chose."
+    - "Parfait, fais-moi signe quand tu veux quelque chose."
     - "D'accord, à plus tard."
     - "Avec plaisir, je suis là si tu as besoin de moi."
   u:
     - "Avec plaisir, à tout à l'heure."
     - "Très bien, vous savez où me trouver."
-    - "Parfait, appuyez de nouveau quand vous voulez quelque chose."
+    - "Parfait, faites-moi signe quand vous voulez quelque chose."
     - "D'accord, à plus tard."
     - "Avec plaisir, je suis là si vous avez besoin de moi."
 

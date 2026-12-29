@@ -54,6 +54,8 @@ BEHIND_S = 5.0  # sound that waits to go to Google: older than this is dropped
 LONGEST_S = 30 * 60.0  # nobody talks this long: it was left open
 ECHO_S = 1.5  # her own voice may still come back this long after she spoke
 APART_S = 1.5  # this long between two pieces of what was heard: another sentence
+REACTS_S = 0.5  # so long after the first word of a question nobody answered it yet
+LETTERS = 15  # she says about so many in a second, for as long as the sound is not whole yet
 ALIKE = 0.6  # how much two sentences must be the same
 NUMBER_WORDS = 5  # at most, for one number: “vijf minuten voor half tien”
 SAY = "SAY:"
@@ -385,7 +387,54 @@ def is_echo(heard: str, said: str) -> bool:
     return sum(block.size for block in same) >= 0.8 * len(back)
 
 
+def _sentences(text: str) -> list[int]:
+    """Where each of them begins."""
+    return [0, *(m.end() for m in re.finditer(r"[.!?…]\s+", text))]
+
+
+def about_from(text: str) -> int:
+    """Where what her question is about begins: the sentence before it. “Ik kan de lampen boven
+    uitdoen. Zal ik dat doen?”"""
+    asks = asks_from(text)
+    return max((start for start in _sentences(text) if start < asks), default=0)
+
+
+def asks_from(text: str) -> int:
+    """Where the question in what she says begins: her last sentence with a question mark, and
+    without one her last sentence."""
+    starts = _sentences(text)
+    asks = [
+        start
+        for start, end in zip(starts, [*starts[1:], len(text)], strict=True)
+        if "?" in text[start:end]
+    ]
+    return (asks or starts)[-1]
+
+
 # -- one conversation ----------------------------------------------------------------------
+
+
+@dataclass(slots=True)
+class Saying:
+    """Something she says, and how far that is for who listens. Google sends the sound of it
+    faster than it is heard."""
+
+    text: str
+    begun: float  # when it was handed over (``time.monotonic``)
+    sound: float = 0.0  # seconds of it that came
+    until: float = 0.0  # when all of that is heard
+    whole: bool = False  # nothing more of it comes
+    cut: float | None = None  # somebody talked through it: from then on nothing of it was heard
+
+    def heard(self, at: float) -> float:
+        """How much of the text was heard by then, in letters."""
+        if self.cut is not None:
+            at = min(at, self.cut)
+        seconds = max(0.0, self.sound - max(0.0, self.until - at))
+        if not seconds:
+            return 0.0
+        long = self.sound if self.whole else max(self.sound, len(self.text) / LETTERS)
+        return seconds / long * len(self.text)
 
 
 class Ends(Protocol):
@@ -411,6 +460,9 @@ class Ends(Protocol):
 
     async def over(self, reason: str, unsaid: str) -> None:
         """The call ended by itself, and what she still had to say."""
+
+    def behind(self) -> float:
+        """How many seconds later than it is reckoned here, she is heard there."""
 
 
 @dataclass(slots=True)
@@ -442,6 +494,7 @@ class Call:
     _own: bool = False  # it spoke without an answer of HouseMind
     _mute: bool = False  # the rest of this turn is not heard
     _last: deque[str] = field(default_factory=lambda: deque(maxlen=3))  # to know her voice by
+    _says: deque[Saying] = field(default_factory=lambda: deque(maxlen=12))
     _speaks_until: float = 0.0
     _queue: deque[str] = field(default_factory=deque)
     _reading: asyncio.Task[Any] | None = None
@@ -475,8 +528,11 @@ class Call:
             return
         unsaid = " ".join([self._answer or "" if not self._sounded else "", *self._queue]).strip()
         self._fell = True
-        await self.hang_up()
-        await self.ends.over(reason, unsaid)
+        self.active = False  # no sound goes out any more; closing the line may take a moment
+        try:
+            await self.ends.over(reason, unsaid)
+        finally:
+            await self.hang_up()
 
     # -- what the resident says ------------------------------------------------------------
 
@@ -501,6 +557,8 @@ class Call:
                     pcm = await asyncio.wait_for(self._mic.get(), 5)
                 except TimeoutError:
                     continue
+                if not self.active:
+                    return
                 if pcm is None:
                     await self.line.pause()
                 else:
@@ -563,6 +621,9 @@ class Call:
     async def _play(self, pcm: bytes) -> None:
         now = time.monotonic()
         self._speaks_until = max(now, self._speaks_until) + len(pcm) / SECOND
+        if self._says:
+            self._says[-1].sound += len(pcm) / SECOND
+            self._says[-1].until = self._speaks_until
         self._played += len(pcm)
         await self.ends.sound(pcm)
 
@@ -573,6 +634,7 @@ class Call:
         if strays(self._said, self._answer):
             _LOGGER.info("The voice strayed from the answer: read aloud instead")
             self._mute = True
+            self._cut_short()
             await self.ends.hushed()
             self._read_aloud(self._answer)
         elif adds(self._said, self._answer):
@@ -585,6 +647,8 @@ class Call:
         muted, self._mute = self._mute, False
         cut, self._cut = self._cut, False
         self._cancel_late()
+        if answer and self._sounded and self._says and self._reading is None:
+            self._says[-1].whole = True
         if answer and not self._sounded and not muted:
             self._read_aloud(answer)  # it stayed silent: she says it all the same
         elif own and not asked and answer is None and self._heard and not self._asking:
@@ -683,6 +747,35 @@ class Call:
 
     # -- what she says ----------------------------------------------------------------------------
 
+    @property
+    def ends_in(self) -> float:
+        """In how many seconds what she said so far was heard; less than 0: so long ago."""
+        return self._speaks_until - time.monotonic()
+
+    def heard(
+        self, question: str, at: float, since: float, put: str = "", begun: bool = False
+    ) -> bool:
+        """Had who spoke at that moment heard this question, long enough to answer it? Only what
+        she said ``since`` counts: she may have asked the same before. ``put``: the sentence it
+        came in, when that has other words than the question as it is written. ``begun``: only
+        that she began with the sentence it is in."""
+        question, put, at = " ".join(question.split()), " ".join(put.split()), at - REACTS_S
+        if begun:
+            return any(
+                one.heard(at) > 0
+                for one in self._says
+                if one.begun >= since and question in one.text
+            )
+        said = [one for one in self._says if one.begun >= since]
+        if whole := [one for one in said if question in one.text]:
+            return any(one.heard(at) > one.text.rfind(question) for one in whole)
+        return any(one.heard(at) > asks_from(one.text) for one in said if one.text == put)
+
+    def unsay(self, text: str) -> None:
+        """She says this now: not once more when its turn comes. What waits with it stays."""
+        text = " ".join(text.split())
+        self._queue = deque(" ".join(said.replace(text, " ").split()) for said in self._queue)
+
     async def hush(self) -> None:
         """Asked to stop: the rest of what she is saying is not heard."""
         self._mute = self._answer is not None
@@ -712,6 +805,7 @@ class Call:
         self._cancel_late()
         if text:
             self._last.append(text)
+            self._says.append(Saying(text, time.monotonic()))
             loop = asyncio.get_running_loop()
             self._late = loop.call_later(ANSWER_S, self._too_late, text)
 
@@ -726,6 +820,8 @@ class Call:
             self._read_aloud(text)
 
     def _read_aloud(self, text: str) -> None:
+        self._cut_short()
+        self._says.append(Saying(text, time.monotonic()))
         self._aloud = True
         self._reading = self._begin(self._reads(text))
 
@@ -733,6 +829,8 @@ class Call:
         try:
             async for pcm in self.ends.read(text):
                 await self._play(pcm)
+            if self._says:
+                self._says[-1].whole = True
             self._reading = None
             if not self._asking and self._answer is None:
                 await self._free()
@@ -745,9 +843,15 @@ class Call:
         reading, self._reading, self._aloud = self._reading, None, False
         if reading is not None:
             reading.cancel()
-        # Quiet from now on – and what was just heard may still be her own voice coming back.
-        self._speaks_until = min(self._speaks_until, time.monotonic())
+        self._cut_short()
         await self.ends.hushed()
+
+    def _cut_short(self) -> None:
+        # Quiet from now on – and what was just heard may still be her own voice coming back.
+        now, behind = time.monotonic(), self.ends.behind()
+        if self._says and self._says[-1].until + behind > now and self._says[-1].cut is None:
+            self._says[-1].cut = now - behind
+        self._speaks_until = min(self._speaks_until, now)
 
 
 async def pick_up(voice: GeminiVoice, language: str, name: str, spoken: str) -> Line:
