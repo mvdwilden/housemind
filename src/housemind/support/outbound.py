@@ -1,8 +1,8 @@
 """Everything that leaves the house, in one list (E15.2, E15.4, 20.19).
 
-Eight flows: the AI, knowledge updates, notifications on a phone, speech, Vesta's Gemini
-voice, talking freely with her, forwarding a question to a conversation agent, and the
-diagnostics package; the anonymous count is gone (E15.3).
+Ten flows: the AI, knowledge updates, notifications on a phone, the phone app, its notices
+through Apple, speech, Vesta's Gemini voice, talking freely with her, forwarding a question to
+a conversation agent, and the diagnostics package; the anonymous count is gone (E15.3).
 For each: what goes, when, what turns it off, which code sends it, and the word the privacy
 statement uses for it in every language. ``tests/test_outbound.py`` keeps the code, this list
 and the privacy statement the same: a new way out without a flow here, or a flow the
@@ -75,6 +75,21 @@ FLOWS = (
             "en": "The HouseMind phone app",
             "de": "Die Telefon-App von HouseMind",
             "fr": "L'app de HouseMind pour téléphone",
+        },
+    ),
+    Flow(
+        "apple",
+        "a notice of the phone app while it is closed, through Apple: which phone, when, how "
+        "urgent and a number; its text and buttons are locked, and only that phone can open them "
+        "(E11.65)",
+        "only after an administrator filled in a key from Apple and someone allowed notices",
+        "House settings › Phone app, or the notifications of the app on the phone itself",
+        ("housemind.support.apple",),
+        {
+            "nl": "Een melding van de telefoonapp",
+            "en": "A notice from the phone app",
+            "de": "Eine Meldung der Telefon-App",
+            "fr": "Une notification de l'app pour téléphone",
         },
     ),
     Flow(

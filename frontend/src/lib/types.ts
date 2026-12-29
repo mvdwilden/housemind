@@ -847,6 +847,16 @@ export interface HouseSettings {
     voices: { id: string; name: string }[]; // the recommended one first
     example: { said: string; sent: string } | null; // what goes to Google of a sentence
   };
+  // The notices of the phone app (E11.65); null: nobody in this house has the app.
+  phoneApp?: {
+    status: string; // no_key, key, environment, no_phone, on
+    hasKey: boolean;
+    keyId: string;
+    teamId: string;
+    phones: number; // that can show a notice
+    mine: number;
+    list: { person: string; phone: string; name: string; seen: string | null }[];
+  } | null;
 }
 
 export interface Toast {

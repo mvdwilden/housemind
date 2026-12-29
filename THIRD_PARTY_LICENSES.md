@@ -9,6 +9,7 @@ HouseMind uses the following third-party components. Code copied from other proj
 | PyYAML | MIT | Reading knowledge files |
 | jsonschema | MIT | Validating knowledge files |
 | cryptography | Apache-2.0 / BSD | Signing and encrypting |
+| h2, hpack, hyperframe | MIT | HTTP/2, to send a notice of the phone app through Apple |
 | Svelte | MIT | User interface |
 | Sora, Figtree, JetBrains Mono | SIL Open Font License 1.1 | Fonts, shipped with the app |
 

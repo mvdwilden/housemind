@@ -83,7 +83,7 @@ from housemind.knowledge.labels import automation_hint, category_names, entity_h
 from housemind.knowledge.matcher import recognise
 from housemind.knowledge.roles import EntityRole, entity_role
 from housemind.memory.database import KEEP_DAYS, KEEP_LONGER, LOGBOOK_DAYS
-from housemind.parts import appliances, own_voice
+from housemind.parts import appliances, own_voice, phone_app
 from housemind.parts.proof import PROOF_KEYS, READY
 from housemind.runtime import DOMAINS, LEVELS, RESIDENT_TOP_LEVEL, HouseMind
 from housemind.safety.gate import ANSWERED_BY, ASKED, Decision, Layer, Outcome
@@ -2228,7 +2228,7 @@ def parts_view(hm: HouseMind, lang: str | None = None) -> list[dict[str, Any]]:
     ]
 
 
-async def house_settings(hm: HouseMind, lang: str) -> dict[str, Any]:
+async def house_settings(hm: HouseMind, lang: str, user_id: str = "") -> dict[str, Any]:
     assert hm.gate is not None
     config = hm.ai.config
     state, spent, budget = await hm.ai.budget_state()
@@ -2300,6 +2300,7 @@ async def house_settings(hm: HouseMind, lang: str) -> dict[str, Any]:
             "example": _scheme_example(hm),
         },
         "gemini": await gemini_view(hm, lang),  # her Gemini voice (E10.50)
+        "phoneApp": phone_app.view(hm, user_id),  # its notices (E11.65)
         "ai": {
             "enabled": config.enabled,
             "provider": config.provider,

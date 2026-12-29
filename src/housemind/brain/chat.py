@@ -19,11 +19,14 @@ import sqlite3
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from housemind.core.clock import Clock
 from housemind.core.waiting import within
 from housemind.memory.database import LOGBOOK_DAYS, Database
+
+if TYPE_CHECKING:
+    from housemind.brain.push import PhonePush
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -120,6 +123,9 @@ class Line(Protocol):
     """One phone that is connected now."""
 
     user_id: str
+    phone: str  # which phone of this person
+    looking: bool  # its app is open and somebody sees it
+    got: int  # up to which change it showed the conversation
 
     def send(self, message: dict[str, Any]) -> None:
         """Into its own row: it never waits. ``ConnectionError`` when it is gone."""
@@ -132,6 +138,7 @@ class Chat:
         self.db = db
         self.clock = clock
         self.lines: set[Line] = set()
+        self.push: PhonePush | None = None  # a notice while the app is closed (E11.65)
         # Told when someone is forgotten: what else is kept of their conversation goes too.
         self.on_forget: list[Callable[[str], None]] = []
         self._messages: dict[int, Message] = {}
@@ -174,15 +181,38 @@ class Chat:
             now - datetime.fromisoformat(at) < IN_USE for at in self._seen.get(user_id, {}).values()
         )
 
+    def anybody(self) -> bool:
+        """Does anyone in this house use the app?"""
+        return bool(self.lines) or any(self._seen.values())
+
+    def looking(self, user_id: str) -> list[Line]:
+        """Phones on which somebody has this conversation open now."""
+        return [line for line in self.lines if line.user_id == user_id and line.looking]
+
+    def seen(self, user_id: str, phone: str) -> datetime | None:
+        """When this phone last came by."""
+        at = self._seen.get(user_id, {}).get(phone)
+        return datetime.fromisoformat(at) if at is not None else None
+
+    def last_phone(self, user_id: str) -> str | None:
+        """The phone this person used last."""
+        return (
+            max((at, phone) for phone, at in phones.items())[1]
+            if (phones := self._seen.get(user_id))
+            else None
+        )
+
     async def came_by(self, user_id: str, phone: str = "") -> None:
         now, phones = self.clock.now(), self._seen.setdefault(user_id, {})
         before = phones.get(phone)
+        phones[phone] = now.isoformat()
         if before is None or now - datetime.fromisoformat(before) >= timedelta(hours=1):
-            phones[phone] = now.isoformat()
             await self.db.set_setting("phones", self._seen)
 
     async def signed_out(self, user_id: str, phone: str = "") -> None:
         """This phone only: another of the same person goes on."""
+        if self.push is not None:
+            self.push.drop(user_id, phone)
         phones = self._seen.get(user_id, {})
         if phones.pop(phone, None) is not None:
             if not phones:
@@ -195,6 +225,8 @@ class Chat:
         for told in self.on_forget:
             told(user_id)
         self.tell(user_id, {"type": "cleared"})
+        if self.push is not None:
+            self.push.forget(user_id)
         for line in [*self.lines]:
             if line.user_id == user_id:
                 self.lines.discard(line)
@@ -206,6 +238,8 @@ class Chat:
             del self._messages[number]
         self._unsaved -= gone
         await self.saved()
+        if self.push is not None:
+            await self.push.save()
         await self.db.set_setting("phones", self._seen)
 
     # -- messages -------------------------------------------------------------------------
@@ -284,12 +318,15 @@ class Chat:
             self.tell(user_id, {"type": "message", "message": message.shown()})
         return message.id
 
-    def _change(self, number: int, **new: Any) -> None:
+    def _change(self, number: int, quiet: bool = False, **new: Any) -> None:
         message = self._messages.get(number)
         if message is None or all(getattr(message, k) == v for k, v in new.items()):
             return
         self._rev += 1
-        self._put(replace(message, rev=self._rev, **new))
+        new_one = replace(message, rev=self._rev, **new)
+        self._put(new_one)
+        if self.push is not None and not quiet:
+            self.push.changed(new_one)
 
     def done(self, number: int) -> None:
         self._change(number, state="done")
@@ -303,16 +340,32 @@ class Chat:
         self._messages.setdefault(message.id, message)
         self._change(message.id, buttons=(), state="over")
 
-    def close(self, tag: str) -> None:
+    def close(self, tag: str, sure: bool = False) -> None:
         """What this was about is answered or solved: no more buttons, for everyone."""
         for message in [m for m in self._messages.values() if m.open and m.tag == tag]:
+            if sure and self.push is not None:
+                self.push.sure.add(message.id)
             self._change(message.id, buttons=(), state="over")
 
-    def renew(self, tag: str, user_id: str, text: str) -> None:
-        """The same message with new facts ("3 keer iemand op de oprit")."""
+    def renew(self, tag: str, user_id: str, text: str, told: bool = False) -> None:
+        """The same message with new facts ("3 keer iemand op de oprit"). ``told``: whoever
+        calls this sends its notice again too, with its sound."""
         for message in [m for m in self._messages.values() if m.open and m.tag == tag]:
             if message.user_id == user_id:
-                self._change(message.id, text=text[:TEXT_MAX])
+                self._change(message.id, quiet=told, text=text[:TEXT_MAX])
+
+    def about(self, tag: str, user_id: str) -> int | None:
+        """The newest open message of this person about this."""
+        mine = [m for m in self._messages.values() if m.open and m.user_id == user_id]
+        return max((m.id for m in mine if m.tag == tag), default=None)
+
+    def open_since(self, at: datetime) -> list[Message]:
+        """What HouseMind told since then and is not answered or solved."""
+        return [m for m in self._messages.values() if m.open and m.at >= at.isoformat()]
+
+    def message(self, number: int) -> Message | None:
+        """As it is now; None when it is gone or long ago."""
+        return self._messages.get(number)
 
     def one_question(self, user_id: str, key: str | None) -> None:
         """Vesta has one question at a time: the buttons of every other one go."""

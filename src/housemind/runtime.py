@@ -104,6 +104,7 @@ from housemind.brain.notify import (
 )
 from housemind.brain.orb import Orb
 from housemind.brain.proposals import Answer, Proposal, Proposals
+from housemind.brain.push import PhonePush
 from housemind.brain.report import domain_of, due, week_key
 from housemind.brain.report import lines as report_lines
 from housemind.brain.rhythm import Rhythm, daily_words, next_alarm
@@ -173,7 +174,7 @@ from housemind.knowledge.themes import Schemes, load_schemes, signature
 from housemind.knowledge.words import has_word
 from housemind.memory import forgetting, snapshots
 from housemind.memory.database import LOGBOOK_DAYS, Database
-from housemind.parts import appliances, own_voice
+from housemind.parts import appliances, own_voice, phone_app
 from housemind.parts.automations import AutomationsPart
 from housemind.parts.daylight import DaylightPart
 from housemind.parts.emergencies import EmergenciesPart
@@ -577,6 +578,13 @@ class HouseMind(
         self._day_words: dict[str, list[str]] = {}
         self.speech = Speech(self.db, ha)
         self.chat = Chat(self.db, clock)  # the conversation in the phone app (E11.58)
+        self.push = PhonePush(self.ai.keys, self.chat, clock)  # its notices (E11.65)
+        self.push.on_trouble = lambda: self._beside(phone_app.look(self), "phone app")
+        self.push.over = lambda user_id, text, sure: self.languages.text(
+            next((p.language for p in self._people if p.user_id == user_id), self._language()),
+            "phone.notice_over" if sure else "phone.notice_closed",
+            text=text,
+        )
         self.scene_specs: dict[str, SceneSpec] = {}
         self._own_scenes: list[Scene] = []
         self._scene_uses: dict[str, int] = {}
@@ -2245,6 +2253,8 @@ class HouseMind(
                 # HA away for a moment, as during its restart: keep who was known, so a screen
                 # still gets its hello; the next refresh has it.
                 return
+            if self.router.active:  # whoever was taken out of Home Assistant, hears nothing more
+                self.push.only(self.router.active)
             tz = ZoneInfo(self.config.time_zone if self.config else "UTC")
             local = self.clock.now().astimezone(tz)
             for person in self._people:
@@ -2422,7 +2432,8 @@ class HouseMind(
         closed = [t for t in self._closed if t not in self._raised]
         return [t for t in [*self._raised, *closed] if t.startswith(prefixes)]
 
-    async def _resolve(self, topic: str) -> None:
+    async def _resolve(self, topic: str, sure: bool = False) -> None:
+        """``sure``: something in the house said that the danger is over (E11.65)."""
         if topic in self._closed:
             # Its cause went away: a notice someone closed may come again, as new (E10.32).
             del self._closed[topic]
@@ -2430,7 +2441,7 @@ class HouseMind(
         if topic in self._raised:
             assert self.router is not None
             self._raised.pop(topic, None)
-            await self.router.resolve(topic, self.clock.now())
+            await self.router.resolve(topic, self.clock.now(), sure=sure)
 
     async def _ask(self, proposal_id: int, decision: Decision) -> None:
         """A proposal also goes to the phone, with "Do it" / "Not now" (B-16)."""

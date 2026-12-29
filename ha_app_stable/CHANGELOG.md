@@ -13,6 +13,16 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
+## 0.7.1 – 29-12-2026
+
+Notifications can now also come to HouseMind's own iPhone app while it is closed. The app itself is still being tested.
+
+- A notification comes to your phone with the buttons under it. A button only works once you unlock the phone.
+- In an emergency the notification always comes with sound, and again until it is accepted. An emergency always comes through the Home Assistant app too.
+- When a question is answered or it is over, the notification goes off your phone too.
+- The notification goes through Apple with its text locked. Only your own phone can read it.
+- If it does not work through Apple, the message simply comes through the Home Assistant app. Without the iPhone app, nothing changes for you.
+
 ## 0.7.0 – 28-12-2026
 
 HouseMind is ready for an iPhone app of its own, in which you talk with your home as in a chat app. The app itself is still being tested.

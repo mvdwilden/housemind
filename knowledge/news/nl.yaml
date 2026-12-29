@@ -1,5 +1,13 @@
 # Wat is nieuw, per versie (E18.6): één zin voor Geïnformeerd, een korte lijst voor Betrokken
 # en Expert. In eenvoudige taal, zonder merknamen.
+"0.7.1":
+  one: "Meldingen kunnen nu ook in de iPhone-app van HouseMind komen, als die dicht is. De app zelf wordt nog getest."
+  list:
+    - "Een melding komt op je telefoon met de knoppen eronder. Een knop werkt pas als je de telefoon ontgrendelt."
+    - "Bij nood komt de melding altijd met geluid, en opnieuw tot ze is aangenomen. Nood komt ook altijd via de Home Assistant-app."
+    - "Is een vraag beantwoord of is het voorbij, dan gaat de melding ook van je telefoon af."
+    - "De melding gaat via Apple, met de tekst op slot. Alleen je eigen telefoon kan hem lezen."
+    - "Lukt het via Apple niet, dan komt het bericht gewoon via de Home Assistant-app. Zonder de iPhone-app verandert er voor jou niets."
 "0.7.0":
   one: "HouseMind is klaar voor een eigen iPhone-app, waarin je met je huis praat zoals in een chat-app. De app zelf wordt nog getest."
   list:

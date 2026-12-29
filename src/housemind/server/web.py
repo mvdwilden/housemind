@@ -41,7 +41,7 @@ from housemind.brain.voice import Moment
 from housemind.core.degrees import typed
 from housemind.demo.play import Busy, Locked, Play
 from housemind.kept import REPLACED_TOPIC
-from housemind.parts import appliances, own_voice
+from housemind.parts import appliances, own_voice, phone_app
 from housemind.runtime import DOMAINS, HouseMind
 from housemind.safety.gate import Decision, Layer
 from housemind.server import bridge, manual, views
@@ -2218,6 +2218,40 @@ class Session:
             await own_voice.refresh(self.hm)
         return True
 
+    async def on_phone_push(self, data: dict[str, Any]) -> bool:
+        """The key of the Apple account the phone app belongs to (E11.65): its file, its number
+        and the team's number, or away with it. Administrators only."""
+        if not await self._admin():
+            return await self._refuse("ui.admin_only")
+        push = self.hm.push
+        if data.get("forget") is True:
+            push.forget_key()
+            return True
+        pem, key_id, team_id = (
+            str(data.get(k) or "").strip()[:4000] for k in ("key", "keyId", "teamId")
+        )
+        if wrong := push.configure(pem, key_id.upper(), team_id.upper()):
+            return await self._refuse(f"ui.settings.phone_app.error.{wrong}")
+        return True
+
+    async def on_phone_push_remove(self, data: dict[str, Any]) -> bool:
+        """A phone that is lost or sold: its notices stop (E11.62). Administrators only."""
+        if not await self._admin():
+            return await self._refuse("ui.admin_only")
+        who, phone = str(data.get("person") or ""), str(data.get("phone") or "")
+        if not await phone_app.remove(self.hm, who, phone):
+            return False
+        await self._tell("ui.settings.phone_app.phone_removed")
+        return True
+
+    async def on_phone_push_try(self, data: dict[str, Any]) -> bool:
+        """One notice to the phones of whoever asks for it."""
+        if not await self._admin():
+            return await self._refuse("ui.admin_only")
+        said = await phone_app.try_out(self.hm, self.user_id, self.lang)
+        await self._tell(f"ui.settings.phone_app.tried.{said}")
+        return said == "sent"
+
     async def on_energy_setting(self, data: dict[str, Any]) -> bool:
         """The energy goal, how prices are read and the peak limit (E8.2, E8.14): administrators
         only."""
@@ -2814,7 +2848,7 @@ class Session:
             result = views.devices(self.hm, self.lang)
             self._device_states = {row["id"]: row["state"] for row in result}  # E11.49
         elif what == "settings" and viewer.is_admin:
-            result = await views.house_settings(self.hm, self.lang)
+            result = await views.house_settings(self.hm, self.lang, self.user_id)
         elif what == "energy_settings" and viewer.is_admin:
             result = views.energy_settings(self.hm)
         elif what == "integration" and viewer.is_admin:
@@ -2873,6 +2907,7 @@ TOGETHER = frozenset(
         "energy_setting",
         "ai_config",
         "voice_config",
+        "phone_push",
         "integration",
     }
 )
@@ -2892,6 +2927,7 @@ OWN_CHANGES = frozenset(
         "ai_consent",
         "voice_config",
         "voice_consent",
+        "phone_push",
     }
 )
 INTRO_STEPS = ("level", "emergency", "learning", "pets")  # spoken answers in the introduction
@@ -2932,6 +2968,7 @@ SAVES = frozenset(
         "ai_consent",
         "voice_config",
         "voice_consent",
+        "phone_push",
         "energy_setting",
         "integration",
         "scene_save",

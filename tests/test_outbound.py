@@ -13,8 +13,8 @@ from housemind.support.outbound import FLOWS, INSIDE
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
-# Calls that leave the house: an HTTP session of our own, and the Home Assistant actions that
-# reach a phone, a speech service or another conversation agent.
+# Calls that leave the house: an HTTP session or a connection of our own, and the Home Assistant
+# actions that reach a phone, a speech service or another conversation agent.
 OUTWARD = {"notify", "speak", "tts_url", "speech_to_text", "converse"}
 
 
@@ -41,7 +41,7 @@ def _ways_out() -> list[str]:
                             or getattr(func.value, "id", "") == "ha"
                         )
                     )
-                    if name == "ClientSession" or (name in OUTWARD and via_ha):
+                    if name in ("ClientSession", "open_connection") or (name in OUTWARD and via_ha):
                         found.append(".".join([module, *scope]))
                 visit(child, scope)
 
@@ -68,12 +68,13 @@ def test_every_flow_is_named_in_the_privacy_statement_of_every_language() -> Non
         assert missing == [], (lang, missing)
 
 
-def test_the_nine_flows_of_e15() -> None:
+def test_the_ten_flows_of_e15() -> None:
     assert [f.key for f in FLOWS] == [
         "ai",
         "updates",
         "push",
         "phone",
+        "apple",
         "speech",
         "voice",
         "conversation",

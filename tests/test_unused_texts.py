@@ -48,6 +48,7 @@ notify.sunscreen_out.{wind,wet}
 notify.left_out.part_{energy,speech,water,scenes,link,daylight,history} notify.link.*
 notify.maintenance.{battery,battery_pct,offline,offline_safety,filter,lux_blind,problem}
 notify.maintenance.{problem_danger,battery_safety,battery_safety_pct}
+notify.phone_push.{key,environment}
 notify.outside_* notify.tidy.found.* notify.tidy.update_*
 notify.title.{emergency,important,learning} notify.voice_{key,free,budget_warn,budget_empty}
 notify.{emergency,heard}_* orb.clause.*_*
@@ -114,6 +115,9 @@ ui.ready.own.{goes,asks} ui.ready.proof.no_sensor* ui.ready.steer.own.*
 ui.ready.steer.{left_on,kept_off,not_done}
 ui.ready.{again_observe,again_propose} ui.rules.category.* ui.settings.ai_place.*
 ui.settings.ai_task.* ui.settings.file.refused.{newer,damaged,failed} ui.settings.gemini.status.*
+ui.settings.phone_app.status.{no_key,key,environment,no_phone,on}
+ui.settings.phone_app.tried.{sent,no_key,no_phone,key,environment,failed}
+ui.settings.phone_app.error.{key,key_id,team_id}
 ui.settings.gemini.error.* ui.settings.gemini.{female,male,high,medium,low} ui.settings.provider.*
 ui.settings.security.self_* ui.settings.themes.problem.* ui.settings.themes.role.*
 ui.setup.steps.* ui.sheet.{orb,preferences,settings,about,room,readiness,tidy} ui.stands.can.*

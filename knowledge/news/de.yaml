@@ -1,5 +1,13 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
+"0.7.1":
+  one: "Meldungen können jetzt auch in die iPhone-App von HouseMind kommen, wenn sie zu ist. Die App selbst wird noch getestet."
+  list:
+    - "Eine Meldung kommt mit den Knöpfen darunter auf dein Telefon. Ein Knopf wirkt erst, wenn du das Telefon entsperrst."
+    - "Bei einem Notfall kommt die Meldung immer mit Ton, und erneut, bis sie angenommen ist. Ein Notfall kommt auch immer über die Home-Assistant-App."
+    - "Ist eine Frage beantwortet oder ist es vorbei, verschwindet die Meldung auch von deinem Telefon."
+    - "Die Meldung geht über Apple, mit verschlossenem Text. Nur dein eigenes Telefon kann ihn lesen."
+    - "Klappt es über Apple nicht, kommt die Nachricht einfach über die Home-Assistant-App. Ohne die iPhone-App ändert sich für dich nichts."
 "0.7.0":
   one: "HouseMind ist bereit für eine eigene iPhone-App, in der du mit deinem Zuhause sprichst wie in einer Chat-App. Die App selbst wird noch getestet."
   list:

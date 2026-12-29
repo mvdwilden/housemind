@@ -1,6 +1,6 @@
 [project]
 name = "housemind"
-version = "0.7.0"
+version = "0.7.1"
 description = "HouseMind – a house that thinks for itself. A learning, explainable brain for Home Assistant."
 readme = "README.md"
 license = "LicenseRef-PolyForm-Strict-1.0.0"
@@ -11,6 +11,7 @@ dependencies = [
     "jsonschema>=4.23",
     "cryptography>=44.0",
     "holidays>=0.106",
+    "h2>=4.2",
 ]
 
 [dependency-groups]

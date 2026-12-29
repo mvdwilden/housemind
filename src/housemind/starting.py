@@ -374,7 +374,9 @@ class Start:
         hm.router = NotificationRouter(hm.db, hm.ha, hm.languages, Signer(str(secret)))
         await hm.router.load()  # what was sent and ignored survives a restart (H20)
         await hm.chat.load()
+        await hm.push.load()
         hm.router.chat = hm.chat  # what goes to a phone, also in the phone app (E11.60)
+        hm.router.app_users = hm.push.users
         hm.router.where = hm._people_in  # a question about a room: who is there (E2.6)
         hm.router.name_of = hm.vesta_name  # she sends the messages: her name (20.21)
         hm.router.phones_of = lambda user_id: next(
@@ -436,6 +438,7 @@ class Start:
         await self.part("test", hm._test_start, needed=True)
         await hm._caught_up()
         await hm._refresh_people()
+        hm.push.begin()
         # 'Was dat goed?' left the app with the thumbs (B-505): one still open from before the
         # update closes, also on the phones it reached (so after the people are known);
         # nothing else of the house changes.
@@ -554,6 +557,7 @@ class Start:
         except Exception:
             _LOGGER.exception("Could not give back the energy devices")
         await hm.chat.close_down()
+        await hm.push.close()
         for task in list(hm._side):
             task.cancel()  # a greeting halfway when HouseMind stops is not said
         await asyncio.gather(*hm._side, return_exceptions=True)

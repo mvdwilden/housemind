@@ -175,6 +175,11 @@ WRONG: dict[str, list[dict[str, Any]]] = {
         {"config": {"enabled": True, "monthlyBudget": 5}, "key": "my password"},
     ],
     "voice_consent": [],
+    "phone_push": [
+        {},
+        {"key": "hello", "keyId": "ABC123DEF4", "teamId": "TEAM123456"},
+        {"keyId": "ABC123DEF4", "teamId": "TEAM123456"},
+    ],
     "energy_setting": [{"goal": "nothing"}, {"priceMode": 3}, {"peakLimitKw": "x"}],
     "integration": [{}, {"do": "forward", "value": "agent:nobody"}, {"do": "link"}],
     "scene_save": [{}, {"area": "nowhere", "name": "Feest"}, {"area": "hall", "name": " "}],

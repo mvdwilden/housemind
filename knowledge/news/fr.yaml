@@ -1,5 +1,13 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
+"0.7.1":
+  one: "Les notifications peuvent maintenant aussi arriver dans l'app iPhone de HouseMind quand elle est fermée. L'app elle-même est encore en test."
+  list:
+    - "Une notification arrive sur ton téléphone avec les boutons en dessous. Un bouton ne marche qu'une fois le téléphone déverrouillé."
+    - "En cas d'urgence, la notification arrive toujours avec du son, et de nouveau jusqu'à ce qu'elle soit acceptée. Une urgence passe aussi toujours par l'app Home Assistant."
+    - "Quand une question a sa réponse ou que c'est fini, la notification disparaît aussi de ton téléphone."
+    - "La notification passe par Apple, avec le texte verrouillé. Seul ton propre téléphone peut le lire."
+    - "Si cela ne marche pas par Apple, le message arrive simplement par l'app Home Assistant. Sans l'app iPhone, rien ne change pour toi."
 "0.7.0":
   one: "HouseMind est prêt pour sa propre app iPhone, où tu parles avec ta maison comme dans une messagerie. L'app elle-même est encore en test."
   list:

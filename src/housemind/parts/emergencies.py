@@ -102,7 +102,7 @@ class EmergenciesPart(Part):
 
         _raised: dict[str, tuple[Kind, str, datetime]]
 
-        async def _resolve(self, topic: str) -> None: ...
+        async def _resolve(self, topic: str, sure: bool = False) -> None: ...
         def _test_halt(self) -> None: ...
 
         clock: Clock
@@ -177,21 +177,23 @@ class EmergenciesPart(Part):
                 self._active.pop(sensor, None)
                 self._lost_since.pop(sensor, None)
                 self._set_emergency()
-                return self._emergency_over(sensor)
+                return self._emergency_over(sensor, sure=True)
             if new is None or not new.available:
                 self._lost_since.setdefault(sensor, self.clock.now())
             return None
         if new is not None and new.state == "off" and f"emergency:{sensor}" in self._raised:
             self.status.outside_alarms.discard(sensor)  # the alarm outside stopped
-            return self._emergency_over(sensor)
+            return self._emergency_over(sensor, sure=True)
         return None
 
-    async def _emergency_over(self, sensor: str) -> None:
+    async def _emergency_over(self, sensor: str, sure: bool = False) -> None:
+        """``sure``: the detector itself says so. One that fell silent, left the house or was
+        only heard by a camera, says nothing about the danger."""
         topic = f"emergency:{sensor}"
         await alarm_reaction.over(self._hm, topic)
         self._refresh_orb()
         await self._notify()
-        await self._resolve(topic)
+        await self._resolve(topic, sure=sure)
 
     async def _outside_alarm(self, event: EmergencyEvent) -> None:
         """Only a message – but one that also reaches people at night – and "Let op" on the Orb
@@ -378,7 +380,7 @@ class EmergenciesPart(Part):
             value = None
         topic = f"device_hot:{entity_id}"
         if value is None or value < DEVICE_COOL_C:
-            await self._resolve(topic)
+            await self._resolve(topic, sure=value is not None)  # a sensor may have melted
             return
         if value < DEVICE_HOT_C and topic not in self._raised:
             return

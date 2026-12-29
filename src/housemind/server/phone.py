@@ -43,6 +43,7 @@ SOUND_MAX = 16_000 * 2 * 60  # a minute of what someone says: 16 kHz, 16 bits, o
 SOUNDS_PER_SECOND = 100  # a minute that was spoken comes at once, in pieces of a second
 SOUND_MIN = 16_000 * 2 // 4  # less than a quarter second: nothing was said
 UNDO = "undo:"
+PLACES_MAX = 20  # per line
 PHONES_KEY = web.AppKey("phones", dict[str, "Phone"])
 
 
@@ -53,6 +54,10 @@ class Line:
     def __init__(self, ws: web.WebSocketResponse, user_id: str) -> None:
         self.ws = ws
         self.user_id = user_id
+        self.phone = ""  # which phone of this person
+        self.looking = False  # its app is open; not so while a button of a notice is done
+        self.got = 0  # up to which change it showed the conversation (B-731)
+        self.places = 0  # how often it said where Apple finds it: once in a while, not a stream
         self.sounds: dict[str, bytearray] = {}  # being spoken in now; never kept, gone with it
         self.looks = False  # a picture is on its way
         self._row: asyncio.Queue[dict[str, Any]] = asyncio.Queue(WAITING)
@@ -112,6 +117,7 @@ class Phone(Session):
         self._state: dict[str, Any] = {}
         self._doing: set[asyncio.Task[None]] = set()
         self._tapped: set[int] = set()  # messages whose button is being done now
+        self._taps: dict[str, asyncio.Future[bool]] = {}  # … by the number the phone gave it
         self._busy = 0  # how many things someone said that she still works on
 
     def _channel(self) -> str:
@@ -208,7 +214,11 @@ class Phone(Session):
         if undo := message.get("undo"):
             ids = ",".join(str(int(n)) for n in undo)
             buttons.append(Button(UNDO + ids, self.hm.languages.text(self.lang, "ui.undo")))
-        self.chat.add(self.user_id, str(message["text"]), buttons=buttons, tag=tag)
+        number = self.chat.add(self.user_id, str(message["text"]), buttons=buttons, tag=tag)
+        push = self.chat.push
+        if push is not None and push.reaches(self.user_id):
+            # Whoever put the phone away meanwhile, gets her answer as a notice (E11.65).
+            push.soon(push.notice(number, self.hm.vesta_name(self.lang)))
 
     async def _offer_ask(self, viewer: views.Viewer) -> None:
         """Her questions come as messages of their own, by the rules for a phone."""
@@ -307,8 +317,25 @@ class Phone(Session):
 
     async def _tap(self, data: dict[str, Any]) -> bool:
         number, wanted = data.get("message"), data.get("button")
+        client = str(data.get("n") or "")[:64]
+        if client and not self.chat.claim(self.user_id, f"tap:{client}"):
+            # It came twice, after a line that fell away: done once, and what came of the first
+            # one is the answer (B-717).
+            going = self._taps.get(client)
+            return True if going is None else await asyncio.shield(going)
         if not isinstance(number, int) or not isinstance(wanted, str) or number in self._tapped:
             return False
+        done: asyncio.Future[bool] = asyncio.get_running_loop().create_future()
+        self._taps[client] = done
+        ok = False
+        try:
+            ok = await self._tap_once(number, wanted)
+            return ok
+        finally:
+            done.set_result(ok)
+            self._taps.pop(client, None)
+
+    async def _tap_once(self, number: int, wanted: str) -> bool:
         self._tapped.add(number)  # once is enough, however often it is tapped
         try:
             message = await self.chat.one(self.user_id, number)
@@ -382,7 +409,9 @@ async def _welcome(phone: Phone, line: Line, data: dict[str, Any]) -> bool:
         text = phone.hm.languages.text(phone.lang, "phone.app_too_old")
         line.send({"type": "old", "text": text})
         return False
-    await chat.came_by(phone.user_id, _which(data))
+    line.phone = _which(data)
+    await chat.came_by(phone.user_id, line.phone)
+    _about_the_phone(phone, line, data)
     await phone.push()  # the others of this person hear it too, when the house changed meanwhile
     rev = data.get("rev")
     known = rev if isinstance(rev, int) and rev > 0 else 0
@@ -391,6 +420,7 @@ async def _welcome(phone: Phone, line: Line, data: dict[str, Any]) -> bool:
     fresh = known == 0 or known > last  # nothing yet, or another HouseMind than before
     messages, more = await chat.missed(phone.user_id, 0 if fresh else known)
     chat.lines.add(line)  # nothing waits since, so what comes from now on is not missed
+    line.looking = data.get("looking") is not False
     line.send(
         {
             "type": "welcome",
@@ -407,6 +437,15 @@ async def _welcome(phone: Phone, line: Line, data: dict[str, Any]) -> bool:
         messages, more = await chat.missed(phone.user_id, messages[-1].rev)
         line.send({"type": "missed", "messages": [m.shown() for m in messages], "more": more})
     return True
+
+
+def _about_the_phone(phone: Phone, line: Line, data: dict[str, Any]) -> None:
+    """Where Apple finds this phone, or that it may not show notices (E11.65). An app that does
+    not know that yet, says nothing about it."""
+    push = phone.chat.push
+    if push is not None and "push" in data and line.places < PLACES_MAX:
+        line.places += 1
+        push.tells(phone.user_id, line.phone, data["push"])
 
 
 def _which(data: dict[str, Any]) -> str:
@@ -452,6 +491,16 @@ async def _read(phone: Phone, line: Line, ws: web.WebSocketResponse) -> None:
                 messages, more = await phone.chat.older(phone.user_id, before)
                 shown = [m.shown() for m in messages]
                 line.send({"type": "older", "messages": shown, "more": more})
+        elif kind == "got":  # it showed the conversation up to here
+            rev = data.get("rev")
+            if isinstance(rev, int) and rev > line.got:
+                line.got = rev
+                if phone.chat.push is not None:
+                    phone.chat.push.got(phone.user_id, line.phone, rev)
+        elif kind == "looking":
+            line.looking = data.get("on") is True
+        elif kind == "push":
+            _about_the_phone(phone, line, data)
         elif kind == "bye":  # signed out on this phone
             await phone.chat.signed_out(phone.user_id, _which(data))
             return

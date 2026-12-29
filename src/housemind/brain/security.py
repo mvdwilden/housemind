@@ -1103,7 +1103,7 @@ def goes_off(hm: HouseMind, change: StateChange) -> Coroutine[Any, Any, None] | 
     if new is None or new in ("unavailable", "unknown"):
         return None  # out of reach: nobody switched it off
     hm.security.going.pop(topic, None)  # at once: no lamp more, no warning again
-    return _alarm_over(hm, topic)
+    return _alarm_over(hm, topic, sure=True)
 
 
 async def _alarm_lost(hm: HouseMind, topic: str, snapshot: WorldState) -> None:
@@ -1135,9 +1135,9 @@ def burglary(hm: HouseMind) -> bool:
     return any(topic.startswith("alarm:") for topic in hm.security.going)
 
 
-async def _alarm_over(hm: HouseMind, topic: str) -> None:
+async def _alarm_over(hm: HouseMind, topic: str, sure: bool = False) -> None:
     await alarm_reaction.over(hm, topic)  # E9.14, E9.16, E9.17
-    await hm._resolve(topic)
+    await hm._resolve(topic, sure=sure)
 
 
 async def _alarm_goes_off(hm: HouseMind, alarm: str) -> None:

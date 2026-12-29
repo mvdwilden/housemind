@@ -23,11 +23,12 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
-from collections.abc import Callable, Coroutine, Mapping
+import logging
+from collections.abc import Callable, Collection, Coroutine, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
 from enum import StrEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from housemind.brain.air import AIR_TOPIC
 from housemind.brain.chat import Button, Chat
@@ -36,6 +37,12 @@ from housemind.core.waiting import together, within
 from housemind.ha.adapter import HAUser, HomeAssistant
 from housemind.i18n.catalog import Languages
 from housemind.memory.database import Database
+
+if TYPE_CHECKING:
+    from housemind.brain.push import PhonePush
+
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class Kind(StrEnum):
@@ -48,6 +55,7 @@ class Kind(StrEnum):
 # An emergency message waits this long for the disk, and the house this long for a phone.
 STORE_WAIT_S = 1.0
 PHONE_WAIT_S = 5.0
+ONCE_MORE_S = (30.0, 120.0, 600.0, 1800.0)  # a notice Apple did not take, without another way
 BUDGET = {1: 0, 2: 3, 3: 6, 4: 20}  # messages per day (E10.34); questions have their own
 # One budget for all questions together, per person per day (E10.31): proposals, questions to
 # get to know the house, about automations, "Was this good?". Level 4 sets it, default five.
@@ -317,6 +325,8 @@ class NotificationRouter:
         # Who reacted to a message (a button, the app): notification → people; "*" is someone
         # whose phone did not say who. Whoever did not, gets an alarm once more (E9.18).
         self._seen: dict[int, set[str]] = {}
+        self.active: set[str] = set()  # who may sign in at Home Assistant now
+        self.app_users: Callable[[], Collection[str]] = tuple  # who has the phone app (E11.65)
         self.snoozed: dict[str, datetime] = {}  # topic → until when it was put off (E10.40)
         self._safety: set[int] = set()  # questions about safety (SAFETY_SKILLS)
         self._asked: set[str] = set()  # "person|topic|day": a question counted once (E10.31)
@@ -338,6 +348,14 @@ class NotificationRouter:
     # -- the counters survive a restart ---------------------------------------------------
 
     async def load(self) -> None:
+        # On its way when HouseMind stopped: nobody knows whether it arrived, so it goes once
+        # more, as something that waited (E11.65).
+        for kind, waits in (("info", "held"), ("%", "quiet")):
+            await self.db.execute(
+                "UPDATE notifications SET delivered = replace(delivered, '\"sending\"', ?) "
+                "WHERE resolved_at IS NULL AND kind LIKE ? AND delivered LIKE '%\"sending\"%'",
+                (f'"{waits}"', kind),
+            )
         raw = await self.db.get_setting("notify_state", {})
         if not isinstance(raw, dict):
             return
@@ -501,6 +519,7 @@ class NotificationRouter:
 
     async def people(self, states: dict[str, State], default_language: str) -> list[Person]:
         users = {u.id: u for u in await self.ha.users() if u.is_active and not u.system_generated}
+        self.active = set(users)
         services = (await self.ha.available_actions()).get("notify", set())
         rows = {r["user_id"]: r for r in await self.db.fetchall("SELECT * FROM people")}
         persons = people_by_user(states)
@@ -541,7 +560,7 @@ class NotificationRouter:
             if user_id in rows:
                 continue
             phones = notify_services_for(user_id, states, services, persons)
-            if not phones:
+            if not phones and user_id not in self.app_users():
                 continue
             self.unregistered.append(
                 Person(
@@ -754,12 +773,12 @@ class NotificationRouter:
         the house (E9.7)."""
         await together(sends, PHONE_WAIT_S, "a message to a phone")
 
-    async def resolve(self, topic: str, now: datetime) -> bool:
+    async def resolve(self, topic: str, now: datetime, sure: bool = False) -> bool:
         """Answered or solved: closed for everyone, and taken off every phone it reached, so
         that nobody sees it or answers it a second time (E10.32)."""
         danger = self._danger.pop(topic, None)
         if self.chat is not None:
-            self.chat.close(topic)  # in the phone app too, at once (E11.60)
+            self.chat.close(topic, sure)  # in the phone app too, at once (E11.60)
         look = self.db.fetchall(
             "SELECT id, delivered FROM notifications WHERE topic = ? AND resolved_at IS NULL",
             (topic,),
@@ -855,7 +874,7 @@ class NotificationRouter:
             self._push[notification_id] = {**self._push.get(notification_id, {}), **push}
         sends: list[Coroutine[Any, Any, Any]] = []
         for person in self._everyone(people):
-            if delivered.get(person.user_id) not in ("push", "app"):
+            if delivered.get(person.user_id) not in ("push", "app", "sending"):
                 continue
             if kind is not Kind.EMERGENCY and self.hidden(person.user_id, topic, params, now):
                 continue
@@ -863,8 +882,11 @@ class NotificationRouter:
             title = self.languages.text(lang, f"notify.title.{kind.value}", name=self.name_of(lang))
             skip = self.skipped(person.user_id, now)
             message = notice_text(self.languages, lang, going.text_key, params, skip)
+            loud = kind is Kind.EMERGENCY and not quiet
             if self.chat is not None:
-                self.chat.renew(topic, person.user_id, message)
+                self.chat.renew(topic, person.user_id, message, told=loud)
+            if loud:
+                self._again(topic, person.user_id, title)
             if delivered[person.user_id] != "push":
                 continue  # only the phone app, or a screen
             for service in person.notify_services:
@@ -910,10 +932,14 @@ class NotificationRouter:
         sent = 0
         sends: list[Coroutine[Any, Any, Any]] = []
         for person in self._everyone(people):
-            if delivered.get(person.user_id) != "push" or person.user_id in seen:
+            if delivered.get(person.user_id) not in ("push", "app") or person.user_id in seen:
                 continue
             lang = self.languages.resolve(person.language)
             title = self.languages.text(lang, f"notify.title.{kind.value}", name=self.name_of(lang))
+            again = self._again(topic, person.user_id, title)
+            if delivered[person.user_id] != "push":
+                sent += again
+                continue  # only the phone app, or a screen
             skip = self.skipped(person.user_id, now)
             message = notice_text(self.languages, lang, going.text_key, params, skip)
             for service in person.notify_services:
@@ -1122,6 +1148,7 @@ class NotificationRouter:
         delivered: dict[str, str] = json.loads(row["delivered"] or "{}") if row else {}
         delivered.pop("held", None)
         sends: list[Coroutine[Any, Any, Any]] = []
+        by_app: list[Coroutine[Any, Any, Any]] = []
         designated = concerns.startswith("user:")
         safety = topic_type in SAFETY_TOPICS or notification_id in self._safety
         urgent = kind is Kind.EMERGENCY or safety or topic_type in SECURITY_TOPICS
@@ -1171,12 +1198,24 @@ class NotificationRouter:
                 for code, label in actions
             )
             links = self._links(notification_id, lang)
-            for service in person.notify_services:
-                data = self._data(notification_id, kind, topic, signed, links)
-                sends.append(self.ha.notify(service, title, message, data))
-            if self.chat is not None and self.chat.uses(person.user_id):
-                self._in_chat(person, kind, topic, message, actions, signed, links)
+            data = self._data(notification_id, kind, topic, signed, links)
+            urgent_one = kind is Kind.EMERGENCY
+            number, push = None, self._phone_app(person, urgent_one)
+            if self.chat is not None and (push or self.chat.uses(person.user_id)):
+                number = self._in_chat(person, kind, topic, message, actions, signed, links)
             channel = "push" if person.notify_services else "app"
+            if push is None or number is None:
+                sends += self._by_ha(person, title, message, data)
+            elif urgent_one:  # along both, at the same time (E11.60)
+                sends += self._by_ha(person, title, message, data)
+                push.alarm(number, title)
+            elif person.notify_services and not self._app_can(notification_id, actions, links):
+                sends += self._by_ha(person, title, message, data)
+            else:
+                channel = "sending"  # until Apple took it; HouseMind may stop before that
+                by_app.append(
+                    self._app_first(push, number, notification_id, person, title, message, data)
+                )
             self.deliveries.append(Delivery(person.user_id, channel, title, message, signed))
             delivered[person.user_id] = channel
         people_done = {k: v for k, v in delivered.items() if k not in ("escalated", "bundle")}
@@ -1192,6 +1231,98 @@ class NotificationRouter:
             await within(told, STORE_WAIT_S, "keeping who got an emergency message")
         else:
             await self._told(notification_id, delivered, local)
+        for work in by_app:  # after it is kept who got it: it may still have to go the other way
+            assert self.chat is not None and self.chat.push is not None
+            self.chat.push.soon(work)
+
+    # -- the notices of the phone app (E11.65) ----------------------------------------------
+
+    def _phone_app(self, person: Person, urgent: bool = False) -> PhonePush | None:
+        """This person gets notices of the phone app itself, while it is closed too."""
+        push = self.chat.push if self.chat is not None else None
+        if push is None:
+            return None
+        if urgent:
+            return push if push.alarms(person.user_id) else None
+        return push if push.reaches(person.user_id, only=not person.notify_services) else None
+
+    def _app_can(
+        self,
+        notification_id: int,
+        actions: tuple[tuple[str, str], ...],
+        links: tuple[tuple[str, str], ...],
+    ) -> bool:
+        """Everything this message offers works in the phone app too. A camera's image, or a
+        button that opens a page of HouseMind or of Home Assistant, does not: that message comes
+        through the Home Assistant app."""
+        own = self._push.get(notification_id, {})
+        return (
+            not own.get("image")
+            and not own.get("url")
+            and not any(code in OPENS for code, _ in actions)
+            and all(uri.startswith("tel:") for uri, _ in links)
+        )
+
+    def _by_ha(
+        self, person: Person, title: str, message: str, data: dict[str, Any]
+    ) -> list[Coroutine[Any, Any, Any]]:
+        """To every phone of this person with the Home Assistant app."""
+        return [self.ha.notify(s, title, message, data) for s in person.notify_services]
+
+    async def _app_first(
+        self,
+        push: PhonePush,
+        number: int,
+        notification_id: int | None,
+        person: Person,
+        title: str,
+        message: str,
+        data: dict[str, Any],
+    ) -> None:
+        """Through the phone app, and through the Home Assistant app when that does not work –
+        unless it is answered or solved by then (E10.32)."""
+        other = bool(person.notify_services)
+        # Something to read once has its own few words in a notice; anything else is told as it
+        # is by then.
+        text = message if notification_id is None else ""
+        arrived = await push.notice(number, title, text, other=other)
+        for wait in () if arrived or other else ONCE_MORE_S:  # there is no other way
+            if not await push.pause(wait):
+                break  # HouseMind stops
+            if arrived := await push.notice(number, title, text):
+                break
+        if not arrived and not other:
+            return  # it stays "on its way": the next start tells it
+        if notification_id is not None:
+            # First kept, then sent: from here on "it is over" takes it off that phone too.
+            try:
+                still_open = await self._reached(
+                    notification_id, person.user_id, "app" if arrived else "push"
+                )
+            except Exception as why:  # a full disk is no reason to say nothing
+                _LOGGER.warning("Which way a message went could not be kept: %s", why)
+                still_open = 1
+            if not still_open:
+                return
+        if not arrived:
+            await self._to_phones(self._by_ha(person, title, message, data))
+
+    async def _reached(self, notification_id: int, user_id: str, how: str) -> int:
+        """How a message went to this person; what others got meanwhile stays."""
+        return await self.db.execute(
+            "UPDATE notifications SET delivered = json_set(delivered, ?, ?) "
+            "WHERE id = ? AND resolved_at IS NULL",
+            (f'$."{user_id}"', how, notification_id),
+        )
+
+    def _again(self, topic: str, user_id: str, title: str) -> bool:
+        """The notice of an emergency once more, with its sound."""
+        push = self.chat.push if self.chat is not None else None
+        number = self.chat.about(topic, user_id) if self.chat is not None else None
+        if push is None or number is None or not push.alarms(user_id):
+            return False
+        push.alarm(number, title)
+        return True
 
     def _in_chat(
         self,
@@ -1202,12 +1333,15 @@ class NotificationRouter:
         actions: tuple[tuple[str, str], ...],
         signed: tuple[tuple[str, str], ...],
         links: tuple[tuple[str, str], ...],
-    ) -> None:
+    ) -> int:
         """The same message in the phone app, with the same buttons (E11.60) – not one that only
         opens a page of HouseMind: the app has none. Of an address only a telephone number."""
         assert self.chat is not None
+        if (there := self.chat.about(topic, person.user_id)) is not None:
+            self.chat.renew(topic, person.user_id, message, told=True)
+            return there  # it was told before, and is still open: one message (B-720)
         here = [s for (code, _), s in zip(actions, signed, strict=True) if code not in OPENS]
-        self.chat.add(
+        return self.chat.add(
             person.user_id,
             message,
             tone={Kind.EMERGENCY: "emergency", Kind.IMPORTANT: "important"}.get(kind, "normal"),
@@ -1321,23 +1455,24 @@ class NotificationRouter:
             return False
         lang = self.languages.resolve(person.language)
         title = self.languages.text(lang, title_key, name=self.name_of(lang))
-        await self._to_phones(
-            [
-                self.ha.notify(service, title, message, {"tag": tag, "group": "housemind"})
-                for service in person.notify_services
-            ]
-        )
-        self._told_once(person, message)
-        delivery = Delivery(
-            person.user_id, "push" if person.notify_services else "app", title, message
-        )
+        delivery = await self._told_once(person, title, message, message, tag)
         self.deliveries.append(delivery)
         return True
 
-    def _told_once(self, person: Person, message: str) -> None:
-        """Something to read, without a question or an end: in the phone app too."""
-        if self.chat is not None and self.chat.uses(person.user_id):
-            self.chat.add(person.user_id, message)
+    async def _told_once(
+        self, person: Person, title: str, message: str, whole: str, tag: str
+    ) -> Delivery:
+        """Something to read, without a question or an end: in the phone app too, where it stands
+        among the rest (``whole``)."""
+        number, push = None, self._phone_app(person)
+        if self.chat is not None and (push or self.chat.uses(person.user_id)):
+            number = self.chat.add(person.user_id, whole)
+        data = {"tag": tag, "group": "housemind"}
+        if push is not None and number is not None:
+            push.soon(self._app_first(push, number, None, person, title, message, data))
+            return Delivery(person.user_id, "app", title, message)
+        await self._to_phones(self._by_ha(person, title, message, data))
+        return Delivery(person.user_id, "push" if person.notify_services else "app", title, message)
 
     async def bundle(self, people: list[Person], local: datetime) -> list[Delivery]:
         """The day's bundle (B-30, E10.36): at most once a day per person, at their own time
@@ -1360,6 +1495,7 @@ class NotificationRouter:
         )
         out: list[Delivery] = []
         changed: dict[int, dict[str, str]] = {}
+        bundled: list[tuple[int, str]] = []
         for person in due:
             mine = []
             for r in rows:
@@ -1380,6 +1516,7 @@ class NotificationRouter:
                 if waiting or info:
                     mine.append(r)
                     status[person.user_id] = "bundle"
+                    bundled.append((int(r["id"]), person.user_id))
             self._bundled[person.user_id] = today
             if not mine:
                 continue
@@ -1391,25 +1528,13 @@ class NotificationRouter:
             ]
             title = self.languages.text(lang, "notify.title.info", name=self.name_of(lang))
             message = "\n".join(f"• {line}" for line in lines)
-            await self._to_phones(
-                [
-                    self.ha.notify(
-                        service, title, message, {"tag": "housemind-daily", "group": "housemind"}
-                    )
-                    for service in person.notify_services
-                ]
-            )
-            self._told_once(person, f"{title}\n{message}")
-            delivery = Delivery(
-                person.user_id, "push" if person.notify_services else "app", title, message
+            delivery = await self._told_once(
+                person, title, message, f"{title}\n{message}", "housemind-daily"
             )
             out.append(delivery)
             self.deliveries.append(delivery)
-        for notification_id, status in changed.items():
-            await self.db.execute(
-                "UPDATE notifications SET delivered = ? WHERE id = ?",
-                (json.dumps(status), notification_id),
-            )
+        for notification_id, user_id in bundled:
+            await self._reached(notification_id, user_id, "bundle")
         await self._save(local)
         return out
 
