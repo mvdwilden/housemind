@@ -105,6 +105,8 @@ async def test_a_window_holds_the_keyboard_and_gives_it_back(
         for _ in range(40):
             await page.keyboard.press("Tab")
             assert not await page.evaluate("() => !!document.activeElement.closest('.scroller')")
+        # From the page itself: with the keyboard on an item of the menu it stays there.
+        await page.locator("[data-page] .x").focus()
         await page.keyboard.press("Escape")
         await page.wait_for_selector("[data-page]", state="detached")
         await page.wait_for_function(

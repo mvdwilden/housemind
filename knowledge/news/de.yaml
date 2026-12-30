@@ -1,6 +1,6 @@
 # Was ist neu, pro Version (E18.6): ein Satz für Informiert, eine kurze Liste für Beteiligt und
 # Experte. Einfache Sprache, keine Markennamen.
-"0.7.4":
+"0.7.5":
   one: "Hilfe und Einstellungen stehen jetzt links im Menü und öffnen sich als Seite. Und in der iPhone-App siehst du, wer klingelt."
   list:
     - "Hilfe, Tour, Haus testen, Hauseinstellungen und Meine Einstellungen stehen jetzt unten im Menü links. Auf einem Telefon bleiben es kleine Knöpfe oben rechts."

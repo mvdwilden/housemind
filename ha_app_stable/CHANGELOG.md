@@ -13,7 +13,7 @@ Do you like it? A star on GitHub helps others find it. https://github.com/mvdwil
 
 <!-- support:end -->
 
-## 0.7.4 – 29-12-2026
+## 0.7.5 – 30-12-2026
 
 Help and the settings are now in the menu on the left and open as a page. And in the iPhone app you see who rings the doorbell.
 

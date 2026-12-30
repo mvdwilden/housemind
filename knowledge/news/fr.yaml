@@ -1,6 +1,6 @@
 # Quoi de neuf, par version (E18.6) : une phrase pour Informé, une courte liste pour Impliqué et
 # Expert. Langage simple, sans noms de marques.
-"0.7.4":
+"0.7.5":
   one: "L'aide et les réglages sont maintenant dans le menu à gauche et s'ouvrent comme une page. Et dans l'app iPhone, tu vois qui sonne."
   list:
     - "L'Aide, la Visite, Tester la maison, les Paramètres de la maison et Mes préférences sont maintenant en bas du menu à gauche. Sur un téléphone, ce sont toujours de petits boutons en haut à droite."
